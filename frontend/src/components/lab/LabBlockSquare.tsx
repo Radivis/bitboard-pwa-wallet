@@ -13,6 +13,7 @@ import {
 import type { LabOwner } from '@/lib/lab/lab-owner'
 import { formatAmountInBitcoinDisplayUnit, getAccessibleBitcoinDisplayUnitLabel } from '@/lib/wallet/bitcoin-display-unit'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
+import { designTypeClassName } from '@/components/design/design-type'
 import {
   LAB_CARD_BLOCK_FEE_AMOUNT_TEXT_CLASS,
   LAB_CARD_BLOCK_NET_MOVED_AMOUNT_TEXT_CLASS,
@@ -69,8 +70,6 @@ export function LabBlockSquare({
 
   const fillHeightPercent =
     fillFraction != null ? Math.round(fillFraction * 10_000) / 100 : null
-  const emptyHeightPercent =
-    fillHeightPercent != null ? Math.round((100 - fillHeightPercent) * 100) / 100 : null
 
   const minedDate = new Date(minedOnUnix * 1000)
   const dateLabel = Number.isFinite(minedOnUnix) && minedOnUnix > 0 ? minedDate.toLocaleDateString() : '—'
@@ -90,36 +89,28 @@ export function LabBlockSquare({
   const cardAriaLabel = `Block ${height}, ${txCount} transactions, mined by ${minerAria}, total fees ${feesAria}, net moved ${netMovedAria}, mined ${dateLabel} ${timeLabel}${ariaWeightHint}`
 
   return (
-    <div className={cn('group relative block min-w-0 rounded-lg', className)}>
-      {/* Full-card hit target behind content. Content uses pointer-events-none so clicks reach the link; amount rows opt in with pointer-events-auto (nested <button> inside <a> is invalid HTML and breaks event handling). */}
+    <div className={cn('group relative block min-w-0', className)}>
+      {/* Full-card hit target behind content. Content uses pointer-events-none so clicks reach the link; amount rows opt in with pointer-events-auto (nested <button> inside <a> is invalid HTML and breaks event handling). The group carries hover onto the square. */}
       <Link
         to="/lab/block/$height"
         params={{ height: String(height) }}
         preload={false}
-        className="absolute inset-0 z-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute inset-0 z-0 rounded-[20px] outline-none"
         aria-label={cardAriaLabel}
       />
       <div
-        className={cn(
-          'pointer-events-none relative z-10 aspect-square min-h-[7.5rem] overflow-hidden rounded-lg border border-border',
-          fillFraction == null && 'bg-muted/40',
-        )}
+        data-slot="design-lab-block-square"
+        className="pointer-events-none relative z-10 aspect-square min-h-[7.5rem] overflow-hidden rounded-[20px]"
       >
-        {fillFraction != null && fillHeightPercent != null && emptyHeightPercent != null ? (
-          <>
-            <div
-              data-testid="lab-block-square-fill"
-              className="absolute bottom-0 left-0 right-0 z-0 bg-primary/22"
-              style={{ height: `${fillHeightPercent}%` }}
-            />
-            <div
-              className="absolute left-0 right-0 top-0 z-0 bg-muted/38"
-              style={{ height: `${emptyHeightPercent}%` }}
-            />
-          </>
+        {fillFraction != null && fillHeightPercent != null ? (
+          <div
+            data-testid="lab-block-square-fill"
+            className="absolute bottom-0 left-0 right-0 z-0 bg-[color-mix(in_srgb,var(--design-lab-block-weight-fill)_15%,transparent)]"
+            style={{ height: `${fillHeightPercent}%` }}
+          />
         ) : null}
 
-        <div className="design-type-regular relative flex h-full min-h-0 flex-col justify-between gap-1 p-2">
+        <div className="design-type-regular relative flex h-full min-h-0 flex-col justify-between gap-1 p-3">
           <div className="grid min-w-0 grid-cols-2 gap-x-1 gap-y-1">
             <span className="flex min-w-0 items-center gap-1 tabular-nums">
               <Blocks
@@ -171,7 +162,7 @@ export function LabBlockSquare({
           <div className="flex min-w-0 items-center gap-1">
             <CakeSlice className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             <span className="sr-only">Total fees</span>
-            <span className="min-w-0">
+            <span className="ml-auto min-w-0 text-right">
               <BitcoinAmountDisplay
                 amountSats={totalFeesSats}
                 size="sm"
@@ -180,10 +171,10 @@ export function LabBlockSquare({
             </span>
           </div>
 
-          <div className="flex min-w-0 items-center gap-1 border-t border-border/60 pt-1">
+          <div className="flex min-w-0 items-center gap-1">
             <Bitcoin className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             <span className="sr-only">Net moved {netMovedAria}</span>
-            <span className="min-w-0">
+            <span className="ml-auto min-w-0 text-right">
               <BitcoinAmountDisplay
                 amountSats={netMovedSats}
                 size="sm"
@@ -192,16 +183,21 @@ export function LabBlockSquare({
             </span>
           </div>
 
-          <div className="design-type-regular flex min-w-0 flex-col gap-0.5 border-t border-border/60 pt-1 text-muted-foreground">
+          <div
+            className={cn(
+              designTypeClassName.metadata,
+              'flex min-w-0 flex-col gap-0.5 text-[var(--design-text-card-description)]',
+            )}
+          >
             <span className="flex min-w-0 items-center gap-1">
               <Calendar className="h-4 w-4 shrink-0" aria-hidden />
               <span className="sr-only">Mined on date</span>
-              <span className="truncate">{dateLabel}</span>
+              <span className="ml-auto min-w-0 truncate text-right">{dateLabel}</span>
             </span>
             <span className="flex min-w-0 items-center gap-1">
               <Clock className="h-4 w-4 shrink-0" aria-hidden />
               <span className="sr-only">Mined on time</span>
-              <span className="truncate tabular-nums">{timeLabel}</span>
+              <span className="ml-auto min-w-0 truncate text-right tabular-nums">{timeLabel}</span>
             </span>
           </div>
         </div>
