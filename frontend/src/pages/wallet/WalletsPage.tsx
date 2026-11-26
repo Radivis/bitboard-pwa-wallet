@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Trash2, Wallet } from 'lucide-react'
 import { useWallets } from '@/db'
 import { prepareActiveWalletSwitch } from '@/lib/wallet/prepare-active-wallet-switch'
-import { DesignButton } from '@/components/design/DesignButton'
+import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
 import {
   DesignCard,
   DesignCardContent,
@@ -65,9 +65,8 @@ export function WalletsPage() {
                 <Wallet className="h-4 w-4" />
                 {wallet.name}
               </DesignCardTitle>
-              <DesignButton
+              <DesignDestructiveButton
                 type="button"
-                appearance="tertiary"
                 className="shrink-0"
                 aria-label={`Delete wallet ${wallet.name}`}
                 onClick={(e) => void handleDeleteWalletIntent(e, wallet.walletId)}
