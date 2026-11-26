@@ -67,6 +67,7 @@ export async function resetLab(page: Page): Promise<void> {
 
   await page.getByRole('navigation', { name: 'Lab', exact: true }).getByRole('link', { name: 'Blocks' }).click()
   await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Mine', exact: true }).click()
   await expect(page.getByText(/Chain height \(blocks mined\): 0/)).toBeVisible({
     timeout: 10000,
   })

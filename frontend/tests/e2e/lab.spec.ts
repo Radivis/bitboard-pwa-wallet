@@ -467,6 +467,7 @@ test.describe('Lab', { tag: '@lab' }, () => {
     await expect(page.getByText('Mempool', { exact: true })).toBeVisible()
     await expect(page.getByText('No confirmed transactions yet.')).toHaveCount(0)
 
+    await page.getByRole('button', { name: 'Mine', exact: true }).click()
     await page.getByRole('link', { name: 'current' }).click()
     await expect(page.getByRole('heading', { name: 'Current block template' })).toBeVisible()
     await expect(page.getByRole('main').getByText('Block Header', { exact: true })).toBeVisible()
@@ -478,6 +479,7 @@ test.describe('Lab', { tag: '@lab' }, () => {
 
     await mineBlocksInLab(page, 1, LabOwnerType.LabEntity, { ownerName: 'Alice' })
 
+    await page.getByRole('button', { name: 'Mined Blocks', exact: true }).click()
     await page.getByRole('link', { name: '0' }).click()
     await expect(page.getByRole('heading', { name: 'Block 0' })).toBeVisible()
     await expect(page.getByRole('main').getByText('Block Header', { exact: true })).toBeVisible()
