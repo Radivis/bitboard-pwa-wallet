@@ -103,6 +103,12 @@ describe('LabRandomTransactionCard', () => {
       screen.getByText('Mining a block to a name enables random transactions.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Make random transaction' })).toBeDisabled()
+    expect(
+      screen.getByText(
+        'Randomly generated transactions will always be between Lab entities, and never involve your Labnet wallet.',
+      ),
+    ).toBeInTheDocument()
+    expect(document.querySelector('[data-infomode-id="lab-random-transactions-button"]')).not.toBeNull()
   })
 
   it('when no blocks mined yet, shows warning and disables the random controls', () => {
@@ -132,6 +138,13 @@ describe('LabRandomTransactionCard', () => {
     expect(randomButton).toHaveAttribute('data-type', 'primary')
     await user.click(randomButton)
     expect(onCreateRandomTransactions).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses a plural label when more than one random transaction is selected', () => {
+    renderWithProviders(
+      <LabRandomTransactionCard {...buildRandomProps({ randomTransactionCount: '3' })} />,
+    )
+    expect(screen.getByRole('button', { name: 'Make random transactions' })).toBeInTheDocument()
   })
 
   it('caps random transaction count input at LAB_MAX_RANDOM_ENTITY_TRANSACTIONS', () => {

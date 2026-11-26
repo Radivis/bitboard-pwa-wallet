@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Library articles now have levels from Beginner to Specialist
 - Filter by minimum level, maximum level, or bookmarks in the Library
 - Sorting of articles in the Library by level or alphabetically
-- New Library articles: "Address reuse and deanonymization", "Can Bitcoin transactions be dropped?", and "The gap limit"
+- New Library articles: "Address reuse and deanonymization", "Can Bitcoin transactions be dropped?", "Dust Limit", and "The gap limit"
 
 ### Changed
 

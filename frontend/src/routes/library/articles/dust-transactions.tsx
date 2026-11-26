@@ -24,9 +24,10 @@ export const article: LibraryArticle = {
           type, it may be rejected as non-standard.
         </p>
         <p>
-          A common reference for native SegWit single-signature outputs is around{' '}
+          A common reference for legacy single-signature outputs is{' '}
           <strong>546 satoshis</strong>—often cited as a &quot;minimum output&quot; for simple cases.
           It is a useful rule of thumb, not a universal constant. See{' '}
+          <ArticleLink slug="dust-limit">Dust Limit</ArticleLink>,{' '}
           <ArticleLink slug="what-is-a-utxo">UTXO</ArticleLink> and{' '}
           <ArticleLink slug="transaction-outputs-as-hidden-safes">
             Transaction outputs as hidden safes

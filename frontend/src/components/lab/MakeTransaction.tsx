@@ -9,7 +9,13 @@ import {
 } from '@/components/design/DesignCard'
 import { DesignInput } from '@/components/design/DesignInput'
 import { UniversalAmountInput } from '@/components/UniversalAmountInput'
+import {
+  INFOMODE_CONTENT_CLASS,
+  InfomodeHeading,
+  InfomodeParagraph,
+} from '@/components/infomode/InfomodeContentShared'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
+import { ArticleLink } from '@/lib/library/article-shared'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { LAB_MAX_RANDOM_ENTITY_TRANSACTIONS } from '@/lib/lab/lab-random-limits'
@@ -35,6 +41,28 @@ function parseRandomTransactionCountValue(raw: string): number | null {
   if (raw === '') return null
   const parsedValue = Number.parseInt(raw.trim(), 10)
   return Number.isNaN(parsedValue) ? null : parsedValue
+}
+
+function randomTransactionButtonLabel(selectedCount: number | null): string {
+  if (selectedCount != null && selectedCount > 1) return 'Make random transactions'
+  return 'Make random transaction'
+}
+
+function LabRandomTransactionsInfomodeContent() {
+  return (
+    <div className={INFOMODE_CONTENT_CLASS}>
+      <InfomodeHeading>Random transactions</InfomodeHeading>
+      <InfomodeParagraph>
+        Random transactions can include self-sends: a transaction from one lab entity to itself.
+      </InfomodeParagraph>
+      <InfomodeParagraph>
+        The amount and the transaction fee are both random. The amount follows a log-normal
+        distribution, so most payments sit in a realistic middle range and a few are much larger. A
+        draw can land below the <ArticleLink slug="dust-limit">dust limit</ArticleLink>. That draw
+        is discarded and the amount is rolled again.
+      </InfomodeParagraph>
+    </div>
+  )
 }
 
 function LabNoCoinsWarning() {
@@ -202,6 +230,10 @@ export function LabRandomTransactionCard({
     <DesignCard>
       <DesignCardHeader>
         <DesignCardTitle>Create Random Transactions</DesignCardTitle>
+        <DesignCardDescription>
+          Randomly generated transactions will always be between Lab entities, and never involve
+          your Labnet wallet.
+        </DesignCardDescription>
       </DesignCardHeader>
       <DesignCardContent className="gap-4">
         {txActionsDisabled ? <LabNoCoinsWarning /> : null}
@@ -234,12 +266,17 @@ export function LabRandomTransactionCard({
             </p>
           </div>
         ) : null}
-        <DesignButton
-          onClick={onCreateRandomTransactions}
-          disabled={txActionsDisabled || creatingRandomTransactions || labEntitiesCount === 0}
+        <InfomodeWrapper
+          infoId="lab-random-transactions-button"
+          infoComponent={LabRandomTransactionsInfomodeContent}
         >
-          Make random transaction
-        </DesignButton>
+          <DesignButton
+            onClick={onCreateRandomTransactions}
+            disabled={txActionsDisabled || creatingRandomTransactions || labEntitiesCount === 0}
+          >
+            {randomTransactionButtonLabel(selectedRandomCount)}
+          </DesignButton>
+        </InfomodeWrapper>
         {showRandomBatchConflictWarning ? (
           <p className="design-type-regular text-amber-600 dark:text-amber-400" role="status">
             You chose more random transactions than there are lab entities. That makes conflicting

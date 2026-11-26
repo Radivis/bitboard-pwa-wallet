@@ -536,7 +536,9 @@ export async function createRandomTransactionsInLab(
 
   await page.getByRole('button', { name: 'Random Tx' }).click()
   await page.getByLabel('Number of random transactions').fill(String(count))
-  await page.getByRole('button', { name: 'Make random transaction' }).click()
+  const makeRandomButtonName =
+    count > 1 ? 'Make random transactions' : 'Make random transaction'
+  await page.getByRole('button', { name: makeRandomButtonName, exact: true }).click()
 
   const createdToastTimeoutMs = Math.max(45_000, 800 * count)
   await expect(page.getByText(`Created ${count} random transaction(s)`)).toBeVisible({
