@@ -45,7 +45,7 @@ export function ArticlePage() {
     <div className="space-y-6">
       <header className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className={LIBRARY_ARTICLE_TITLE_CLASS}>{article.title}</h2>
+          <h1 className={LIBRARY_ARTICLE_TITLE_CLASS}>{article.title}</h1>
           {bookmarksHaveLoaded ? (
             <DesignButton
               type="button"
@@ -80,9 +80,7 @@ export function ArticlePage() {
         </div>
       </header>
 
-      <DesignCard>
-        <DesignCardContent>{article.body}</DesignCardContent>
-      </DesignCard>
+      {article.body}
     </div>
   )
 }
