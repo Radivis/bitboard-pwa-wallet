@@ -70,34 +70,33 @@ function LabOwnerAddressesInner({
       pageIndex={addressPageIndex}
       onPageChange={onAddressPageChange}
       ariaLabel={`Addresses page for ${getOwnerDisplayNameWithAddressTypeAria(ownerKey, wallets, entities)}`}
+      controlsPlacement="top"
     >
       <div className="space-y-2">
         <div className="design-type-emphasis flex gap-4 text-muted-foreground">
-          <span className="flex-1 min-w-0">Address</span>
+          <span className="min-w-0 flex-1">Address</span>
           <span className="w-28 shrink-0 text-right">Balance</span>
-          <span className="w-10 shrink-0" />
         </div>
         {addresses.map((addressRow) => (
-          <div
-            key={addressRow.address}
-            className="flex gap-4 items-center py-2 border-b border-border last:border-0"
-          >
-            <span className="design-type-addresses break-all flex-1 min-w-0">
-              {truncateAddress(addressRow.address)}
-            </span>
-            <span className="text-right w-28 shrink-0">
+          <div key={addressRow.address} className="flex items-center gap-4 py-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="design-type-addresses min-w-0 break-all">
+                {truncateAddress(addressRow.address)}
+              </span>
+              <DesignButton
+                appearance="tertiary"
+                className="h-12 w-12 shrink-0 px-0"
+                onClick={() => onCopyAddress(addressRow.address)}
+                aria-label={`Copy ${truncateAddress(addressRow.address)}`}
+                icon={<Copy aria-hidden />}
+              />
+            </div>
+            <span className="w-28 shrink-0 text-right">
               <BitcoinAmountDisplay
                 amountSats={balanceByAddress?.get(addressRow.address) ?? 0}
                 size="sm"
               />
             </span>
-            <DesignButton
-              appearance="tertiary"
-              className="h-12 w-12 shrink-0 px-0"
-              onClick={() => onCopyAddress(addressRow.address)}
-              aria-label={`Copy ${truncateAddress(addressRow.address)}`}
-              icon={<Copy aria-hidden />}
-            />
           </div>
         ))}
       </div>
@@ -136,75 +135,76 @@ export function LabAddressesCard({
       infoText="Every address that has appeared on the simulated chain—usually from mining rewards or transfers—with its current balance. Rows are grouped by owner (a named lab identity or your loaded wallet) so you can copy addresses into the transaction form or see who holds what.
 
 When you send from an address, the wallet spends whole previous outputs (UTXOs) that funded that payment, so the address is fully drained for that spend. Leftover value is not left on the same address: it goes to change on a new address from your wallet. Fresh change addresses reduce address reuse and improve privacy, and they behave like real Bitcoin wallets here. That is why you will see many past addresses with 0 sats—they are no longer holding coins, but they stay listed so you can see where funds once appeared. Compare with the UTXOs card: this view is one total per address; UTXOs lists each spendable coin separately."
-      className="rounded-xl"
+      className="flex flex-col gap-4"
     >
-      <DesignCard>
-        <DesignCardHeader>
-          <DesignCardTitle>Addresses</DesignCardTitle>
-          <DesignCardDescription>
-            Total balance per address (one row per address). After sends, expect lots of 0 sats—spent addresses stay listed.
-          </DesignCardDescription>
-        </DesignCardHeader>
-        <DesignCardContent>
-          {isLoading && totalOwnerCount === 0 ? (
-            <p className="design-type-regular text-muted-foreground py-4">Loading addresses…</p>
-          ) : isError ? (
-            <p className="design-type-regular text-destructive py-4">Could not load addresses.</p>
-          ) : totalOwnerCount === 0 ? (
-            <p className="design-type-regular text-muted-foreground py-4">
-              No addresses yet. Mine blocks to create addresses.
-            </p>
-          ) : (
-            <CardPagination
-              pageSize={LAB_ADDRESS_UTXO_OWNER_PAGE_SIZE}
-              totalCount={totalOwnerCount}
-              pageIndex={ownerPageIndex}
-              onPageChange={setOwnerPageIndex}
-              ariaLabel="Owner groups page"
-            >
-              <div className="space-y-5">
-                {ownerKeys.map((owner) => (
-                  <div
-                    key={owner}
-                    role="group"
-                    aria-label={`${getOwnerDisplayNameWithAddressTypeAria(owner, wallets, entities)} — addresses in this group`}
-                    className="rounded-lg border-[3px] border-border bg-muted/15 p-4 shadow-sm"
-                  >
-                    <h4 className="design-type-emphasis mb-3 flex flex-wrap items-center gap-2">
-                      {getOwnerIcon(owner) === 'wallet' ? (
-                        <Wallet className="h-4 w-4" />
-                      ) : (
-                        <FlaskConical className="h-4 w-4" />
-                      )}
-                      <LabOwnerDisplayWithAddressType
-                        owner={owner}
-                        wallets={wallets}
-                        entities={entities}
-                      />
-                      {isLabEntityOwnerGroupDead(owner, entities) ? (
-                        <Badge variant="secondary" className="gap-1">
-                          <Skull className="h-3 w-3" />
-                          Dead
-                        </Badge>
-                      ) : null}
-                    </h4>
-                    <LabOwnerAddressesInner
-                      ownerKey={owner}
+      <div className="flex flex-col gap-1.5">
+        <DesignCardTitle>Addresses</DesignCardTitle>
+        <DesignCardDescription>
+          Total balance per address (one row per address). After sends, expect lots of 0 sats—spent addresses stay listed.
+        </DesignCardDescription>
+      </div>
+      {isLoading && totalOwnerCount === 0 ? (
+        <p className="design-type-regular text-muted-foreground py-4">Loading addresses…</p>
+      ) : isError ? (
+        <p className="design-type-regular text-destructive py-4">Could not load addresses.</p>
+      ) : totalOwnerCount === 0 ? (
+        <p className="design-type-regular text-muted-foreground py-4">
+          No addresses yet. Mine blocks to create addresses.
+        </p>
+      ) : (
+        <CardPagination
+          pageSize={LAB_ADDRESS_UTXO_OWNER_PAGE_SIZE}
+          totalCount={totalOwnerCount}
+          pageIndex={ownerPageIndex}
+          onPageChange={setOwnerPageIndex}
+          ariaLabel="Owner groups page"
+          controlsPlacement="top"
+        >
+          <div className="space-y-5">
+            {ownerKeys.map((owner) => (
+              <DesignCard
+                key={owner}
+                elevation={1}
+                role="group"
+                aria-label={`${getOwnerDisplayNameWithAddressTypeAria(owner, wallets, entities)} — addresses in this group`}
+              >
+                <DesignCardHeader>
+                  <DesignCardTitle className="flex-wrap">
+                    {getOwnerIcon(owner) === 'wallet' ? (
+                      <Wallet className="h-4 w-4" />
+                    ) : (
+                      <FlaskConical className="h-4 w-4" />
+                    )}
+                    <LabOwnerDisplayWithAddressType
+                      owner={owner}
                       wallets={wallets}
                       entities={entities}
-                      onCopyAddress={onCopyAddress}
-                      addressPageIndex={innerAddressPageByOwner[owner] ?? 0}
-                      onAddressPageChange={(page) =>
-                        setInnerAddressPageByOwner((prev) => ({ ...prev, [owner]: page }))
-                      }
                     />
-                  </div>
-                ))}
-              </div>
-            </CardPagination>
-          )}
-        </DesignCardContent>
-      </DesignCard>
+                    {isLabEntityOwnerGroupDead(owner, entities) ? (
+                      <Badge variant="secondary" className="gap-1">
+                        <Skull className="h-3 w-3" />
+                        Dead
+                      </Badge>
+                    ) : null}
+                  </DesignCardTitle>
+                </DesignCardHeader>
+                <DesignCardContent>
+                  <LabOwnerAddressesInner
+                    ownerKey={owner}
+                    wallets={wallets}
+                    entities={entities}
+                    onCopyAddress={onCopyAddress}
+                    addressPageIndex={innerAddressPageByOwner[owner] ?? 0}
+                    onAddressPageChange={(page) =>
+                      setInnerAddressPageByOwner((prev) => ({ ...prev, [owner]: page }))
+                    }
+                  />
+                </DesignCardContent>
+              </DesignCard>
+            ))}
+          </div>
+        </CardPagination>
+      )}
     </InfomodeWrapper>
   )
 }

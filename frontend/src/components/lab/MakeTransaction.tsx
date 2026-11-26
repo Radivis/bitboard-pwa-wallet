@@ -37,9 +37,22 @@ function parseRandomTransactionCountValue(raw: string): number | null {
   return Number.isNaN(parsedValue) ? null : parsedValue
 }
 
-export function LabMakeTransactionCard({
-  showTxForm,
-  setShowTxForm,
+function LabNoCoinsWarning() {
+  return (
+    <p className="design-type-regular text-amber-600 dark:text-amber-400" role="status">
+      No coins exist yet. Please mine some blocks on the{' '}
+      <a
+        href="/lab/blocks"
+        className="design-type-emphasis underline underline-offset-2 text-amber-700 dark:text-amber-300"
+      >
+        Blocks page
+      </a>{' '}
+      first.
+    </p>
+  )
+}
+
+export function LabManualTransactionCard({
   fromAddress,
   setFromAddress,
   toAddress,
@@ -50,19 +63,11 @@ export function LabMakeTransactionCard({
   setFeeRate,
   onSend,
   sending,
-  controlledAddressesCount,
-  randomTransactionCount,
-  setRandomTransactionCount,
-  onCreateRandomTransactions,
-  creatingRandomTransactions,
-  randomBatchProgress,
-  labEntitiesCount,
   hasMinedBlocks,
+  onClearForm,
   sendDisabledFromDeadEntity = false,
   deadFromEntityDisplayName = '',
 }: {
-  showTxForm: boolean
-  setShowTxForm: (value: boolean) => void
   fromAddress: string
   setFromAddress: (value: string) => void
   toAddress: string
@@ -73,25 +78,13 @@ export function LabMakeTransactionCard({
   setFeeRate: (value: string) => void
   onSend: () => void
   sending: boolean
-  controlledAddressesCount: number
-  randomTransactionCount: string
-  setRandomTransactionCount: (value: string) => void
-  onCreateRandomTransactions: () => void
-  creatingRandomTransactions: boolean
-  randomBatchProgress: { created: number; total: number } | null
-  labEntitiesCount: number
   /** False when the lab chain has no blocks yet (no coinbase UTXOs). */
   hasMinedBlocks: boolean
+  onClearForm: () => void
   sendDisabledFromDeadEntity?: boolean
   deadFromEntityDisplayName?: string
 }) {
   const amountEntry = useUniversalAmountEntry()
-  const selectedRandomCount = parseRandomTransactionCountValue(randomTransactionCount)
-  const showRandomBatchConflictWarning =
-    hasMinedBlocks &&
-    labEntitiesCount > 0 &&
-    selectedRandomCount != null &&
-    selectedRandomCount > labEntitiesCount
   const txActionsDisabled = !hasMinedBlocks
 
   return (
@@ -103,166 +96,157 @@ export function LabMakeTransactionCard({
     >
       <DesignCard>
         <DesignCardHeader>
-          <DesignCardTitle>Transaction</DesignCardTitle>
+          <DesignCardTitle>Create Manual Transaction</DesignCardTitle>
           <DesignCardDescription>Send coins to another address</DesignCardDescription>
         </DesignCardHeader>
         <DesignCardContent className="gap-4">
-          {txActionsDisabled ? (
-            <p
-              className="design-type-regular text-amber-600 dark:text-amber-400"
-              role="status"
+          {txActionsDisabled ? <LabNoCoinsWarning /> : null}
+          <div className="space-y-2">
+            <Label htmlFor="from-address">From address</Label>
+            <DesignInput
+              id="from-address"
+              type="text"
+              leadingIcon={ArrowUpRight}
+              placeholder="bcrt1q... or bcrt1p..."
+              value={fromAddress}
+              onChange={(e) => setFromAddress(e.target.value)}
+            />
+            {sendDisabledFromDeadEntity && deadFromEntityDisplayName ? (
+              <p className="design-type-regular text-muted-foreground" role="status">
+                This address belongs to DEAD lab entity {deadFromEntityDisplayName} — sending is
+                disabled.
+              </p>
+            ) : null}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="to-address">To address</Label>
+            <DesignInput
+              id="to-address"
+              type="text"
+              leadingIcon={ArrowDownLeft}
+              placeholder="bcrt1q... or bcrt1p..."
+              value={toAddress}
+              onChange={(e) => setToAddress(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="amount">Amount ({universalAmountEntryLabel(amountEntry)})</Label>
+            <UniversalAmountInput id="amount" value={amountSats} onChange={setAmountSats} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="fee-rate">
+              <InfomodeWrapper
+                as="span"
+                infoId="lab-fee-rate-sat-vb"
+                infoTitle="Fee rate (sat/vB)"
+                infoText="On Bitcoin, fees pay for block space, not for how many coins you move. Transactions are measured in virtual bytes (vB). Your fee rate is satoshis per vB: how much you offer miners for each unit of space your transaction occupies. More inputs and outputs usually mean a larger transaction and therefore a higher total fee at the same rate. A higher rate generally means faster confirmation when blocks are full; a lower rate saves money but may wait longer. In the lab, tweaking this is a safe way to see how wallets think about priority versus cost—total fee is roughly fee rate × size in vB."
+              >
+                Fee rate (sat/vB)
+              </InfomodeWrapper>
+            </Label>
+            <DesignInput
+              id="fee-rate"
+              type="number"
+              leadingIcon={Gauge}
+              min={0.1}
+              step={0.1}
+              placeholder="1"
+              value={feeRate}
+              onChange={(e) => setFeeRate(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2">
+            <DesignButton
+              onClick={onSend}
+              disabled={txActionsDisabled || sending || sendDisabledFromDeadEntity}
             >
-              No coins exist yet. Please mine some blocks on the{' '}
-              <a
-                href="/lab/blocks"
-                className="design-type-emphasis underline underline-offset-2 text-amber-700 dark:text-amber-300"
-              >
-                Blocks page
-              </a>{' '}
-              first.
-            </p>
-          ) : null}
-          {!showTxForm ? (
-            <div className="space-y-4">
-              <DesignButton
-                appearance="secondary"
-                onClick={() => setShowTxForm(true)}
-                disabled={txActionsDisabled || controlledAddressesCount === 0}
-              >
-                Make transaction
-              </DesignButton>
-              <div className="space-y-2 border rounded-lg p-4">
-                <Label htmlFor="random-transaction-count">Number of random transactions</Label>
-                <DesignInput
-                  id="random-transaction-count"
-                  type="number"
-                  leadingIcon={Hash}
-                  min={MIN_RANDOM_TRANSACTION_COUNT}
-                  max={LAB_MAX_RANDOM_ENTITY_TRANSACTIONS}
-                  value={randomTransactionCount}
-                  onChange={(e) =>
-                    setRandomTransactionCount(parseAndClampRandomTransactionCount(e.target.value))
-                  }
-                  disabled={creatingRandomTransactions || txActionsDisabled}
-                />
-                {hasMinedBlocks && labEntitiesCount === 0 ? (
-                  <p className="design-type-regular text-muted-foreground">
-                    Mining a block to a name enables random transactions.
-                  </p>
-                ) : null}
-                {creatingRandomTransactions && randomBatchProgress != null ? (
-                  <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
-                    <LoadingSpinner text="Rolling random transaction data and signing lab transactions" />
-                    <p className="design-type-regular text-center text-muted-foreground">
-                      Created {randomBatchProgress.created} of {randomBatchProgress.total}{' '}
-                      random transactions
-                    </p>
-                  </div>
-                ) : null}
-                <DesignButton
-                  appearance="tertiary"
-                  onClick={onCreateRandomTransactions}
-                  disabled={
-                    txActionsDisabled || creatingRandomTransactions || labEntitiesCount === 0
-                  }
-                >
-                  Make random transaction
-                </DesignButton>
-                {showRandomBatchConflictWarning ? (
-                  <p
-                    className="design-type-regular text-amber-600 dark:text-amber-400"
-                    role="status"
-                  >
-                    You chose more random transactions than there are lab entities. That makes
-                    conflicting spends very likely, so not every transaction may end up in a block.
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4 border rounded-lg p-4">
-              <div className="space-y-2">
-                <Label htmlFor="from-address">From address</Label>
-                <DesignInput
-                  id="from-address"
-                  type="text"
-                  leadingIcon={ArrowUpRight}
-                  placeholder="bcrt1q... or bcrt1p..."
-                  value={fromAddress}
-                  onChange={(e) => setFromAddress(e.target.value)}
-                />
-                {sendDisabledFromDeadEntity && deadFromEntityDisplayName ? (
-                  <p className="design-type-regular text-muted-foreground" role="status">
-                    This address belongs to DEAD lab entity {deadFromEntityDisplayName} — sending is
-                    disabled.
-                  </p>
-                ) : null}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="to-address">To address</Label>
-                <DesignInput
-                  id="to-address"
-                  type="text"
-                  leadingIcon={ArrowDownLeft}
-                  placeholder="bcrt1q... or bcrt1p..."
-                  value={toAddress}
-                  onChange={(e) => setToAddress(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="amount">Amount ({universalAmountEntryLabel(amountEntry)})</Label>
-                <UniversalAmountInput
-                  id="amount"
-                  value={amountSats}
-                  onChange={setAmountSats}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="fee-rate">
-                  <InfomodeWrapper
-                    as="span"
-                    infoId="lab-fee-rate-sat-vb"
-                    infoTitle="Fee rate (sat/vB)"
-                    infoText="On Bitcoin, fees pay for block space, not for how many coins you move. Transactions are measured in virtual bytes (vB). Your fee rate is satoshis per vB: how much you offer miners for each unit of space your transaction occupies. More inputs and outputs usually mean a larger transaction and therefore a higher total fee at the same rate. A higher rate generally means faster confirmation when blocks are full; a lower rate saves money but may wait longer. In the lab, tweaking this is a safe way to see how wallets think about priority versus cost—total fee is roughly fee rate × size in vB."
-                  >
-                    Fee rate (sat/vB)
-                  </InfomodeWrapper>
-                </Label>
-                <DesignInput
-                  id="fee-rate"
-                  type="number"
-                  leadingIcon={Gauge}
-                  min={0.1}
-                  step={0.1}
-                  placeholder="1"
-                  value={feeRate}
-                  onChange={(e) => setFeeRate(e.target.value)}
-                />
-              </div>
-              <div className="flex gap-2">
-                <DesignButton
-                  onClick={onSend}
-                  disabled={txActionsDisabled || sending || sendDisabledFromDeadEntity}
-                >
-                  {sending ? 'Sending...' : 'Send'}
-                </DesignButton>
-                <DesignButton
-                  appearance="secondary"
-                  onClick={() => {
-                    setShowTxForm(false)
-                    setFromAddress('')
-                    setToAddress('')
-                    setAmountSats('')
-                  }}
-                  disabled={sending}
-                >
-                  Cancel
-                </DesignButton>
-              </div>
-            </div>
-          )}
+              {sending ? 'Sending...' : 'Send'}
+            </DesignButton>
+            <DesignButton appearance="secondary" onClick={onClearForm} disabled={sending}>
+              Cancel
+            </DesignButton>
+          </div>
         </DesignCardContent>
-    </DesignCard>
+      </DesignCard>
     </InfomodeWrapper>
+  )
+}
+
+export function LabRandomTransactionCard({
+  randomTransactionCount,
+  setRandomTransactionCount,
+  onCreateRandomTransactions,
+  creatingRandomTransactions,
+  randomBatchProgress,
+  labEntitiesCount,
+  hasMinedBlocks,
+}: {
+  randomTransactionCount: string
+  setRandomTransactionCount: (value: string) => void
+  onCreateRandomTransactions: () => void
+  creatingRandomTransactions: boolean
+  randomBatchProgress: { created: number; total: number } | null
+  labEntitiesCount: number
+  /** False when the lab chain has no blocks yet (no coinbase UTXOs). */
+  hasMinedBlocks: boolean
+}) {
+  const selectedRandomCount = parseRandomTransactionCountValue(randomTransactionCount)
+  const showRandomBatchConflictWarning =
+    hasMinedBlocks &&
+    labEntitiesCount > 0 &&
+    selectedRandomCount != null &&
+    selectedRandomCount > labEntitiesCount
+  const txActionsDisabled = !hasMinedBlocks
+
+  return (
+    <DesignCard>
+      <DesignCardHeader>
+        <DesignCardTitle>Create Random Transactions</DesignCardTitle>
+      </DesignCardHeader>
+      <DesignCardContent className="gap-4">
+        {txActionsDisabled ? <LabNoCoinsWarning /> : null}
+        <div className="space-y-2">
+          <Label htmlFor="random-transaction-count">Number of random transactions</Label>
+          <DesignInput
+            id="random-transaction-count"
+            type="number"
+            leadingIcon={Hash}
+            min={MIN_RANDOM_TRANSACTION_COUNT}
+            max={LAB_MAX_RANDOM_ENTITY_TRANSACTIONS}
+            value={randomTransactionCount}
+            onChange={(e) =>
+              setRandomTransactionCount(parseAndClampRandomTransactionCount(e.target.value))
+            }
+            disabled={creatingRandomTransactions || txActionsDisabled}
+          />
+        </div>
+        {hasMinedBlocks && labEntitiesCount === 0 ? (
+          <p className="design-type-regular text-muted-foreground">
+            Mining a block to a name enables random transactions.
+          </p>
+        ) : null}
+        {creatingRandomTransactions && randomBatchProgress != null ? (
+          <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+            <LoadingSpinner text="Rolling random transaction data and signing lab transactions" />
+            <p className="design-type-regular text-center text-muted-foreground">
+              Created {randomBatchProgress.created} of {randomBatchProgress.total} random
+              transactions
+            </p>
+          </div>
+        ) : null}
+        <DesignButton
+          onClick={onCreateRandomTransactions}
+          disabled={txActionsDisabled || creatingRandomTransactions || labEntitiesCount === 0}
+        >
+          Make random transaction
+        </DesignButton>
+        {showRandomBatchConflictWarning ? (
+          <p className="design-type-regular text-amber-600 dark:text-amber-400" role="status">
+            You chose more random transactions than there are lab entities. That makes conflicting
+            spends very likely, so not every transaction may end up in a block.
+          </p>
+        ) : null}
+      </DesignCardContent>
+    </DesignCard>
   )
 }

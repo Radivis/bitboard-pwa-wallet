@@ -109,6 +109,7 @@ test.describe('Lab', { tag: '@lab' }, () => {
       timeout: 15000,
     })
     await page.getByRole('navigation', { name: 'Lab', exact: true }).getByRole('link', { name: 'Transactions' }).click()
+    await page.getByRole('button', { name: 'Random Tx' }).click()
     await expect(page.getByText('Mining a block to a name enables random transactions.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Make random transaction' })).toBeDisabled()
   })

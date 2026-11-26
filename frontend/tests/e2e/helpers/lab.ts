@@ -508,7 +508,6 @@ export async function createTransactionInLab(
     timeout: 15000,
   })
 
-  await page.getByRole('button', { name: 'Make transaction' }).click()
   await page.getByLabel('From address').fill(fromAddress)
   await page.getByLabel('To address').fill(toAddress)
   await page.getByLabel('Amount (sat)').fill(String(amountSats))
@@ -535,6 +534,7 @@ export async function createRandomTransactionsInLab(
     timeout: 15000,
   })
 
+  await page.getByRole('button', { name: 'Random Tx' }).click()
   await page.getByLabel('Number of random transactions').fill(String(count))
   await page.getByRole('button', { name: 'Make random transaction' }).click()
 

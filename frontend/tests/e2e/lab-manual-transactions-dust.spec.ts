@@ -45,7 +45,6 @@ test.describe('Lab manual transactions dust UX', { tag: '@lab' }, () => {
     expect(bobAddress).toBeDefined()
 
     await goToLabTransactionsPage(page)
-    await page.getByRole('button', { name: 'Make transaction' }).click()
     await page.getByLabel('From address').fill(aliceAddress!)
     await page.getByLabel('To address').fill(bobAddress!)
     await page.getByLabel('Amount (sat)').fill('200')
@@ -92,7 +91,6 @@ test.describe('Lab manual transactions dust UX', { tag: '@lab' }, () => {
     expect(getUtxoSumByOwner(state, 'Alice')).toBe(1100)
 
     await goToLabTransactionsPage(page)
-    await page.getByRole('button', { name: 'Make transaction' }).click()
     await page.getByLabel('From address').fill(aliceAddress!)
     await page.getByLabel('To address').fill(bobAddress!)
     await page.getByLabel('Amount (sat)').fill('800')
@@ -129,7 +127,6 @@ test.describe('Lab manual transactions dust UX', { tag: '@lab' }, () => {
     expect(getUtxoSumByOwner(state, 'Alice')).toBe(1100)
 
     await goToLabTransactionsPage(page)
-    await page.getByRole('button', { name: 'Make transaction' }).click()
     await page.getByLabel('From address').fill(aliceAddress!)
     await page.getByLabel('To address').fill(bobAddress!)
     await page.getByLabel('Amount (sat)').fill('800')

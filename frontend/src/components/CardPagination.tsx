@@ -15,6 +15,10 @@ export type CardPaginationProps = {
   className?: string
   /** Accessible name for the page trigger and the page list. */
   ariaLabel?: string
+  /** Where the page controls sit relative to the page content. */
+  controlsPlacement?: 'top' | 'bottom'
+  /** Draws a rule between bottom controls and the content. Top controls stay unruled. */
+  showDivider?: boolean
 }
 
 export function CardPagination({
@@ -25,6 +29,8 @@ export function CardPagination({
   children,
   className,
   ariaLabel = 'Page',
+  controlsPlacement = 'bottom',
+  showDivider = true,
 }: CardPaginationProps) {
   if (totalCount <= pageSize) {
     return <div className={className}>{children}</div>
@@ -32,18 +38,27 @@ export function CardPagination({
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
   const safePageIndex = Math.min(Math.max(0, pageIndex), totalPages - 1)
+  const controls = (
+    <div
+      className={cn(
+        'flex flex-wrap items-center justify-center',
+        controlsPlacement === 'bottom' && showDivider && 'border-t border-border pt-3',
+      )}
+    >
+      <DesignPagination
+        page={safePageIndex + 1}
+        totalPages={totalPages}
+        ariaLabel={ariaLabel}
+        onPageChange={(page) => onPageChange(page - 1)}
+      />
+    </div>
+  )
 
   return (
     <div className={cn('space-y-3', className)}>
+      {controlsPlacement === 'top' ? controls : null}
       {children}
-      <div className="flex flex-wrap items-center justify-center border-t border-border pt-3">
-        <DesignPagination
-          page={safePageIndex + 1}
-          totalPages={totalPages}
-          ariaLabel={ariaLabel}
-          onPageChange={(page) => onPageChange(page - 1)}
-        />
-      </div>
+      {controlsPlacement === 'bottom' ? controls : null}
     </div>
   )
 }

@@ -25,5 +25,29 @@ describe('CardPagination', () => {
     expect(screen.getByRole('button', { name: 'Last page' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Page 1/2' })).toHaveTextContent('1/2')
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    const contentBeforeControls =
+      screen.getByText('Page content').compareDocumentPosition(
+        screen.getByRole('button', { name: 'First page' }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    expect(contentBeforeControls).toBeTruthy()
+  })
+
+  it('places controls above the content when controlsPlacement is top', () => {
+    renderWithProviders(
+      <CardPagination
+        totalCount={25}
+        pageSize={20}
+        pageIndex={0}
+        onPageChange={vi.fn()}
+        controlsPlacement="top"
+      >
+        <div>Page content</div>
+      </CardPagination>,
+    )
+    const controlsBeforeContent =
+      screen.getByRole('button', { name: 'First page' }).compareDocumentPosition(
+        screen.getByText('Page content'),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    expect(controlsBeforeContent).toBeTruthy()
   })
 })

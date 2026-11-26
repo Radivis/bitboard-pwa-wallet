@@ -77,7 +77,6 @@ export function useLabIndexPageData() {
   const { data: activeWallet } = useWallet(activeWalletId)
   const { data: wallets = [] } = useWallets()
 
-  const [showTxForm, setShowTxForm] = useState(false)
   const [fromAddress, setFromAddress] = useState('')
   const [toAddress, setToAddress] = useState('')
   const [amountSats, setAmountSats] = useState('')
@@ -168,7 +167,6 @@ export function useLabIndexPageData() {
   }, [])
 
   const clearSendForm = useCallback(() => {
-    setShowTxForm(false)
     setFromAddress('')
     setToAddress('')
     setAmountSats('')
@@ -427,15 +425,6 @@ export function useLabIndexPageData() {
       .finally(() => setRandomBatchProgress(null))
   }, [createRandomTxMutation, randomTransactionCount])
 
-  const controlledAddresses = useMemo(() => {
-    return addresses.filter((addressRow) => {
-      if (addressRow.wif) return true
-      const owner = lookupLabAddressOwner(addressRow.address, addressToOwner)
-      if (owner == null) return false
-      if (owner.kind === 'wallet') return false
-      return getBalanceForAddress(addressRow.address) > 0
-    })
-  }, [addresses, addressToOwner, getBalanceForAddress])
   const txDetailsByTxid = useMemo(
     () => new Map(txDetails.map((txDetail) => [txDetail.txid, txDetail])),
     [txDetails],
@@ -473,8 +462,6 @@ export function useLabIndexPageData() {
     walletStatus,
     currentAddress,
     activeWallet: activeWallet ?? undefined,
-    showTxForm,
-    setShowTxForm,
     fromAddress,
     setFromAddress,
     toAddress,
@@ -498,7 +485,7 @@ export function useLabIndexPageData() {
     onDustCase2KeepExact,
     onDustCase2IncreaseToChangeFree,
     onCloseDustCase2Modal: closeDustCase2Modal,
-    controlledAddressesCount: controlledAddresses.length,
+    onClearForm: clearSendForm,
     randomTransactionCount,
     setRandomTransactionCount,
     onCreateRandomTransactions: handleCreateRandomTransactions,
