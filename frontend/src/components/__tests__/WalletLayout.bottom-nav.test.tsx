@@ -36,7 +36,7 @@ vi.mock('@/lib/wallet/prepare-active-wallet-switch', () => ({
   prepareActiveWalletSwitch: vi.fn(),
 }))
 
-function renderWalletLayout() {
+function renderWalletLayout(initialPath = '/') {
   const queryClient = createTestQueryClient()
   const rootRoute = createRootRoute({
     component: () => (
@@ -49,14 +49,17 @@ function renderWalletLayout() {
       </QueryClientProvider>
     ),
   })
-  const walletRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: 'wallet',
-    component: () => <div>wallet page</div>,
-  })
+  const pagePaths = ['/', 'wallet', 'lab/blocks', 'lab/transactions', 'lab/control']
+  const pageRoutes = pagePaths.map((path) =>
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path,
+      component: () => <div>{path} page</div>,
+    }),
+  )
   const router = createRouter({
-    routeTree: rootRoute.addChildren([walletRoute]),
-    history: createMemoryHistory({ initialEntries: ['/wallet'] }),
+    routeTree: rootRoute.addChildren(pageRoutes),
+    history: createMemoryHistory({ initialEntries: [initialPath] }),
   })
 
   return render(<RouterProvider router={router} />)
@@ -89,7 +92,7 @@ describe('WalletLayout section nav toggle', () => {
 
   it('hides the section nav and keeps the toggle, then shows the nav again', async () => {
     const user = userEvent.setup()
-    renderWalletLayout()
+    renderWalletLayout('/wallet')
 
     const hideButton = await screen.findByRole('button', { name: 'Hide navigation' })
     const nav = sectionNav()
@@ -126,5 +129,15 @@ describe('WalletLayout section nav toggle', () => {
     expect(sectionNav()).toHaveAttribute('aria-hidden', 'false')
     expect(sectionNav().className).not.toContain('translate-y-full')
     expect(screen.getByRole('navigation', { name: 'Wallet' })).toBeInTheDocument()
+  })
+
+  it('shows Blocks, Transactions, and Control in the Lab section nav', async () => {
+    renderWalletLayout('/lab/blocks')
+
+    const nav = await screen.findByRole('navigation', { name: 'Lab' })
+    expect(nav).toHaveTextContent('Blocks')
+    expect(nav).toHaveTextContent('Transactions')
+    expect(nav).toHaveTextContent('Control')
+    expect(nav).not.toHaveTextContent('Layer 2')
   })
 })

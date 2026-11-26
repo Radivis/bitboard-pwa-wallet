@@ -19,7 +19,6 @@ import {
   Tags,
   History,
   Blocks,
-  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { designNavBarSurfaceClassName } from '@/components/design/design-drawer-chrome'
@@ -191,14 +190,6 @@ const LAB_SUB_NAV_ITEMS: SectionSubNavItem[] = [
     icon: ArrowLeftRight,
     linkPreload: false,
     isActive: (pathname) => pathname === '/lab/transactions',
-  },
-  {
-    kind: 'pathname',
-    to: '/lab/layer-2',
-    label: 'Layer 2',
-    icon: Zap,
-    linkPreload: false,
-    isActive: (pathname) => pathname === '/lab/layer-2',
   },
   {
     kind: 'pathname',
