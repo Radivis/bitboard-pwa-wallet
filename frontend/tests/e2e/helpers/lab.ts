@@ -203,37 +203,38 @@ export async function mineBlocksInLab(
     }
   }
 
+  await page.getByRole('button', { name: 'Mine', exact: true }).click()
   await page.getByLabel('Number of blocks').fill(String(count))
   await page.getByRole('button', {
     name: ownerType === LabOwnerType.LabEntity ? 'Lab entity' : 'Wallet',
     exact: true,
   }).click()
 
-  await expect(page.getByRole('button', { name: 'Mine blocks' })).toBeEnabled({
+  const mineButtonName = count === 1 ? 'Mine block' : 'Mine blocks'
+  await expect(page.getByRole('button', { name: mineButtonName, exact: true })).toBeEnabled({
     timeout: 20000,
   })
 
   if (ownerType === LabOwnerType.LabEntity) {
-    const select = page.locator('#lab-entity-mine-select')
-    await expect(select).toBeVisible()
+    const entityMenu = page.locator('#lab-entity-mine-select')
+    await expect(entityMenu).toBeVisible()
     if (options?.ownerName?.trim()) {
       const name = options.ownerName.trim()
+      await entityMenu.click()
       /** Matches entity name alone or with " · Taproot/SegWit" when SegWit address options are on. */
-      const optionLabel = await select
-        .locator('option')
-        .filter({
-          hasText: new RegExp(`^${escapeRegExp(name)}( \u00b7 .+)?$`),
+      await page
+        .getByRole('option', {
+          name: new RegExp(`^${escapeRegExp(name)}( \u00b7 .+)?$`),
         })
-        .first()
-        .innerText()
-      await select.selectOption({ label: optionLabel.trim() })
+        .click()
     } else if (options?.randomAnonymous) {
-      await select.selectOption({ index: 0 })
+      await entityMenu.click()
+      await page.getByRole('option').first().click()
     }
   }
 
-  await page.getByRole('button', { name: 'Mine blocks' }).click()
-  await expect(page.getByRole('button', { name: 'Mine blocks' })).toBeEnabled({
+  await page.getByRole('button', { name: mineButtonName, exact: true }).click()
+  await expect(page.getByRole('button', { name: mineButtonName, exact: true })).toBeEnabled({
     timeout: 30000,
   })
 

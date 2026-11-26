@@ -12,6 +12,10 @@ import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { LabOwnerDisplayWithAddressType } from '@/components/lab/LabOwnerDisplayWithAddressType'
 import { DesignLabTransactionCard } from '@/components/design/DesignLabTransactionCard'
+import {
+  LabTransactionCardGrid,
+  labTransactionCardGridCellClassName,
+} from '@/components/lab/LabTransactionCardGrid'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import type { LabBlockDetails } from '@/workers/lab-api'
 import {
@@ -195,7 +199,7 @@ function labBlockTxList(
   isTemplate: boolean,
 ) {
   return (
-    <div className="flex flex-wrap items-start gap-3">
+    <LabTransactionCardGrid>
       {txs.map((tx) => {
         const coinbaseNoTxPageYet = isTemplate && isCoinbase(tx)
         const isCoinbaseTx = isCoinbase(tx)
@@ -208,10 +212,11 @@ function labBlockTxList(
             wallets={wallets}
             entities={entities}
             variant={isCoinbaseTx ? 'coinbase' : 'transfer'}
+            className="h-full w-full"
           />
         )
         return coinbaseNoTxPageYet ? (
-          <div key={tx.txid} className="w-fit max-w-full">
+          <div key={tx.txid} className={labTransactionCardGridCellClassName}>
             {transactionCard}
           </div>
         ) : (
@@ -219,14 +224,14 @@ function labBlockTxList(
             key={tx.txid}
             to="/lab/tx/$txid"
             params={{ txid: tx.txid }}
-            className="block w-fit max-w-full rounded-[20px] outline-none"
+            className={labTransactionCardGridCellClassName}
             aria-label={`Open transaction ${truncateAddress(tx.txid)}`}
           >
             {transactionCard}
           </Link>
         )
       })}
-    </div>
+    </LabTransactionCardGrid>
   )
 }
 
