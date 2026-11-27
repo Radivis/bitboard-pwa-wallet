@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { AlertTriangle, Coins, FlaskConical, Layers, RefreshCw, Zap } from 'lucide-react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { BarkIcon } from '@/components/icons/BarkIcon'
@@ -18,6 +18,13 @@ import { ArkadeEnableConfirmModal } from '@/components/settings/ArkadeEnableConf
 import { BarkEnableConfirmModal } from '@/components/settings/BarkEnableConfirmModal'
 import { MainnetAccessConfirmModal } from '@/components/settings/MainnetAccessConfirmModal'
 import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 
 type FeatureOnOffValue = 'off' | 'on'
 
@@ -25,6 +32,28 @@ const FEATURE_ON_OFF_OPTIONS: readonly DesignSwitchOption<FeatureOnOffValue>[] =
   { value: 'off', label: 'Off' },
   { value: 'on', label: 'On' },
 ]
+
+function FeatureGroupCard({
+  title,
+  description,
+  children,
+}: {
+  title: string
+  description?: string
+  children: ReactNode
+}) {
+  return (
+    <DesignCard>
+      <DesignCardHeader>
+        <DesignCardTitle>{title}</DesignCardTitle>
+        {description != null ? (
+          <DesignCardDescription>{description}</DesignCardDescription>
+        ) : null}
+      </DesignCardHeader>
+      <DesignCardContent className="space-y-4">{children}</DesignCardContent>
+    </DesignCard>
+  )
+}
 
 function FeatureOnOffSwitch({
   label,
@@ -121,7 +150,12 @@ export function FeatureToggles() {
   }, [setIsSegwitAddressesEnabled])
 
   return (
-    <div className="space-y-4">
+    <>
+      <div className="space-y-6">
+      <FeatureGroupCard
+        title="Layer 1 Features"
+        description="Basic Bitcoin wallet functionality"
+      >
       <InfomodeWrapper
         infoId="settings-feature-mainnet-access"
         infoTitle="Mainnet access"
@@ -141,31 +175,6 @@ export function FeatureToggles() {
                 setMainnetConfirmOpen(true)
               } else {
                 void handleMainnetAccessOff()
-              }
-            }}
-          />
-        </div>
-      </InfomodeWrapper>
-
-      <InfomodeWrapper
-        infoId="settings-feature-regtest-mode"
-        infoTitle="Regtest mode"
-        infoText="Regtest is an external offline test blockchain that developers run locally to try Bitcoin application behavior quickly and safely—separate from mainnet and public test networks. Enable this only if you connect to a Regtest node (for example Esplora on localhost)."
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <FlaskConical className="h-4 w-4" />
-            <span className="design-type-emphasis">Regtest mode (only for developers)</span>
-          </div>
-          <FeatureOnOffSwitch
-            label="Enable Regtest mode for developers"
-            enabled={isRegtestModeEnabled}
-            disabled={regtestModeSwitchBusy}
-            onEnabledChange={(enabled) => {
-              if (enabled) {
-                setIsRegtestModeEnabled(true)
-              } else {
-                void handleRegtestModeOff()
               }
             }}
           />
@@ -214,89 +223,128 @@ export function FeatureToggles() {
           />
         </div>
       </InfomodeWrapper>
+      </FeatureGroupCard>
 
-      <InfomodeWrapper
-        infoId="settings-feature-periodic-sync"
-        infoTitle="Periodic sync"
-        infoText="When enabled, loaded rails can poll Esplora, NWC, or the Arkade operator on a timer you configure under Settings → Main. Off by default: the wallet syncs on unlock and when you tap Sync on the dashboard. Polling runs only while this tab is visible."
+      <FeatureGroupCard
+        title="Layer 2 Features"
+        description="Additional networks for faster and cheaper transactions"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <RefreshCw className="h-4 w-4" />
-            <span className="design-type-emphasis">Periodic sync</span>
+        <InfomodeWrapper
+          infoId={ARKADE_INFOMODE_IDS.featureToggle}
+          infoComponent={ArkadeFeatureInfomodeContent}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <ArkadeIcon className="h-4 w-4" />
+              <span className="design-type-emphasis">Arkade</span>
+            </div>
+            <FeatureOnOffSwitch
+              label="Enable Arkade offchain layer"
+              enabled={isArkadeEnabled}
+              onEnabledChange={(enabled) => {
+                if (enabled) {
+                  setArkadeConfirmOpen(true)
+                } else {
+                  setIsArkadeEnabled(false)
+                }
+              }}
+            />
           </div>
-          <FeatureOnOffSwitch
-            label="Enable periodic sync"
-            enabled={isPeriodicSyncEnabled}
-            onEnabledChange={setIsPeriodicSyncEnabled}
-          />
-        </div>
-      </InfomodeWrapper>
+        </InfomodeWrapper>
 
-      <InfomodeWrapper
-        infoId={ARKADE_INFOMODE_IDS.featureToggle}
-        infoComponent={ArkadeFeatureInfomodeContent}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ArkadeIcon className="h-4 w-4" />
-            <span className="design-type-emphasis">Arkade</span>
+        <InfomodeWrapper
+          infoId="settings-feature-bark"
+          infoTitle="Bark"
+          infoText="Bark is Second's Ark wallet on Signet (ark.signet.2nd.dev) and Mainnet (ark.second.tech). Off by default. Turning it on opens a Bark session when this wallet is unlocked on Signet or Mainnet. Each network keeps its own encrypted protocol state, separate from the on-chain and Arkade totals."
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <BarkIcon className="h-4 w-4" />
+              <span className="design-type-emphasis">Bark</span>
+            </div>
+            <FeatureOnOffSwitch
+              label="Enable Bark rail"
+              enabled={isBarkEnabled}
+              onEnabledChange={(enabled) => {
+                if (enabled) {
+                  setBarkConfirmOpen(true)
+                } else {
+                  setIsBarkEnabled(false)
+                }
+              }}
+            />
           </div>
-          <FeatureOnOffSwitch
-            label="Enable Arkade offchain layer"
-            enabled={isArkadeEnabled}
-            onEnabledChange={(enabled) => {
-              if (enabled) {
-                setArkadeConfirmOpen(true)
-              } else {
-                setIsArkadeEnabled(false)
-              }
-            }}
-          />
-        </div>
-      </InfomodeWrapper>
+        </InfomodeWrapper>
 
-      <InfomodeWrapper
-        infoId="settings-feature-bark"
-        infoTitle="Bark"
-        infoText="Bark is Second's Ark wallet on Signet (ark.signet.2nd.dev) and Mainnet (ark.second.tech). Off by default. Turning it on opens a Bark session when this wallet is unlocked on Signet or Mainnet. Each network keeps its own encrypted protocol state, separate from the on-chain and Arkade totals."
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BarkIcon className="h-4 w-4" />
-            <span className="design-type-emphasis">Bark</span>
+        <InfomodeWrapper
+          infoId="settings-feature-lightning"
+          infoTitle="Lightning Network"
+          infoText="The Lightning Network is a layer-2 payment protocol on top of Bitcoin. It enables fast, low-cost transactions by creating payment channels between nodes. Turn this on to enable Lightning-capable screens and flows in the app. Actual Lightning send, receive, and channel management are available when your wallet is on Mainnet, Testnet, or Signet—not on Labnet or Regtest."
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Zap className="h-4 w-4" />
+              <span className="design-type-emphasis">Lightning</span>
+            </div>
+            <FeatureOnOffSwitch
+              label="Enable Lightning Network"
+              enabled={isLightningEnabled}
+              onEnabledChange={setIsLightningEnabled}
+            />
           </div>
-          <FeatureOnOffSwitch
-            label="Enable Bark rail"
-            enabled={isBarkEnabled}
-            onEnabledChange={(enabled) => {
-              if (enabled) {
-                setBarkConfirmOpen(true)
-              } else {
-                setIsBarkEnabled(false)
-              }
-            }}
-          />
-        </div>
-      </InfomodeWrapper>
+        </InfomodeWrapper>
+      </FeatureGroupCard>
 
-      <InfomodeWrapper
-        infoId="settings-feature-lightning"
-        infoTitle="Lightning Network"
-        infoText="The Lightning Network is a layer-2 payment protocol on top of Bitcoin. It enables fast, low-cost transactions by creating payment channels between nodes. Turn this on to enable Lightning-capable screens and flows in the app. Actual Lightning send, receive, and channel management are available when your wallet is on Mainnet, Testnet, or Signet—not on Labnet or Regtest."
+      <FeatureGroupCard
+        title="General Features"
+        description="Not specific to layer 1 or layer 2"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Zap className="h-4 w-4" />
-            <span className="design-type-emphasis">Lightning</span>
+        <InfomodeWrapper
+          infoId="settings-feature-periodic-sync"
+          infoTitle="Periodic sync"
+          infoText="When enabled, loaded rails can poll Esplora, NWC, or the Arkade operator on a timer you configure under Settings → Main. Off by default: the wallet syncs on unlock and when you tap Sync on the dashboard. Polling runs only while this tab is visible."
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <RefreshCw className="h-4 w-4" />
+              <span className="design-type-emphasis">Periodic sync</span>
+            </div>
+            <FeatureOnOffSwitch
+              label="Enable periodic sync"
+              enabled={isPeriodicSyncEnabled}
+              onEnabledChange={setIsPeriodicSyncEnabled}
+            />
           </div>
-          <FeatureOnOffSwitch
-            label="Enable Lightning Network"
-            enabled={isLightningEnabled}
-            onEnabledChange={setIsLightningEnabled}
-          />
-        </div>
-      </InfomodeWrapper>
+        </InfomodeWrapper>
+      </FeatureGroupCard>
+
+      <FeatureGroupCard title="Only for developers">
+        <InfomodeWrapper
+          infoId="settings-feature-regtest-mode"
+          infoTitle="Regtest mode"
+          infoText="Regtest is an external offline test blockchain that developers run locally to try Bitcoin application behavior quickly and safely—separate from mainnet and public test networks. Enable this only if you connect to a Regtest node (for example Esplora on localhost)."
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <FlaskConical className="h-4 w-4" />
+              <span className="design-type-emphasis">Regtest mode</span>
+            </div>
+            <FeatureOnOffSwitch
+              label="Enable Regtest mode for developers"
+              enabled={isRegtestModeEnabled}
+              disabled={regtestModeSwitchBusy}
+              onEnabledChange={(enabled) => {
+                if (enabled) {
+                  setIsRegtestModeEnabled(true)
+                } else {
+                  void handleRegtestModeOff()
+                }
+              }}
+            />
+          </div>
+        </InfomodeWrapper>
+      </FeatureGroupCard>
+      </div>
 
       <MainnetAccessConfirmModal
         open={mainnetConfirmOpen}
@@ -315,6 +363,6 @@ export function FeatureToggles() {
         onOpenChange={setBarkConfirmOpen}
         onConfirm={() => setIsBarkEnabled(true)}
       />
-    </div>
+    </>
   )
 }

@@ -216,6 +216,50 @@ describe('Settings routes', () => {
   })
 
   describe('SettingsFeaturesPage', () => {
+    function featureCard(title: string) {
+      const card = screen.getByText(title).closest('[data-slot="design-card"]')
+      expect(card).toBeTruthy()
+      return card as HTMLElement
+    }
+
+    it('groups optional features into layer 1, layer 2, and general cards', () => {
+      renderWithProviders(<SettingsFeaturesPage />)
+
+      const pageTitle = screen.getByRole('heading', { name: 'Features', level: 2 })
+      const pageDescription = screen.getByText('Enable optional wallet capabilities.')
+      expect(
+        pageTitle.compareDocumentPosition(pageDescription) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(pageDescription.closest('[data-slot="design-card"]')).toBeNull()
+
+      const layer1 = featureCard('Layer 1 Features')
+      expect(within(layer1).getByText('Basic Bitcoin wallet functionality')).toBeInTheDocument()
+      expect(within(layer1).getByText('Mainnet access')).toBeInTheDocument()
+      expect(within(layer1).getByText('SegWit addresses')).toBeInTheDocument()
+      expect(within(layer1).getByText('UTXO selection')).toBeInTheDocument()
+      expect(within(layer1).queryByText('Arkade')).not.toBeInTheDocument()
+
+      const layer2 = featureCard('Layer 2 Features')
+      expect(
+        within(layer2).getByText('Additional networks for faster and cheaper transactions'),
+      ).toBeInTheDocument()
+      expect(within(layer2).getByText('Arkade')).toBeInTheDocument()
+      expect(within(layer2).getByText('Bark')).toBeInTheDocument()
+      expect(within(layer2).getByText('Lightning')).toBeInTheDocument()
+      expect(within(layer2).queryByText('Periodic sync')).not.toBeInTheDocument()
+
+      const general = featureCard('General Features')
+      expect(within(general).getByText('Not specific to layer 1 or layer 2')).toBeInTheDocument()
+      expect(within(general).getByText('Periodic sync')).toBeInTheDocument()
+
+      const developers = featureCard('Only for developers')
+      expect(developers.querySelector('[data-slot="design-card-description"]')).toBeNull()
+      expect(within(developers).getByText('Regtest mode')).toBeInTheDocument()
+      expect(
+        general.compareDocumentPosition(developers) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+
     function featureOnButton(name: string) {
       return within(screen.getByRole('group', { name })).getByRole('button', { name: 'On' })
     }
