@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Eraser } from 'lucide-react'
+import { Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { getDatabase, ensureSchemaAndDataMigrated, isWalletDatabaseTeardownBlockedError, useWallets } from '@/db'
 import { anyWalletHasNoMnemonicBackupFlag } from '@/db/wallet-no-mnemonic-backup'
@@ -154,8 +154,8 @@ export function CompleteDataWipeCard() {
       >
         <DesignCardHeader>
           <DesignCardTitle>
-            <Eraser className="h-5 w-5" />
-            Delete all app data
+            <TriangleAlert className="h-5 w-5" aria-hidden />
+            Danger zone
           </DesignCardTitle>
           <DesignCardDescription>
             Permanently remove all local Bitboard data on this device: the wallet database and the
@@ -172,6 +172,7 @@ export function CompleteDataWipeCard() {
               resetRiskModalForm()
               setRiskModalOpen(true)
             }}
+            icon={<Trash2 aria-hidden />}
           >
             Delete all app data
           </DesignDestructiveButton>

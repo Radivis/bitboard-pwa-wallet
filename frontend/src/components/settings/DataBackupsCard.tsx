@@ -107,7 +107,7 @@ export function DataBackupsCard() {
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <DesignButton
             type="button"
-            appearance="secondary"
+            appearance="primary"
             disabled={nearZeroActive || exportBusy !== null}
             onClick={() => exportWallet()}
             className="w-full sm:w-auto"

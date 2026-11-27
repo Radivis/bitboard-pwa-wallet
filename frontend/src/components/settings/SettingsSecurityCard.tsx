@@ -64,7 +64,7 @@ export function SettingsSecurityCard({
             <>
               <DesignButton
                 type="button"
-                appearance="tertiary"
+                appearance="secondary"
                 disabled={!hasWallets}
                 onClick={onOpenChangePassword}
               >

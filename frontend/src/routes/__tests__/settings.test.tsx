@@ -125,6 +125,7 @@ describe('Settings routes', () => {
       nearZeroSecurityState.active = true
       renderWithProviders(<SettingsSecurityPage />)
       const exportButton = screen.getByRole('button', { name: 'Export wallet data' })
+      expect(exportButton).toHaveAttribute('data-type', 'primary')
       expect(exportButton).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Import wallet backup' })).toBeEnabled()
       expect(
@@ -155,7 +156,9 @@ describe('Settings routes', () => {
         { walletId: 1, name: 'Test', createdAt: new Date().toISOString() },
       ]
       renderWithProviders(<SettingsSecurityPage />)
-      expect(screen.getByRole('button', { name: 'Change app password' })).toBeEnabled()
+      const changePasswordButton = screen.getByRole('button', { name: 'Change app password' })
+      expect(changePasswordButton).toHaveAttribute('data-type', 'secondary')
+      expect(changePasswordButton).toBeEnabled()
     })
 
     it('mentions lab data scope in Data Backups card', () => {
@@ -187,13 +190,17 @@ describe('Settings routes', () => {
       renderWithProviders(<SettingsSecurityPage />)
       const card = screen.getByTestId('complete-data-wipe-card')
       expect(card).toHaveClass('border-destructive')
+      expect(card).toHaveTextContent('Danger zone')
     })
 
     it('keeps Delete all app data enabled in near-zero mode when there are no wallets', () => {
       nearZeroSecurityState.active = true
       mockWalletsState.data = []
       renderWithProviders(<SettingsSecurityPage />)
-      expect(screen.getByRole('button', { name: 'Delete all app data' })).toBeEnabled()
+      const deleteAllAppDataButton = screen.getByRole('button', { name: 'Delete all app data' })
+      expect(deleteAllAppDataButton).toBeEnabled()
+      expect(deleteAllAppDataButton.querySelector('svg')).not.toBeNull()
+      expect(deleteAllAppDataButton).toHaveTextContent('Delete all app data')
       expect(screen.getByRole('button', { name: 'Export wallet data' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Import wallet backup' })).toBeEnabled()
     })
