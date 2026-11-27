@@ -5,9 +5,10 @@ import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DialogDescription } from '@/components/ui/dialog'
 import { DesignButton } from '@/components/design/DesignButton'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
 import { DesignModal } from '@/components/design/DesignModal'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
@@ -281,7 +282,7 @@ function StepWordCountGenerate({
     <Card>
       <CardHeader>
         <CardTitle>Create Wallet</CardTitle>
-        <CardDescription>
+        <DesignCardDescription>
           Choose{' '}
           <InfomodeWrapper
             as="span"
@@ -301,7 +302,7 @@ function StepWordCountGenerate({
             seed phrase
           </InfomodeWrapper>{' '}
           will be generated and shown on the next step.
-        </CardDescription>
+        </DesignCardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -384,10 +385,10 @@ function StepBackup({
     <Card>
       <CardHeader>
         <CardTitle>Backup Seed Phrase</CardTitle>
-        <CardDescription>
+        <DesignCardDescription>
           Write down these words in order. You will need them to recover your
           wallet. Never share them with anyone.
-        </CardDescription>
+        </DesignCardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <MnemonicGrid words={words} columns={words.length > 12 ? 4 : 3} />
@@ -422,9 +423,9 @@ function StepVerify({
     <Card>
       <CardHeader>
         <CardTitle>Verify Seed Phrase</CardTitle>
-        <CardDescription>
+        <DesignCardDescription>
           Enter the words at the requested positions to confirm your backup.
-        </CardDescription>
+        </DesignCardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {verificationIndices.map((idx) => (

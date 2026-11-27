@@ -5,7 +5,8 @@ import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { EnterAppPasswordModal } from '@/components/EnterAppPasswordModal'
 import { SetupFlowHeading } from '@/components/setup/SetupFlowHeading'
@@ -109,9 +110,9 @@ export function ImportWalletPage() {
         <Card>
           <CardHeader>
             <CardTitle>Enter Seed Phrase</CardTitle>
-            <CardDescription>
+            <DesignCardDescription>
               Enter your 12 or 24-word seed phrase to restore your wallet.
-            </CardDescription>
+            </DesignCardDescription>
           </CardHeader>
           <CardContent>
             <form

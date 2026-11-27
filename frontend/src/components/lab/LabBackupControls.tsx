@@ -3,6 +3,7 @@ import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { DesignButton } from '@/components/design/DesignButton'
 import { LAB_DATA_BACKUP_DEVICE_NOTE } from '@/components/lab/lab-data-backup-copy'
 import { useLabDataBackup } from '@/components/lab/use-lab-data-backup'
+import { DesignCardDescription } from '../design/DesignCard'
 
 type LabBackupControlsProps = {
   labDataBackup: ReturnType<typeof useLabDataBackup>
@@ -34,6 +35,7 @@ export function LabBackupControls({
 
   return (
     <div className="flex flex-col gap-2">
+      <DesignCardDescription>{LAB_DATA_BACKUP_DEVICE_NOTE}</DesignCardDescription>
       <input
         ref={labImportFileInputRef}
         type="file"
@@ -82,7 +84,6 @@ export function LabBackupControls({
           </p>
         ) : null}
       </div>
-      <p className="design-type-regular text-muted-foreground">{LAB_DATA_BACKUP_DEVICE_NOTE}</p>
     </div>
   )
 }
