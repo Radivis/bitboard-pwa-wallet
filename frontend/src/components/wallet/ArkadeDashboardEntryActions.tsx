@@ -12,6 +12,8 @@ import { isSignerRotationCooperativeExitBlocked } from '@/lib/arkade/arkade-coop
 import { useWalletStore } from '@/stores/walletStore'
 import { ArkadeRenewVtxosButton } from '@/components/wallet/ArkadeRenewVtxosButton'
 import { DashboardAdvancedActionsLink } from '@/components/wallet/DashboardAdvancedActionsLink'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 function collaborativeExitUnavailableReason(params: {
   hasPendingCollaborativeIntent: boolean
@@ -120,12 +122,11 @@ export function ArkadeDashboardEntryActions() {
         <DashboardAdvancedActionsLink section="arkade" />
       </div>
       {collaborativeExit.reason != null && (
-        <p
-          className="design-type-regular text-muted-foreground"
+        <DesignCardDescription
           data-testid="arkade-exit-collab-unavailable"
         >
           {collaborativeExit.reason}
-        </p>
+        </DesignCardDescription>
       )}
     </div>
   )

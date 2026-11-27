@@ -8,11 +8,10 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
-import { NetworkSelector } from '@/components/settings/NetworkSelector'
+import { DesignOptionMenu } from '@/components/design/DesignOptionMenu'
 import { AddressTypeSelector } from '@/components/settings/AddressTypeSelector'
 import { EsploraUrlSettings } from '@/components/settings/EsploraUrlSettings'
 import { PeriodicSyncSettings } from '@/components/settings/PeriodicSyncSettings'
-import { BitcoinUnitSelect } from '@/components/BitcoinUnitSelect'
 import { useFeatureStore } from '@/stores/featureStore'
 import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
 import { useFiatDenominationStore } from '@/stores/fiatDenominationStore'
@@ -21,8 +20,12 @@ import { FiatCurrencySettingsSelect } from '@/components/settings/FiatCurrencySe
 import {
   FIAT_RATE_PROVIDER_IDS,
   FIAT_RATE_PROVIDER_LABELS,
-  type FiatRateProviderId,
 } from '@/lib/fiat/fiat-rate-service-whitelist'
+import {
+  BITCOIN_DISPLAY_UNITS,
+  getPrefixedBitcoinDisplayUnitLabel,
+} from '@/lib/wallet/bitcoin-display-unit'
+import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 
 export function SettingsMainPage() {
   const isSegwitAddressesEnabled = useFeatureStore((featureState) => featureState.isSegwitAddressesEnabled)
@@ -38,34 +41,71 @@ export function SettingsMainPage() {
   const fiatRateProvider = useFiatDenominationStore((fiatDenominationState) => fiatDenominationState.fiatRateProvider)
   const setFiatRateProvider = useFiatDenominationStore((fiatDenominationState) => fiatDenominationState.setFiatRateProvider)
 
+  const networkMode = useWalletStore(selectCommittedNetworkMode)
   const fiatProviderSupportedCurrenciesQuery = useFiatProviderSupportedCurrenciesQuery(
     fiatRateProvider,
   )
-  const fiatSettingsSelectClassName =
-    'design-type-addresses rounded-md border border-input bg-background px-2 py-1 text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  const bitcoinUnitOptions = BITCOIN_DISPLAY_UNITS.map((unit) => ({
+    value: unit,
+    label: getPrefixedBitcoinDisplayUnitLabel(unit, networkMode),
+  }))
+  const fiatRateProviderOptions = FIAT_RATE_PROVIDER_IDS.map((providerId) => ({
+    value: providerId,
+    label: FIAT_RATE_PROVIDER_LABELS[providerId],
+  }))
 
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" icon={Settings} variant="area" />
 
-      <InfomodeWrapper
-        infoId="settings-network-card"
-        infoTitle="Bitcoin networks"
-        infoText="Bitcoin exists on more than one network. Mainnet is the real-money chain; the others are mainly for practice, learning, and software testing, using coins that are not worth real dollars. Choose the network that matches what you are doing so balances and transactions line up with the right environment."
-        className="rounded-xl"
-      >
-        <DesignCard>
-          <DesignCardHeader>
-            <DesignCardTitle>Network</DesignCardTitle>
-            <DesignCardDescription>
-              Select the Bitcoin network to connect to.
+      <DesignCard>
+        <DesignCardHeader>
+          <DesignCardTitle>Currency / unit defaults</DesignCardTitle>
+          <DesignCardDescription>
+            Default Bitcoin display unit, fiat currency for mainnet conversion, and which
+            public ticker feeds indicative amounts. On mainnet you can still switch between
+            Bitcoin and fiat display on Dashboard, Send, and Receive.
+          </DesignCardDescription>
+        </DesignCardHeader>
+        <DesignCardContent className="space-y-6">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <DesignCardDescription>Default Bitcoin unit</DesignCardDescription>
+            <DesignOptionMenu
+              className="w-full sm:w-auto sm:min-w-40"
+              ariaLabel="Default Bitcoin amount unit"
+              value={defaultBitcoinUnit}
+              options={bitcoinUnitOptions}
+              onValueChange={setDefaultBitcoinUnit}
+            />
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <DesignCardDescription>Currency rate service</DesignCardDescription>
+            <DesignOptionMenu
+              className="w-full sm:w-auto sm:min-w-48"
+              ariaLabel="Currency rate data provider"
+              value={fiatRateProvider}
+              options={fiatRateProviderOptions}
+              onValueChange={setFiatRateProvider}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <FiatCurrencySettingsSelect
+              defaultFiatCurrency={defaultFiatCurrency}
+              onDefaultFiatCurrencyChange={setDefaultFiatCurrency}
+              supportedCurrenciesQuery={fiatProviderSupportedCurrenciesQuery}
+            />
+            <DesignCardDescription className="sm:text-right">
+              Available options depend on the selected rate service.
             </DesignCardDescription>
-          </DesignCardHeader>
-          <DesignCardContent>
-            <NetworkSelector />
-          </DesignCardContent>
-        </DesignCard>
-      </InfomodeWrapper>
+            {fiatProviderSupportedCurrenciesQuery.isError ? (
+              <p className="design-type-regular text-destructive sm:text-right" role="alert">
+                Could not load the currency list for this service. Try again or pick
+                another rate service.
+              </p>
+            ) : null}
+          </div>
+        </DesignCardContent>
+      </DesignCard>
 
       {isSegwitAddressesEnabled ? (
         <InfomodeWrapper
@@ -89,61 +129,6 @@ export function SettingsMainPage() {
       ) : null}
 
       {isPeriodicSyncEnabled ? <PeriodicSyncSettings /> : null}
-
-      <DesignCard>
-        <DesignCardHeader>
-          <DesignCardTitle>Currency / unit defaults</DesignCardTitle>
-          <DesignCardDescription>
-            Default Bitcoin display unit, fiat currency for mainnet conversion, and which
-            public ticker feeds indicative amounts. On mainnet you can still switch between
-            Bitcoin and fiat display on Dashboard, Send, and Receive.
-          </DesignCardDescription>
-        </DesignCardHeader>
-        <DesignCardContent className="space-y-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <span className="design-type-regular text-muted-foreground">Default Bitcoin unit</span>
-            <BitcoinUnitSelect
-              value={defaultBitcoinUnit}
-              onChange={setDefaultBitcoinUnit}
-              aria-label="Default Bitcoin amount unit"
-            />
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <span className="design-type-regular text-muted-foreground">Currency rate service</span>
-            <select
-              className={fiatSettingsSelectClassName}
-              value={fiatRateProvider}
-              aria-label="Currency rate data provider"
-              onChange={(e) =>
-                setFiatRateProvider(e.target.value as FiatRateProviderId)
-              }
-            >
-              {FIAT_RATE_PROVIDER_IDS.map((fiatRateProviderOptionId) => (
-                <option key={fiatRateProviderOptionId} value={fiatRateProviderOptionId}>
-                  {FIAT_RATE_PROVIDER_LABELS[fiatRateProviderOptionId]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-2">
-            <FiatCurrencySettingsSelect
-              selectClassName={fiatSettingsSelectClassName}
-              defaultFiatCurrency={defaultFiatCurrency}
-              onDefaultFiatCurrencyChange={setDefaultFiatCurrency}
-              supportedCurrenciesQuery={fiatProviderSupportedCurrenciesQuery}
-            />
-            <p className="design-type-regular text-muted-foreground sm:text-right">
-              Available options depend on the selected rate service.
-            </p>
-            {fiatProviderSupportedCurrenciesQuery.isError ? (
-              <p className="design-type-regular text-destructive sm:text-right" role="alert">
-                Could not load the currency list for this service. Try again or pick
-                another rate service.
-              </p>
-            ) : null}
-          </div>
-        </DesignCardContent>
-      </DesignCard>
 
       <EsploraUrlSettings />
     </div>

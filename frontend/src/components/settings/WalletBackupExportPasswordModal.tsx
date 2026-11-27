@@ -6,6 +6,8 @@ import { DesignButton } from '@/components/design/DesignButton'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 import { APP_PASSWORD_MIN_LENGTH } from '@/lib/shared/app-password-policy'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export type AppPasswordCompareResult =
   | { match: true; skipped: false }
@@ -179,15 +181,15 @@ export function WalletBackupExportPasswordModal({
         {canCompare ? (
           <div className="space-y-2" aria-live="polite">
             {comparePending ? (
-              <p className="design-type-regular flex items-center gap-2 text-muted-foreground">
+              <DesignCardDescription className="flex items-center gap-2">
                 <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
                 Checking against your Bitboard app password…
-              </p>
+              </DesignCardDescription>
             ) : compareResult?.skipped ? (
-              <p className="design-type-regular text-muted-foreground">
+              <DesignCardDescription>
                 Could not compare to the app password (no wallet selected). You can still export; use
                 a password you will remember for import verification.
-              </p>
+              </DesignCardDescription>
             ) : compareResult?.match ? (
               <p
                 className="design-type-emphasis flex items-center gap-2 text-green-700 dark:text-green-400"

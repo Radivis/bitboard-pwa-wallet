@@ -45,6 +45,8 @@ import {
 } from '@/lib/wallet/lifecycle/unilateral-exit/vtxo-exit-selectors'
 import type { VtxoExitChildSnapshotMap } from '@/lib/wallet/lifecycle/unilateral-exit/vtxo-exit-machine-types'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 type CompleteUnilateralExitFlow = ReturnType<typeof useCompleteUnilateralExitFlow>
 
@@ -137,17 +139,17 @@ function CompleteUnilateralExitInProgressList({
 }) {
   if (isLoading) {
     return (
-      <div className="design-type-regular flex items-center gap-2 text-muted-foreground">
+      <DesignCardDescription className="flex items-center gap-2">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
         Loading exits in progress…
-      </div>
+      </DesignCardDescription>
     )
   }
   if (rows?.length === 0) {
     return (
-      <p className="design-type-regular text-muted-foreground" data-testid="arkade-unilateral-complete-empty">
+      <DesignCardDescription data-testid="arkade-unilateral-complete-empty">
         No unilateral exits in progress. Start an exit first, then return here after unroll.
-      </p>
+      </DesignCardDescription>
     )
   }
 
@@ -155,10 +157,10 @@ function CompleteUnilateralExitInProgressList({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           {selectedOutpoints.length} selected ·{' '}
           <BitcoinAmountDisplay amountSats={selectedTotalSats} size="sm" />
-        </p>
+        </DesignCardDescription>
         {readyCount > 0 && (
           <DesignButton
             type="button"
@@ -186,13 +188,12 @@ function CompleteUnilateralExitInProgressList({
                 <span className="design-type-addresses block text-muted-foreground">
                   {row.txid}:{row.vout}
                 </span>
-                <span
-                  className="design-type-regular text-muted-foreground"
+                <DesignCardDescription
                   data-testid="arkade-unilateral-complete-row-phase"
                 >
                   {row.virtualStatusState}
                   {completeRowPhaseSuffix(row, snapshots)}
-                </span>
+                </DesignCardDescription>
               </span>
             </label>
           </li>
@@ -237,10 +238,10 @@ function CompleteUnilateralExitFeeDetails({
         onSelectCustomMode={completionFeeRateUi.handleSelectCustomMode}
       />
       {completionFeeQuery.isLoading && (
-        <div className="design-type-regular flex items-center gap-2 text-muted-foreground">
+        <DesignCardDescription className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           Estimating completion fee…
-        </div>
+        </DesignCardDescription>
       )}
       {completionFeeEstimate &&
         !isUnilateralExitCompletionNotReadyError(completionFeeEstimate.estimateError) && (
@@ -345,7 +346,7 @@ export function CompleteUnilateralExitContent({ exitFlow }: CompleteUnilateralEx
 
   return (
     <div className="space-y-4">
-      <p className="design-type-regular text-muted-foreground">
+      <DesignCardDescription>
         <InfomodeWrapper
           infoId={ARKADE_INFOMODE_IDS.unilateralExit}
           infoComponent={ArkadeUnilateralExitInfomodeContent}
@@ -354,7 +355,7 @@ export function CompleteUnilateralExitContent({ exitFlow }: CompleteUnilateralEx
           Select unrolled VTXOs to sweep on-chain in one transaction after the CSV timelock. Miner
           fees are deducted from the selected VTXO proceeds.
         </InfomodeWrapper>
-      </p>
+      </DesignCardDescription>
 
       <CompleteUnilateralExitInProgressList
         rows={inProgressQuery.data}

@@ -3,6 +3,8 @@ import { AutomatedFeeCapControls } from '@/components/wallet/AutomatedFeeCapCont
 import type { SendFeePresetLabel } from '@/lib/esplora/esplora-fee-estimates'
 import { AUTOMATIC_PROCEEDING_FEE_CAP_EXCEEDED_LABEL } from '@/lib/onchain/automated-step-fee-rate'
 import type { UnilateralExitAutomationPausedReason } from '@/lib/wallet/lifecycle/unilateral-exit-automation-types'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const PAUSED_REASON_LABELS: Record<UnilateralExitAutomationPausedReason, string> = {
   feeCapExceeded: AUTOMATIC_PROCEEDING_FEE_CAP_EXCEEDED_LABEL,
@@ -43,11 +45,11 @@ export function UnilateralExitAutomationSection(props: {
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="design-type-emphasis">Proceed automatically</p>
-          <p className="design-type-regular text-muted-foreground">
+          <DesignCardDescription>
             Uses the selected fee rate degree (low, medium, or high) for each step. Automatic
             proceeding requires the app to be unlocked and this wallet to be selected. This process
             cannot be delegated.
-          </p>
+          </DesignCardDescription>
         </div>
         <DesignSwitch
           aria-label="Proceed automatically"

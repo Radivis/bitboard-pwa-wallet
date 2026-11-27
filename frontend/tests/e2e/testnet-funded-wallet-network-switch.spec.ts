@@ -23,6 +23,7 @@ import {
   openSettingsMainTab,
   waitForSettingsNetworkSwitchComplete,
   waitForSettingsNetworkSwitchCompleteIncludingMainnet,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkModeButtonSelected,
 } from './helpers/settings-waits'
 import { waitForDashboardSyncButtonEnabled } from './helpers/dashboard-sync'
@@ -191,7 +192,7 @@ test.describe('Funded testnet wallet (live Esplora)', () => {
     await openSettingsMainTab(page)
     await waitForSettingsNetworkSwitchCompleteIncludingMainnet(page)
 
-    await page.getByRole('button', { name: 'Mainnet', exact: true }).click()
+    await clickSettingsNetworkButton(page, 'Mainnet')
     await waitForSettingsNetworkSwitchComplete(page)
     await waitForSettingsNetworkModeButtonSelected(page, 'Mainnet')
 
@@ -208,7 +209,7 @@ test.describe('Funded testnet wallet (live Esplora)', () => {
 
     await clickDrawerNavLink(page, 'Settings')
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-    await page.getByRole('button', { name: 'Testnet', exact: true }).click()
+    await clickSettingsNetworkButton(page, 'Testnet')
     await waitForSettingsNetworkSwitchComplete(page)
     await waitForSettingsNetworkModeButtonSelected(page, 'Testnet')
 

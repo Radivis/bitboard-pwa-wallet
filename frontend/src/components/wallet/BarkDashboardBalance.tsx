@@ -10,6 +10,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { BarkPendingActionBanner } from '@/components/wallet/BarkPendingActionBanner'
 import { DashboardAdvancedActionsLink } from '@/components/wallet/DashboardAdvancedActionsLink'
@@ -108,10 +109,10 @@ export function BarkDashboardBalance() {
         ) : null}
         {showEstablishingSession ? <BarkSessionLoading embedded /> : null}
         {showSyncPlaceholder ? (
-          <div className="design-type-regular flex items-center gap-2 text-muted-foreground">
+          <DesignCardDescription className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             Loading…
-          </div>
+          </DesignCardDescription>
         ) : null}
         <RailSyncErrorBanner
           rail="bark"
@@ -130,8 +131,8 @@ export function BarkDashboardBalance() {
           />
         ) : null}
         {spendableSats != null && (lockedSats > 0 || exitingSats > 0) ? (
-          <div
-            className="design-type-regular space-y-1 text-muted-foreground"
+          <DesignCardDescription
+            className="space-y-1"
             data-testid="dashboard-bark-balance-subbalances"
           >
             <BarkSubBalanceRow
@@ -156,7 +157,7 @@ export function BarkDashboardBalance() {
                 testId="dashboard-bark-balance-exiting"
               />
             ) : null}
-          </div>
+          </DesignCardDescription>
         ) : null}
         <BarkPendingActionBanner />
         <BarkRefreshStatusLine status={syncSnapshot.refreshStatus} />
@@ -207,9 +208,9 @@ function BarkRefreshStatusLine({ status }: { status: BarkRefreshStatus | undefin
   const notice = status == null ? null : barkRefreshNoticeText(status)
   if (notice != null) {
     return (
-      <p className="design-type-regular text-muted-foreground" data-testid="dashboard-bark-refresh-notice">
+      <DesignCardDescription data-testid="dashboard-bark-refresh-notice">
         {notice}
-      </p>
+      </DesignCardDescription>
     )
   }
   const warning = status == null ? null : barkRefreshWarningText(status)

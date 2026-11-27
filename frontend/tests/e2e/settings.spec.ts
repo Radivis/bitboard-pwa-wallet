@@ -5,6 +5,8 @@ import { createWalletViaUI } from './helpers/wallet-setup'
 import {
   openSettingsFeaturesTab,
   openSettingsMainTab,
+  clickSettingsNetworkButton,
+  openNetworkDrawer,
   settingsNetworkButton,
   waitForSettingsNetworkSwitchComplete,
   waitForSettingsNetworkModeButtonSelected,
@@ -17,7 +19,10 @@ test.describe('Settings Page', () => {
 
     await clickDrawerNavLink(page, 'Settings')
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+    await expect(page.getByText('Currency / unit defaults')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Network' })).toHaveCount(0)
 
+    await openNetworkDrawer(page)
     const testnetButton = settingsNetworkButton(page, 'Testnet')
     const signetButton = settingsNetworkButton(page, 'Signet')
     await expect(testnetButton).toBeVisible()
@@ -26,7 +31,7 @@ test.describe('Settings Page', () => {
     await signetButton.click()
     await waitForSettingsNetworkSwitchComplete(page)
 
-    await testnetButton.click()
+    await clickSettingsNetworkButton(page, 'Testnet')
     await waitForSettingsNetworkSwitchComplete(page)
   })
 
@@ -60,7 +65,7 @@ test.describe('Settings Page', () => {
     await turnDesignOnOffOn(designOnOffGroup(page, 'Enable Regtest mode for developers'))
     await openSettingsMainTab(page)
 
-    await settingsNetworkButton(page, 'Regtest').click()
+    await clickSettingsNetworkButton(page, 'Regtest')
     await waitForSettingsNetworkSwitchComplete(page)
     await waitForSettingsNetworkModeButtonSelected(page, 'Regtest')
 
@@ -95,11 +100,7 @@ test.describe('Settings Page', () => {
     await clickDrawerNavLink(page, 'Settings')
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
 
-    await waitForSettingsNetworkSwitchComplete(page)
-    // Mainnet is aria-disabled until Features access is on. A DOM click still runs the handler.
-    await settingsNetworkButton(page, 'Mainnet').evaluate((mainnetButton) => {
-      mainnetButton.click()
-    })
+    await clickSettingsNetworkButton(page, 'Mainnet')
     await expect(
       page.getByText('Activate Mainnet access in Settings → Features before selecting Mainnet.'),
     ).toBeVisible({ timeout: 10000 })

@@ -1,6 +1,8 @@
 import { DesignModal } from '@/components/design/DesignModal'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DialogDescription } from '@/components/ui/dialog'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface ReceiveMainnetDemoWarningModalProps {
   open: boolean
@@ -30,7 +32,7 @@ export function ReceiveMainnetDemoWarningModal({
         </DesignButton>
       )}
     >
-      <div className="design-type-regular space-y-3 text-muted-foreground">
+      <DesignCardDescription className="space-y-3">
         <DialogDescription className="sr-only">
           Warning that Bitcoin Codex is in demo mode on Mainnet and funds are not secure.
         </DialogDescription>
@@ -42,7 +44,7 @@ export function ReceiveMainnetDemoWarningModal({
           <strong className="text-foreground">under no circumstances</strong> be considered
           secure. Please only use minimal amounts for testing and experimentation.
         </p>
-      </div>
+      </DesignCardDescription>
     </DesignModal>
   )
 }

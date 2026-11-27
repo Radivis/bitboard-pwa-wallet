@@ -9,6 +9,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { DesignBanner } from '@/components/design/DesignBanner'
 import { ArkadeBalanceBreakdown } from '@/components/wallet/ArkadeBalanceBreakdown'
@@ -106,10 +107,10 @@ export function ArkadeDashboardBalance() {
         ) : arkadeLoadSnapshot.loadPhase === 'loading' && balance == null ? (
           <ArkadeSessionLoading embedded />
         ) : isLoading ? (
-          <div className="design-type-regular flex items-center gap-2 text-muted-foreground">
+          <DesignCardDescription className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             Loading…
-          </div>
+          </DesignCardDescription>
         ) : balanceQuery.isError && balance == null ? (
           <p className="design-type-regular text-destructive" data-testid="dashboard-arkade-balance-error">
             Could not load Arkade balance. Check your network and try again.

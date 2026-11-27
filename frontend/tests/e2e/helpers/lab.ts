@@ -12,7 +12,7 @@ import {
 import { clickDrawerNavLink } from './drawer-nav'
 import { goToWalletTab } from './wallet-nav'
 import {
-  settingsNetworkButton,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
 } from './settings-waits'
@@ -30,10 +30,7 @@ export async function clickMainNavLab(page: Page): Promise<void> {
 
 /** Switch to Labnet without changing address type (default is Taproot). */
 export async function switchToLab(page: Page): Promise<void> {
-  await clickDrawerNavLink(page, 'Settings')
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-
-  await settingsNetworkButton(page, 'Labnet').click()
+  await clickSettingsNetworkButton(page, 'Labnet')
   await waitForSettingsNetworkModeButtonSelected(page, 'Labnet', 60_000)
 
   await waitForSettingsNetworkSwitchComplete(page)

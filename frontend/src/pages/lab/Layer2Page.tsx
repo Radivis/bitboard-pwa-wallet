@@ -18,9 +18,9 @@ export function Layer2Page() {
           <DesignCardDescription>Lab layer two</DesignCardDescription>
         </DesignCardHeader>
         <DesignCardContent>
-          <p className="design-type-regular text-muted-foreground">
+          <DesignCardDescription>
             Lightning in the lab is under construction.
-          </p>
+          </DesignCardDescription>
         </DesignCardContent>
       </DesignCard>
     </>

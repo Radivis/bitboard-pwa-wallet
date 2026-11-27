@@ -11,7 +11,7 @@ import { goToWalletTab } from './helpers/wallet-nav'
 import { clickDrawerNavLink } from './helpers/drawer-nav'
 import {
   openSettingsMainTab,
-  settingsNetworkButton,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkSwitchComplete,
   waitForSettingsNetworkModeButtonSelected,
 } from './helpers/settings-waits'
@@ -95,7 +95,7 @@ test.describe('Wallet Lock/Unlock', () => {
     await clickDrawerNavLink(page, 'Settings')
     await openSettingsMainTab(page)
 
-    await settingsNetworkButton(page, 'Signet').click()
+    await clickSettingsNetworkButton(page, 'Signet')
     await expectWalletUnlockDialog(page)
     await fillWalletUnlockDialog(page, TEST_PASSWORD)
 

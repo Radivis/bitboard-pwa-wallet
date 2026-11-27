@@ -8,6 +8,8 @@ import { useWalletStore } from '@/stores/walletStore'
 import { useActiveWalletLoadQuery } from '@/hooks/useActiveWalletLoadQuery'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import { hydrateNearZeroSessionForWalletRoute } from '@/lib/wallet/near-zero-wallet-hydration'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 type WalletUnlockOrNearZeroLoadingProps = {
   walletName?: string
@@ -37,7 +39,7 @@ function NearZeroGatedFailureNotice({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
-      <p className="design-type-regular max-w-sm text-muted-foreground">{message}</p>
+      <DesignCardDescription className="max-w-sm">{message}</DesignCardDescription>
       <Button type="button" onClick={onRetry}>
         Try again
       </Button>

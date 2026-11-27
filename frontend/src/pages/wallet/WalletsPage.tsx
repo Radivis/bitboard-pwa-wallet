@@ -48,9 +48,9 @@ export function WalletsPage() {
     <div className="space-y-6">
       <div>
         <h2 className="design-type-screen-heading">Select Wallet</h2>
-        <p className="design-type-regular mt-1 text-muted-foreground">
+        <DesignCardDescription className="mt-1">
           Choose a wallet to use
-        </p>
+        </DesignCardDescription>
       </div>
 
       <div className="space-y-3">

@@ -7,6 +7,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { DashboardAdvancedActionsLink } from '@/components/wallet/DashboardAdvancedActionsLink'
 import { RailLoadErrorBanner } from '@/components/wallet/RailLoadErrorBanner'
@@ -117,10 +118,10 @@ export function LightningDashboardBalance() {
       </DesignCardHeader>
       <DesignCardContent className="space-y-2">
         {model.isLightningBalancesSectionLoading ? (
-          <div className="design-type-regular flex items-center gap-2 text-muted-foreground">
+          <DesignCardDescription className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading Lightning balances…
-          </div>
+          </DesignCardDescription>
         ) : null}
         {model.showLightningBalancesSection ? (
           <>
@@ -140,9 +141,9 @@ export function LightningDashboardBalance() {
                     {model.lightningBalanceRows[0].label}
                   </p>
                 ) : (
-                  <p className="design-type-regular text-muted-foreground">
+                  <DesignCardDescription>
                     Total across {model.lightningBalanceRows.length} connected wallets
-                  </p>
+                  </DesignCardDescription>
                 )}
                 <FiatBtcAmountDisplay
                   amountSats={model.lightningTotalSats}

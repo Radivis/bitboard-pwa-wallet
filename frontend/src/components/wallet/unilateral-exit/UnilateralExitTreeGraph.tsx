@@ -41,6 +41,8 @@ import type { VtxoExitChildSnapshotMap } from '@/lib/wallet/lifecycle/unilateral
 import { ExitTreeCoinBadge } from '@/components/wallet/unilateral-exit/ExitTreeCoinBadge'
 import { ExitTreeInProgressBadge } from '@/components/wallet/unilateral-exit/ExitTreeInProgressBadge'
 import { UnilateralExitTreeEdgesOverlay } from '@/components/wallet/unilateral-exit/UnilateralExitTreeEdgesOverlay'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface UnilateralExitTreeGraphProps {
   renderEpoch: number
@@ -307,11 +309,11 @@ export function UnilateralExitTreeGraph({
     >
       {topology == null ? (
         <div className="flex h-full items-center justify-center bg-muted/20">
-          <p className="design-type-regular text-muted-foreground">Loading exit tree…</p>
+          <DesignCardDescription>Loading exit tree…</DesignCardDescription>
         </div>
       ) : topology.nodes.length === 0 ? (
         <div className="flex h-full items-center justify-center bg-muted/20">
-          <p className="design-type-regular text-muted-foreground">No exit topology available.</p>
+          <DesignCardDescription>No exit topology available.</DesignCardDescription>
         </div>
       ) : (
         <div className="h-full w-full">

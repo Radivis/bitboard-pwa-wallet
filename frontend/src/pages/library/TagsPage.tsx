@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Tags as TagsIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
-import { DesignCard } from '@/components/design/DesignCard'
+import { DesignCard, DesignCardDescription } from '@/components/design/DesignCard'
 import { LibraryArticleList } from '@/components/library/LibraryArticleList'
 import { useLibraryCatalogClick } from '@/components/library/useLibraryCatalogClick'
 import { LibraryFilterSort } from '@/components/library/LibraryFilterSort'
@@ -144,19 +144,19 @@ export function TagsPage() {
     <div className="space-y-6" onClick={onCatalogClick}>
       <PageHeader title="Tags" icon={TagsIcon} />
 
-      <p className="design-type-regular text-muted-foreground">
+      <DesignCardDescription>
         Expand a tag to see articles that reference it. The same article can appear under several
         tags.
-      </p>
+      </DesignCardDescription>
 
       <LibraryFilterSort />
 
       {bookmarksAreLoading ? (
-        <p className="design-type-regular text-muted-foreground">Loading…</p>
+        <DesignCardDescription>Loading…</DesignCardDescription>
       ) : sections.length === 0 ? (
-        <p className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           {libraryFilterEmptyMessage(criteria, bookmarkSlugs?.size ?? 0)}
-        </p>
+        </DesignCardDescription>
       ) : (
         <div className="space-y-3">
           {sections.map((section) => (

@@ -12,6 +12,8 @@ import {
   sumReviewUtxoAmountSats,
 } from '@/lib/wallet/manual-utxo-selection'
 import type { ReviewInputUtxo } from '@/workers/crypto-api'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export function ManualUtxoSelectionSection({
   amountSats,
@@ -150,7 +152,7 @@ export function ManualUtxoSelectionSection({
             </span>
           </div>
           {isRebuildPending ? (
-            <p className="design-type-regular text-muted-foreground">Updating fee…</p>
+            <DesignCardDescription>Updating fee…</DesignCardDescription>
           ) : null}
         </div>
       ) : null}
@@ -186,7 +188,7 @@ export function ManualUtxoSelectionSection({
                 onAction={handleAddUtxo}
               />
             ) : (
-              <p className="design-type-regular text-muted-foreground">No other UTXOs available.</p>
+              <DesignCardDescription>No other UTXOs available.</DesignCardDescription>
             )}
           </div>
         </>

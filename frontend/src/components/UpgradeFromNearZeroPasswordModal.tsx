@@ -22,6 +22,8 @@ import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import { useWalletStore } from '@/stores/walletStore'
 import { startAutoLockTimer } from '@/stores/sessionStore'
 import { orchestrateLock } from '@/lib/wallet/lifecycle/lock-lifecycle-orchestrator'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const UPGRADE_FIELDS_CONFIG = {
   ids: {
@@ -156,9 +158,9 @@ export function UpgradeFromNearZeroPasswordModal({
               <CheckCircle2 className="h-12 w-12 text-green-600 dark:text-green-500" aria-hidden />
               <div className="space-y-1">
                 <p className="design-type-emphasis text-foreground">Password saved</p>
-                <p className="design-type-regular text-muted-foreground">
+                <DesignCardDescription>
                   Near-zero security mode is off. Your wallets use your new password now.
-                </p>
+                </DesignCardDescription>
               </div>
               <DesignButton type="button" className="mt-2" onClick={requestClose}>
                 Done

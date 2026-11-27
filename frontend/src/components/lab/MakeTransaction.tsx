@@ -140,10 +140,10 @@ export function LabManualTransactionCard({
               onChange={(e) => setFromAddress(e.target.value)}
             />
             {sendDisabledFromDeadEntity && deadFromEntityDisplayName ? (
-              <p className="design-type-regular text-muted-foreground" role="status">
+              <DesignCardDescription role="status">
                 This address belongs to DEAD lab entity {deadFromEntityDisplayName} — sending is
                 disabled.
-              </p>
+              </DesignCardDescription>
             ) : null}
           </div>
           <div className="space-y-2">
@@ -253,17 +253,17 @@ export function LabRandomTransactionCard({
           />
         </div>
         {hasMinedBlocks && labEntitiesCount === 0 ? (
-          <p className="design-type-regular text-muted-foreground">
+          <DesignCardDescription>
             Mining a block to a name enables random transactions.
-          </p>
+          </DesignCardDescription>
         ) : null}
         {creatingRandomTransactions && randomBatchProgress != null ? (
           <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
             <LoadingSpinner text="Rolling random transaction data and signing lab transactions" />
-            <p className="design-type-regular text-center text-muted-foreground">
+            <DesignCardDescription className="text-center">
               Created {randomBatchProgress.created} of {randomBatchProgress.total} random
               transactions
-            </p>
+            </DesignCardDescription>
           </div>
         ) : null}
         <InfomodeWrapper

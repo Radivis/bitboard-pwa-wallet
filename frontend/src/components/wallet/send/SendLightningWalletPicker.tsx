@@ -3,6 +3,8 @@ import { Label } from '@/components/ui/label'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
 import { cn } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 type BalanceQuery = {
   isPending: boolean
@@ -30,11 +32,11 @@ export function SendLightningWalletPicker(props: {
   return (
     <div className="space-y-2">
       <Label>Pay from Lightning wallet</Label>
-      <p className="design-type-regular text-muted-foreground">
+      <DesignCardDescription>
         {connectedLightningWallets.length > 1
           ? 'Select which connected wallet should pay this invoice.'
           : 'Using your connected Lightning wallet for this network.'}
-      </p>
+      </DesignCardDescription>
       <ul className="space-y-2">
         {connectedLightningWallets.map((connection, index) => {
           const balanceQuery = balanceQueries[index]

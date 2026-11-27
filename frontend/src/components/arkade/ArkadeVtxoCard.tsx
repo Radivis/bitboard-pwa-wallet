@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DesignCard, DesignCardContent } from '@/components/design/DesignCard'
+import { DesignCard, DesignCardContent, DesignCardDescription } from '@/components/design/DesignCard'
 import { DesignTag } from '@/components/design/DesignTag'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { ArkadeVtxoClassificationIcon } from '@/components/arkade/ArkadeVtxoClassificationIcon'
@@ -68,18 +68,17 @@ export function ArkadeVtxoCard({ row, unilateralExitPhase }: ArkadeVtxoCardProps
           ))}
         </div>
 
-        <div className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           <span>Created: {formatArkadeVtxoDateTime(row.createdAt)}</span>
           <span className="mx-2">·</span>
           <span>Expires: {formatArkadeVtxoDateTime(row.expiresAt)}</span>
-        </div>
+        </DesignCardDescription>
         {unilateralExitPhaseLine != null ? (
-          <div
-            className="design-type-regular text-muted-foreground"
+          <DesignCardDescription
             data-testid={`arkade-vtxo-unilateral-exit-phase-${row.id}`}
           >
             {unilateralExitPhaseLine}
-          </div>
+          </DesignCardDescription>
         ) : null}
       </DesignCardContent>
     </DesignCard>

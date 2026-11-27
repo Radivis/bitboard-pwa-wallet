@@ -3,6 +3,7 @@ import {
   hasLegalEntityData,
   legalEntityAddressLines,
 } from '../legal-entity/legal-entity'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 type LegalEntityFieldsProps = {
   entity: LegalEntity
@@ -13,7 +14,7 @@ type LegalEntityFieldsProps = {
   emailLinkClassName?: string
 }
 
-const defaultLine = 'design-type-regular whitespace-pre-wrap text-muted-foreground'
+const defaultLine = 'whitespace-pre-wrap'
 const defaultEmailLink =
   'text-muted-foreground underline underline-offset-2 hover:text-foreground'
 
@@ -32,8 +33,10 @@ export function LegalEntityFields({
 
   return (
     <div className={className}>
-      {name ? <p className={lineClassName}>{name}</p> : null}
-      {addressText ? <p className={lineClassName}>{addressText}</p> : null}
+      {name ? <DesignCardDescription className={lineClassName}>{name}</DesignCardDescription> : null}
+      {addressText ? (
+        <DesignCardDescription className={lineClassName}>{addressText}</DesignCardDescription>
+      ) : null}
       {email ? (
         <p className="design-type-regular">
           <a href={`mailto:${email}`} className={emailLinkClassName}>

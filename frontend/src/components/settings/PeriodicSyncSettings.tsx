@@ -100,10 +100,13 @@ function PeriodicSyncRailRow({ rail }: { rail: DashboardRailId }) {
             className="w-28"
             aria-label={`${RAIL_LABELS[rail]} polling interval in seconds`}
           />
-          <span className="design-type-regular text-muted-foreground">seconds</span>
+          <DesignCardDescription>seconds</DesignCardDescription>
         </div>
         <div className="flex items-center justify-between gap-2 sm:justify-end">
-          <Label htmlFor={switchId} className="design-type-regular cursor-pointer text-muted-foreground">
+          <Label
+            htmlFor={switchId}
+            className="design-type-regular cursor-pointer text-[var(--design-text-card-description)]"
+          >
             periodic sync enabled
           </Label>
           <Switch

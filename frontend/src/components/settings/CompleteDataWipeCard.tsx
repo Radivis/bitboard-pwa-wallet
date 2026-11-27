@@ -176,9 +176,9 @@ export function CompleteDataWipeCard() {
             Delete all app data
           </DesignDestructiveButton>
           {hasWallets && !canStartFlow && (
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               Unlock your wallet to run preflight checks before wiping.
-            </p>
+            </DesignCardDescription>
           )}
         </DesignCardContent>
       </DesignCard>
@@ -215,7 +215,7 @@ export function CompleteDataWipeCard() {
         )}
       >
         <DialogDescription asChild>
-          <div className="design-type-regular space-y-4 text-muted-foreground">
+          <DesignCardDescription className="space-y-4">
             <p>
               This will erase <strong className="text-foreground">everything</strong> Bitboard keeps
               on this device in its databases—including all wallets, encrypted secrets, settings
@@ -226,7 +226,7 @@ export function CompleteDataWipeCard() {
               this device unless you have a correct seed phrase backup or a signed wallet export.
               If you are unsure, cancel and back up first.
             </p>
-          </div>
+          </DesignCardDescription>
         </DialogDescription>
       </DesignModal>
 
@@ -251,7 +251,7 @@ export function CompleteDataWipeCard() {
         )}
       >
         <DialogDescription asChild>
-          <div className="design-type-regular space-y-3 text-muted-foreground">
+          <DesignCardDescription className="space-y-3">
             <p>
               The following wallets have a non-zero{' '}
               <strong className="text-foreground">mainnet</strong> on-chain balance (Lightning / NWC
@@ -278,7 +278,7 @@ export function CompleteDataWipeCard() {
               Confirm that backups of the corresponding seed phrases exist and are ready to use
               before you wipe this device.
             </p>
-          </div>
+          </DesignCardDescription>
         </DialogDescription>
       </DesignModal>
 
@@ -303,7 +303,7 @@ export function CompleteDataWipeCard() {
         )}
       >
         <DialogDescription asChild>
-          <div className="design-type-regular space-y-3 text-muted-foreground">
+          <DesignCardDescription className="space-y-3">
             <p>
               Bitboard could not read a trustworthy mainnet on-chain balance for the wallets below
               (often due to corrupted or mismatched local wallet data). Lightning / NWC balances are
@@ -320,7 +320,7 @@ export function CompleteDataWipeCard() {
               If any of these wallets may hold mainnet bitcoin, confirm your seed phrase backups
               before wiping. You can still continue if you accept that risk.
             </p>
-          </div>
+          </DesignCardDescription>
         </DialogDescription>
       </DesignModal>
 
@@ -346,7 +346,7 @@ export function CompleteDataWipeCard() {
         )}
       >
         <DialogDescription asChild>
-          <div className="design-type-regular space-y-3 text-muted-foreground">
+          <DesignCardDescription className="space-y-3">
             <p>
               At least one wallet still has{' '}
               <strong className="text-foreground">no recorded seed phrase backup</strong> in
@@ -358,7 +358,7 @@ export function CompleteDataWipeCard() {
               We strongly recommend opening Wallet → Management and backing up every seed phrase
               before continuing.
             </p>
-          </div>
+          </DesignCardDescription>
         </DialogDescription>
       </DesignModal>
     </>

@@ -12,6 +12,7 @@ import {
   selectLibraryFilterSortCriteria,
   useLibraryFilterSortStore,
 } from '@/stores/libraryFilterSortStore'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export function LibraryIndexPage() {
   const criteria = useLibraryFilterSortStore(useShallow(selectLibraryFilterSortCriteria))
@@ -27,15 +28,15 @@ export function LibraryIndexPage() {
     <div className="space-y-6" onClick={onCatalogClick}>
       <PageHeader title="Library" icon={List} variant="area" />
 
-      <p className="design-type-regular text-muted-foreground">
+      <DesignCardDescription>
         In-app guides and reference material. Articles are fixed for accuracy. Choose Bookmarked on
         this page to see articles you bookmarked. Use the bottom bar to browse by tag or history.
-      </p>
+      </DesignCardDescription>
 
       <LibraryFilterSort />
 
       {bookmarksAreLoading ? (
-        <p className="design-type-regular text-muted-foreground">Loading…</p>
+        <DesignCardDescription>Loading…</DesignCardDescription>
       ) : (
         <LibraryArticleList
           articles={articles}

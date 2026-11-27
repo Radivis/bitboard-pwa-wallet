@@ -1,5 +1,5 @@
+import { DesignCardDescription } from '@/components/design/DesignCard'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
-import { cn } from '@/lib/shared/utils'
 
 interface AppDescriptionProps {
   className?: string
@@ -10,7 +10,7 @@ interface AppDescriptionProps {
  */
 export function AppDescription({ className }: AppDescriptionProps) {
   return (
-    <p className={cn('design-type-regular text-muted-foreground', className)}>
+    <DesignCardDescription className={className}>
       The interactive {' '}
       <InfomodeWrapper
         as="span"
@@ -21,6 +21,6 @@ export function AppDescription({ className }: AppDescriptionProps) {
         Bitcoin
       </InfomodeWrapper>{' '}
       learning app.
-    </p>
+    </DesignCardDescription>
   )
 }

@@ -281,9 +281,9 @@ export function LabBlockTransactionsCard({
         </DesignCardHeader>
         <DesignCardContent>
           {totalCount === 0 ? (
-            <p className="design-type-regular text-muted-foreground">No transactions in this block.</p>
+            <DesignCardDescription>No transactions in this block.</DesignCardDescription>
           ) : showLoading ? (
-            <p className="design-type-regular text-muted-foreground">Loading transactions…</p>
+            <DesignCardDescription>Loading transactions…</DesignCardDescription>
           ) : minedQuery.isError && !isTemplate ? (
             <p className="design-type-regular text-destructive">Could not load transactions.</p>
           ) : (

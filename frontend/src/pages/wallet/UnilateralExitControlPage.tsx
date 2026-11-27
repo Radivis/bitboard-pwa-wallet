@@ -92,6 +92,8 @@ import {
 import type { ArkadeVtxoOutpoint } from '@/workers/arkade-api'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 import { useUnilateralExitControlStore } from '@/stores/unilateralExitControlStore'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const EMPTY_TOPOLOGY_OUTPOINTS: ArkadeVtxoOutpoint[] = []
 const EMPTY_EXIT_CANDIDATES: { txid: string; vout: number; amountSats: number }[] = []
@@ -534,7 +536,7 @@ export function UnilateralExitControlPage() {
           title={hasInProgressExits ? 'Control unilateral exit' : 'Unilateral exit control'}
           icon={ArkadeIcon}
         />
-        <p className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           <InfomodeWrapper
             infoId={ARKADE_INFOMODE_IDS.unilateralExit}
             infoComponent={ArkadeUnilateralExitInfomodeContent}
@@ -542,7 +544,7 @@ export function UnilateralExitControlPage() {
           >
             Tap a node to inspect it. Select leaf VTXOs for exit in the detail panel (all outpoints on a leaf move together).
           </InfomodeWrapper>
-        </p>
+        </DesignCardDescription>
 
         <UnilateralExitFailureBanner />
 
@@ -551,10 +553,10 @@ export function UnilateralExitControlPage() {
             className="flex h-[min(480px,55vh)] min-h-[320px] w-full items-center justify-center rounded-md border bg-muted/20"
             data-testid="unilateral-exit-tree-idle"
           >
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               No exit-eligible VTXOs right now. Board Arkade funds or sync with the operator, then
               return here to select leaves in the tree.
-            </p>
+            </DesignCardDescription>
           </div>
         ) : topologyQuery.isError && topologyQuery.data == null ? (
           <div
@@ -602,8 +604,7 @@ export function UnilateralExitControlPage() {
         )}
 
         {showStepProgress && (
-          <p
-            className="design-type-regular text-muted-foreground"
+          <DesignCardDescription
             data-testid="unilateral-exit-step-progress"
             data-step-index={stepIndex}
             data-total-steps={totalSteps}
@@ -617,15 +618,14 @@ export function UnilateralExitControlPage() {
               stepWaitingDurationLabel,
               proceedingAutomatically,
             })}
-          </p>
+          </DesignCardDescription>
         )}
         {shouldShowUnilateralExitBranchCompleteStatus({
           jobActive: lifecycleJobActive || machineProceeding || isProceeding,
           hasPersistedFailure: persistedFailure != null,
           vtxoExitSnapshots,
         }) ? (
-          <p
-            className="design-type-regular text-muted-foreground"
+          <DesignCardDescription
             data-testid="unilateral-exit-branch-complete"
           >
             Branch complete. Coins can be claimed via{' '}
@@ -636,7 +636,7 @@ export function UnilateralExitControlPage() {
               complete unilateral exit
             </Link>
             .
-          </p>
+          </DesignCardDescription>
         ) : null}
         {unilateralExitSnapshotIsInState(actorSnapshot, UNILATERAL_EXIT_MACHINE_STATE.error) &&
         actorSnapshot.context.lastErrorMessage != null ? (
@@ -655,9 +655,9 @@ export function UnilateralExitControlPage() {
         <div className="rounded-md border p-4 space-y-3">
           <p className="design-type-emphasis">Selected leaves</p>
           {jobOutpoints.length === 0 ? (
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               Open a leaf node in the tree and enable &quot;Select for exit&quot; in the detail panel.
-            </p>
+            </DesignCardDescription>
           ) : (
             <ul className="design-type-regular space-y-1">
               {jobOutpoints.map((outpoint) => (
@@ -731,7 +731,7 @@ export function UnilateralExitControlPage() {
         ) : null}
 
         {batchEstimateQuery.isLoading && jobOutpoints.length > 0 && (
-          <p className="design-type-regular text-muted-foreground">Estimating package fees…</p>
+          <DesignCardDescription>Estimating package fees…</DesignCardDescription>
         )}
         {batchEstimate && jobOutpoints.length > 0 && (
           <div className="design-type-regular rounded-md border p-4 space-y-1" data-testid="unilateral-exit-batch-fee">
@@ -740,10 +740,10 @@ export function UnilateralExitControlPage() {
               <BitcoinAmountDisplay amountSats={batchEstimate.estimatedPackageFeeSats} />
             </p>
             {jobActive && stepPackageFeeSats != null && (
-              <p className="design-type-regular text-muted-foreground">
+              <DesignCardDescription>
                 This step at {formatSatPerVbTwoDecimals(feeRateSatPerVb)} sat/vB ≈{' '}
                 <BitcoinAmountDisplay amountSats={stepPackageFeeSats} />
-              </p>
+              </DesignCardDescription>
             )}
           </div>
         )}

@@ -78,10 +78,10 @@ export function LabBackupControls({
           Import lab backup
         </DesignButton>
         {labFileExists === false ? (
-          <p className="design-type-regular text-muted-foreground sm:max-w-md">
+          <DesignCardDescription className="sm:max-w-md">
             No lab database file yet. Open the Lab once to create local lab data, or import a lab
             backup ZIP.
-          </p>
+          </DesignCardDescription>
         ) : null}
       </div>
     </div>

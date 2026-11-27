@@ -33,6 +33,8 @@ import type {
   ArkadeVtxoOutpoint,
 } from '@/workers/arkade-api'
 import { includesArkadeVtxoOutpoint } from '@/workers/arkade-api'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface UnilateralExitNodeDetailCardProps {
   topology: ArkadeUnilateralExitTopology
@@ -207,14 +209,14 @@ export function UnilateralExitNodeDetailCard({
             )}
           </div>
           <p className="design-type-addresses break-all text-muted-foreground">{txid}</p>
-          <p className="design-type-regular text-muted-foreground">
+          <DesignCardDescription>
             Short id: {shortTxid(txid)} · {statusLabel}
             {status.confirmations > 0 ? ` · ${status.confirmations} conf` : ''}
-          </p>
+          </DesignCardDescription>
           {topologyNode != null && topologyNode.spends.length > 0 && (
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               Spends: {topologyNode.spends.map((spendTxid) => shortTxid(spendTxid)).join(', ')}
-            </p>
+            </DesignCardDescription>
           )}
           {vtxoRows.length > 0 && (
             <div className="space-y-3">

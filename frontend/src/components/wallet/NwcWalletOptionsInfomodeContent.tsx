@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 import { INFOMODE_CONTENT_CLASS } from '@/components/infomode/InfomodeContentShared'
 import { ArticleLink } from '@/lib/library/article-shared'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const rowClass =
   'flex gap-2 rounded-md border border-border/60 bg-muted/30 px-2 py-2 text-left'
@@ -30,7 +32,7 @@ function GuideRow({
         <p className="design-type-metadata text-popover-foreground">
           <ArticleLink slug={slug}>{title}</ArticleLink>
         </p>
-        <p className="design-type-regular text-muted-foreground">{blurb}</p>
+        <DesignCardDescription>{blurb}</DesignCardDescription>
       </div>
     </div>
   )
@@ -46,16 +48,16 @@ export function NwcWalletOptionsInfomodeContent() {
       <h2 className="design-type-emphasis text-popover-foreground">
         NWC-compatible wallets
       </h2>
-      <p className="design-type-regular text-muted-foreground">
+      <DesignCardDescription>
         Bitboard uses Nostr Wallet Connect (NIP-47). Pick a wallet that fits how you use
         Bitcoin and Lightning, then paste its NWC connection string below.
-      </p>
-      <p className="design-type-regular text-muted-foreground">
+      </DesignCardDescription>
+      <DesignCardDescription>
         Background:{' '}
         <ArticleLink slug="what-is-nostr">What is Nostr?</ArticleLink>
         {' · '}
         <ArticleLink slug="nostr-wallet-connect">Nostr Wallet Connect (NWC)</ArticleLink>
-      </p>
+      </DesignCardDescription>
 
       <div className="space-y-1.5">
         <h3 className="design-type-metadata uppercase text-muted-foreground">

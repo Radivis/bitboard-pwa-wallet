@@ -8,6 +8,8 @@ import { appendSignetArkadeSessionStartNote } from '@/lib/arkade/signet-arkade-s
 import { orchestrateArkadeRetryLoad } from '@/lib/wallet/lifecycle/arkade-load-lifecycle-orchestrator'
 import { sanitizeErrorMessageForUi } from '@/lib/shared/sanitize-error-for-ui'
 import type { NetworkMode } from '@/stores/walletStore'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export function ArkadeSessionLoadError({
   errorMessage,
@@ -30,9 +32,9 @@ export function ArkadeSessionLoadError({
       />
       <h1 className="design-type-screen-heading">Arkade session could not be established</h1>
       {sanitizedErrorMessage !== '' ? (
-        <p className="design-type-regular max-w-xl text-muted-foreground" data-testid="arkade-session-load-error-message">
+        <DesignCardDescription className="max-w-xl" data-testid="arkade-session-load-error-message">
           {sanitizedErrorMessage}
-        </p>
+        </DesignCardDescription>
       ) : null}
       <DesignButton
         type="button"

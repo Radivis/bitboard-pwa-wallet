@@ -21,6 +21,8 @@ import {
 } from '@/db'
 import { replaceWalletSecretsSession } from '@/lib/wallet/wallet-secrets-session'
 import { errorMessage } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const CHANGE_APP_PASSWORD_FIELDS_CONFIG = {
   ids: {
@@ -173,9 +175,9 @@ export function ChangeAppPasswordModal({
               <CheckCircle2 className="h-12 w-12 text-green-600 dark:text-green-500" aria-hidden />
               <div className="space-y-1">
                 <p className="design-type-emphasis text-foreground">Password updated</p>
-                <p className="design-type-regular text-muted-foreground">
+                <DesignCardDescription>
                   All wallet secrets are now encrypted with your new password.
-                </p>
+                </DesignCardDescription>
               </div>
               <DesignButton type="button" className="mt-2" onClick={requestClose}>
                 Done

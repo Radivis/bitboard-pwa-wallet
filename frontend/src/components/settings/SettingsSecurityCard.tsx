@@ -55,10 +55,10 @@ export function SettingsSecurityCard({
               >
                 Set a real password
               </DesignButton>
-              <p className="design-type-regular text-muted-foreground">
+              <DesignCardDescription>
                 You are in near-zero security mode. Setting a real password replaces the weak
                 storage and encrypts your wallets with a password only you know.
-              </p>
+              </DesignCardDescription>
             </>
           ) : (
             <>
@@ -71,9 +71,9 @@ export function SettingsSecurityCard({
                 Change app password
               </DesignButton>
               {!hasWallets && (
-                <p className="design-type-regular text-muted-foreground">
+                <DesignCardDescription>
                   Add a wallet first—there is nothing encrypted to re-encrypt yet.
-                </p>
+                </DesignCardDescription>
               )}
             </>
           )}

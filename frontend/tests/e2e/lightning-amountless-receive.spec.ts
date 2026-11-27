@@ -4,6 +4,7 @@ import { goToWalletTab } from './helpers/wallet-nav'
 import { clickDrawerNavLink } from './helpers/drawer-nav'
 import {
   openSettingsFeaturesTab,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
 } from './helpers/settings-waits'
@@ -29,7 +30,7 @@ test.describe('Lightning amountless receive @nwc', () => {
 
     await clickDrawerNavLink(page, 'Settings')
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-    await page.getByRole('button', { name: 'Signet' }).click()
+    await clickSettingsNetworkButton(page, 'Signet')
     await waitForSettingsNetworkSwitchComplete(page)
     await waitForSettingsNetworkModeButtonSelected(page, 'Signet')
 

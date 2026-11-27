@@ -108,7 +108,7 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
       }
     >
       <div className="space-y-4">
-        <DialogDescription className="design-type-regular w-full max-w-none text-left text-muted-foreground">
+        <DialogDescription className="w-full max-w-none text-left">
           Choose a password for this browser. It encrypts all wallets you store in Bitboard on this
           device.{' '}
           <span className="design-type-emphasis text-foreground/90">

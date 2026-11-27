@@ -15,6 +15,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { PageHeader } from '@/components/PageHeader'
 import { useBarkLoadLifecycleSnapshot } from '@/hooks/useBarkLoadLifecycleSnapshot'
@@ -167,10 +168,10 @@ export function BarkOffboardPage() {
         />
       ) : null}
       <BarkPendingActionBanner />
-      <p className="design-type-regular text-muted-foreground" data-testid="bark-offboard-confirmation-note">
+      <DesignCardDescription data-testid="bark-offboard-confirmation-note">
         This sends Bark funds to your on-chain address. Bark broadcasts the exit.{' '}
         {CONFIRMATION_NOTE}
-      </p>
+      </DesignCardDescription>
       {destinationAddress.length === 0 ? (
         <p data-testid="bark-offboard-address-missing">Your on-chain receive address is not ready.</p>
       ) : (

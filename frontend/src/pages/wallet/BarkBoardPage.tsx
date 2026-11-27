@@ -14,6 +14,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { PageHeader } from '@/components/PageHeader'
 import { useBarkLoadLifecycleSnapshot } from '@/hooks/useBarkLoadLifecycleSnapshot'
@@ -218,10 +219,10 @@ export function BarkBoardPage() {
           onFiatModeChange={clearAmountEntry}
         />
       ) : null}
-      <p className="design-type-regular text-muted-foreground" data-testid="bark-board-confirmation-note">
+      <DesignCardDescription data-testid="bark-board-confirmation-note">
         This sends coins from your on-chain wallet into Bark. Bark broadcasts the funding
         transaction. {CONFIRMATION_NOTE}
-      </p>
+      </DesignCardDescription>
       <DesignCard>
         <DesignCardHeader>
           <DesignCardTitle>Amount</DesignCardTitle>

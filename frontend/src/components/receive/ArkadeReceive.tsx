@@ -13,6 +13,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { ReceiveGapConfirmModal } from '@/components/receive/ReceiveGapConfirmModal'
 import { ReceiveQrCode } from '@/components/receive/ReceiveQrCode'
@@ -54,13 +55,13 @@ export function ArkadeReceive() {
 
   if (!isArkadeActiveForNetworkMode(networkMode)) {
     return (
-      <p className="design-type-regular text-muted-foreground">
+      <DesignCardDescription>
         Enable Arkade under Settings → Features and select a supported network (mainnet
         or signet).{' '}
         <Link to="/settings" className="text-primary underline-offset-4 hover:underline">
           Open settings
         </Link>
-      </p>
+      </DesignCardDescription>
     )
   }
 

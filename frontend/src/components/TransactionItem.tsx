@@ -21,6 +21,8 @@ import {
   ONCHAIN_ARKADE_BOARDING_ACTIVITY_LABEL,
 } from '@/lib/lightning/lightning-dashboard-sync'
 import { cn } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export const CPFP_FEE_BUMP_ACTIVITY_LABEL = 'CPFP fee bump'
 
@@ -108,7 +110,7 @@ export function TransactionItem({ transaction, activityLabel }: TransactionItemP
           </div>
           {timestamp && (
             <button
-              className="design-type-regular text-muted-foreground hover:underline"
+              className="design-type-regular text-[var(--design-text-card-description)] hover:underline"
               onClick={(e) => {
                 e.stopPropagation()
                 setShowAbsoluteTime(!showAbsoluteTime)
@@ -145,7 +147,7 @@ export function TransactionItem({ transaction, activityLabel }: TransactionItemP
       </div>
 
       {expanded && (
-        <div className="design-type-regular mt-3 space-y-1 border-t pt-3 text-muted-foreground">
+        <DesignCardDescription className="mt-3 space-y-1 border-t pt-3">
           <div className="flex justify-between">
             <span>TXID</span>
             <span className="design-type-addresses">{truncateAddress(transaction.txid, 12, 12)}</span>
@@ -176,7 +178,7 @@ export function TransactionItem({ transaction, activityLabel }: TransactionItemP
             <span>Status</span>
             <span>{transaction.isConfirmed ? 'Confirmed' : 'Pending'}</span>
           </div>
-        </div>
+        </DesignCardDescription>
       )}
     </div>
   )

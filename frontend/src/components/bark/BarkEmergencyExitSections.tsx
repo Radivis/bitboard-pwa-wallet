@@ -4,6 +4,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { DesignCheckbox } from '@/components/design/DesignCheckbox'
 import { DesignSwitch } from '@/components/design/DesignSwitch'
@@ -298,9 +299,9 @@ export function BarkEmergencyExitLiveCard({
           Progress
         </DesignButton>
         {showAutomaticStatus ? (
-          <p className="design-type-regular text-muted-foreground" data-testid="bark-emergency-exit-automatic-status">
+          <DesignCardDescription data-testid="bark-emergency-exit-automatic-status">
             {automaticProgressInFlight ? 'Proceeding…' : 'Waiting for the next block.'}
-          </p>
+          </DesignCardDescription>
         ) : null}
         {proceedAutomatically && automaticProgressError != null ? (
           <p
@@ -317,9 +318,9 @@ export function BarkEmergencyExitLiveCard({
           </p>
         ) : null}
         {liveExitsLoading ? (
-          <p className="design-type-regular text-muted-foreground" data-testid="bark-emergency-exit-list-loading">
+          <DesignCardDescription data-testid="bark-emergency-exit-list-loading">
             Loading live exits…
-          </p>
+          </DesignCardDescription>
         ) : null}
         <ul className="space-y-2">
           {rows.map((row) => (
@@ -374,7 +375,7 @@ export function BarkEmergencyExitClaimCard({
         <p className="design-type-regular" data-testid="bark-emergency-exit-destination">
           {destinationAddress || 'No receive address'}
         </p>
-        <p className="design-type-regular text-muted-foreground">{BARK_EMERGENCY_EXIT_CLAIM_NOTE}</p>
+        <DesignCardDescription>{BARK_EMERGENCY_EXIT_CLAIM_NOTE}</DesignCardDescription>
         <DesignButton
           type="button"
           data-testid="bark-emergency-exit-claim"
@@ -401,7 +402,7 @@ function ProceedAutomaticallySwitch({
     <div className="flex items-start justify-between gap-3">
       <div className="space-y-1">
         <p className="design-type-emphasis">Proceed automatically</p>
-        <p className="design-type-regular text-muted-foreground">{BARK_EMERGENCY_EXIT_AUTOMATION_NOTE}</p>
+        <DesignCardDescription>{BARK_EMERGENCY_EXIT_AUTOMATION_NOTE}</DesignCardDescription>
       </div>
       <DesignSwitch
         aria-label="Proceed automatically"

@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
 import { ensureSchemaAndDataMigrated, getDatabase, generateAndPersistNearZeroSession } from '@/db'
 import { errorMessage } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface NearZeroSecurityOptInProps {
   /** Called after the near-zero secrets session has been started successfully. */
@@ -31,7 +33,7 @@ export function NearZeroSecurityOptIn({ onSessionStarted }: NearZeroSecurityOptI
 
   return (
     <div className="space-y-3 border-t border-border pt-4">
-      <p className="design-type-regular text-center text-muted-foreground">or</p>
+      <DesignCardDescription className="text-center">or</DesignCardDescription>
       <div
         role="region"
         aria-label="Near-zero security mode"

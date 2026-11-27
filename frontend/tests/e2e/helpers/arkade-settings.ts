@@ -4,7 +4,7 @@ import { designOnOffButton, designOnOffGroup, designOnOffIsOn } from './design-o
 import {
   openSettingsFeaturesTab,
   openSettingsMainTab,
-  settingsNetworkButton,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkSwitchComplete,
   waitForSettingsNetworkModeButtonSelected,
 } from './settings-waits'
@@ -31,9 +31,7 @@ export async function enableArkadeFeature(page: Page): Promise<void> {
 const ARKADE_MUTINYNET_SWITCH_TIMEOUT_MS = process.env.CI ? 90_000 : 60_000
 
 export async function switchToMutinynet(page: Page): Promise<void> {
-  await clickDrawerNavLink(page, 'Settings')
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-  await settingsNetworkButton(page, 'Mutinynet').click()
+  await clickSettingsNetworkButton(page, 'Mutinynet')
   await waitForSettingsNetworkModeButtonSelected(
     page,
     'Mutinynet',

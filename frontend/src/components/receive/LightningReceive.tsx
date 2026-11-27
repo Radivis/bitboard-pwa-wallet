@@ -7,6 +7,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { DesignInput } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
@@ -112,7 +113,7 @@ function InvoiceQrDisplay({ invoice }: { invoice: LightningInvoice }) {
       <DesignCardContent className="space-y-4">
         <div className="flex flex-col items-center gap-4">
           <ReceiveQrCode value={invoice.bolt11} rail="lightning" />
-          <p className="design-type-regular text-center text-muted-foreground">
+          <DesignCardDescription className="text-center">
             {invoice.amountSats == null ? (
               <span className="text-muted-foreground">
                 {LIGHTNING_INVOICE_AMOUNT_SET_BY_PAYER_LABEL}
@@ -128,7 +129,7 @@ function InvoiceQrDisplay({ invoice }: { invoice: LightningInvoice }) {
             {invoice.description && (
               <span className="design-type-regular block">{invoice.description}</span>
             )}
-          </p>
+          </DesignCardDescription>
         </div>
 
         <div className="flex items-center gap-2">
@@ -176,9 +177,9 @@ function InvoiceListItem({
             )}
           </p>
           {invoice.description && (
-            <p className="design-type-regular truncate text-muted-foreground">
+            <DesignCardDescription className="truncate">
               {invoice.description}
-            </p>
+            </DesignCardDescription>
           )}
         </div>
         <div className="ml-2 flex items-center gap-2">
@@ -291,10 +292,10 @@ function InvoiceCreateForm({ onCreated }: { onCreated: () => void }) {
                 allowFetchWhenPortfolioZeroForReceivePage
               />
               {amountParse.kind === 'amountless' ? (
-                <p className="design-type-regular text-muted-foreground">
+                <DesignCardDescription>
                   If you don&apos;t define an amount, the amount for this invoice must
                   be specified by payer.
-                </p>
+                </DesignCardDescription>
               ) : null}
             </div>
 
@@ -360,11 +361,11 @@ function NoConnectionPrompt({
       <DesignCardContent className="py-6">
         <div className="space-y-3 text-center">
           <Zap className="mx-auto h-8 w-8 text-muted-foreground" />
-          <p className="design-type-regular text-muted-foreground">
+          <DesignCardDescription>
             {hasOtherNetworkConnections
               ? `No Lightning wallet for ${networkLabel}. Connect or label one for this network in Management to create real invoices.`
               : 'No Lightning wallet connected. Connect one to create real invoices.'}
-          </p>
+          </DesignCardDescription>
           <DesignButton appearance="secondary" asChild>
             <Link to="/wallet/management">Connect Lightning Wallet</Link>
           </DesignButton>

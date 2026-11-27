@@ -133,13 +133,13 @@ This is not the same as the Addresses section: Addresses shows one combined bala
         </DesignCardDescription>
       </div>
       {isLoading && totalOwnerCount === 0 ? (
-        <p className="design-type-regular text-muted-foreground py-4">Loading UTXOs…</p>
+        <DesignCardDescription className="py-4">Loading UTXOs…</DesignCardDescription>
       ) : isError ? (
         <p className="design-type-regular text-destructive py-4">Could not load UTXOs.</p>
       ) : totalOwnerCount === 0 ? (
-        <p className="design-type-regular text-muted-foreground py-4">
+        <DesignCardDescription className="py-4">
           No UTXOs yet. Mine blocks to create coinbase outputs.
-        </p>
+        </DesignCardDescription>
       ) : (
         <CardPagination
           pageSize={LAB_ADDRESS_UTXO_OWNER_PAGE_SIZE}

@@ -9,6 +9,8 @@ import {
   type UniversalAmountEntryOptions,
 } from '@/lib/wallet/universal-amount'
 import type { BitcoinDisplayUnit } from '@/lib/wallet/bitcoin-display-unit'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const BITCOIN_PRICE_UNAVAILABLE_MESSAGE = 'Bitcoin price is unavailable.'
 
@@ -73,7 +75,7 @@ export function UniversalAmountInput({
         data-testid={inputTestId}
       />
       {showBitcoinPreview ? (
-        <p className="design-type-regular text-muted-foreground" data-testid={previewTestId}>
+        <DesignCardDescription data-testid={previewTestId}>
           ≈{' '}
           <BitcoinAmountDisplay
             amountSats={previewAmountSats ?? 0}
@@ -81,7 +83,7 @@ export function UniversalAmountInput({
             className="inline"
             allowUnitToggle={false}
           />
-        </p>
+        </DesignCardDescription>
       ) : null}
       {showPriceUnavailable ? (
         <p className="design-type-regular text-destructive" data-testid={priceUnavailableTestId}>

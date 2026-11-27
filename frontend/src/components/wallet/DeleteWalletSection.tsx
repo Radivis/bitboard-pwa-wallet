@@ -13,6 +13,8 @@ import { DesignModal } from '@/components/design/DesignModal'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
 import { DialogDescription } from '@/components/ui/dialog'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export type DeleteWalletSectionProps = {
   /**
@@ -149,9 +151,9 @@ export function DeleteWalletSection({
         >
           <div className="space-y-2">
             <p className="design-type-emphasis text-destructive">Danger zone</p>
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               Permanently remove this wallet from Bitboard on this device.
-            </p>
+            </DesignCardDescription>
             <DesignDestructiveButton
               type="button"
               disabled={!canAttemptDelete || probingMainnet || deleteWalletMutation.isPending}
@@ -161,9 +163,9 @@ export function DeleteWalletSection({
               Delete wallet
             </DesignDestructiveButton>
             {!canAttemptDelete && (
-              <p className="design-type-regular text-muted-foreground">
+              <DesignCardDescription>
                 Unlock your wallet to delete it.
-              </p>
+              </DesignCardDescription>
             )}
           </div>
         </InfomodeWrapper>
@@ -223,7 +225,7 @@ export function DeleteWalletSection({
         )}
       >
         <DialogDescription asChild>
-          <div className="design-type-regular space-y-3 text-muted-foreground">
+          <DesignCardDescription className="space-y-3">
             <p>
               This wallet has a non-zero <strong className="text-foreground">mainnet</strong>{' '}
               on-chain balance (Lightning / NWC balances are not counted here). Your recovery phrase
@@ -234,7 +236,7 @@ export function DeleteWalletSection({
               can <strong className="text-destructive">permanently lose access</strong> to your
               bitcoin. There is no way for Bitboard or anyone else to recover it for you.
             </p>
-          </div>
+          </DesignCardDescription>
         </DialogDescription>
       </DesignModal>
 
@@ -250,7 +252,7 @@ export function DeleteWalletSection({
         )}
       >
         <DialogDescription asChild>
-          <div className="design-type-regular space-y-3 text-muted-foreground">
+          <DesignCardDescription className="space-y-3">
             <p>
               This wallet has a non-zero <strong className="text-foreground">mainnet</strong>{' '}
               on-chain balance. Deleting it now would be extremely dangerous because Bitboard has no
@@ -269,7 +271,7 @@ export function DeleteWalletSection({
               wallet and mainnet funds are present. Use Seed Phrase Backup in Management to record
               your recovery phrase first; then you can delete the wallet if you still want to.
             </p>
-          </div>
+          </DesignCardDescription>
         </DialogDescription>
       </DesignModal>
     </>

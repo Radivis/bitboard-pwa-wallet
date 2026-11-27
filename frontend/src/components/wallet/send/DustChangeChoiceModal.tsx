@@ -3,6 +3,8 @@ import { DesignButton } from '@/components/design/DesignButton'
 import { DesignModal } from '@/components/design/DesignModal'
 import { ArticleLink } from '@/lib/library/article-shared'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface DustChangeChoiceModalProps {
   open: boolean
@@ -64,7 +66,7 @@ export function DustChangeChoiceModal({
       )}
     >
       <DialogDescription asChild>
-        <div className="design-type-regular space-y-3 text-left text-muted-foreground">
+        <DesignCardDescription className="space-y-3 text-left">
           <p>
             With your inputs and fee rate, sending exactly{' '}
             <span className="design-type-emphasis text-foreground">
@@ -84,7 +86,7 @@ export function DustChangeChoiceModal({
             <ArticleLink slug="dust-transactions">Dust Transactions</ArticleLink> (Library) explains
             dust limits and why this situation comes up.
           </p>
-        </div>
+        </DesignCardDescription>
       </DialogDescription>
     </DesignModal>
   )

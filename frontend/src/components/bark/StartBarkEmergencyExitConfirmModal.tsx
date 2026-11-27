@@ -3,6 +3,8 @@ import { DesignButton } from '@/components/design/DesignButton'
 import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
 import { DesignModal } from '@/components/design/DesignModal'
 import { DialogDescription } from '@/components/ui/dialog'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface StartBarkEmergencyExitConfirmModalProps {
   open: boolean
@@ -55,8 +57,8 @@ export function StartBarkEmergencyExitConfirmModal({
         </>
       )}
     >
-      <div
-        className="design-type-regular space-y-4 text-muted-foreground"
+      <DesignCardDescription
+        className="space-y-4"
         data-testid="bark-emergency-exit-start-confirm-modal"
       >
         <DialogDescription className="sr-only">
@@ -73,7 +75,7 @@ export function StartBarkEmergencyExitConfirmModal({
           many on-chain transactions. Each step costs miner fees from your on-chain wallet, and fees
           can spike when many users exit at once.
         </p>
-      </div>
+      </DesignCardDescription>
     </DesignModal>
   )
 }

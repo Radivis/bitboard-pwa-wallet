@@ -37,6 +37,8 @@ import {
 } from '@/hooks/useArkadeQueries'
 import type { ArkadePendingBatchIntent } from '@/workers/arkade-api'
 import { toast } from 'sonner'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 function pendingIntentBannerInfomode(intent: ArkadePendingBatchIntent) {
   const phase = pendingIntentBannerPhase(intent)
@@ -66,14 +68,13 @@ function PendingBatchIntentDestinationLine({
   destinationAddress: string
 }) {
   return (
-    <p
-      className="design-type-regular text-muted-foreground"
+    <DesignCardDescription
       data-testid="arkade-pending-batch-intent-destination"
       title={destinationAddress}
     >
       On-chain destination:{' '}
       <span className="design-type-addresses">{truncateAddress(destinationAddress)}</span>
-    </p>
+    </DesignCardDescription>
   )
 }
 

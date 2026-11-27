@@ -26,6 +26,7 @@ import {
   universalAmountEntryLabel,
   useUniversalAmountEntry,
 } from '@/lib/wallet/universal-amount'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 type CollaborativeExitFlow = ReturnType<typeof useCollaborativeExitFlow>
 
@@ -41,10 +42,10 @@ function CollaborativeExitFeeEstimate({
   return (
     <>
       {collaborativeFeeQuery.isLoading && collaborativeFeeQuery.data == null && (
-        <div className="design-type-regular flex items-center gap-2 text-muted-foreground">
+        <DesignCardDescription className="flex items-center gap-2">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
           Loading fee estimate…
-        </div>
+        </DesignCardDescription>
       )}
       {collaborativeFeeQuery.isError && (
         <p className="design-type-regular text-destructive">
@@ -126,7 +127,7 @@ export function CollaborativeExitContent({ exitFlow }: CollaborativeExitContentP
 
   return (
     <div className="max-w-md space-y-4">
-      <p className="design-type-regular text-muted-foreground">
+      <DesignCardDescription>
         <InfomodeWrapper
           infoId={ARKADE_INFOMODE_IDS.collaborativeExit}
           infoComponent={ArkadeCollaborativeExitInfomodeContent}
@@ -135,7 +136,7 @@ export function CollaborativeExitContent({ exitFlow }: CollaborativeExitContentP
           Withdraw VTXOs to an on-chain address with the Arkade operator. Requires operator
           connectivity; faster and cheaper than unilateral exit.
         </InfomodeWrapper>
-      </p>
+      </DesignCardDescription>
       {collaborativeExitBlockedByRotation && (
         <p
           className="design-type-regular rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-amber-900 dark:text-amber-100"
@@ -181,7 +182,7 @@ export function CollaborativeExitContent({ exitFlow }: CollaborativeExitContentP
           placeholder="Leave empty for full balance"
         />
         {balanceQuery.data && (
-          <div className="design-type-regular space-y-0.5 text-muted-foreground">
+          <DesignCardDescription className="space-y-0.5">
             <p>
               Cooperatively exit spendable:{' '}
               <BitcoinAmountDisplay
@@ -201,7 +202,7 @@ export function CollaborativeExitContent({ exitFlow }: CollaborativeExitContentP
                 />
               </p>
             )}
-          </div>
+          </DesignCardDescription>
         )}
         {collabAmountError && <p className="design-type-regular text-destructive">{collabAmountError}</p>}
       </div>

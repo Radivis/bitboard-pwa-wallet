@@ -3,6 +3,7 @@ import { createWalletViaUI } from './helpers/wallet-setup'
 import { goToWalletTab } from './helpers/wallet-nav'
 import {
   openSettingsFeaturesTab,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
 } from './helpers/settings-waits'
@@ -45,7 +46,7 @@ async function addE2eNwcPayment(page: Page, paymentHash: string) {
 async function switchToNetworkInSettings(page: Page, networkLabel: 'Signet' | 'Testnet') {
   await clickDrawerNavLink(page, 'Settings')
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-  await page.getByRole('button', { name: networkLabel }).click()
+  await clickSettingsNetworkButton(page, networkLabel)
   await waitForSettingsNetworkSwitchComplete(page)
   await waitForSettingsNetworkModeButtonSelected(page, networkLabel)
 }

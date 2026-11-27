@@ -168,9 +168,9 @@ export function CreateWalletPage() {
         <SetupFlowHeading
           title="Create Wallet"
           trailing={
-            <div className="design-type-regular ml-auto text-muted-foreground">
+            <DesignCardDescription className="ml-auto">
               Step {step} of 3
-            </div>
+            </DesignCardDescription>
           }
         />
 

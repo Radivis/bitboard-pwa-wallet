@@ -290,10 +290,10 @@ export function LabEntitiesCard() {
                       <Label htmlFor="new-lab-entity-address-type" className="design-type-regular">
                         Address type
                       </Label>
-                      <p className="design-type-regular text-muted-foreground">
+                      <DesignCardDescription>
                         {newEntityUseTaproot ? 'Taproot (BIP86)' : 'SegWit (BIP84)'} — matches Settings until
                         you change this switch.
-                      </p>
+                      </DesignCardDescription>
                     </div>
                     <Switch
                       id="new-lab-entity-address-type"
@@ -308,13 +308,13 @@ export function LabEntitiesCard() {
             </div>
 
             {!labNetworkEnabled ? (
-              <p className="design-type-regular text-muted-foreground">Switch to Labnet to manage entities.</p>
+              <DesignCardDescription>Switch to Labnet to manage entities.</DesignCardDescription>
             ) : isLoading && totalCount === 0 ? (
-              <p className="design-type-regular text-muted-foreground py-2">Loading entities…</p>
+              <DesignCardDescription className="py-2">Loading entities…</DesignCardDescription>
             ) : isError ? (
               <p className="design-type-regular text-destructive py-2">Could not load lab entities.</p>
             ) : totalCount === 0 ? (
-              <p className="design-type-regular text-muted-foreground py-2">No lab entities yet.</p>
+              <DesignCardDescription className="py-2">No lab entities yet.</DesignCardDescription>
             ) : (
               <CardPagination
                 pageSize={LAB_ENTITIES_PAGE_SIZE}

@@ -13,6 +13,7 @@ import {
   softGapConfirmBody,
   type ReceiveGapConfirmKind,
 } from '@/lib/wallet/receive-gap-surface'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 interface ReceiveGapConfirmModalProps {
   open: boolean
@@ -89,7 +90,7 @@ export function ReceiveGapConfirmModal({
         </>
       )}
     >
-      <div className="design-type-regular space-y-3 text-muted-foreground">
+      <DesignCardDescription className="space-y-3">
         <DialogDescription className="sr-only">
           {dialogDescription ??
             (isHardWarning
@@ -97,7 +98,7 @@ export function ReceiveGapConfirmModal({
               : 'Confirm generating another address while the current one has not been paid.')}
         </DialogDescription>
         <p>{body ?? (isHardWarning ? hardGapConfirmBody() : softGapConfirmBody(gap))}</p>
-      </div>
+      </DesignCardDescription>
     </DesignModal>
   )
 }

@@ -159,19 +159,19 @@ export function LabBlocksCard({
                   className="design-type-addresses min-w-[200px]"
                 />
               ) : (
-                <p className="design-type-regular text-muted-foreground py-2">
+                <DesignCardDescription className="py-2">
                   Unlock wallet to mine to it
-                </p>
+                </DesignCardDescription>
               )}
             </div>
           ) : noLivingEntities ? (
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               Create at least one living lab entity on the{' '}
               <Link to="/lab/control" className="design-type-emphasis underline text-foreground">
                 Control
               </Link>{' '}
               page before mining here.
-            </p>
+            </DesignCardDescription>
           ) : (
             <div className="space-y-2">
               <Label htmlFor="lab-entity-mine-select">
@@ -198,7 +198,7 @@ export function LabBlocksCard({
             </div>
           )}
           {ownerType === LabOwnerType.Wallet && activeWallet && (
-            <p className="design-type-regular text-muted-foreground">Mining to: {activeWallet.name}</p>
+            <DesignCardDescription>Mining to: {activeWallet.name}</DesignCardDescription>
           )}
           <div className="space-y-2">
             <Label htmlFor="mine-count">Number of blocks</Label>
@@ -232,9 +232,9 @@ export function LabBlocksCard({
             </DesignButton>
           </InfomodeWrapper>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               Chain height (blocks mined): {blockCount}
-            </p>
+            </DesignCardDescription>
             <DesignButton appearance="tertiary" asChild>
               <Link to="/lab/block/current" preload={false}>
                 Current template

@@ -4,6 +4,8 @@ import { DesignDestructiveButton } from '@/components/design/DesignDestructiveBu
 import { DialogDescription } from '@/components/ui/dialog'
 import { ArticleLink } from '@/lib/library/article-shared'
 import { ARKADE_LIBRARY_SLUGS } from '@/lib/arkade/arkade-infomode'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface AbortUnilateralExitInfoModalProps {
   open: boolean
@@ -40,8 +42,8 @@ export function AbortUnilateralExitInfoModal({
         </>
       )}
     >
-      <div
-        className="design-type-regular space-y-4 text-muted-foreground"
+      <DesignCardDescription
+        className="space-y-4"
         data-testid="unilateral-exit-abort-info-modal"
       >
         <DialogDescription className="sr-only">
@@ -65,7 +67,7 @@ export function AbortUnilateralExitInfoModal({
             Risks of unilateral exit
           </ArticleLink>
         </p>
-      </div>
+      </DesignCardDescription>
     </DesignModal>
   )
 }

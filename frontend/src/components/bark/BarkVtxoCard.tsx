@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
-import { DesignCard, DesignCardContent } from '@/components/design/DesignCard'
+import { DesignCard, DesignCardContent, DesignCardDescription } from '@/components/design/DesignCard'
 import { DesignTag } from '@/components/design/DesignTag'
 import { formatBarkVtxoExpiry, type BarkBitcoinNetwork } from '@/lib/bark/bark-vtxo-expiry'
 import {
@@ -74,26 +74,25 @@ export function BarkVtxoCard({
           ) : null}
         </div>
 
-        <div className="design-type-regular text-muted-foreground" data-testid={`bark-vtxo-expiry-${row.id}`}>
+        <DesignCardDescription data-testid={`bark-vtxo-expiry-${row.id}`}>
           <div>{expiry.blocksLabel}</div>
           {expiry.dateLabel != null ? <div>{expiry.dateLabel}</div> : null}
-        </div>
+        </DesignCardDescription>
         {lockHolderLine != null ? (
-          <div
-            className="design-type-regular text-muted-foreground"
+          <DesignCardDescription
             data-testid={`bark-vtxo-lock-holder-${row.id}`}
           >
             {lockHolderLine}
-          </div>
+          </DesignCardDescription>
         ) : null}
         {emergencyExitPhaseLine != null ? (
-          <div
-            className="design-type-regular break-all text-muted-foreground"
+          <DesignCardDescription
+            className="break-all"
             data-testid={`bark-vtxo-exit-phase-${row.id}`}
             title={emergencyExitPhaseTitle ?? undefined}
           >
             {emergencyExitPhaseLine}
-          </div>
+          </DesignCardDescription>
         ) : null}
       </DesignCardContent>
     </DesignCard>

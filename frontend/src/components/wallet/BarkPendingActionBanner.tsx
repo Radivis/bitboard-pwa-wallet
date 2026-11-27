@@ -4,6 +4,8 @@ import { useBarkPendingActionsQuery } from '@/hooks/useBarkPendingActionsQuery'
 import { useMainnetFiatAmountProps } from '@/hooks/useMainnetFiatAmountProps'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
 import type { BarkPendingAction } from '@/workers/bark-api'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export function BarkPendingActionBanner() {
   const pendingActionsQuery = useBarkPendingActionsQuery()
@@ -43,15 +45,15 @@ function BarkPendingActionRow({ action }: { action: BarkPendingAction }) {
             />
           </p>
           {action.destination != null ? (
-            <p className="design-type-regular text-muted-foreground" title={action.destination}>
+            <DesignCardDescription title={action.destination}>
               Destination:{' '}
               <span className="design-type-addresses">{truncateAddress(action.destination)}</span>
-            </p>
+            </DesignCardDescription>
           ) : null}
           {action.txid != null ? (
-            <p className="design-type-regular text-muted-foreground" title={action.txid}>
+            <DesignCardDescription title={action.txid}>
               <span className="design-type-addresses">{truncateAddress(action.txid)}</span>
-            </p>
+            </DesignCardDescription>
           ) : null}
         </>
       }

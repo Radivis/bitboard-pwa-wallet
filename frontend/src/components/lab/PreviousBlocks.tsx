@@ -81,7 +81,7 @@ export function LabPreviousBlocksCard({
         </DesignCardDescription>
       </div>
       {totalCount === 0 ? (
-        <p className="design-type-regular text-muted-foreground py-2">No blocks mined yet.</p>
+        <DesignCardDescription className="py-2">No blocks mined yet.</DesignCardDescription>
       ) : (
         <CardPagination
           pageSize={LAB_CARD_PAGE_SIZE}

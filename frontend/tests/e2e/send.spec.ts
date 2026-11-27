@@ -19,7 +19,7 @@ import {
 } from './helpers/send-page'
 import { goToWalletTab } from './helpers/wallet-nav'
 import {
-  settingsNetworkButton,
+  clickSettingsNetworkButton,
   waitForSettingsAddressTypeSwitchComplete,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
@@ -101,7 +101,7 @@ test.describe('Send Page', () => {
       await turnDesignOnOffOn(designOnOffGroup(page, 'Enable Regtest mode for developers'))
       await openSettingsMainTab(page)
 
-      await settingsNetworkButton(page, 'Regtest').click()
+      await clickSettingsNetworkButton(page, 'Regtest')
       await waitForSettingsNetworkSwitchComplete(page)
       await waitForSettingsNetworkModeButtonSelected(page, 'Regtest')
       await ensureSegwitAddressesFeatureOn(page)

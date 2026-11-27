@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DesignModal } from '@/components/design/DesignModal'
 import { DialogDescription } from '@/components/ui/dialog'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface ArkadeEnableConfirmModalProps {
   open: boolean
@@ -52,7 +54,7 @@ export function ArkadeEnableConfirmModal({
         </>
       )}
     >
-      <div className="design-type-regular space-y-4 text-muted-foreground">
+      <DesignCardDescription className="space-y-4">
         <DialogDescription className="sr-only">
           Confirm that you understand Arkade is a new feature and how to use it safely before
           enabling.
@@ -71,7 +73,7 @@ export function ArkadeEnableConfirmModal({
           to <strong className="text-foreground">very small sums</strong> you can afford to lose
           while the feature matures.
         </p>
-      </div>
+      </DesignCardDescription>
     </DesignModal>
   )
 }

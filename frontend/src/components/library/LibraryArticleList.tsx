@@ -4,6 +4,8 @@ import { useLibraryBookmarks, usePendingBookmarkSlugs } from '@/db'
 import type { LibraryArticle } from '@/lib/library/articles'
 import { libraryTagHref } from '@/lib/library/library-catalog-click'
 import { getTagLabel, type LibraryTagId } from '@/lib/library/tags'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface LibraryArticleListProps {
   articles: LibraryArticle[]
@@ -28,7 +30,7 @@ export function LibraryArticleList({
   const bookmarksHaveLoaded = bookmarkSlugs != null
 
   if (articles.length === 0) {
-    return <p className="design-type-regular text-muted-foreground">{emptyMessage}</p>
+    return <DesignCardDescription>{emptyMessage}</DesignCardDescription>
   }
 
   return (

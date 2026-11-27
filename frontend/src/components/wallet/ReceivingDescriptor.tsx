@@ -6,6 +6,8 @@ import { DesignButton } from '@/components/design/DesignButton'
 import { useCommittedExternalDescriptor } from '@/hooks/useCommittedExternalDescriptor'
 import { CommittedDescriptorInfomodeContent } from '@/components/settings/CommittedDescriptorInfomodeContent'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export function ReceivingDescriptor() {
   const query = useCommittedExternalDescriptor()
@@ -83,13 +85,13 @@ export function ReceivingDescriptor() {
           className="flex-row items-center justify-start gap-2 py-1 [&_.animate-spin]:h-4 [&_.animate-spin]:w-4"
         />
       ) : query.isError ? (
-        <p className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           Could not load the descriptor. Try unlocking again or return after a moment.
-        </p>
+        </DesignCardDescription>
       ) : query.data === null || query.data === '' ? (
-        <p className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           No saved descriptor for this network and address type yet.
-        </p>
+        </DesignCardDescription>
       ) : descriptorVisible ? (
         <p className="design-type-addresses break-all text-muted-foreground">
           {query.data}

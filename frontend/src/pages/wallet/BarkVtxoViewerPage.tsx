@@ -59,6 +59,7 @@ import {
   type BarkVtxoRow,
   type BarkVtxoState,
 } from '@/workers/bark-api'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 const EMPTY_BARK_EMERGENCY_EXIT_ROWS: BarkEmergencyExitRow[] = []
 const EMPTY_SWEEP_ITEMS: readonly BarkExitNodeSweepVtxoItem[] = []
@@ -141,9 +142,9 @@ export function BarkVtxoViewerPage() {
     <div className="space-y-6">
       <PageHeader title="Bark VTXOs" />
       {syncedAtLabel != null ? (
-        <p className="design-type-regular text-muted-foreground" data-testid="bark-vtxo-synced-at">
+        <DesignCardDescription data-testid="bark-vtxo-synced-at">
           Synced {syncedAtLabel}
-        </p>
+        </DesignCardDescription>
       ) : null}
 
       <RailSyncErrorBanner
@@ -330,22 +331,22 @@ function BarkVtxoInventory({
       </div>
 
       {presentation === 'waiting-for-sync' ? (
-        <p className="design-type-regular text-muted-foreground" data-testid="bark-vtxo-waiting-for-sync">
+        <DesignCardDescription data-testid="bark-vtxo-waiting-for-sync">
           The VTXO list loads when Bark sync finishes.
-        </p>
+        </DesignCardDescription>
       ) : presentation === 'loading' ? (
-        <div className="design-type-regular flex items-center gap-2 text-muted-foreground">
+        <DesignCardDescription className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           Loading VTXOs…
-        </div>
+        </DesignCardDescription>
       ) : presentation === 'error' ? (
         <p className="design-type-regular text-destructive" data-testid="bark-vtxo-list-error">
           Couldn&apos;t load Bark VTXOs. {errorMessage}
         </p>
       ) : rows.length === 0 ? (
-        <p className="design-type-regular text-muted-foreground">No VTXOs in this wallet yet.</p>
+        <DesignCardDescription>No VTXOs in this wallet yet.</DesignCardDescription>
       ) : filteredRows.length === 0 ? (
-        <p className="design-type-regular text-muted-foreground">No VTXOs match the current filters.</p>
+        <DesignCardDescription>No VTXOs match the current filters.</DesignCardDescription>
       ) : (
         <CardPagination
           pageSize={BARK_VTXO_VIEWER_PAGE_SIZE}

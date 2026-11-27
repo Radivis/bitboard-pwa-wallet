@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DesignModal } from '@/components/design/DesignModal'
 import { DialogDescription } from '@/components/ui/dialog'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface MainnetAccessConfirmModalProps {
   open: boolean
@@ -52,7 +54,7 @@ export function MainnetAccessConfirmModal({
         </>
       )}
     >
-      <div className="design-type-regular space-y-4 text-muted-foreground">
+      <DesignCardDescription className="space-y-4">
         <DialogDescription className="sr-only">
           Confirm that you understand Mainnet risks and have a seed phrase backup before
           enabling Mainnet access.
@@ -68,7 +70,7 @@ export function MainnetAccessConfirmModal({
           this demo phase. Safeguarding coins depends crucially on having a{' '}
           <strong className="text-foreground">secure backup of your seed phrase</strong>.
         </p>
-      </div>
+      </DesignCardDescription>
     </DesignModal>
   )
 }

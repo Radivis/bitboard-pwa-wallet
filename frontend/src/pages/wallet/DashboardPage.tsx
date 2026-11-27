@@ -25,6 +25,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { Badge } from '@/components/ui/badge'
 import { CardPagination } from '@/components/CardPagination'
@@ -503,9 +504,9 @@ function RecentTransactions() {
           <DesignCardTitle>Recent Transactions</DesignCardTitle>
         </DesignCardHeader>
         <DesignCardContent>
-          <p className="design-type-regular text-muted-foreground py-4">
+          <DesignCardDescription className="py-4">
             Loading lab...
-          </p>
+          </DesignCardDescription>
         </DesignCardContent>
       </DesignCard>
     )
@@ -521,22 +522,22 @@ function RecentTransactions() {
           isLightningEnabled &&
           hasLnWalletForNetwork &&
           lightningHistoryQuery.isLoading && (
-          <p className="design-type-regular mb-3 flex items-center gap-2 text-muted-foreground">
+          <DesignCardDescription className="mb-3 flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading Lightning activity…
-          </p>
+          </DesignCardDescription>
         )}
         {networkMode !== 'lab' && arkadeActive && arkadeHistoryQuery.isLoading && (
-          <p className="design-type-regular mb-3 flex items-center gap-2 text-muted-foreground">
+          <DesignCardDescription className="mb-3 flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading Arkade activity…
-          </p>
+          </DesignCardDescription>
         )}
         {networkMode !== 'lab' && barkActive && barkHistoryQuery.isLoading && (
-          <p className="design-type-regular mb-3 flex items-center gap-2 text-muted-foreground">
+          <DesignCardDescription className="mb-3 flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading Bark activity…
-          </p>
+          </DesignCardDescription>
         )}
         {networkMode !== 'lab' &&
           isLightningEnabled &&
@@ -562,21 +563,21 @@ function RecentTransactions() {
             <div className="rounded-full bg-muted p-3">
               <Wallet className="h-6 w-6 text-muted-foreground" />
             </div>
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               No activity yet. On-chain transactions appear after you sync;
               Arkade payments appear when your Arkade session is open;
               Lightning payments appear when your NWC wallet reports them
               {barkActive ? '; Bark movements appear after Bark history loads' : ''}.
-            </p>
+            </DesignCardDescription>
           </div>
         ) : networkMode === 'lab' && displayTransactions.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <div className="rounded-full bg-muted p-3">
               <Wallet className="h-6 w-6 text-muted-foreground" />
             </div>
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               No transactions yet. Mine blocks or send to see activity.
-            </p>
+            </DesignCardDescription>
           </div>
         ) : (
           <CardPagination

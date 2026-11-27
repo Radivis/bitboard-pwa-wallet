@@ -6,6 +6,8 @@ import {
 import { DesignButton } from '@/components/design/DesignButton'
 import { orchestrateBarkRetryLoad } from '@/lib/wallet/lifecycle/bark-load-lifecycle-orchestrator'
 import { sanitizeErrorMessageForUi } from '@/lib/shared/sanitize-error-for-ui'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export function BarkSessionLoadError({
   errorMessage,
@@ -23,9 +25,9 @@ export function BarkSessionLoadError({
       />
       <h1 className="design-type-screen-heading">Bark session could not be established</h1>
       {sanitizedErrorMessage !== '' ? (
-        <p className="design-type-regular max-w-xl text-muted-foreground" data-testid="bark-session-load-error-message">
+        <DesignCardDescription className="max-w-xl" data-testid="bark-session-load-error-message">
           {sanitizedErrorMessage}
-        </p>
+        </DesignCardDescription>
       ) : null}
       <DesignButton
         type="button"

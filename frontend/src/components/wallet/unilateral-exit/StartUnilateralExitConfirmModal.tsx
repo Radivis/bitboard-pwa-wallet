@@ -5,6 +5,8 @@ import { DesignModal } from '@/components/design/DesignModal'
 import { DialogDescription } from '@/components/ui/dialog'
 import { ArticleLink } from '@/lib/library/article-shared'
 import { ARKADE_LIBRARY_SLUGS } from '@/lib/arkade/arkade-infomode'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface StartUnilateralExitConfirmModalProps {
   open: boolean
@@ -57,8 +59,8 @@ export function StartUnilateralExitConfirmModal({
         </>
       )}
     >
-      <div
-        className="design-type-regular space-y-4 text-muted-foreground"
+      <DesignCardDescription
+        className="space-y-4"
         data-testid="unilateral-exit-start-confirm-modal"
       >
         <DialogDescription className="sr-only">
@@ -83,7 +85,7 @@ export function StartUnilateralExitConfirmModal({
             Risks of unilateral exit
           </ArticleLink>
         </p>
-      </div>
+      </DesignCardDescription>
     </DesignModal>
   )
 }

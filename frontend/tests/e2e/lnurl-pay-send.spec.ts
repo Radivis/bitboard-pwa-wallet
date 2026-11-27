@@ -10,7 +10,7 @@ import {
 } from './helpers/design-on-off-switch'
 import {
   openSettingsFeaturesTab,
-  settingsNetworkButton,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
 } from './helpers/settings-waits'
@@ -31,12 +31,12 @@ function encodeLnurlForUrl(url: string): string {
 const LNURL_BECH32 = encodeLnurlForUrl(LNURL_PAY_HTTPS_URL)
 
 async function switchToSignetWithLightning(page: Page) {
-  await clickDrawerNavLink(page, 'Settings')
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-  await settingsNetworkButton(page, 'Signet').click()
+  await clickSettingsNetworkButton(page, 'Signet')
   await waitForSettingsNetworkSwitchComplete(page)
   await waitForSettingsNetworkModeButtonSelected(page, 'Signet')
 
+  await clickDrawerNavLink(page, 'Settings')
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await openSettingsFeaturesTab(page)
   const lightningToggle = designOnOffGroup(page, 'Enable Lightning Network')
   if (!(await designOnOffIsOn(lightningToggle))) {

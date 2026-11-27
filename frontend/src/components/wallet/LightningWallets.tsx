@@ -191,7 +191,7 @@ function WalletRow({
               </Badge>
             )}
           </div>
-          <div className="design-type-regular flex flex-col gap-0.5 text-muted-foreground">
+          <DesignCardDescription className="flex flex-col gap-0.5">
             {balanceQuery.isPending ? (
               <span className="flex items-center gap-1">
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -225,7 +225,7 @@ function WalletRow({
                   )}
               </>
             )}
-          </div>
+          </DesignCardDescription>
         </button>
         {showNetworkMismatch && (
           <p className="design-type-regular text-amber-700 dark:text-amber-400">
@@ -342,7 +342,7 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
 
       <div className="space-y-3">
         <div className="space-y-1">
-          <Label className="design-type-regular text-muted-foreground">Type</Label>
+          <Label className="design-type-regular text-[var(--design-text-card-description)]">Type</Label>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
             <InfomodeWrapper
               infoId="connect-lightning-nwc-type"
@@ -421,10 +421,10 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
               <CheckCircle className="h-4 w-4" />
               Connected to &ldquo;{testMutation.data.walletName}&rdquo;
             </div>
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               Network reported by wallet:{' '}
               {NETWORK_LABELS[testMutation.data.lightningNetworkMode]}
-            </p>
+            </DesignCardDescription>
           </div>
         )}
 
@@ -556,10 +556,10 @@ export function LightningWallets() {
 
           {!hasConnections && !showConnectForm && (
             <div className="space-y-3 text-center">
-              <p className="design-type-regular text-muted-foreground">
+              <DesignCardDescription>
                 No Lightning wallet connected yet. Connect one via NWC to start
                 sending and receiving Lightning payments.
-              </p>
+              </DesignCardDescription>
             </div>
           )}
 

@@ -3,6 +3,7 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/shared/utils"
+import { DesignCardDescription } from "@/components/design/DesignCard"
 import { Button } from "@/components/ui/button"
 
 function Dialog({
@@ -131,14 +132,13 @@ function DialogTitle({
 
 function DialogDescription({
   className,
+  asChild: _asChild,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
   return (
-    <DialogPrimitive.Description
-      data-slot="dialog-description"
-      className={cn("design-type-regular text-muted-foreground", className)}
-      {...props}
-    />
+    <DialogPrimitive.Description asChild>
+      <DesignCardDescription data-slot="dialog-description" className={className} {...props} />
+    </DialogPrimitive.Description>
   )
 }
 

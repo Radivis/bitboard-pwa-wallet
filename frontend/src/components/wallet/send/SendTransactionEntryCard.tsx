@@ -17,6 +17,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { DesignInput } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
@@ -410,10 +411,10 @@ export function SendTransactionEntryCard({
             {isLightningSendMode &&
               decodedBolt11?.description != null &&
               decodedBolt11.description.length > 0 && (
-                <p className="design-type-regular text-muted-foreground">
+                <DesignCardDescription>
                   <span className="design-type-emphasis text-foreground">Memo: </span>
                   {decodedBolt11.description}
-                </p>
+                </DesignCardDescription>
               )}
 
             <div className="space-y-2">
@@ -476,7 +477,7 @@ export function SendTransactionEntryCard({
                   disabled={isPending}
                 />
               )}
-              <div className="design-type-regular text-muted-foreground">
+              <DesignCardDescription>
                 {isLightningSendMode ? (
                   <>
                     Lightning wallet:{' '}
@@ -515,7 +516,7 @@ export function SendTransactionEntryCard({
                     Available: {spendableAmountRows(confirmedBalance)}
                   </>
                 )}
-              </div>
+              </DesignCardDescription>
               {isLabWithNoBalance &&
                 !isLightningSendMode &&
                 !isBarkSendMode &&

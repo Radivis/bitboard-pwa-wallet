@@ -201,7 +201,7 @@ function LabTxViewerPage() {
                 ))}
               </div>
             ) : tx.inputs.length === 0 ? (
-              <p className="design-type-regular text-muted-foreground">No inputs</p>
+              <DesignCardDescription>No inputs</DesignCardDescription>
             ) : (
               <div className="space-y-2">
                 {tx.inputs.map((input, inputIndex) => {
@@ -274,7 +274,7 @@ function LabTxViewerPage() {
           </DesignCardHeader>
           <DesignCardContent>
             {tx.outputs.length === 0 ? (
-              <p className="design-type-regular text-muted-foreground">No outputs</p>
+              <DesignCardDescription>No outputs</DesignCardDescription>
             ) : (
               <div className="space-y-2">
                 {tx.outputs.map((output, index) => (

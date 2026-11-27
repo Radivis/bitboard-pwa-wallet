@@ -12,6 +12,7 @@ import {
   formatSatPerVbTwoDecimals,
   type SendFeePresetLabel,
 } from '@/lib/esplora/esplora-fee-estimates'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 const CUSTOM_FEE_VALUE = 'custom'
 const CUSTOM_FEE_INFO_TEXT =
@@ -69,7 +70,7 @@ export function SendOnChainFeeSection(props: {
         </InfomodeWrapper>
       </Label>
       {feeEstimatesRefreshing ? (
-        <p className="design-type-regular text-muted-foreground">Refreshing fee estimates…</p>
+        <DesignCardDescription>Refreshing fee estimates…</DesignCardDescription>
       ) : null}
       <DesignSwitch
         aria-label="Fee rate"

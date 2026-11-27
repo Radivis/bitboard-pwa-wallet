@@ -9,6 +9,8 @@ import QrScanner from 'qr-scanner'
 import { Zap, ZapOff } from 'lucide-react'
 import { DesignModal } from '@/components/design/DesignModal'
 import { DesignButton } from '@/components/design/DesignButton'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
@@ -292,11 +294,11 @@ export function RecipientQrScanModal({
       )}
     >
       <div className="space-y-3">
-        <p className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           Use the camera preview below, or choose an image file from the footer
           if you have no camera or a screenshot. Decodes a Bitcoin address,
           BIP21 payment URI, or Lightning invoice.
-        </p>
+        </DesignCardDescription>
         <div className="relative aspect-square w-full overflow-hidden rounded-md bg-black">
           <video
             ref={videoRef}

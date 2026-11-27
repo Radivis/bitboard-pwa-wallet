@@ -2,6 +2,8 @@ import { DialogDescription } from '@/components/ui/dialog'
 import { DesignModal } from '@/components/design/DesignModal'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface WalletBackupImportBypassModalProps {
   open: boolean
@@ -40,7 +42,7 @@ export function WalletBackupImportBypassModal({
         </>
       )}
     >
-      <div className="design-type-regular space-y-3 text-left text-muted-foreground">
+      <DesignCardDescription className="space-y-3 text-left">
         <DialogDescription className="sr-only">
           Verification failed after three password attempts. Choose whether to abort or import
           without signature verification.
@@ -55,7 +57,7 @@ export function WalletBackupImportBypassModal({
           with the SQLite file from this ZIP <strong className="text-foreground">without</strong>{' '}
           verifying the cryptographic signature. Only continue if you accept that risk.
         </p>
-      </div>
+      </DesignCardDescription>
     </DesignModal>
   )
 }

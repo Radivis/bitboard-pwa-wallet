@@ -30,10 +30,10 @@ export function LightningNodeId() {
         </DesignCardDescription>
       </DesignCardHeader>
       <DesignCardContent>
-        <p className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           In the meantime, use NWC (Nostr Wallet Connect) to connect an
           external Lightning wallet for send and receive capabilities.
-        </p>
+        </DesignCardDescription>
       </DesignCardContent>
     </DesignCard>
   )

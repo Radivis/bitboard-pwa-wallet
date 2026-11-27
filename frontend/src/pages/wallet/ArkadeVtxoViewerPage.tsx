@@ -35,6 +35,8 @@ import {
 import { isArkadeActiveForNetworkMode } from '@/lib/arkade/arkade-utils'
 import type { ArkadeVtxoClassification } from '@/workers/arkade-api'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export function ArkadeVtxoViewerPage() {
   const networkMode = useWalletStore(selectCommittedNetworkMode)
@@ -109,10 +111,10 @@ export function ArkadeVtxoViewerPage() {
     <div className="space-y-6">
       <PageHeader title="VTXOs" icon={ArkadeIcon} />
       {fromSnapshotSyncedAt != null && fromSnapshotSyncedAt > 0 ? (
-        <p className="design-type-regular text-muted-foreground">
+        <DesignCardDescription>
           From snapshot synced{' '}
           {format(new Date(fromSnapshotSyncedAt * 1000), 'yyyy-MM-dd HH:mm')}
-        </p>
+        </DesignCardDescription>
       ) : null}
 
       <RailSyncWarningBanner
@@ -191,14 +193,14 @@ export function ArkadeVtxoViewerPage() {
       </div>
 
       {vtxoListQuery.isLoading ? (
-        <div className="design-type-regular flex items-center gap-2 text-muted-foreground">
+        <DesignCardDescription className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           Loading VTXOs…
-        </div>
+        </DesignCardDescription>
       ) : allRows.length === 0 ? (
-        <p className="design-type-regular text-muted-foreground">No VTXOs in this wallet yet.</p>
+        <DesignCardDescription>No VTXOs in this wallet yet.</DesignCardDescription>
       ) : filteredRows.length === 0 ? (
-        <p className="design-type-regular text-muted-foreground">No VTXOs match the current filters.</p>
+        <DesignCardDescription>No VTXOs match the current filters.</DesignCardDescription>
       ) : (
         <CardPagination
           pageSize={ARKADE_VTXO_VIEWER_PAGE_SIZE}

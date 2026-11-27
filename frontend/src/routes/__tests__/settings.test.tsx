@@ -4,13 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 // Harness must load before settings pages (registers vi.mock for stores/workers).
 import {
-  toast,
   featureStoreState,
-  mockCommitLoadedDescriptorWallet,
-  mockExportChangeset,
-  mockResolveDescriptorWallet,
-  mockSetNetworkMode,
-  mockUpdateDescriptorWalletChangeset,
   mockWalletsState,
   nearZeroSecurityState,
   resetSettingsPageTestState,
@@ -34,8 +28,10 @@ describe('Settings routes', () => {
 
   describe('SettingsMainPage', () => {
     it('renders core main sections (Address Type hidden when SegWit feature is off)', () => {
-      renderWithProviders(<SettingsMainPage />)
-      expect(screen.getByText('Network')).toBeInTheDocument()
+      const { container } = renderWithProviders(<SettingsMainPage />)
+      const designCards = container.querySelectorAll('[data-slot="design-card"]')
+      expect(designCards[0]).toHaveTextContent('Currency / unit defaults')
+      expect(screen.queryByText('Network')).not.toBeInTheDocument()
       expect(screen.queryByText('Address Type')).not.toBeInTheDocument()
       expect(screen.queryByText('Appearance')).not.toBeInTheDocument()
       expect(screen.getByText('Currency / unit defaults')).toBeInTheDocument()
@@ -88,47 +84,27 @@ describe('Settings routes', () => {
       expect(screen.getByTestId('periodic-sync-row-bark')).toBeInTheDocument()
     })
 
-    it('network selector commits loaded descriptor wallet after switch completes', async () => {
-      mockExportChangeset.mockResolvedValueOnce('{}')
+    it('changes currency defaults from the option menus', async () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsMainPage />)
 
-      await user.click(screen.getByRole('button', { name: 'Testnet' }))
+      await user.click(screen.getByRole('button', { name: 'Default Bitcoin amount unit tsat' }))
+      await user.click(screen.getByRole('option', { name: 'tBTC' }))
+      expect(
+        screen.getByRole('button', { name: 'Default Bitcoin amount unit tBTC' }),
+      ).toBeInTheDocument()
 
-      await waitFor(() => {
-        expect(mockCommitLoadedDescriptorWallet).toHaveBeenCalledWith({
-          networkMode: 'testnet',
-          addressType: 'taproot',
-          accountId: 0,
-        })
-      })
-    })
+      await user.click(screen.getByRole('button', { name: 'Currency rate data provider Kraken' }))
+      await user.click(screen.getByRole('option', { name: 'CoinGecko' }))
+      expect(
+        screen.getByRole('button', { name: 'Currency rate data provider CoinGecko' }),
+      ).toBeInTheDocument()
 
-    it('network selector prompts to unlock when wallet is locked and does not change network yet', async () => {
-      walletStoreState.walletStatus = 'locked'
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: 'Testnet' }))
-
-      await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument()
-      })
-      expect(screen.getByRole('heading', { name: 'Unlock Wallet' })).toBeInTheDocument()
-      expect(mockSetNetworkMode).not.toHaveBeenCalled()
-    })
-
-    it('network selector prompts to unlock when walletStatus is none after reload', async () => {
-      walletStoreState.walletStatus = 'none'
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: 'Testnet' }))
-
-      await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument()
-      })
-      expect(mockSetNetworkMode).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Default fiat currency US Dollar (USD)' }))
+      await user.click(screen.getByRole('option', { name: 'Euro (EUR)' }))
+      expect(
+        screen.getByRole('button', { name: 'Default fiat currency Euro (EUR)' }),
+      ).toBeInTheDocument()
     })
 
     it('address type selector shows confirmation when wallet exists', async () => {
@@ -141,56 +117,6 @@ describe('Settings routes', () => {
         expect(screen.getByTestId('confirmation-dialog')).toBeInTheDocument()
       })
       expect(screen.getByText('Change Address Type?')).toBeInTheDocument()
-    })
-
-    it('network switch when unlocked calls updateDescriptorWalletChangeset then resolveDescriptorWallet in order', async () => {
-      mockExportChangeset.mockResolvedValueOnce('{"last_reveal":{"0":0}}')
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: 'Testnet' }))
-
-      await waitFor(() => {
-        expect(mockUpdateDescriptorWalletChangeset).toHaveBeenCalledWith({
-          walletId: 1,
-          network: 'signet',
-          addressType: 'taproot',
-          accountId: 0,
-          changesetJson: '{"last_reveal":{"0":0}}',
-        })
-      })
-      expect(mockResolveDescriptorWallet).toHaveBeenCalledWith({
-        walletId: 1,
-        targetNetwork: 'testnet',
-        targetAddressType: 'taproot',
-        targetAccountId: 0,
-      })
-      const updateCallOrder = mockUpdateDescriptorWalletChangeset.mock.invocationCallOrder[0]
-      const resolveCallOrder = mockResolveDescriptorWallet.mock.invocationCallOrder[0]
-      expect(updateCallOrder).toBeLessThan(resolveCallOrder)
-    })
-
-    it('hides Regtest network button when Regtest mode is disabled', () => {
-      featureStoreState.isRegtestModeEnabled = false
-      renderWithProviders(<SettingsMainPage />)
-      expect(screen.queryByRole('button', { name: 'Regtest' })).not.toBeInTheDocument()
-    })
-
-    it('shows Regtest network button when Regtest mode is enabled', () => {
-      featureStoreState.isRegtestModeEnabled = true
-      renderWithProviders(<SettingsMainPage />)
-      expect(screen.getByRole('button', { name: 'Regtest' })).toBeInTheDocument()
-    })
-
-    it('shows a toast when Mainnet is tapped while Mainnet access is off', async () => {
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: 'Mainnet' }))
-
-      expect(toast.info).toHaveBeenCalledWith(
-        'Activate Mainnet access in Settings → Features before selecting Mainnet.',
-      )
     })
   })
 

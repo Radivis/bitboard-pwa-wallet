@@ -37,7 +37,7 @@ export const customEsploraUrlQueryKey = (networkMode: NetworkMode) =>
   [...WALLET_DB_QUERY_KEY_ROOT, 'customEsploraUrl', networkMode] as const
 
 export function EsploraUrlSettings() {
-  /** Match NetworkSelector / Esplora persistence: same “committed” network as the active mode button. */
+  /** Same committed network as the header network drawer. */
   const networkMode = useWalletStore(selectCommittedNetworkMode)
   const queryClient = useQueryClient()
   const defaultUrl = DEFAULT_ESPLORA_URLS[networkMode]

@@ -98,10 +98,10 @@ export function HistoryPage() {
     <div className="space-y-6">
       <PageHeader title="Library history" icon={History} />
 
-      <p className="design-type-regular text-muted-foreground">
+      <DesignCardDescription>
         Articles you opened recently (stored on this device only). Index, tags, and other library
         screens are not listed here.
-      </p>
+      </DesignCardDescription>
 
       {loadError ? (
         <DesignBanner
@@ -111,7 +111,7 @@ export function HistoryPage() {
           description={loadError}
         />
       ) : isPending ? (
-        <p className="design-type-regular text-muted-foreground">Loading…</p>
+        <DesignCardDescription>Loading…</DesignCardDescription>
       ) : (
         <HistoryEntries rows={rows} />
       )}

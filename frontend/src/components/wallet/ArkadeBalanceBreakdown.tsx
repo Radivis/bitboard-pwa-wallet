@@ -24,6 +24,7 @@ import {
   arkadeRecoverablePendingOperatorSweepVtxoCount,
   arkadeUnilateralExitInProgressSats,
 } from '@/lib/arkade/arkade-balance-display'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 interface ArkadeBalanceBreakdownProps {
   balance: ArkadeBalanceInfo
@@ -71,7 +72,7 @@ export function ArkadeBalanceBreakdown({
         data-testid={amountTestId}
       />
       {showBoardingBreakdown && (
-        <div className="design-type-regular space-y-0.5 text-muted-foreground">
+        <DesignCardDescription className="space-y-0.5">
           {boardingSpendableSats > 0 && (
             <InfomodeWrapper
               infoId={ARKADE_INFOMODE_IDS.balanceBoarding}
@@ -131,10 +132,10 @@ export function ArkadeBalanceBreakdown({
               />
             </InfomodeWrapper>
           )}
-        </div>
+        </DesignCardDescription>
       )}
       {showExitBreakdown && (
-        <div className="design-type-regular space-y-0.5 text-muted-foreground">
+        <DesignCardDescription className="space-y-0.5">
           {unilateralExitSats > 0 && (
             <InfomodeWrapper
               infoId="arkade-balance-unilateral-exit"
@@ -167,17 +168,18 @@ export function ArkadeBalanceBreakdown({
               />
             </InfomodeWrapper>
           )}
-        </div>
+        </DesignCardDescription>
       )}
       {showPendingRecoveryDueToExpiredSigner && (
-        <LabeledFiatBtcAmount
-          label="Pending recovery (expired signer):"
-          amountSats={pendingRecoveryDueToExpiredSignerSats}
-          testId="arkade-balance-pending-recovery-due-to-expired-signer"
-          className="design-type-regular text-muted-foreground"
-          amountTypography="smallBalances"
-          fiat={fiatAmountProps}
-        />
+        <DesignCardDescription>
+          <LabeledFiatBtcAmount
+            label="Pending recovery (expired signer):"
+            amountSats={pendingRecoveryDueToExpiredSignerSats}
+            testId="arkade-balance-pending-recovery-due-to-expired-signer"
+            amountTypography="smallBalances"
+            fiat={fiatAmountProps}
+          />
+        </DesignCardDescription>
       )}
       {showPendingOperatorSweep && (
         <InfomodeWrapper
@@ -186,14 +188,15 @@ export function ArkadeBalanceBreakdown({
           infoText={ARKADE_BALANCE_RECOVERABLE_PENDING_OPERATOR_SWEEP_INFOMODE.text}
           as="span"
         >
-          <LabeledFiatBtcAmount
-            label={`Expired — waiting for operator sweep (${pendingOperatorSweepCount} ${pendingOperatorSweepVtxoLabel}):`}
-            amountSats={pendingOperatorSweepSats}
-            testId="arkade-balance-recoverable-pending-operator-sweep"
-            className="design-type-regular text-muted-foreground"
-            amountTypography="smallBalances"
-            fiat={fiatAmountProps}
-          />
+          <DesignCardDescription>
+            <LabeledFiatBtcAmount
+              label={`Expired — waiting for operator sweep (${pendingOperatorSweepCount} ${pendingOperatorSweepVtxoLabel}):`}
+              amountSats={pendingOperatorSweepSats}
+              testId="arkade-balance-recoverable-pending-operator-sweep"
+              amountTypography="smallBalances"
+              fiat={fiatAmountProps}
+            />
+          </DesignCardDescription>
         </InfomodeWrapper>
       )}
       {showBumperBreakdown && (
@@ -202,14 +205,15 @@ export function ArkadeBalanceBreakdown({
           infoComponent={ArkadeBumperWalletInfomodeContent}
           as="span"
         >
-          <LabeledFiatBtcAmount
-            label="Bumper wallet (exit fees):"
-            amountSats={onchainBumperSats}
-            testId="arkade-balance-bumper"
-            className="design-type-regular text-muted-foreground"
-            amountTypography="smallBalances"
-            fiat={fiatAmountProps}
-          />
+          <DesignCardDescription>
+            <LabeledFiatBtcAmount
+              label="Bumper wallet (exit fees):"
+              amountSats={onchainBumperSats}
+              testId="arkade-balance-bumper"
+              amountTypography="smallBalances"
+              fiat={fiatAmountProps}
+            />
+          </DesignCardDescription>
         </InfomodeWrapper>
       )}
       {showRecoverableTotal && (
@@ -219,13 +223,14 @@ export function ArkadeBalanceBreakdown({
           infoText={ARKADE_BALANCE_RECOVERABLE_INFOMODE.text}
           as="span"
         >
-          <LabeledFiatBtcAmount
-            label="Total (incl. recoverable):"
-            amountSats={balance.totalSats}
-            className="design-type-regular text-muted-foreground"
-            amountTypography="smallBalances"
-            fiat={fiatAmountProps}
-          />
+          <DesignCardDescription>
+            <LabeledFiatBtcAmount
+              label="Total (incl. recoverable):"
+              amountSats={balance.totalSats}
+              amountTypography="smallBalances"
+              fiat={fiatAmountProps}
+            />
+          </DesignCardDescription>
         </InfomodeWrapper>
       )}
     </div>

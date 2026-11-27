@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { DesignButton } from '@/components/design/DesignButton'
 import type { SyncLifecyclePhase } from '@/lib/wallet/lifecycle/rail-lifecycle-types'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export type DashboardRailId = 'onchain' | 'lightning' | 'arkade' | 'bark'
 
@@ -82,8 +83,10 @@ export function RailSyncControl({
         </DesignButton>
         {secondaryAction}
       </div>
-      <p
-        className={`design-type-regular${isSyncError || hasSyncWarning ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
+      <DesignCardDescription
+        className={
+          isSyncError || hasSyncWarning ? 'text-amber-700 dark:text-amber-400' : undefined
+        }
         data-testid={`rail-sync-${rail}-caption`}
         {...(lastSyncedIso != null
           ? { 'data-rail-last-synced-at': lastSyncedIso }
@@ -100,7 +103,7 @@ export function RailSyncControl({
             : lastSyncedAt != null
               ? formatLastSyncedCaption(lastSyncedAt)
               : 'Not synced yet'}
-      </p>
+      </DesignCardDescription>
     </div>
   )
 }

@@ -36,6 +36,7 @@ import type {
   BarkExitGraphNodeStatus,
   BarkVtxoRow,
 } from '@/workers/bark-api'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 interface BarkExitTreeGraphProps {
   nodes: BarkExitGraphNode[] | undefined
@@ -291,15 +292,15 @@ export function BarkExitTreeGraph({
           </div>
         ) : emptySelection || nodes?.length === 0 ? (
           <div className="flex h-full items-center justify-center bg-muted/20 px-4">
-            <p className="design-type-regular text-muted-foreground">
+            <DesignCardDescription>
               {emptySelection
                 ? 'Select spendable VTXOs to see their exit tree.'
                 : 'No exit transactions for this selection.'}
-            </p>
+            </DesignCardDescription>
           </div>
         ) : nodes == null ? (
           <div className="flex h-full items-center justify-center bg-muted/20">
-            <p className="design-type-regular text-muted-foreground">Loading exit tree…</p>
+            <DesignCardDescription>Loading exit tree…</DesignCardDescription>
           </div>
         ) : (
           <div className="h-full w-full">

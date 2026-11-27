@@ -119,12 +119,12 @@ export function DataBackupsCard() {
             Export wallet data
           </DesignButton>
           {nearZeroActive ? (
-            <p
+            <DesignCardDescription
               id={WALLET_EXPORT_REQUIRES_APP_PASSWORD_NOTE_ID}
-              className="design-type-regular text-muted-foreground sm:max-w-md"
+              className="sm:max-w-md"
             >
               {WALLET_EXPORT_REQUIRES_APP_PASSWORD_NOTE}
-            </p>
+            </DesignCardDescription>
           ) : null}
           <DesignButton
             type="button"
@@ -156,10 +156,10 @@ export function DataBackupsCard() {
               <FileWarning className="size-4" aria-hidden />
               Export migration error report
             </DesignButton>
-            <p className="design-type-regular text-muted-foreground sm:min-w-0 sm:flex-1">
+            <DesignCardDescription className="sm:min-w-0 sm:flex-1">
               Send this file to the project maintainer for diagnosis when your deployment lists
               contact details under Settings → Developer contact.
-            </p>
+            </DesignCardDescription>
           </div>
         ) : null}
       </DesignCardContent>

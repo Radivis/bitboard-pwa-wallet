@@ -10,6 +10,8 @@ import {
 } from '@/hooks/useArkadeQueries'
 import { ARKADE_INFOMODE_IDS } from '@/lib/arkade/arkade-infomode'
 import { cn } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const AUTONOMOUS_MODE_IMAGE_SRC = '/autonomous_mode_w600.jpg'
 
@@ -130,10 +132,10 @@ export function ArkadeAutonomousModeSwitch() {
               />
             </div>
           </div>
-          <p className="design-type-regular text-muted-foreground">
+          <DesignCardDescription>
             Do not contact this operator until you turn this off. The setting survives reload. Only
             unilateral exit stays available.
-          </p>
+          </DesignCardDescription>
           {!canEnable && !checked ? (
             <p className="design-type-regular text-amber-700 dark:text-amber-400">
               {status?.operatorTrustPending
@@ -153,10 +155,10 @@ export function ArkadeAutonomousModeSwitch() {
                 used. Esplora is still used for broadcast, UTXO lookup, and timelock checks. Turn
                 this off to resume operator sync.
               </p>
-              <p className="design-type-regular text-muted-foreground">
+              <DesignCardDescription>
                 Exit materials ready for {status.materialsReadyCount} of {status.eligibleCount}{' '}
                 eligible VTXO{status.eligibleCount === 1 ? '' : 's'}.
-              </p>
+              </DesignCardDescription>
               {status.materialsMissingCount > 0 ? (
                 <p
                   className="text-amber-700 dark:text-amber-400"

@@ -49,9 +49,9 @@ export function LabMempoolCard({
         <DesignCardDescription>Unconfirmed transactions waiting for mining</DesignCardDescription>
       </div>
       {totalCount === 0 ? (
-        <p className="design-type-regular text-muted-foreground py-2">
+        <DesignCardDescription className="py-2">
           Mempool is empty. Create a transaction to see it here.
-        </p>
+        </DesignCardDescription>
       ) : (
         <CardPagination
           pageSize={LAB_CARD_PAGE_SIZE}

@@ -364,7 +364,7 @@ export function useSendFlowLightning({
           </>
         )}
       >
-        <DialogDescription className="design-type-regular text-left text-muted-foreground">
+        <DialogDescription className="text-left">
           {bolt11SignetFamilyConfirmationText(networkMode)}
         </DialogDescription>
       </DesignModal>
