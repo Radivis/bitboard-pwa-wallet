@@ -1,4 +1,4 @@
-import { Database, FlaskConical, FileWarning, Upload } from 'lucide-react'
+import { Database, FileWarning, Upload } from 'lucide-react'
 import { DesignButton } from '@/components/design/DesignButton'
 import {
   DesignCard,
@@ -8,6 +8,7 @@ import {
   DesignCardTitle,
 } from '@/components/design/DesignCard'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { LabBackupControls } from '@/components/lab/LabBackupControls'
 import { WalletBackupExportPasswordModal } from '@/components/settings/WalletBackupExportPasswordModal'
 import { WalletBackupImportBypassModal } from '@/components/settings/WalletBackupImportBypassModal'
 import { WalletBackupImportPasswordModal } from '@/components/settings/WalletBackupImportPasswordModal'
@@ -23,7 +24,7 @@ export function DataBackupsCard() {
   const {
     nearZeroActive,
     migrationReportExists,
-    labFileExists,
+    labDataBackup,
     exportBusy,
     exportPasswordOpen,
     setExportPasswordOpen,
@@ -31,12 +32,9 @@ export function DataBackupsCard() {
     importPasswordOpen,
     setImportPasswordOpen,
     importBusy,
-    labImportWipeOpen,
     importFileInputRef,
-    labImportFileInputRef,
     runSignedWalletExport,
     exportWallet,
-    exportLab,
     exportMigrationReport,
     onImportFilePick,
     cancelImportFlow,
@@ -48,9 +46,6 @@ export function DataBackupsCard() {
     importBypassModalOpen,
     importVerifyInlineMessage,
     importPasswordResetKey,
-    onLabImportFilePick,
-    cancelLabImportFlow,
-    runLabImportAfterWipeConfirm,
     anyImportBusy,
   } = useDataBackupsCard()
 
@@ -81,18 +76,6 @@ export function DataBackupsCard() {
         variant="destructive"
         onConfirm={confirmWipeImport}
         onCancel={cancelImportFlow}
-      />
-      <ConfirmationDialog
-        open={labImportWipeOpen}
-        title="Replace local lab data?"
-        message="This replaces the lab database on this device with the SQLite file from the ZIP. Lab backups are not signed—only continue if you trust this file. All current lab data on this device will be lost. The page will reload after import."
-        confirmText="Continue"
-        cancelText="Cancel"
-        variant="destructive"
-        onConfirm={() => {
-          void runLabImportAfterWipeConfirm()
-        }}
-        onCancel={cancelLabImportFlow}
       />
       <WalletBackupImportBypassModal
         open={importBypassModalOpen}
@@ -155,49 +138,11 @@ export function DataBackupsCard() {
           </DesignButton>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <input
-            ref={labImportFileInputRef}
-            type="file"
-            accept=".zip,application/zip"
-            className="hidden"
-            aria-hidden
-            onChange={(e) => void onLabImportFilePick(e)}
-          />
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <DesignButton
-              type="button"
-              appearance="secondary"
-              disabled={labFileExists === false || exportBusy !== null}
-              onClick={() => void exportLab()}
-              className="w-full sm:w-auto"
-            >
-              <FlaskConical className="size-4" aria-hidden />
-              Export lab data
-            </DesignButton>
-            <DesignButton
-              type="button"
-              appearance="secondary"
-              disabled={exportBusy !== null || anyImportBusy}
-              onClick={() => labImportFileInputRef.current?.click()}
-              className="w-full sm:w-auto"
-            >
-              <Upload className="size-4" aria-hidden />
-              Import lab backup
-            </DesignButton>
-            {labFileExists === false ? (
-              <p className="design-type-regular text-muted-foreground sm:max-w-md">
-                No lab database file yet. Open the Lab once to create local lab data, or import a lab
-                backup ZIP.
-              </p>
-            ) : null}
-          </div>
-          <p className="design-type-regular text-muted-foreground">
-            Lab data is tied to wallets on this device; only use this backup on your own restores.
-            Sharing lab exports between different Bitcoin Codex installs is not supported and may
-            confuse balances and owners in the lab.
-          </p>
-        </div>
+        <LabBackupControls
+          labDataBackup={labDataBackup}
+          blockExport={exportBusy === 'wallet' || exportBusy === 'report'}
+          blockImport={importBusy}
+        />
 
         {migrationReportExists ? (
           <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:flex-wrap sm:items-start">

@@ -29,6 +29,20 @@ feature:
         - link or navigation to send page for "send from wallet" in lab
       - requirements:
         - Wallet can be loaded for "mine to wallet" and "send from wallet"
+    - LabControl:
+      - description: "Lab control: entities, rules, and lab data backups"
+      - path: /lab/control
+      - file: frontend/src/pages/lab/ControlPage.tsx
+      - visible_elements:
+        - page title Control
+        - section switch labeled Control sections with Entities, Rules, and Data
+        - Entities shows the Lab Entities card
+        - Rules shows the rule explanations, then an Edit Lab rules card for the weight limit and miner subsidy
+        - Data shows the Lab backups card above Drastic Measures
+          - Export lab data
+          - Import lab backup
+          - note that lab data is tied to wallets on this device and sharing exports between installs is not supported
+          - Reset lab
     - LabTxDetail:
       - description: "Transaction detail view in lab"
       - path: /lab/tx/:txid

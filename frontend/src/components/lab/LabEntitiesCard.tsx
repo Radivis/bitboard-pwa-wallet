@@ -186,7 +186,7 @@ export function LabEntitiesCard() {
           <DesignCardHeader>
             <DesignCardTitle>
               <FlaskConical className="h-5 w-5" />
-              Lab entities
+              Lab Entities
             </DesignCardTitle>
             <DesignCardDescription>
               Simulator participants — optional name, same rules as mining’s lab-entity branch

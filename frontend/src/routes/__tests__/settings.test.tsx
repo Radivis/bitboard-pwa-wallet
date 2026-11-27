@@ -266,6 +266,8 @@ describe('Settings routes', () => {
       expect(
         screen.getByText(/Lab data is tied to wallets on this device/i),
       ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Export lab data' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Import lab backup' })).toBeInTheDocument()
     })
 
     it('shows Set a real password when near-zero security mode is active', () => {

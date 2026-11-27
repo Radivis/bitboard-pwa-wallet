@@ -60,6 +60,7 @@ export async function resetLab(page: Page): Promise<void> {
     timeout: 15000,
   })
 
+  await page.getByRole('group', { name: 'Control sections' }).getByRole('button', { name: 'Data' }).click()
   await page.getByRole('button', { name: 'Reset lab' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: 'Reset lab' }).click()
