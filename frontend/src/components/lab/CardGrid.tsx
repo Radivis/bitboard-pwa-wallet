@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 
-export const labTransactionCardGridCellClassName =
+export const cardGridCellClassName =
   'block h-full min-w-0 w-full rounded-[20px] outline-none'
 
 /**
  * Equal columns. The 22rem floor decides how many fit, then 1fr shares the row.
  * A parent narrower than 22rem keeps a single column.
  */
-export function LabTransactionCardGrid({
+export function CardGrid({
   surface = 'raised',
   children,
 }: {

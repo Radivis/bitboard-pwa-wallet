@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { DesignButton } from '@/components/design/DesignButton'
-import { designDestructiveIconClassName } from '@/components/design/design-classes'
+import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
 import {
   DesignCard,
   DesignCardContent,
   DesignCardDescription,
-  DesignCardFooter,
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
+import { CardGrid, cardGridCellClassName } from '@/components/lab/CardGrid'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignInput } from '@/components/design/DesignInput'
+import { DesignTag } from '@/components/design/DesignTag'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { CardPagination } from '@/components/CardPagination'
 import { LabAddressTypeBadge } from '@/components/lab/LabAddressTypeBadge'
@@ -23,7 +23,7 @@ import {
   LAB_ENTITY_NAME_MAX_LENGTH,
   validateLabEntityRenameName,
 } from '@/lib/lab/lab-owner'
-import { LAB_ENTITIES_PAGE_SIZE } from '@/lib/lab/lab-paginated-queries'
+import { LAB_ENTITIES_PAGE_SIZE, type LabEntitiesPageRow } from '@/lib/lab/lab-paginated-queries'
 import { useFeatureStore } from '@/stores/featureStore'
 import {
   AddressType,
@@ -174,31 +174,91 @@ export function LabEntitiesCard() {
       ? rows.find((entityRow) => entityRow.labEntityId === deleteId)
       : undefined
 
+  function entityLifeButton(row: LabEntitiesPageRow) {
+    if (row.isDead) {
+      return (
+        <DesignButton
+          type="button"
+          appearance="secondary"
+          className={labEntityActionButtonClassName}
+          onClick={() =>
+            void setDeadMutation.mutateAsync(
+              {
+                labEntityId: row.labEntityId,
+                dead: false,
+                labEntityDisplayName: row.displayName,
+              },
+              { onSuccess: () => void refetch() },
+            )
+          }
+          disabled={busy}
+          aria-label={`Revive ${row.displayName}`}
+          icon={
+            <CrossedLucideIcon icon={Skull} sizeClassName={labEntityActionIconClassName} />
+          }
+        />
+      )
+    }
+    if (row.hasTransactions) {
+      return (
+        <DesignButton
+          type="button"
+          appearance="secondary"
+          className={labEntityActionButtonClassName}
+          onClick={() =>
+            void setDeadMutation.mutateAsync(
+              {
+                labEntityId: row.labEntityId,
+                dead: true,
+                labEntityDisplayName: row.displayName,
+              },
+              { onSuccess: () => void refetch() },
+            )
+          }
+          disabled={busy}
+          aria-label={`Mark ${row.displayName} as dead`}
+          icon={<Skull className={labEntityActionIconClassName} />}
+        />
+      )
+    }
+    return (
+      <DesignDestructiveButton
+        type="button"
+        className={labEntityActionButtonClassName}
+        onClick={() => setDeleteId(row.labEntityId)}
+        disabled={busy}
+        aria-label={`Delete ${row.displayName}`}
+        icon={<Trash2 className={labEntityActionIconClassName} />}
+      />
+    )
+  }
+
   return (
     <>
       <InfomodeWrapper
         infoId="lab-entities-card"
         infoTitle="Lab entities"
         infoText="Simulated participants with their own descriptor wallets in the lab database. Create named or anonymous entities, rename them without rewriting the transaction graph, mark them as dead to exclude them from random transactions, or delete them when they have no activity."
-        className="rounded-xl"
+        className="flex flex-col gap-4"
       >
-        <DesignCard>
-          <DesignCardHeader>
-            <DesignCardTitle>
-              <FlaskConical className="h-5 w-5" />
-              Lab Entities
-            </DesignCardTitle>
-            <DesignCardDescription>
+        <div className="flex flex-col gap-1.5">
+          <DesignCardTitle>
+            <FlaskConical className="h-5 w-5" />
+            Lab Entities
+          </DesignCardTitle>
+          <DesignCardDescription className="flex max-w-prose flex-col gap-1.5">
+            <p>
               Simulator participants — optional name, same rules as mining’s lab-entity branch
-            </DesignCardDescription>
-            <p className="design-type-regular text-muted-foreground pt-1 max-w-prose">
-              Lab entities use <span className="design-type-emphasis text-foreground/90">simple wallets</span> (one
-              address type per entity). The Bitcoin Codex uses{' '}
-              <span className="design-type-emphasis text-foreground/90">advanced wallets</span> that support multiple
-              address types.
             </p>
-          </DesignCardHeader>
-          <DesignCardContent className="gap-6">
+            {isSegwitAddressesEnabled ? (
+              <p>
+                Lab entities use simple wallets (one address type per entity). The Bitcoin Codex uses
+                advanced wallets that support multiple address types.
+              </p>
+            ) : null}
+          </DesignCardDescription>
+        </div>
+        <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-3">
                 <div className="space-y-2 flex-1 min-w-0">
@@ -262,139 +322,74 @@ export function LabEntitiesCard() {
                 pageIndex={pageIndex}
                 onPageChange={setPageIndex}
                 ariaLabel="Lab entities page"
+                controlsPlacement="top"
               >
-                <div className="flex flex-row flex-wrap gap-4">
+                <CardGrid surface="page">
                   {rows.map((row) => (
-                    <DesignCard
-                      key={row.labEntityId}
-                      elevation={2}
-                      className="min-w-0 flex-[1_1_100%] md:flex-[1_1_calc((100%-1rem)/2)] xl:flex-[1_1_calc((100%-2rem)/3)]"
-                    >
-                      <DesignCardHeader className="gap-2 pb-3 pt-4">
-                        {renamingId === row.labEntityId ? (
-                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
-                            <DesignInput
-                              leadingIcon={UserRound}
-                              value={renameDraft}
-                              onChange={(e) => setRenameDraft(e.target.value)}
-                              disabled={busy}
-                              className="w-full min-w-0 sm:max-w-md"
-                              aria-label="New name"
-                              maxLength={LAB_ENTITY_NAME_MAX_LENGTH}
-                            />
-                            <div className="flex shrink-0 gap-2">
-                              <DesignButton type="button" onClick={saveRename} disabled={busy}>
-                                Save
-                              </DesignButton>
+                    <div key={row.labEntityId} className={cardGridCellClassName}>
+                      <DesignCard className="h-full w-full">
+                        <DesignCardHeader className="gap-2 pb-3 pt-4">
+                          {renamingId === row.labEntityId ? (
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+                              <DesignInput
+                                leadingIcon={UserRound}
+                                value={renameDraft}
+                                onChange={(event) => setRenameDraft(event.target.value)}
+                                disabled={busy}
+                                className="w-full min-w-0 sm:max-w-md"
+                                aria-label="New name"
+                                maxLength={LAB_ENTITY_NAME_MAX_LENGTH}
+                              />
+                              <div className="flex shrink-0 gap-2">
+                                <DesignButton type="button" onClick={saveRename} disabled={busy}>
+                                  Save
+                                </DesignButton>
+                                <DesignButton
+                                  type="button"
+                                  appearance="secondary"
+                                  onClick={cancelRename}
+                                  disabled={busy}
+                                >
+                                  Cancel
+                                </DesignButton>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                              <span className="design-type-emphasis min-w-0 break-words">
+                                {row.displayName}
+                              </span>
                               <DesignButton
                                 type="button"
                                 appearance="secondary"
-                                onClick={cancelRename}
+                                className={labEntityActionButtonClassName}
+                                onClick={() => beginRename(row.labEntityId, row.entityName)}
                                 disabled={busy}
-                              >
-                                Cancel
-                              </DesignButton>
+                                aria-label={`Rename ${row.displayName}`}
+                                icon={<Drama className={labEntityActionIconClassName} />}
+                              />
+                              <LabAddressTypeBadge addressType={row.addressType} />
+                              {row.isDead ? (
+                                <DesignTag interactive={false} icon={<Skull aria-hidden />}>
+                                  Dead
+                                </DesignTag>
+                              ) : null}
                             </div>
+                          )}
+                        </DesignCardHeader>
+                        <DesignCardContent className="flex-row items-center justify-between gap-3 py-3">
+                          <div className="design-type-emphasis min-w-0">
+                            <BitcoinAmountDisplay amountSats={row.balanceSats} size="md" />
                           </div>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="design-type-emphasis break-words">
-                              {row.displayName}
-                            </span>
-                            <LabAddressTypeBadge addressType={row.addressType} />
-                            {row.isDead ? (
-                              <Badge variant="secondary" className="gap-1">
-                                <Skull className="h-3 w-3" />
-                                Dead
-                              </Badge>
-                            ) : null}
-                          </div>
-                        )}
-                      </DesignCardHeader>
-                      <DesignCardContent className="py-3">
-                        <p className="design-type-metadata text-muted-foreground">Balance</p>
-                        <div className="design-type-emphasis mt-1">
-                          <BitcoinAmountDisplay amountSats={row.balanceSats} size="md" />
-                        </div>
-                      </DesignCardContent>
-                      <DesignCardFooter className="justify-center pt-3 pb-4">
-                        {renamingId !== row.labEntityId ? (
-                          <DesignButton
-                            type="button"
-                            appearance="secondary"
-                            className={labEntityActionButtonClassName}
-                            onClick={() => beginRename(row.labEntityId, row.entityName)}
-                            disabled={busy}
-                            aria-label={`Rename ${row.displayName}`}
-                            icon={<Drama className={labEntityActionIconClassName} />}
-                          />
-                        ) : null}
-                        {row.isDead ? (
-                          <DesignButton
-                            type="button"
-                            appearance="secondary"
-                            className={labEntityActionButtonClassName}
-                            onClick={() =>
-                              void setDeadMutation.mutateAsync(
-                                {
-                                  labEntityId: row.labEntityId,
-                                  dead: false,
-                                  labEntityDisplayName: row.displayName,
-                                },
-                                { onSuccess: () => void refetch() },
-                              )
-                            }
-                            disabled={busy}
-                            aria-label={`Revive ${row.displayName}`}
-                            icon={
-                              <CrossedLucideIcon
-                                icon={Skull}
-                                sizeClassName={labEntityActionIconClassName}
-                              />
-                            }
-                          />
-                        ) : row.hasTransactions ? (
-                          <DesignButton
-                            type="button"
-                            appearance="secondary"
-                            className={labEntityActionButtonClassName}
-                            onClick={() =>
-                              void setDeadMutation.mutateAsync(
-                                {
-                                  labEntityId: row.labEntityId,
-                                  dead: true,
-                                  labEntityDisplayName: row.displayName,
-                                },
-                                { onSuccess: () => void refetch() },
-                              )
-                            }
-                            disabled={busy}
-                            aria-label={`Mark ${row.displayName} as dead`}
-                            icon={<Skull className={labEntityActionIconClassName} />}
-                          />
-                        ) : (
-                          <DesignButton
-                            type="button"
-                            appearance="tertiary"
-                            className={labEntityActionButtonClassName}
-                            onClick={() => setDeleteId(row.labEntityId)}
-                            disabled={busy}
-                            aria-label={`Delete ${row.displayName}`}
-                            icon={
-                              <Trash2
-                                className={`${labEntityActionIconClassName} ${designDestructiveIconClassName}`}
-                              />
-                            }
-                          />
-                        )}
-                      </DesignCardFooter>
-                    </DesignCard>
+                          {entityLifeButton(row)}
+                        </DesignCardContent>
+                      </DesignCard>
+                    </div>
                   ))}
-                </div>
+                </CardGrid>
               </CardPagination>
             )}
-          </DesignCardContent>
-        </DesignCard>
+        </div>
       </InfomodeWrapper>
 
       <ConfirmationDialog

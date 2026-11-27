@@ -7,10 +7,7 @@ import {
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { CardPagination } from '@/components/CardPagination'
 import { DesignLabTransactionCard } from '@/components/design/DesignLabTransactionCard'
-import {
-  LabTransactionCardGrid,
-  labTransactionCardGridCellClassName,
-} from '@/components/lab/LabTransactionCardGrid'
+import { CardGrid, cardGridCellClassName } from '@/components/lab/CardGrid'
 import { LAB_CARD_PAGE_SIZE } from '@/lib/lab/lab-paginated-queries'
 import { netMovedSatsFromMempoolEntry } from '@/lib/lab/lab-tx-net-moved'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
@@ -64,7 +61,7 @@ export function LabMempoolCard({
           ariaLabel="Mempool page"
           controlsPlacement="top"
         >
-          <LabTransactionCardGrid surface="page">
+          <CardGrid surface="page">
             {pageEntries.map((tx) => {
               const amountSats = netMovedSatsFromMempoolEntry(tx)
               return (
@@ -72,7 +69,7 @@ export function LabMempoolCard({
                   key={tx.txid}
                   to="/lab/tx/$txid"
                   params={{ txid: tx.txid }}
-                  className={labTransactionCardGridCellClassName}
+                  className={cardGridCellClassName}
                   aria-label={`Open transaction ${truncateAddress(tx.txid)}`}
                 >
                   <DesignLabTransactionCard
@@ -88,7 +85,7 @@ export function LabMempoolCard({
                 </Link>
               )
             })}
-          </LabTransactionCardGrid>
+          </CardGrid>
         </CardPagination>
       )}
     </InfomodeWrapper>
