@@ -6,6 +6,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import { PageHeader } from '@/components/PageHeader'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
@@ -113,7 +114,7 @@ function ReviewAmountRow({
 
   return (
     <div className="flex justify-between gap-2">
-      <span className="text-muted-foreground">{labelContent}</span>
+      <DesignCardDescription className="inline">{labelContent}</DesignCardDescription>
       <span className="text-right">
         <ReviewAmountValue
           amountSats={amountSats}
@@ -250,7 +251,7 @@ export function SendTransactionReviewStep({
         <DesignCardContent className="space-y-4">
           <div className="design-type-regular space-y-2">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Recipient</span>
+              <DesignCardDescription className="inline">Recipient</DesignCardDescription>
               <span className="design-type-addresses [unicode-bidi:isolate]">
                 {truncateAddress(recipient)}
               </span>
@@ -273,11 +274,11 @@ export function SendTransactionReviewStep({
             )}
             {!isLightningSendMode && (
               <div className="flex justify-between">
-                <span className="text-muted-foreground">
+                <DesignCardDescription className="inline">
                   <ReviewInfomodeLabel {...SEND_REVIEW_INFOMODE.feeRate}>
                     Fee rate
                   </ReviewInfomodeLabel>
-                </span>
+                </DesignCardDescription>
                 <span>{effectiveFeeRate.toFixed(2)} sat/vB</span>
               </div>
             )}

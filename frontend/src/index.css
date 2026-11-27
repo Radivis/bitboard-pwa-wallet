@@ -87,7 +87,8 @@
   --secondary: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--secondary-l));
   --secondary-foreground: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--secondary-foreground-l));
   --muted: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--muted-l));
-  --muted-foreground: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--muted-foreground-l));
+  /* Same color as DesignCardDescription, in light and dark. */
+  --muted-foreground: var(--design-text-card-description);
   --accent: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--accent-l));
   --accent-foreground: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--accent-foreground-l));
   --destructive: hsl(0 calc(65% * var(--saturation-scale)) 50%);

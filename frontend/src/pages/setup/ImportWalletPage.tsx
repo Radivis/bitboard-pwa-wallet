@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DesignCardDescription } from '@/components/design/DesignCard'
+
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { EnterAppPasswordModal } from '@/components/EnterAppPasswordModal'
 import { SetupFlowHeading } from '@/components/setup/SetupFlowHeading'
@@ -134,9 +135,9 @@ export function ImportWalletPage() {
                   disabled={restoreMutation.isPending}
                 />
                 <div className="design-type-regular flex items-center gap-2">
-                  <span className="text-muted-foreground">
+                  <DesignCardDescription className="inline">
                     {wordCount} / {wordCount > 12 ? 24 : 12} words
-                  </span>
+                  </DesignCardDescription>
                   {validating && (
                     <span className="flex items-center gap-1 text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />

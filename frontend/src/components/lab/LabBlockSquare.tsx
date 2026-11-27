@@ -21,6 +21,7 @@ import {
 import { getOwnerDisplayName, getOwnerIcon } from '@/lib/lab/lab-utils'
 import type { WalletSummary } from '@/lib/wallet/wallet-domain-types'
 import { cn } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 type EntityForOwnerName = {
   labEntityId: number
@@ -154,7 +155,7 @@ export function LabBlockSquare({
                   </span>
                 </>
               ) : (
-                <span className="text-muted-foreground">unknown</span>
+                <DesignCardDescription className="inline">unknown</DesignCardDescription>
               )}
             </span>
           </div>

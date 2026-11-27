@@ -146,7 +146,7 @@ export function ManualUtxoSelectionSection({
       {manualSelectionEnabled ? (
         <div className="space-y-1">
           <div className="design-type-regular flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Selected inputs total</span>
+            <DesignCardDescription className="inline">Selected inputs total</DesignCardDescription>
             <span className={showInsufficientSum ? 'text-destructive' : undefined}>
               <BitcoinAmountDisplay amountSats={selectedSumSats} size="sm" />
             </span>

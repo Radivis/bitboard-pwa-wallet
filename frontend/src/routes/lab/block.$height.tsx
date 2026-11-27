@@ -11,6 +11,7 @@ import {
 import { useWallets } from '@/db'
 import { labOpGetBlockByHeight } from '@/lib/lab/lab-worker-operations'
 import type { LabBlockDetails } from '@/workers/lab-api'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export const Route = createFileRoute('/lab/block/$height')({
   component: LabBlockByHeightPage,
@@ -40,13 +41,13 @@ function LabBlockByHeightPage() {
   }, [loadBlock])
 
   if (block === undefined) {
-    return <p className="text-muted-foreground">Loading block...</p>
+    return <DesignCardDescription>Loading block...</DesignCardDescription>
   }
 
   if (block === null) {
     return (
       <div className="space-y-4">
-        <p className="text-muted-foreground">Block not found.</p>
+        <DesignCardDescription>Block not found.</DesignCardDescription>
         <Link to="/lab/blocks" preload={false}>
           <DesignButton appearance="secondary" icon={<ArrowLeft aria-hidden />}>
             Back to blocks

@@ -27,26 +27,26 @@ export function DeveloperContactCard() {
         </DesignCardDescription>
       </DesignCardHeader>
       <DesignCardContent className="design-type-regular gap-2">
-        <p>
-          <span className="text-muted-foreground">E-Mail: </span>
+        <div>
+          <DesignCardDescription className="inline">E-Mail: </DesignCardDescription>
           <a className={linkClass} href={`mailto:${EMAIL}`}>
             {EMAIL}
           </a>
-        </p>
-        <p>
-          <span className="text-muted-foreground">GitHub: </span>
+        </div>
+        <div>
+          <DesignCardDescription className="inline">GitHub: </DesignCardDescription>
           <a className={linkClass} href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             {GITHUB_URL}
           </a>
-        </p>
-        <p>
-          <span className="text-muted-foreground">X: </span>
+        </div>
+        <div>
+          <DesignCardDescription className="inline">X: </DesignCardDescription>
           <a className={linkClass} href={X_URL} target="_blank" rel="noopener noreferrer">
             @Radivis
           </a>
-        </p>
-        <p>
-          <span className="text-muted-foreground">Telegram: </span>
+        </div>
+        <div>
+          <DesignCardDescription className="inline">Telegram: </DesignCardDescription>
           <a
             className={linkClass}
             href={TELEGRAM_URL}
@@ -55,9 +55,9 @@ export function DeveloperContactCard() {
           >
             @Cosmohorse
           </a>
-        </p>
-        <p>
-          <span className="text-muted-foreground">Nostr: </span>
+        </div>
+        <div>
+          <DesignCardDescription className="inline">Nostr: </DesignCardDescription>
           <a
             className={linkClass}
             href={NOSTR_PROFILE_URL}
@@ -66,7 +66,7 @@ export function DeveloperContactCard() {
           >
             njump.me
           </a>
-        </p>
+        </div>
       </DesignCardContent>
     </DesignCard>
   )

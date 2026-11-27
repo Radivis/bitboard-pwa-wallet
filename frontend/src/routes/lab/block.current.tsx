@@ -14,6 +14,7 @@ import { selectCommittedAddressType, useWalletStore } from '@/stores/walletStore
 import { LabOwnerType } from '@/lib/lab/lab-owner-type'
 import { labOpGetCurrentBlockTemplate } from '@/lib/lab/lab-worker-operations'
 import type { LabBlockDetails } from '@/workers/lab-api'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export const Route = createFileRoute('/lab/block/current')({
   component: LabCurrentBlockPage,
@@ -57,13 +58,13 @@ function LabCurrentBlockPage() {
   }, [loadCurrentBlockTemplate])
 
   if (block === undefined) {
-    return <p className="text-muted-foreground">Loading current block template...</p>
+    return <DesignCardDescription>Loading current block template...</DesignCardDescription>
   }
 
   if (block === null) {
     return (
       <div className="space-y-4">
-        <p className="text-muted-foreground">Could not build current block template.</p>
+        <DesignCardDescription>Could not build current block template.</DesignCardDescription>
         <Link to="/lab/blocks" preload={false}>
           <DesignButton appearance="secondary" icon={<ArrowLeft aria-hidden />}>
             Back to blocks

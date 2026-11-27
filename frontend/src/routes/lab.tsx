@@ -8,6 +8,7 @@ import { getLabWorker, initLabWorkerWithState } from '@/workers/lab-factory'
 import { runLabOp } from '@/lib/lab/lab-coordinator'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import { runLabRouteBeforeLoad } from '@/lib/lab/lab-route-before-load'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export const Route = createFileRoute('/lab')({
   /** Avoid intent preloads (hover/focus) switching the wallet to Lab early. */
@@ -90,7 +91,7 @@ function LabLayout() {
   if (isPending) {
     return (
       <div className="space-y-6">
-        <p className="text-muted-foreground">Loading lab...</p>
+        <DesignCardDescription>Loading lab...</DesignCardDescription>
       </div>
     )
   }

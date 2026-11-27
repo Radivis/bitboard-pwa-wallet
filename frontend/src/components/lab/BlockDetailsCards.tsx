@@ -142,13 +142,13 @@ export function LabBlockMetadataCard({
           <DesignCardDescription>Block summary and mining context</DesignCardDescription>
         </DesignCardHeader>
         <DesignCardContent className="design-type-regular grid gap-3">
-          <p><span className="text-muted-foreground">Height:</span> {block.metadata.height}</p>
-          <p>
-            <span className="text-muted-foreground">Mined on:</span>{' '}
+          <div><DesignCardDescription className="inline">Height:</DesignCardDescription> {block.metadata.height}</div>
+          <div>
+            <DesignCardDescription className="inline">Mined on:</DesignCardDescription>{' '}
             {new Date(block.metadata.minedOn * 1000).toLocaleString()}
-          </p>
-          <p className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground">Mined by:</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <DesignCardDescription className="inline">Mined by:</DesignCardDescription>
             {block.metadata.minedBy ? (
               <LabOwnerDisplayWithAddressType
                 owner={block.metadata.minedBy}
@@ -158,26 +158,26 @@ export function LabBlockMetadataCard({
             ) : (
               'unknown'
             )}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Number of transactions:</span>{' '}
+          </div>
+          <div>
+            <DesignCardDescription className="inline">Number of transactions:</DesignCardDescription>{' '}
             {block.metadata.numberOfTransactions}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Total fees:</span>{' '}
+          </div>
+          <div>
+            <DesignCardDescription className="inline">Total fees:</DesignCardDescription>{' '}
             <BitcoinAmountDisplay amountSats={block.metadata.totalFeesSats} size="sm" />
-          </p>
-          <p>
-            <span className="text-muted-foreground">Net moved:</span>{' '}
+          </div>
+          <div>
+            <DesignCardDescription className="inline">Net moved:</DesignCardDescription>{' '}
             <BitcoinAmountDisplay amountSats={netMovedSats} size="sm" />
-          </p>
+          </div>
           {weightAtMiningRecorded && mineOperation != null ? (
-            <p>
-              <span className="text-muted-foreground">Non-coinbase weight (at mining):</span>{' '}
+            <div>
+              <DesignCardDescription className="inline">Non-coinbase weight (at mining):</DesignCardDescription>{' '}
               <span className="design-type-addresses tabular-nums">
                 {mineOperation.nonCoinbaseWeightUsedWu} / {mineOperation.blockWeightLimitWu} WU
               </span>
-            </p>
+            </div>
           ) : null}
         </DesignCardContent>
       </DesignCard>

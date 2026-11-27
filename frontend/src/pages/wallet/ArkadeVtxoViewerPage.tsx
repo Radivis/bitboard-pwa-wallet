@@ -87,7 +87,7 @@ export function ArkadeVtxoViewerPage() {
     return (
       <div className="space-y-4">
         <PageHeader title="VTXOs" icon={ArkadeIcon} />
-        <p className="text-muted-foreground">Arkade is not enabled for this network.</p>
+        <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
         <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet">Back</Link>
         </DesignButton>

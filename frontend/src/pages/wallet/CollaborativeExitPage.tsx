@@ -63,11 +63,11 @@ function CollaborativeExitFeeEstimate({
               Operator fees (estimate)
             </InfomodeWrapper>
           </p>
-          <p className="text-muted-foreground">
+          <DesignCardDescription>
             {/* txFeeRate is operator metadata only; estimates below come from CEL intent fees. */}
             Settlement fee rate: {collaborativeFeeQuery.data.txFeeRate} · Intent fees:{' '}
             {formatIntentFeePrograms(collaborativeFeeQuery.data.intentFeeConfigured)}
-          </p>
+          </DesignCardDescription>
           {collaborativeFeeQuery.data.estimatedTotalFeeSats != null && (
             <p>
               Estimated operator fee:{' '}
@@ -88,18 +88,18 @@ function CollaborativeExitFeeEstimate({
           )}
           {collaborativeFeeQuery.data.changeSats != null &&
             collaborativeFeeQuery.data.changeSats > 0 && (
-              <p className="text-muted-foreground">
+              <DesignCardDescription>
                 The operator fee is taken from the Ark change.
-              </p>
+              </DesignCardDescription>
             )}
           {collaborativeFeeQuery.data.estimateError && (
             <p className="text-amber-700 dark:text-amber-300">
               {formatCollaborativeExitEstimateError(collaborativeFeeQuery.data)}
             </p>
           )}
-          <p className="text-muted-foreground">
+          <DesignCardDescription>
             Approximate only; actual settlement fees may differ slightly.
-          </p>
+          </DesignCardDescription>
         </div>
       )}
     </>
@@ -247,7 +247,7 @@ export function CollaborativeExitPage() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4">
         <PageHeader title="Collaborative exit" icon={ArkadeIcon} />
-        <p className="text-muted-foreground">Arkade is not enabled for this network.</p>
+        <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
         <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet/management">Back to Management</Link>
         </DesignButton>

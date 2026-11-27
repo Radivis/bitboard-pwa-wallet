@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label'
 import { APP_PASSWORD_MIN_LENGTH } from '@/lib/shared/app-password-policy'
 import { DesignCardDescription } from '@/components/design/DesignCard'
 
-
 export type AppPasswordCompareResult =
   | { match: true; skipped: false }
   | { match: false; skipped: false }
@@ -136,9 +135,9 @@ export function WalletBackupExportPasswordModal({
             Bitboard app passwords). Repeating it catches typos; you will need the{' '}
             <em>exact</em> same password to verify the backup on import.
           </p>
-          <p className="text-muted-foreground">
+          <DesignCardDescription>
             The ZIP contains your wallet database plus a small manifest file used to check integrity.
-          </p>
+          </DesignCardDescription>
         </div>
       </DialogDescription>
       <div className="mt-4 space-y-4">

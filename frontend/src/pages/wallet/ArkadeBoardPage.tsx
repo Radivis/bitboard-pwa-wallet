@@ -18,6 +18,7 @@ import {
   DesignCardContent,
   DesignCardHeader,
   DesignCardTitle,
+  DesignCardDescription,
 } from '@/components/design/DesignCard'
 import {
   useArkadeBoardingAddressQuery,
@@ -64,7 +65,7 @@ export function ArkadeBoardPage() {
     return (
       <div className="space-y-4">
         <PageHeader title="Board to Arkade" icon={ArkadeIcon} />
-        <p className="text-muted-foreground">Arkade is not enabled for this network.</p>
+        <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
         <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet">Back</Link>
         </DesignButton>
@@ -127,7 +128,7 @@ export function ArkadeBoardPage() {
           </ol>
 
           {boardingAddressLoading ? (
-            <p className="text-muted-foreground">Loading boarding address…</p>
+            <DesignCardDescription>Loading boarding address…</DesignCardDescription>
           ) : boardingAddressError ? (
             <p className="text-destructive">
               Could not load boarding address
@@ -176,7 +177,7 @@ export function ArkadeBoardPage() {
           )}
 
           {boardingStatusQuery.isPending || boardingStatusQuery.isFetching ? (
-            <p className="text-muted-foreground">Checking boarding UTXOs…</p>
+            <DesignCardDescription>Checking boarding UTXOs…</DesignCardDescription>
           ) : boardingStatus ? (
             <div className="design-type-regular rounded-md border bg-muted/20 p-3">
               <p className="design-type-emphasis">On-chain boarding status</p>

@@ -150,11 +150,11 @@ export function ArkadeAutonomousModeSwitch() {
           ) : null}
           {status != null && checked ? (
             <>
-              <p className="text-muted-foreground">
+              <DesignCardDescription>
                 Not contacting this operator. Cached operator data and prefetched exit materials are
                 used. Esplora is still used for broadcast, UTXO lookup, and timelock checks. Turn
                 this off to resume operator sync.
-              </p>
+              </DesignCardDescription>
               <DesignCardDescription>
                 Exit materials ready for {status.materialsReadyCount} of {status.eligibleCount}{' '}
                 eligible VTXO{status.eligibleCount === 1 ? '' : 's'}.

@@ -90,7 +90,7 @@ function LabTxViewerPage() {
   if (tx === undefined) {
     return (
       <div className="space-y-6">
-        <p className="text-muted-foreground">Loading transaction...</p>
+        <DesignCardDescription>Loading transaction...</DesignCardDescription>
       </div>
     )
   }
@@ -98,7 +98,7 @@ function LabTxViewerPage() {
   if (tx === null) {
     return (
       <div className="space-y-6">
-        <p className="text-muted-foreground">Transaction not found.</p>
+        <DesignCardDescription>Transaction not found.</DesignCardDescription>
         <Link to="/lab/blocks" preload={false}>
           <DesignButton appearance="secondary" icon={<ArrowLeft aria-hidden />}>
             Back to lab
@@ -177,26 +177,26 @@ function LabTxViewerPage() {
           <DesignCardContent>
             {isCoinbase(tx) ? (
               <div className="design-type-regular space-y-2">
-                <p className="text-muted-foreground">
+                <DesignCardDescription>
                   One coinbase input (no previous output spent).
-                </p>
+                </DesignCardDescription>
                 {tx.inputs.map((input, index) => (
                   <div
                     key={`coinbase-${index}`}
                     className="design-type-addresses rounded-md border border-border p-3 space-y-1"
                   >
-                    <p>
-                      <span className="text-muted-foreground">Previous transaction:</span>{' '}
+                    <div>
+                      <DesignCardDescription className="inline">Previous transaction:</DesignCardDescription>{' '}
                       {input.prevTxid ?? '(null)'}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">Output index:</span>{' '}
+                    </div>
+                    <div>
+                      <DesignCardDescription className="inline">Output index:</DesignCardDescription>{' '}
                       {input.prevVout != null ? `0x${input.prevVout.toString(16)}` : '—'}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">sequence:</span>{' '}
+                    </div>
+                    <div>
+                      <DesignCardDescription className="inline">sequence:</DesignCardDescription>{' '}
                       {input.sequence != null ? `0x${input.sequence.toString(16)}` : '—'}
-                    </p>
+                    </div>
                   </div>
                 ))}
               </div>

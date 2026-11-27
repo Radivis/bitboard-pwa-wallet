@@ -115,9 +115,9 @@ function InvoiceQrDisplay({ invoice }: { invoice: LightningInvoice }) {
           <ReceiveQrCode value={invoice.bolt11} rail="lightning" />
           <DesignCardDescription className="text-center">
             {invoice.amountSats == null ? (
-              <span className="text-muted-foreground">
+              <DesignCardDescription className="inline">
                 {LIGHTNING_INVOICE_AMOUNT_SET_BY_PAYER_LABEL}
-              </span>
+              </DesignCardDescription>
             ) : (
               <LightningInvoiceAmountBlock
                 amountSats={invoice.amountSats}

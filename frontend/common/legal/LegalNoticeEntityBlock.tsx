@@ -23,7 +23,7 @@ export function LegalNoticeEntityBlock({
   const subheading = isLanding ? 'text-gray-300' : 'text-foreground/80'
   const link = isLanding
     ? 'text-gray-500 underline underline-offset-2 hover:text-gray-200'
-    : 'text-muted-foreground underline underline-offset-2 hover:text-foreground'
+    : 'underline underline-offset-2 hover:text-foreground'
 
   const name = legalEntity.name.trim()
   const address = legalEntityAddressLines(legalEntity.address).join('\n')

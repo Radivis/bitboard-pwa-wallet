@@ -12,6 +12,7 @@ import { ArkadePanel } from '@/components/wallet/ArkadePanel'
 import { BarkPanel } from '@/components/wallet/BarkPanel'
 import { CompletedUnilateralExitNotice } from '@/components/wallet/CompletedUnilateralExitNotice'
 import { managementRailCardElementId } from '@/lib/wallet/management-search'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export function ManagementPage() {
   const navigate = useNavigate({ from: '/wallet/management' })
@@ -70,9 +71,9 @@ export function ManagementPage() {
           {showLightningWallets && <LightningWallets />}
         </>
       ) : (
-        <p className="text-muted-foreground">
+        <DesignCardDescription>
           Create or import a wallet to manage lock, backup, and multiple wallets.
-        </p>
+        </DesignCardDescription>
       )}
     </div>
   )
