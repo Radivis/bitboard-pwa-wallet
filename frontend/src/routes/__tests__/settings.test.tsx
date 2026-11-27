@@ -8,7 +8,6 @@ import {
   featureStoreState,
   mockCommitLoadedDescriptorWallet,
   mockExportChangeset,
-  mockLoadWalletSecretsPayload,
   mockResolveDescriptorWallet,
   mockSetNetworkMode,
   mockUpdateDescriptorWalletChangeset,
@@ -45,6 +44,7 @@ describe('Settings routes', () => {
       ).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Security' })).not.toBeInTheDocument()
       expect(screen.queryByText('Data Backups')).not.toBeInTheDocument()
+      expect(screen.queryByText('Receiving descriptor')).not.toBeInTheDocument()
     })
 
     it('shows Address Type card when SegWit addresses feature is enabled', () => {
@@ -191,35 +191,6 @@ describe('Settings routes', () => {
       expect(toast.info).toHaveBeenCalledWith(
         'Activate Mainnet access in Settings → Features before selecting Mainnet.',
       )
-    })
-
-    it('shows receiving descriptor when a wallet exists and session is unlocked', async () => {
-      const user = userEvent.setup()
-      mockWalletsState.data = [
-        { walletId: 1, name: 'Test', createdAt: new Date().toISOString() },
-      ]
-      walletStoreState.walletStatus = 'unlocked'
-      renderWithProviders(<SettingsMainPage />)
-      expect(screen.getByText('Receiving descriptor')).toBeInTheDocument()
-      await waitFor(() => {
-        expect(
-          screen.getByRole('button', { name: 'Show receiving descriptor' }),
-        ).toBeInTheDocument()
-      })
-      await user.click(screen.getByRole('button', { name: 'Show receiving descriptor' }))
-      expect(screen.getByText('tr([mock]/0/*)')).toBeInTheDocument()
-      expect(mockLoadWalletSecretsPayload).toHaveBeenCalled()
-    })
-
-    it('shows unlock hint for receiving descriptor when wallet is locked', () => {
-      mockWalletsState.data = [
-        { walletId: 1, name: 'Test', createdAt: new Date().toISOString() },
-      ]
-      walletStoreState.walletStatus = 'locked'
-      renderWithProviders(<SettingsMainPage />)
-      expect(
-        screen.getByText('Unlock your wallet to view the receiving descriptor.'),
-      ).toBeInTheDocument()
     })
   })
 

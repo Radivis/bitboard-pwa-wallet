@@ -5,17 +5,14 @@ import {
   DesignCard,
   DesignCardContent,
   DesignCardDescription,
-  DesignCardFooter,
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
 import { NetworkSelector } from '@/components/settings/NetworkSelector'
-import { NetworkCardCommittedDescriptor } from '@/components/settings/NetworkCardCommittedDescriptor'
 import { AddressTypeSelector } from '@/components/settings/AddressTypeSelector'
 import { EsploraUrlSettings } from '@/components/settings/EsploraUrlSettings'
 import { PeriodicSyncSettings } from '@/components/settings/PeriodicSyncSettings'
 import { BitcoinUnitSelect } from '@/components/BitcoinUnitSelect'
-import { useWallets } from '@/db'
 import { useFeatureStore } from '@/stores/featureStore'
 import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
 import { useFiatDenominationStore } from '@/stores/fiatDenominationStore'
@@ -30,8 +27,6 @@ import {
 export function SettingsMainPage() {
   const isSegwitAddressesEnabled = useFeatureStore((featureState) => featureState.isSegwitAddressesEnabled)
   const isPeriodicSyncEnabled = useFeatureStore((featureState) => featureState.isPeriodicSyncEnabled)
-  const { data: wallets } = useWallets()
-  const hasWallets = (wallets?.length ?? 0) > 0
   const defaultBitcoinUnit = useBitcoinDisplayUnitStore((bitcoinDisplayUnitState) => bitcoinDisplayUnitState.defaultBitcoinUnit)
   const setDefaultBitcoinUnit = useBitcoinDisplayUnitStore(
     (bitcoinDisplayUnitState) => bitcoinDisplayUnitState.setDefaultBitcoinUnit,
@@ -69,11 +64,6 @@ export function SettingsMainPage() {
           <DesignCardContent>
             <NetworkSelector />
           </DesignCardContent>
-          {hasWallets ? (
-            <DesignCardFooter className="flex-col items-stretch border-t pt-6">
-              <NetworkCardCommittedDescriptor />
-            </DesignCardFooter>
-          ) : null}
         </DesignCard>
       </InfomodeWrapper>
 

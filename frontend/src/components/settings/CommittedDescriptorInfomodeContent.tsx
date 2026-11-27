@@ -4,7 +4,7 @@ import { ArticleLink } from '@/lib/library/article-shared'
 const DESCRIPTORS_ARTICLE_SLUG = 'what-are-descriptors-and-descriptor-wallets' as const
 
 /**
- * Rich Infomode body for the receiving descriptor on Settings → Network.
+ * Rich Infomode body for the receiving descriptor on Receive.
  * Must be a no-props component for InfomodeWrapper.
  */
 export function CommittedDescriptorInfomodeContent() {

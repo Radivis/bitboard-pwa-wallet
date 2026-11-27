@@ -189,7 +189,6 @@ async function requireUnlockedWallet(action: () => void | Promise<void>): Promis
 
 | Area | Route stays passive | Unlock at action time |
 |------|---------------------|------------------------|
-| **Settings — receiving descriptor** | Settings main page renders without hydrating WASM. Show copy such as “Unlock your wallet to view the receiving descriptor” when locked (`NetworkCardCommittedDescriptor` today). | Reveal, copy, or export descriptor → `requireUnlockedWallet` then load descriptor from encrypted secrets / WASM as needed. |
 | **Settings — network / address type switch** | Network cards render; locked state is visible. | Applying a switch that loads a different descriptor → `requireUnlockedWallet` (today partially inlined via `WalletUnlock` on network selector). |
 | **Lab** | Lab has **its own** chain DB, entities, and simulated wallets. Browsing blocks, lab entities, and lab-only mining do not require Bitboard wallet hydration. | Operations that credit **your** Bitboard wallet (e.g. mine block reward to “Wallet”, lab sends that use the live receive address) → `requireUnlockedWallet` before proceeding. Lab may still switch **network mode** to `lab` on entry (`runLabRouteBeforeLoad`); that is network UX, not a substitute for unlock on wallet-backed actions. |
 | **Setup** | Create/import flows manage their own password/session steps. | After persist, await load inside `orchestrateOnchainSetupAfterPersist`, then navigate. The `setupInitial` full scan continues in the background and must not block that navigation. |

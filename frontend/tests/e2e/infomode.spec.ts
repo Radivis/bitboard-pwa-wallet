@@ -43,21 +43,6 @@ test.describe('Infomode on Settings', () => {
     await page.getByRole('button', { name: 'Close explanation' }).click()
     await expect(page.locator('[data-infomode-popup]')).toHaveCount(0)
 
-    const committedDescriptorBlock = page.locator(
-      '[data-infomode-id="settings-network-committed-descriptor"]',
-    )
-    // Visible label is exactly "Receiving descriptor"; sr-only help begins with "Receiving descriptor hidden…"
-    await committedDescriptorBlock
-      .getByText('Receiving descriptor', { exact: true })
-      .click()
-    // Static label only (no control): no *new* suppression from this tap; a toast may still
-    // be visible from the network-mode button above until Sonner’s duration elapses.
-    await expect(infomodeDialog).toBeVisible()
-    await expect(infomodeDialog.getByRole('heading', { name: 'Output descriptors' })).toBeVisible()
-
-    await page.getByRole('button', { name: 'Close explanation' }).click()
-    await expect(page.locator('[data-infomode-popup]')).toHaveCount(0)
-
     const networkBefore = await getDocumentNetwork(page)
     expect(networkBefore).toBeDefined()
 

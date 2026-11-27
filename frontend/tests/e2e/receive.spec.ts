@@ -59,5 +59,14 @@ test.describe('Receive Page', () => {
       }
       return (await addressDisplay.textContent())?.trim() ?? ''
     }, { timeout: 25_000 }).not.toBe(addressBeforeNew)
+
+    const descriptorCard = page.locator('[data-infomode-id="receive-receiving-descriptor"]')
+    await expect(descriptorCard.getByText('Receiving descriptor', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Turn on infomode' }).click()
+    await descriptorCard.getByText('Receiving descriptor', { exact: true }).click()
+    const infomodeDialog = page.getByRole('dialog', { name: 'Infomode explanation' })
+    await expect(infomodeDialog).toBeVisible()
+    await expect(infomodeDialog.getByRole('heading', { name: 'Output descriptors' })).toBeVisible()
   })
 })

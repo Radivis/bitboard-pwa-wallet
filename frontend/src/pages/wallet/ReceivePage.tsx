@@ -39,6 +39,7 @@ import { ReceivePaymentCountInfomodeContent } from '@/components/receive/infomod
 import { ReceiveUnusedGapInfomodeContent } from '@/components/receive/infomode/ReceiveUnusedGapInfomodeContent'
 import { ReceiveMainnetDemoWarningModal } from '@/components/receive/ReceiveMainnetDemoWarningModal'
 import { FaucetLinker } from '@/components/receive/FaucetLinker'
+import { ReceivingDescriptor } from '@/components/wallet/ReceivingDescriptor'
 import { useOnchainEsploraSyncMetadataQuery } from '@/hooks/useOnchainDashboardQueries'
 import {
   chainHistoryObserved,
@@ -412,6 +413,12 @@ export function ReceivePage() {
       </InfomodeWrapper>
 
       <FaucetLinker />
+
+      <DesignCard>
+        <DesignCardContent className="pt-6">
+          <ReceivingDescriptor />
+        </DesignCardContent>
+      </DesignCard>
     </div>
     </>
   )

@@ -86,6 +86,19 @@ vi.mock('qrcode.react', () => ({
   ),
 }))
 
+const committedDescriptorQuery: {
+  data: string | null
+  isPending: boolean
+  isError: boolean
+} = {
+  data: 'tr([mock]/0/*)',
+  isPending: false,
+  isError: false,
+}
+vi.mock('@/hooks/useCommittedExternalDescriptor', () => ({
+  useCommittedExternalDescriptor: () => committedDescriptorQuery,
+}))
+
 import { ReceivePage } from '@/pages/wallet/ReceivePage'
 import { LAB_WALLET_RECEIVE_PAGE_TITLE } from '@/lib/wallet/wallet-lab-ui-copy'
 import {
@@ -124,6 +137,9 @@ describe('ReceivePage', () => {
       loadedDescriptorWallet: null,
       setCurrentAddress: mockSetCurrentAddress,
     }
+    committedDescriptorQuery.data = 'tr([mock]/0/*)'
+    committedDescriptorQuery.isPending = false
+    committedDescriptorQuery.isError = false
   })
 
   it('redirects to setup when no active wallet', () => {
@@ -179,6 +195,23 @@ describe('ReceivePage', () => {
     expect(
       screen.getByRole('heading', { name: LAB_WALLET_RECEIVE_PAGE_TITLE }),
     ).toBeInTheDocument()
+  })
+
+  it('shows the receiving descriptor card at the bottom of the on-chain section', async () => {
+    const user = userEvent.setup()
+    const { container } = renderWithProviders(<ReceivePage />)
+
+    const designCards = container.querySelectorAll('[data-slot="design-card"]')
+    const descriptorCard = designCards[designCards.length - 1]
+    expect(descriptorCard).toHaveTextContent('Receiving descriptor')
+    const addressCard = screen.getByText('Receiving Address').closest('[data-slot="design-card"]')
+    expect(addressCard).not.toBe(descriptorCard)
+    expect(
+      addressCard?.compareDocumentPosition(descriptorCard) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Show receiving descriptor' }))
+    expect(screen.getByText('tr([mock]/0/*)')).toBeInTheDocument()
   })
 
   it('displays address text and QR code', () => {
