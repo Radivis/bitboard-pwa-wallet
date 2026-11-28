@@ -5,7 +5,7 @@ import { cn } from '@/lib/shared/utils'
 
 export type DesignCardCornerSize = 'small' | 'regular' | 'large'
 
-const cornerSizeClassName: Record<DesignCardCornerSize, string> = {
+export const designCardCornerSizeClassName: Record<DesignCardCornerSize, string> = {
   small: 'rounded-[20px]',
   regular: 'rounded-[32px]',
   large: 'rounded-[44px]',
@@ -27,7 +27,7 @@ export function DesignCard({
       data-corner-size={cornerSize}
       className={cn(
         'design-ui flex flex-col gap-0 bg-[var(--design-surface-card)] text-[var(--design-text-card-title)] shadow-[var(--design-card-shadow)]',
-        cornerSizeClassName[cornerSize],
+        designCardCornerSizeClassName[cornerSize],
         className,
       )}
       {...props}

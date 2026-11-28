@@ -9,6 +9,7 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
+import { BarkIcon } from '@/components/icons/BarkIcon'
 import { BarkPendingActionBanner } from '@/components/wallet/BarkPendingActionBanner'
 import { useBarkLoadLifecycleSnapshot } from '@/hooks/useBarkLoadLifecycleSnapshot'
 import { isBarkActiveForNetworkMode } from '@/lib/bark/bark-utils'
@@ -23,7 +24,10 @@ export function BarkPanel() {
   return (
     <DesignCard id="management-bark-card" className="scroll-mt-16" data-testid="bark-management-panel">
       <DesignCardHeader>
-        <DesignCardTitle>Bark</DesignCardTitle>
+        <DesignCardTitle>
+          <BarkIcon className="h-5 w-5" />
+          Bark
+        </DesignCardTitle>
       </DesignCardHeader>
       <DesignCardContent className="space-y-3">
         <BarkSessionGate

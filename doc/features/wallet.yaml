@@ -98,7 +98,7 @@ feature:
           - click_event:
             - trigger wallet sync against configured Esplora endpoint
         - recent transactions list
-          - paginated activity list (5 / 8 / 10 items per page on small / medium / large viewports; page navigator when more than one page)
+          - paginated activity list (5 / 8 / 10 items per page on small / medium / large viewports; page navigator under the card title when more than one page, with no rule above the list)
           - on public networks, on-chain and Lightning activity are merged in one list
           - the Labnet dashboard uses the same pagination for wallet-scoped lab transactions
           - each transaction shows: direction (sent/received), amount, date, confirmation status

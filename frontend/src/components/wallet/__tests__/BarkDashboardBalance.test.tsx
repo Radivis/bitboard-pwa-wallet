@@ -186,6 +186,8 @@ describe('BarkDashboardBalance', () => {
     renderWithProviders(<BarkDashboardBalance />)
     expect(screen.getByTestId('dashboard-bark-balance-card')).toBeInTheDocument()
     expect(screen.getByText('Bark balance')).toBeInTheDocument()
+    const barkHeading = screen.getByText('Bark balance').closest('[data-slot="design-card-title"]')
+    expect(barkHeading?.querySelector('span')).toHaveClass('h-4', 'w-4', 'bg-current')
   })
 
   it('BARK-BOARD-01 links to Board when Bark is enabled on signet', () => {

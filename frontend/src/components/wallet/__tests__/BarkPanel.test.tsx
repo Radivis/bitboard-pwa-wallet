@@ -152,6 +152,8 @@ describe('BarkPanel', () => {
     )
     expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('View VTXOs')
     expect(screen.getByTestId('bark-list-vtxos-link').querySelector('svg')).toBeInTheDocument()
+    const barkHeading = screen.getByText('Bark').closest('[data-slot="design-card-title"]')
+    expect(barkHeading?.querySelector('span')).toHaveClass('h-5', 'w-5', 'bg-current')
     signetRender.unmount()
 
     walletStoreState.networkMode = 'mainnet'

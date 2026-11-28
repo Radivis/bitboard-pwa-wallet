@@ -2,6 +2,7 @@ import { useState, type ComponentProps, type ReactNode } from 'react'
 import { ArrowDownLeft, ArrowUpRight, BanknoteX, CircleCheck, CircleX, Clock, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { designCardCornerSizeClassName } from '@/components/design/DesignCard'
 import { designFocusClassName } from '@/components/design/design-classes'
 import { designTypeClassName } from '@/components/design/design-type'
 import { cn } from '@/lib/shared/utils'
@@ -77,7 +78,12 @@ export function DesignTransactionCard({
   return (
     <div
       data-slot="design-transaction-card"
-      className={cn('design-ui w-full cursor-pointer rounded-[20px] px-6 py-3', className)}
+      data-corner-size="small"
+      className={cn(
+        'design-ui w-full cursor-pointer px-6 py-3',
+        designCardCornerSizeClassName.small,
+        className,
+      )}
       onClick={() => setExpanded((current) => !current)}
       {...props}
     >

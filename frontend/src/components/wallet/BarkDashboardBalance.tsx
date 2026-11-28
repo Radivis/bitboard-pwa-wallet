@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Loader2, SquareArrowLeftEnter, SquareArrowRightExit } from 'lucide-react'
 import { FiatBtcAmountDisplay } from '@/components/FiatBtcAmountDisplay'
+import { BarkIcon } from '@/components/icons/BarkIcon'
 import { BarkNextRefreshHint } from '@/components/bark/BarkNextRefreshHint'
 import { BarkSessionLoadError } from '@/components/bark/BarkSessionLoadError'
 import { BarkSessionLoading } from '@/components/bark/BarkSessionLoading'
@@ -88,7 +89,10 @@ export function BarkDashboardBalance() {
     >
       <DesignCardHeader>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <DesignCardTitle>Bark balance</DesignCardTitle>
+          <DesignCardTitle>
+            <BarkIcon className="h-4 w-4" />
+            Bark balance
+          </DesignCardTitle>
           <RailSyncControl
             rail="bark"
             syncLabel="Sync Bark"

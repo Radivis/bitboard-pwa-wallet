@@ -49,5 +49,9 @@ describe('CardPagination', () => {
         screen.getByText('Page content'),
       ) & Node.DOCUMENT_POSITION_FOLLOWING
     expect(controlsBeforeContent).toBeTruthy()
+    const controls = screen
+      .getByRole('button', { name: 'First page' })
+      .closest('[data-slot="design-pagination"]')?.parentElement
+    expect(controls?.className).not.toContain('border-t')
   })
 })

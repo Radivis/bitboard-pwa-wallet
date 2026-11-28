@@ -119,7 +119,7 @@ feature:
   contracts:
     dashboard:
       - id: DASH-BARK-01
-        description: When isBarkEnabled and the network is signet or mainnet, the dashboard shows the Bark balance card
+        description: When isBarkEnabled and the network is signet or mainnet, the dashboard shows the Bark balance card, with the Bark icon in the heading
         implemented_by: frontend/src/components/wallet/__tests__/BarkDashboardBalance.test.tsx
       - id: DASH-BARK-02
         description: When Bark is disabled or the network is neither signet nor mainnet, the Bark balance card is not rendered
@@ -646,6 +646,7 @@ feature:
         description: Bark entry on the Management page
         file: frontend/src/components/wallet/BarkPanel.tsx
         visible_elements:
+          - Bark heading with the Bark icon
           - Embedded Bark session loading or error screen while the session is not ready
           - Yellow next refresh hint at the top of the card content
           - Pending Bark action banner

@@ -185,7 +185,10 @@ describe('DesignTransactionCard', () => {
     render(
       <DesignTransactionCard direction="received" settlement="pending" amount="+1" />,
     )
-    expect(screen.getByText('+1').closest('[data-slot="design-transaction-card"]')).not.toBeNull()
+    const card = screen.getByText('+1').closest('[data-slot="design-transaction-card"]')
+    expect(card).not.toBeNull()
+    expect(card).toHaveAttribute('data-corner-size', 'small')
+    expect(card?.className).toContain('rounded-[20px]')
 
     const cardRulesStart = designTokens.indexOf('[data-slot="design-transaction-card"]')
     const cardRules = designTokens.slice(cardRulesStart, designTokens.indexOf('[data-slot="design-modal"]'))

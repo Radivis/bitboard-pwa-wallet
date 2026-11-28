@@ -518,6 +518,14 @@ function RecentTransactions() {
         <DesignCardTitle>Recent Transactions</DesignCardTitle>
       </DesignCardHeader>
       <DesignCardContent>
+        <CardPagination
+          pageSize={activityPageSize}
+          totalCount={activityTotalCount}
+          pageIndex={pageIndex}
+          onPageChange={setPageIndex}
+          ariaLabel="Transaction activity page"
+          controlsPlacement="top"
+        >
         {networkMode !== 'lab' &&
           isLightningEnabled &&
           hasLnWalletForNetwork &&
@@ -580,13 +588,6 @@ function RecentTransactions() {
             </DesignCardDescription>
           </div>
         ) : (
-          <CardPagination
-            pageSize={activityPageSize}
-            totalCount={activityTotalCount}
-            pageIndex={pageIndex}
-            onPageChange={setPageIndex}
-            ariaLabel="Transaction activity page"
-          >
             <div className="space-y-2">
               {networkMode === 'lab'
                 ? labPageRows.map((tx) => (
@@ -632,8 +633,8 @@ function RecentTransactions() {
                     )
                   })}
             </div>
-          </CardPagination>
         )}
+        </CardPagination>
       </DesignCardContent>
     </DesignCard>
   )
