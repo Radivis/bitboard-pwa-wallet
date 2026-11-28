@@ -39,7 +39,7 @@ import { useFeatureStore } from '@/stores/featureStore'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 
 const CONFIRMATION_NOTE =
-  'The on-chain balance updates after the exit transaction confirms and the on-chain wallet syncs.'
+  'The on-chain balance updates after the offboard transaction confirms and the on-chain wallet syncs.'
 
 export function BarkOffboardPage() {
   const networkMode = useWalletStore(selectCommittedNetworkMode)
@@ -60,8 +60,8 @@ export function BarkOffboardPage() {
   if (!isBarkEnabled || !isBarkNetworkMode(networkMode)) {
     return (
       <BarkRailUnavailable
-        title="Exit Bark to on-chain"
-        message="Bark exit is available on Signet and Mainnet when Bark is enabled."
+        title="Offboard"
+        message="Offboard is available on Signet and Mainnet when Bark is enabled."
         backTo="/wallet"
         backLabel="Back"
       />
@@ -140,7 +140,7 @@ export function BarkOffboardPage() {
     setIsConfirming(true)
     try {
       const accepted = await performBarkOffboard(barkOffboardPerformDeps(), review)
-      const acceptedMessage = `Exit broadcast. ${CONFIRMATION_NOTE}`
+      const acceptedMessage = `Offboard broadcast. ${CONFIRMATION_NOTE}`
       toast.success(
         accepted.syncWarning == null
           ? acceptedMessage
@@ -151,7 +151,7 @@ export function BarkOffboardPage() {
       if (err instanceof BarkOffboardParkedError) {
         await queryClient.invalidateQueries({ queryKey: ['bark', 'pending-actions'] })
       } else {
-        toast.error(errorMessage(err) || 'Exit failed')
+        toast.error(errorMessage(err) || 'Offboard failed')
       }
     } finally {
       setIsConfirming(false)
@@ -160,7 +160,7 @@ export function BarkOffboardPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Exit Bark to on-chain" />
+      <PageHeader title="Offboard" />
       {networkMode === 'mainnet' ? (
         <BitcoinFiatDenominationSwitch
           disabled={isReviewing || isConfirming}
@@ -169,7 +169,7 @@ export function BarkOffboardPage() {
       ) : null}
       <BarkPendingActionBanner />
       <DesignCardDescription data-testid="bark-offboard-confirmation-note">
-        This sends Bark funds to your on-chain address. Bark broadcasts the exit.{' '}
+        This sends Bark funds to your on-chain address. Bark broadcasts the offboard.{' '}
         {CONFIRMATION_NOTE}
       </DesignCardDescription>
       {destinationAddress.length === 0 ? (
@@ -263,7 +263,7 @@ export function BarkOffboardPage() {
                   data-testid="bark-offboard-confirm"
                   icon={isConfirming ? <Loader2 className="animate-spin" aria-hidden /> : undefined}
                 >
-                  Confirm exit
+                  Confirm offboard
                 </DesignButton>
               </DesignCardContent>
             </DesignCard>

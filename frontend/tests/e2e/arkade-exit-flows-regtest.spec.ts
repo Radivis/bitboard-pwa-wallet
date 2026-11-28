@@ -3,7 +3,7 @@
  *
  * Run: `npm run test:e2e:arkade-regtest-longexpiry` from `frontend/`.
  *
- * Collaborative exit (REG-03) and full unilateral unroll (REG-04) need a VTXO that stays LIVE
+ * Offboard (REG-03) and full unilateral unroll (REG-04) need a VTXO that stays LIVE
  * (settled, unexpired, unswept) across a multi-step on-chain flow. The recovery/renewal suite runs
  * against a deliberately short VTXO-tree expiry (`.env.regtest`, ARKD_VTXO_TREE_EXPIRY=40). The
  * long-expiry npm script boots the same stack with ARKD_VTXO_TREE_EXPIRY=200.
@@ -43,20 +43,20 @@ test.describe('Arkade exit flows regtest @arkade-exit-regtest', () => {
 
   test('E2E-ARK-REG-03 collaborative exit', async ({ page }) => {
     await prepareCollaborativeExitScenario(page)
-    await page.getByRole('link', { name: 'Collaborative exit' }).click()
-    await expect(page.getByRole('heading', { name: 'Collaborative exit' })).toBeVisible()
+    await page.getByRole('link', { name: 'Offboard' }).click()
+    await expect(page.getByRole('heading', { name: 'Offboard' })).toBeVisible()
     await page.getByRole('button', { name: 'Use current receive address' }).click()
     await page.getByLabel('Amount (sat, optional)').fill('50000')
-    await page.getByRole('button', { name: 'Confirm exit' }).click()
+    await page.getByRole('button', { name: 'Confirm offboard' }).click()
     await expect(
-      page.getByRole('button', { name: 'Exiting…' }).or(
-        page.getByText(/The Arkade server is processing your collaborative exit/),
+      page.getByRole('button', { name: 'Offboarding…' }).or(
+        page.getByText(/The Arkade server is processing your offboard/),
       ),
     ).toBeVisible({
       timeout: 15_000,
     })
     await expect(
-      page.getByText(/Collaborative exit completed|Collaborative exit started/i),
+      page.getByText(/Offboard completed|Offboard started/i),
     ).toBeVisible({
       timeout: 180_000,
     })

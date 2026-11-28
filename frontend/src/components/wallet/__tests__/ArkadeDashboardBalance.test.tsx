@@ -68,7 +68,7 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
   useArkadeVtxoExpiryQuery: () => vtxoExpiryQueryMock(),
   useHasPendingBatchIntent: () => false,
   useHasPendingBatchIntentKind: (kind: string) =>
-    kind === 'collaborative_exit' && dashboardActionState.pendingCollaborativeExit,
+    kind === 'offboard' && dashboardActionState.pendingOffboard,
   usePendingBatchIntent: () => null,
   usePendingBatchIntents: () => [],
   useArkadeBoardingStatusQuery: () => ({ data: undefined }),
@@ -78,7 +78,7 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
 
 const dashboardActionState = vi.hoisted(() => ({
   autonomousModeActive: false,
-  pendingCollaborativeExit: false,
+  pendingOffboard: false,
 }))
 
 const vtxoExpiryQueryMock = vi.hoisted(() =>
@@ -161,7 +161,7 @@ describe('ArkadeDashboardBalance', () => {
     walletStoreState.arkadeBalance = null
     walletStoreState.arkadeSignerMigrationHint = null
     dashboardActionState.autonomousModeActive = false
-    dashboardActionState.pendingCollaborativeExit = false
+    dashboardActionState.pendingOffboard = false
     vtxoExpiryQueryMock.mockReturnValue({
       isLoading: false,
       isError: false,
@@ -367,7 +367,7 @@ describe('ArkadeDashboardBalance', () => {
     expect(advancedActions).toHaveAttribute('href', '/wallet/management?section=arkade')
   })
 
-  it('DASH-ARK-50 links to Board from on-chain', () => {
+  it('DASH-ARK-50 links to Board', () => {
     renderWithProviders(<ArkadeDashboardBalance />)
     expect(screen.getByTestId('dashboard-arkade-board-link')).toHaveAttribute(
       'href',
@@ -379,14 +379,14 @@ describe('ArkadeDashboardBalance', () => {
     dashboardActionState.autonomousModeActive = true
     renderWithProviders(<ArkadeDashboardBalance />)
     expect(screen.getByTestId('dashboard-arkade-board-link')).toBeDisabled()
-    expect(screen.queryByRole('link', { name: 'Board from on-chain' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Board', exact: true })).not.toBeInTheDocument()
   })
 
-  it('DASH-ARK-51 links to Collaborative exit when it is available', () => {
+  it('DASH-ARK-51 links to Offboard when it is available', () => {
     renderWithProviders(<ArkadeDashboardBalance />)
-    expect(screen.getByTestId('dashboard-arkade-collaborative-exit-link')).toHaveAttribute(
+    expect(screen.getByTestId('dashboard-arkade-offboard-link')).toHaveAttribute(
       'href',
-      '/wallet/arkade/collaborative-exit',
+      '/wallet/arkade/offboard',
     )
     expect(screen.queryByTestId('arkade-exit-collab-unavailable')).not.toBeInTheDocument()
   })
@@ -394,16 +394,16 @@ describe('ArkadeDashboardBalance', () => {
   it('DASH-ARK-52 disables collaborative exit while autonomous mode is active', () => {
     dashboardActionState.autonomousModeActive = true
     renderWithProviders(<ArkadeDashboardBalance />)
-    expect(screen.getByRole('button', { name: 'Collaborative exit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Offboard' })).toBeDisabled()
     expect(screen.getByTestId('arkade-exit-collab-unavailable')).toHaveTextContent(
       /autonomous mode/i,
     )
   })
 
   it('DASH-ARK-52 disables collaborative exit while a collaborative intent is pending', () => {
-    dashboardActionState.pendingCollaborativeExit = true
+    dashboardActionState.pendingOffboard = true
     renderWithProviders(<ArkadeDashboardBalance />)
-    expect(screen.getByRole('button', { name: 'Collaborative exit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Offboard' })).toBeDisabled()
     expect(screen.getByTestId('arkade-exit-collab-unavailable')).toHaveTextContent(
       /batch intent/i,
     )
@@ -416,7 +416,7 @@ describe('ArkadeDashboardBalance', () => {
       cutoffUnix: 1_785_312_000,
     }
     renderWithProviders(<ArkadeDashboardBalance />)
-    expect(screen.getByRole('button', { name: 'Collaborative exit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Offboard' })).toBeDisabled()
     expect(screen.getByTestId('arkade-exit-collab-unavailable')).toHaveTextContent(
       /signer rotation cutoff/i,
     )

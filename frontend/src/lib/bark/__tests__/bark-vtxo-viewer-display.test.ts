@@ -155,6 +155,6 @@ describe('bark-vtxo-viewer-display', () => {
       state: 'locked',
       lockHolder: { kind: 'movement', id: '4' },
     })
-    expect(formatBarkVtxoLockHolderLine(row, [], [movement])).toBe('Locked for Bark exit')
+    expect(formatBarkVtxoLockHolderLine(row, [], [movement])).toBe('Locked for Bark offboard')
   })
 })

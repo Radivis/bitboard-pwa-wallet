@@ -68,8 +68,8 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
   useArkadeRenewMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useArkadeExitCandidatesQuery: () => ({ data: [], isLoading: false }),
   useArkadeBumperInfoQuery: () => ({ data: null, isLoading: false }),
-  useArkadeCollaborativeExitMutation: () => ({ mutate: vi.fn(), isPending: false }),
-  useArkadeCollaborativeExitFeeQuery: () => ({
+  useArkadeOffboardMutation: () => ({ mutate: vi.fn(), isPending: false }),
+  useArkadeOffboardFeeQuery: () => ({
     isLoading: false,
     isError: false,
     data: {
@@ -122,9 +122,9 @@ describe('ArkadeExitSection', () => {
       'tertiary',
     )
     expect(screen.queryByRole('link', { name: 'Complete unilateral exit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Collaborative exit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Offboard' })).not.toBeInTheDocument()
     expect(screen.queryByText('Learn about exits')).not.toBeInTheDocument()
-    expect(screen.queryByText('Exit to on-chain')).not.toBeInTheDocument()
+    expect(screen.queryByText('Offboard')).not.toBeInTheDocument()
     expect(
       container.querySelector(`[data-infomode-id="${ARKADE_INFOMODE_IDS.unilateralExit}"]`),
     ).not.toBeNull()

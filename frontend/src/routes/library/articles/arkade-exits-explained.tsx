@@ -21,11 +21,11 @@ export const article: LibraryArticle = {
         </p>
       </ArticleSection>
 
-      <ArticleSection title="Collaborative exit">
+      <ArticleSection title="Offboard">
         <p>
           You ask the Arkade operator to batch your virtual balance units (VTXOs) into one on-chain
           withdrawal to your destination. You need network access to the operator. Fees include the
-          operator&apos;s settlement policy and normal on-chain miner costs. The collaborative exit
+          operator&apos;s settlement policy and normal on-chain miner costs. The Offboard
           page shows estimates before you confirm.
         </p>
         <p>
@@ -65,7 +65,7 @@ export const article: LibraryArticle = {
           turn the switch off—including after unlock or reload.
         </p>
         <p>
-          While autonomous mode is on, only unilateral exit stays available—collaborative exit,
+          While autonomous mode is on, only unilateral exit stays available—offboard,
           sends, renewals, recoverable settlement, and signer migration are blocked. Esplora is still
           required for broadcast, UTXO lookup, and timelock checks. Sync with the operator while you
           still trust it so exit materials are prefetched before you need autonomous mode.

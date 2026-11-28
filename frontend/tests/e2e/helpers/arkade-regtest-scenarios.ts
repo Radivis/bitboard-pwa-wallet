@@ -122,7 +122,7 @@ export async function prepareCollaborativeExitScenario(page: Page): Promise<void
   await expect(
     page
       .getByTestId('dashboard-arkade-balance-card')
-      .getByRole('link', { name: 'Collaborative exit' }),
+      .getByRole('link', { name: 'Offboard' }),
   ).toBeVisible()
 }
 

@@ -78,8 +78,8 @@ describe('BarkVtxoCard', () => {
     const pendingExit: BarkPendingAction = {
       id: actionId,
       kind: 'offboard',
-      title: 'Bark exit',
-      status: 'Waiting for the exit transaction to confirm.',
+      title: 'Offboard',
+      status: 'Waiting for the offboard transaction to confirm.',
       amountSats: 10_000,
       feeSats: 50_815,
       destination: 'tb1qcurrentaddressxxxxxxxx',
@@ -98,7 +98,7 @@ describe('BarkVtxoCard', () => {
 
     const lockLine = screen.getByTestId('bark-vtxo-lock-holder-locked:1')
     expect(lockLine).toHaveTextContent(
-      'Locked for Bark exit to tb1qcurr...xxxxxxxx, waiting for confirmation',
+      'Locked for Offboard to tb1qcurr...xxxxxxxx, waiting for confirmation',
     )
     expect(lockLine).not.toHaveTextContent(actionId)
     expect(screen.getByTestId('bark-vtxo-registered-locked:1')).toHaveTextContent('Registered')

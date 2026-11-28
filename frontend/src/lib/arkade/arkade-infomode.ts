@@ -26,7 +26,7 @@ export const ARKADE_INFOMODE_IDS = {
   receiveUnusedGap: 'arkade-receive-unused-gap',
   sendPayment: 'arkade-send-payment',
   exitSection: 'arkade-exit-section',
-  collaborativeExit: 'arkade-collaborative-exit',
+  offboard: 'arkade-offboard',
   exitOperatorFees: 'arkade-exit-operator-fees',
   unilateralExit: 'arkade-unilateral-exit',
   sharedLeafUnilateralExit: 'arkade-shared-leaf-unilateral-exit',
@@ -58,7 +58,7 @@ export const ARKADE_OPERATOR_STALE_INFOMODE = {
 
 export const ARKADE_BALANCE_BOARDING_INFOMODE = {
   title: 'On-chain boarding',
-  text: 'Bitcoin you sent to your boarding address and that is confirmed on-chain, but not yet settled into Arkade. Tap "settle" or open Board from on-chain on the dashboard to turn it into spendable virtual balance units (VTXOs).',
+  text: 'Bitcoin you sent to your boarding address and that is confirmed on-chain, but not yet settled into Arkade. Tap "settle" or open Board on the dashboard to turn it into spendable virtual balance units (VTXOs).',
 } as const
 
 export const ARKADE_BALANCE_BOARDING_PENDING_INFOMODE = {
@@ -88,7 +88,7 @@ export const ARKADE_BALANCE_RECOVERABLE_PENDING_OPERATOR_SWEEP_INFOMODE = {
 
 export const ARKADE_PENDING_BATCH_INTENT_PROCESSING_INFOMODE = {
   title: 'Processing Arkade intent',
-  text: 'The operator accepted your intent and is running the batch round. The spinner on this banner means Bitboard is still waiting for that round to finish. Cancel stops a VTXO intent (recover, renew, collaborative exit, or migrate). Boarding has no Cancel because the operator cannot match boarding inputs to deleteIntent.',
+  text: 'The operator accepted your intent and is running the batch round. The spinner on this banner means Bitboard is still waiting for that round to finish. Cancel stops a VTXO intent (recover, renew, offboard, or migrate). Boarding has no Cancel because the operator cannot match boarding inputs to deleteIntent.',
 } as const
 
 export const ARKADE_PENDING_BATCH_INTENT_TIMED_OUT_INFOMODE = {

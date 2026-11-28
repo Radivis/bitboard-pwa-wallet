@@ -60,14 +60,14 @@ use wasm_bindgen::prelude::*;
 
 #[cfg(target_arch = "wasm32")]
 use crate::api_types::{
-    CollaborativeExitFeeEstimateParams, CollaborativeExitParams, OpenSessionParams,
-    PendingBatchIntentActionParams, SendPaymentParams, UnilateralExitCompletionFeeEstimateParams,
+    OffboardFeeEstimateParams, OffboardParams, OpenSessionParams, PendingBatchIntentActionParams,
+    SendPaymentParams, UnilateralExitCompletionFeeEstimateParams,
 };
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::api_types::{
-    CollaborativeExitFeeEstimateParams, CollaborativeExitParams, OpenSessionParams,
-    PendingBatchIntentActionParams, UnilateralExitCompletionFeeEstimateParams,
+    OffboardFeeEstimateParams, OffboardParams, OpenSessionParams, PendingBatchIntentActionParams,
+    UnilateralExitCompletionFeeEstimateParams,
 };
 use crate::error::{ArkResult, ArkWasmError, map_js_error};
 
@@ -637,14 +637,14 @@ pub async fn arkade_get_onchain_bumper_info() -> Result<JsValue, JsValue> {
 }
 
 #[wasm_bindgen]
-pub async fn arkade_collaborative_exit(
+pub async fn arkade_offboard(
     params: JsValue,
     on_registered: js_sys::Function,
 ) -> Result<JsValue, JsValue> {
     map_js_async(async {
-        let params: CollaborativeExitParams = serde_wasm_bindgen::from_value(params)?;
+        let params: OffboardParams = serde_wasm_bindgen::from_value(params)?;
         export_batch_join_json(on_registered, |session| async move {
-            session.collaborative_exit(params).await
+            session.offboard(params).await
         })
         .await
     })
@@ -652,14 +652,12 @@ pub async fn arkade_collaborative_exit(
 }
 
 #[wasm_bindgen]
-pub async fn arkade_get_collaborative_exit_fee_estimate(
-    params: JsValue,
-) -> Result<JsValue, JsValue> {
+pub async fn arkade_get_offboard_fee_estimate(params: JsValue) -> Result<JsValue, JsValue> {
     map_js_async(async {
-        let params: CollaborativeExitFeeEstimateParams = serde_wasm_bindgen::from_value(params)?;
+        let params: OffboardFeeEstimateParams = serde_wasm_bindgen::from_value(params)?;
         export_session_json(|session| async move {
             session
-                .collaborative_exit_fee_estimate(&params.destination_address, params.amount_sats)
+                .offboard_fee_estimate(&params.destination_address, params.amount_sats)
                 .await
         })
         .await

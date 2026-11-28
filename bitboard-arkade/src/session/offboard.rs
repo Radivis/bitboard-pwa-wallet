@@ -4,8 +4,8 @@ use ark_client::JoinBatchOutcome;
 use bitcoin::{Amount, OutPoint, Txid, secp256k1::rand::rngs::OsRng};
 
 use crate::api_types::{
-    BatchJoinResultDto, COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS,
-    CollaborativeExitFeeEstimateDto, CollaborativeExitParams,
+    BatchJoinResultDto, OFFBOARD_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS,
+    OffboardFeeEstimateDto, OffboardParams,
 };
 use crate::error::ArkResult;
 use crate::persistence::PendingBatchIntentKind;
@@ -13,18 +13,16 @@ use crate::persistence::PendingBatchIntentKind;
 use super::ArkadeSession;
 use super::mappers::{empty_fee_info, map_intent_fee_configured, parse_onchain_address};
 
-fn collaborative_exit_estimate_error_code(is_coin_select: bool) -> Option<&'static str> {
+fn offboard_estimate_error_code(is_coin_select: bool) -> Option<&'static str> {
     if is_coin_select {
-        Some(COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS)
+        Some(OFFBOARD_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS)
     } else {
         None
     }
 }
 
-fn collaborative_exit_estimate_error_fields(
-    error: ark_client::Error,
-) -> (String, Option<&'static str>) {
-    let estimate_error_code = collaborative_exit_estimate_error_code(error.is_coin_select());
+fn offboard_estimate_error_fields(error: ark_client::Error) -> (String, Option<&'static str>) {
+    let estimate_error_code = offboard_estimate_error_code(error.is_coin_select());
     (error.to_string(), estimate_error_code)
 }
 
@@ -39,10 +37,7 @@ fn resolve_cooperative_exit_amount(
 }
 
 impl ArkadeSession {
-    pub async fn collaborative_exit(
-        &self,
-        params: CollaborativeExitParams,
-    ) -> ArkResult<BatchJoinResultDto> {
+    pub async fn offboard(&self, params: OffboardParams) -> ArkResult<BatchJoinResultDto> {
         self.ensure_operator_rpc_allowed()?;
         let overlap_outpoints = self
             .wallet_db
@@ -77,7 +72,7 @@ impl ArkadeSession {
         let mut rng = OsRng;
         let redeem = self
             .with_batch_join(
-                PendingBatchIntentKind::CollaborativeExit,
+                PendingBatchIntentKind::Offboard,
                 exit_amount.to_sat(),
                 Some(params.destination_address.clone()),
                 || async {
@@ -94,7 +89,7 @@ impl ArkadeSession {
             .await;
         match redeem {
             Ok(JoinBatchOutcome::Completed(txid)) => {
-                self.record_pending_collaborative_exit(
+                self.record_pending_offboard(
                     exit_amount.to_sat(),
                     baseline_offchain_spendable_sats,
                 );
@@ -102,15 +97,15 @@ impl ArkadeSession {
             }
             Ok(JoinBatchOutcome::Waiting(intent)) => Ok(self.stamp_registered_intent_timed_out(
                 &intent,
-                PendingBatchIntentKind::CollaborativeExit,
+                PendingBatchIntentKind::Offboard,
                 exit_amount.to_sat(),
                 Some(params.destination_address.clone()),
             )),
             Err(error) => {
-                let (onchain_outpoints, vtxo_outpoints) = self
-                    .latest_pending_outpoints_for_kind(PendingBatchIntentKind::CollaborativeExit);
+                let (onchain_outpoints, vtxo_outpoints) =
+                    self.latest_pending_outpoints_for_kind(PendingBatchIntentKind::Offboard);
                 self.map_settle_error(
-                    PendingBatchIntentKind::CollaborativeExit,
+                    PendingBatchIntentKind::Offboard,
                     error,
                     &onchain_outpoints,
                     &vtxo_outpoints,
@@ -121,17 +116,17 @@ impl ArkadeSession {
         }
     }
 
-    pub async fn collaborative_exit_fee_estimate(
+    pub async fn offboard_fee_estimate(
         &self,
         destination_address: &str,
         amount_sats: Option<u64>,
-    ) -> ArkResult<CollaborativeExitFeeEstimateDto> {
+    ) -> ArkResult<OffboardFeeEstimateDto> {
         self.ensure_operator_rpc_allowed()?;
         let destination = match parse_onchain_address(destination_address, self.network()) {
             Ok(address) => address,
             Err(error) => {
                 return self
-                    .collaborative_exit_estimate_failure(error.to_string(), None)
+                    .offboard_estimate_failure(error.to_string(), None)
                     .await;
             }
         };
@@ -154,7 +149,7 @@ impl ArkadeSession {
         {
             Ok(quote) => {
                 let fees = quote.fees.clone().unwrap_or_else(empty_fee_info);
-                Ok(CollaborativeExitFeeEstimateDto {
+                Ok(OffboardFeeEstimateDto {
                     tx_fee_rate: fees.tx_fee_rate,
                     intent_fee_configured: map_intent_fee_configured(&fees.intent_fee),
                     estimated_total_fee_sats: Some(quote.settlement.reserved_fee.to_sat()),
@@ -165,19 +160,18 @@ impl ArkadeSession {
                 })
             }
             Err(error) => {
-                let (estimate_error, estimate_error_code) =
-                    collaborative_exit_estimate_error_fields(error);
-                self.collaborative_exit_estimate_failure(estimate_error, estimate_error_code)
+                let (estimate_error, estimate_error_code) = offboard_estimate_error_fields(error);
+                self.offboard_estimate_failure(estimate_error, estimate_error_code)
                     .await
             }
         }
     }
 
-    async fn collaborative_exit_estimate_failure(
+    async fn offboard_estimate_failure(
         &self,
         estimate_error: String,
         estimate_error_code: Option<&'static str>,
-    ) -> ArkResult<CollaborativeExitFeeEstimateDto> {
+    ) -> ArkResult<OffboardFeeEstimateDto> {
         let fees = self
             .client
             .server_info()
@@ -185,7 +179,7 @@ impl ArkadeSession {
             .fees
             .clone()
             .unwrap_or_else(empty_fee_info);
-        Ok(CollaborativeExitFeeEstimateDto {
+        Ok(OffboardFeeEstimateDto {
             tx_fee_rate: fees.tx_fee_rate,
             intent_fee_configured: map_intent_fee_configured(&fees.intent_fee),
             estimated_total_fee_sats: None,
@@ -198,22 +192,22 @@ impl ArkadeSession {
 }
 
 #[cfg(test)]
-mod collaborative_exit_estimate_tests {
-    use super::{collaborative_exit_estimate_error_code, resolve_cooperative_exit_amount};
-    use crate::api_types::COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS;
+mod offboard_estimate_tests {
+    use super::{offboard_estimate_error_code, resolve_cooperative_exit_amount};
+    use crate::api_types::OFFBOARD_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS;
     use bitcoin::Amount;
 
     #[test]
     fn maps_coin_select_to_insufficient_cooperative_inputs_code() {
         assert_eq!(
-            collaborative_exit_estimate_error_code(true),
-            Some(COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS)
+            offboard_estimate_error_code(true),
+            Some(OFFBOARD_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS)
         );
     }
 
     #[test]
     fn leaves_non_coin_select_without_code() {
-        assert_eq!(collaborative_exit_estimate_error_code(false), None);
+        assert_eq!(offboard_estimate_error_code(false), None);
     }
 
     #[test]

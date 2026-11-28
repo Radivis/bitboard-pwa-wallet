@@ -6,10 +6,10 @@ import {
   InfomodeParagraph,
 } from '@/components/infomode/InfomodeContentShared'
 
-export function ArkadeCollaborativeExitInfomodeContent() {
+export function ArkadeOffboardInfomodeContent() {
   return (
     <div className={INFOMODE_CONTENT_CLASS}>
-      <InfomodeHeading>Collaborative exit</InfomodeHeading>
+      <InfomodeHeading>Offboard</InfomodeHeading>
       <InfomodeParagraph>
         The Arkade operator batches your virtual balance units (VTXOs) into an on-chain withdrawal
         to your bc1 destination. You need operator connectivity; this is usually the fastest way

@@ -86,8 +86,8 @@ function pendingOffboard(): BarkPendingAction {
   return {
     id: '20fb503685add1f2fe5af4056979dc98',
     kind: 'offboard',
-    title: 'Bark exit',
-    status: 'Waiting for the exit transaction to confirm.',
+    title: 'Offboard',
+    status: 'Waiting for the offboard transaction to confirm.',
     amountSats: 10_000,
     feeSats: 50_815,
     destination: 'tb1qcurrentaddressxxxxxxxx',
@@ -138,8 +138,8 @@ describe('BarkPanel', () => {
     pendingActions.current = [pendingOffboard()]
     renderWithProviders(<BarkPanel />)
     const banner = screen.getByTestId('bark-pending-action-banner')
-    expect(banner).toHaveTextContent('Bark exit')
-    expect(banner).toHaveTextContent('Waiting for the exit transaction to confirm.')
+    expect(banner).toHaveTextContent('Offboard')
+    expect(banner).toHaveTextContent('Waiting for the offboard transaction to confirm.')
     expect(screen.getByTestId('bark-pending-action-amount')).toHaveTextContent('0.00010000')
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })

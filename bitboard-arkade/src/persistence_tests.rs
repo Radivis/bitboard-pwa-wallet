@@ -340,7 +340,7 @@ fn destination_address_round_trips_on_pending_batch_intent() {
     };
     let mut envelope = BitboardArkadePersistence::empty(identity);
     envelope.wallet_db.pending_batch_intents = vec![PendingBatchIntentRecord {
-        kind: PendingBatchIntentKind::CollaborativeExit,
+        kind: PendingBatchIntentKind::Offboard,
         intent_id: Some("intent-exit".to_string()),
         onchain_outpoints: Vec::new(),
         vtxo_outpoints: vec![PendingBatchOutpointRecord {
@@ -508,7 +508,28 @@ fn remove_overlapping_pending_batch_intents_leaves_disjoint() {
 fn pending_exit_kind_deserializes_from_lowercase_strings() {
     let json = r#""collaborative""#;
     let kind: PendingExitKind = serde_json::from_str(json).expect("deserialize");
-    assert_eq!(kind, PendingExitKind::Collaborative);
+    assert_eq!(kind, PendingExitKind::Offboard);
+}
+
+#[test]
+fn offboard_intent_kind_reads_legacy_collaborative_exit_and_writes_offboard() {
+    let kind: PendingBatchIntentKind =
+        serde_json::from_str(r#""collaborative_exit""#).expect("deserialize");
+    assert_eq!(kind, PendingBatchIntentKind::Offboard);
+    assert_eq!(
+        serde_json::to_string(&kind).expect("serialize"),
+        r#""offboard""#
+    );
+}
+
+#[test]
+fn offboard_deduction_kind_reads_legacy_collaborative_and_writes_offboard() {
+    let kind: PendingExitKind = serde_json::from_str(r#""collaborative""#).expect("deserialize");
+    assert_eq!(kind, PendingExitKind::Offboard);
+    assert_eq!(
+        serde_json::to_string(&kind).expect("serialize"),
+        r#""offboard""#
+    );
 }
 
 #[test]
@@ -1041,7 +1062,7 @@ fn upsert_pending_collaborative_replaces_existing_collaborative_record() {
     let db = JsonPersistenceDb::default();
 
     db.upsert_pending_exit_deduction(PendingExitDeductionRecord {
-        kind: PendingExitKind::Collaborative,
+        kind: PendingExitKind::Offboard,
         vtxo_txid: None,
         vout: None,
         amount_sats: 50_000,
@@ -1050,7 +1071,7 @@ fn upsert_pending_collaborative_replaces_existing_collaborative_record() {
         retain_until_spendable_drops: false,
     });
     db.upsert_pending_exit_deduction(PendingExitDeductionRecord {
-        kind: PendingExitKind::Collaborative,
+        kind: PendingExitKind::Offboard,
         vtxo_txid: None,
         vout: None,
         amount_sats: 100_000,

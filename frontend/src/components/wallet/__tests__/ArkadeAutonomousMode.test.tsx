@@ -50,8 +50,8 @@ vi.mock('@/hooks/useArkadeQueries', async (importOriginal) => {
     }),
     useArkadeExitCandidatesQuery: () => ({ data: [], isLoading: false }),
     useArkadeBumperInfoQuery: () => ({ data: null, isLoading: false }),
-    useArkadeCollaborativeExitMutation: () => ({ mutate: vi.fn(), isPending: false }),
-    useArkadeCollaborativeExitFeeQuery: () => ({
+    useArkadeOffboardMutation: () => ({ mutate: vi.fn(), isPending: false }),
+    useArkadeOffboardFeeQuery: () => ({
       isLoading: false,
       isError: false,
       data: {
@@ -131,7 +131,7 @@ describe('Arkade autonomous mode UI', () => {
   it('disables collaborative exit while autonomous mode is active', async () => {
     autonomousActive = true
     renderWithProviders(<ArkadeDashboardEntryActions />)
-    expect(screen.getByRole('button', { name: 'Collaborative exit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Offboard' })).toBeDisabled()
     expect(screen.getByTestId('arkade-exit-collab-unavailable')).toHaveTextContent(
       /autonomous mode/i,
     )

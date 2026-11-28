@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Loader2 } from 'lucide-react'
+import { Loader2, SquareArrowLeftEnter, SquareArrowRightExit } from 'lucide-react'
 import { FiatBtcAmountDisplay } from '@/components/FiatBtcAmountDisplay'
 import { BarkNextRefreshHint } from '@/components/bark/BarkNextRefreshHint'
 import { BarkSessionLoadError } from '@/components/bark/BarkSessionLoadError'
@@ -164,12 +164,14 @@ export function BarkDashboardBalance() {
         <div className="flex flex-wrap gap-2">
           <DesignButton type="button" appearance="secondary" asChild>
             <Link to="/wallet/bark/board" data-testid="dashboard-bark-board-link">
-              Board from on-chain
+              <SquareArrowLeftEnter aria-hidden />
+              Board
             </Link>
           </DesignButton>
           <DesignButton type="button" appearance="secondary" asChild>
             <Link to="/wallet/bark/offboard" data-testid="dashboard-bark-offboard-link">
-              Exit to on-chain
+              <SquareArrowRightExit aria-hidden />
+              Offboard
             </Link>
           </DesignButton>
           <DashboardAdvancedActionsLink section="bark" />

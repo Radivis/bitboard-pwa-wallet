@@ -91,14 +91,14 @@ describe('arkade-pending-batch-intent', () => {
 
   it('labels known pending-intent kinds', () => {
     expect(pendingBatchIntentKindLabel('board')).toBe('boarding')
-    expect(pendingBatchIntentKindLabel('collaborative_exit')).toBe('collaborative exit')
+    expect(pendingBatchIntentKindLabel('offboard')).toBe('offboard')
   })
 
   it('pending_batch_intent_destination_address_returns_trimmed', () => {
     expect(
       pendingBatchIntentDestinationAddress({
         ...sampleIntent,
-        kind: 'collaborative_exit',
+        kind: 'offboard',
         destinationAddress: '  tb1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh  ',
       }),
     ).toBe('tb1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh')
@@ -125,8 +125,8 @@ describe('arkade-pending-batch-intent', () => {
     expect(pendingBatchIntentSucceededMessage('board')).toBe('Boarding settlement completed')
     expect(pendingBatchIntentSucceededMessage('recover')).toBe('Recoverable VTXOs settled')
     expect(pendingBatchIntentSucceededMessage('renew')).toBe('VTXOs renewed')
-    expect(pendingBatchIntentSucceededMessage('collaborative_exit')).toBe(
-      'Collaborative exit completed',
+    expect(pendingBatchIntentSucceededMessage('offboard')).toBe(
+      'Offboard completed',
     )
     expect(pendingBatchIntentSucceededMessage('migrate')).toBe(
       'Signer migration batch completed',

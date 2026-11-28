@@ -71,7 +71,7 @@ describe('ArkadeBalanceBreakdown', () => {
           offchainSpendableSats: 200_000,
           totalSats: 200_000,
           unilateralExitInProgressSats: 180_603,
-          collaborativeExitInProgressSats: 50_000,
+          offboardInProgressSats: 50_000,
         }}
         amountTestId="arkade-balance-amount"
       />,
@@ -81,8 +81,8 @@ describe('ArkadeBalanceBreakdown', () => {
     expect(screen.getByTestId('arkade-balance-unilateral-exit')).toHaveTextContent(
       /Unilateral exit in progress/,
     )
-    expect(screen.getByTestId('arkade-balance-collaborative-exit')).toHaveTextContent(
-      /Collaborative exit in progress/,
+    expect(screen.getByTestId('arkade-balance-offboard')).toHaveTextContent(
+      /Offboard in progress/,
     )
   })
 

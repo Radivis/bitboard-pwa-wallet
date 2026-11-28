@@ -9,7 +9,7 @@ import {
   arkadeBoardingStatusQueryKey,
   arkadeBumperAddressQueryKey,
   arkadeBumperInfoQueryKey,
-  arkadeCollaborativeExitFeeQueryKey,
+  arkadeOffboardFeeQueryKey,
   arkadeDisabledQueryKey,
   ARKADE_QUERY_DISABLED,
   arkadeAddressQueryKey,
@@ -37,7 +37,7 @@ import type {
   ArkadeOffchainReceiveGap,
   ArkadeBatchJoinResult,
   ArkadeBoardingStatus,
-  ArkadeCollaborativeExitFeeEstimateParams,
+  ArkadeOffboardFeeEstimateParams,
   ArkadePendingBatchIntent,
   ArkadeSignerMigrationResult,
   ArkadeVtxoOutpoint,
@@ -1271,7 +1271,7 @@ export function useArkadeUnilateralExitCompletionFeeQuery(params: {
   })
 }
 
-export function useArkadeCollaborativeExitMutation() {
+export function useArkadeOffboardMutation() {
   const queryClient = useQueryClient()
   const { networkMode, activeWalletId, activeArkadeAccountId } =
     useArkadeQueryBase()
@@ -1289,7 +1289,7 @@ export function useArkadeCollaborativeExitMutation() {
         activeArkadeAccountId,
       )
       return withReadyArkadeWorker(() =>
-        getArkadeWorker().collaborativeExit(params, proxy(onRegistered)),
+        getArkadeWorker().offboard(params, proxy(onRegistered)),
       )
     },
     onMutate: async (params) => {
@@ -1312,11 +1312,11 @@ export function useArkadeCollaborativeExitMutation() {
         networkMode,
         activeArkadeAccountId,
         deductedSats,
-        'collaborativeExitInProgressSats',
+        'offboardInProgressSats',
       )
     },
     onSuccess: async (result, _params, context) => {
-      toastBatchJoinResult(result, 'collaborative_exit')
+      toastBatchJoinResult(result, 'offboard')
       if (activeWalletId != null && activeArkadeAccountId != null) {
         await invalidateArkadeWalletDataQueries(
           queryClient,
@@ -1411,7 +1411,7 @@ export function useArkadeRecoverableVtxoFeeQuery(params: { enabled: boolean }) {
   })
 }
 
-export function useArkadeCollaborativeExitFeeQuery(params: {
+export function useArkadeOffboardFeeQuery(params: {
   enabled: boolean
   destinationAddress: string
   amountSats?: number
@@ -1427,21 +1427,21 @@ export function useArkadeCollaborativeExitFeeQuery(params: {
       activeWalletId != null &&
       activeArkadeAccountId != null &&
       isArkadeSupportedNetworkMode(networkMode)
-        ? arkadeCollaborativeExitFeeQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }, 
+        ? arkadeOffboardFeeQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }, 
             destinationTrimmed,
             params.amountSats,
           )
-        : arkadeDisabledQueryKey('exit-fee-collaborative'),
+        : arkadeDisabledQueryKey('exit-fee-offboard'),
     enabled,
     queryFn: () =>
       withReadyArkadeWorker(() => {
-        const estimateParams: ArkadeCollaborativeExitFeeEstimateParams = {
+        const estimateParams: ArkadeOffboardFeeEstimateParams = {
           destinationAddress: destinationTrimmed,
         }
         if (params.amountSats != null) {
           estimateParams.amountSats = params.amountSats
         }
-        return getArkadeWorker().getCollaborativeExitFeeEstimate(estimateParams)
+        return getArkadeWorker().getArkadeOffboardFeeEstimateView(estimateParams)
       }),
     // Field tracking can miss the settled quote, so the panel stays on Loading
     // until some other state update (editing the amount) re-renders it.

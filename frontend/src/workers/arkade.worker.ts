@@ -29,9 +29,9 @@ import type {
   ArkadePersistedDashboard,
   ArkadeBatchJoinResult,
   ArkadeBoardingStatus,
-  ArkadeCollaborativeExitFeeEstimate,
-  ArkadeCollaborativeExitFeeEstimateParams,
-  ArkadeCollaborativeExitParams,
+  ArkadeOffboardFeeEstimate,
+  ArkadeOffboardFeeEstimateParams,
+  ArkadeOffboardParams,
   ArkadeCompleteUnilateralExitParams,
   ArkadeDelegateInfo,
   ArkadeExitCandidateDto,
@@ -965,13 +965,13 @@ const arkadeService: ArkadeService = {
     )
   },
 
-  async collaborativeExit(
-    params: ArkadeCollaborativeExitParams,
+  async offboard(
+    params: ArkadeOffboardParams,
     onRegistered?: (intent: ArkadePendingBatchIntent) => void,
   ): Promise<ArkadeBatchJoinResult> {
     return runBatchJoinAndPersist(
       (wasmModule, wasmOnRegistered) =>
-        wasmModule.arkade_collaborative_exit(params, wasmOnRegistered),
+        wasmModule.arkade_offboard(params, wasmOnRegistered),
       onRegistered,
     )
   },
@@ -986,14 +986,14 @@ const arkadeService: ArkadeService = {
     return txid
   },
 
-  async getCollaborativeExitFeeEstimate(
-    params: ArkadeCollaborativeExitFeeEstimateParams,
-  ): Promise<ArkadeCollaborativeExitFeeEstimate> {
+  async getArkadeOffboardFeeEstimateView(
+    params: ArkadeOffboardFeeEstimateParams,
+  ): Promise<ArkadeOffboardFeeEstimate> {
     return invokeWasmArkade(
       (wasmModule) =>
-        wasmModule.arkade_get_collaborative_exit_fee_estimate(
+        wasmModule.arkade_get_offboard_fee_estimate(
           params,
-        ) as Promise<ArkadeCollaborativeExitFeeEstimate>,
+        ) as Promise<ArkadeOffboardFeeEstimate>,
     )
   },
 

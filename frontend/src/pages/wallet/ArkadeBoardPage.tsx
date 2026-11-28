@@ -64,7 +64,7 @@ export function ArkadeBoardPage() {
   if (!isArkadeActiveForNetworkMode(networkMode)) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Board to Arkade" icon={ArkadeIcon} />
+        <PageHeader title="Board" icon={ArkadeIcon} />
         <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
         <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet">Back</Link>
@@ -100,7 +100,7 @@ export function ArkadeBoardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Board to Arkade" icon={ArkadeIcon} />
+      <PageHeader title="Board" icon={ArkadeIcon} />
       <DesignCard>
         <DesignCardHeader>
           <DesignCardTitle>

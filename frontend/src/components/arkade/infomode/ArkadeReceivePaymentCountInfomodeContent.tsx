@@ -23,7 +23,7 @@ export function ArkadeReceivePaymentCountInfomodeContent() {
       </InfomodeParagraph>
       <InfomodeParagraph>
         The operator can already connect your VTXO movements. The count is for the chain. A
-        collaborative exit pays an on-chain address and leaves this script unpublished. A
+        Offboard pays an on-chain address and leaves this script unpublished. A
         unilateral exit publishes it, and reuse lets observers tie those exits together. That
         record is still smaller than receiving every payment on-chain.
       </InfomodeParagraph>

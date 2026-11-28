@@ -124,7 +124,7 @@ export const arkadeSignerMigrationPartialResultQueryKey = (
     previousSignerPkHex,
   ] as const
 
-export const arkadeCollaborativeExitFeeQueryKey = (
+export const arkadeOffboardFeeQueryKey = (
   walletKey: ArkadeWalletKey,
   destinationAddress: string,
   amountSats: number | undefined,
@@ -132,7 +132,7 @@ export const arkadeCollaborativeExitFeeQueryKey = (
   [
     ...arkadeWalletKeyPrefix(walletKey),
     'exit-fee',
-    'collaborative',
+    'offboard',
     destinationAddress,
     amountSats ?? 'full',
   ] as const

@@ -69,9 +69,9 @@ function lockLineForPendingAction(action: BarkPendingAction): string {
     action.destination == null ? '' : ` to ${truncateAddress(action.destination)}`
   if (action.kind === 'offboard') {
     if (action.txid != null) {
-      return `Locked for Bark exit${destination}, waiting for confirmation`
+      return `Locked for Offboard${destination}, waiting for confirmation`
     }
-    return `Locked for Bark exit${destination}. ${action.status}`
+    return `Locked for Offboard${destination}. ${action.status}`
   }
   return `Locked for ${action.title} of ${formatSats(action.amountSats)} sats${destination}`
 }

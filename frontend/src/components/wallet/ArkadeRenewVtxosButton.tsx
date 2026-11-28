@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { Loader2, RotateCwFadingClock } from 'lucide-react'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignButton } from '@/components/design/DesignButton'
 import {
@@ -37,7 +37,13 @@ export function ArkadeRenewVtxosButton() {
         appearance={renewAppearance}
         disabled={autonomousModeActive || renewMutation.isPending || hasPendingRenewIntent}
         onClick={() => renewMutation.mutate()}
-        icon={renewSubmitPhase ? <Loader2 className="animate-spin" aria-hidden /> : undefined}
+        icon={
+          renewSubmitPhase ? (
+            <Loader2 className="animate-spin" aria-hidden />
+          ) : (
+            <RotateCwFadingClock aria-hidden />
+          )
+        }
       >
         {renewSubmitPhase ? 'Renewing…' : 'Renew VTXOs now'}
       </DesignButton>

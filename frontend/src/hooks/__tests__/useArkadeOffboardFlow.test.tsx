@@ -22,7 +22,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 vi.mock('@/hooks/useArkadeQueries', () => ({
   useArkadeBalanceQuery: () => ({ data: { confirmedSats: 100_000, totalSats: 100_000 } }),
-  useArkadeCollaborativeExitFeeQuery: (params: {
+  useArkadeOffboardFeeQuery: (params: {
     destinationAddress: string
     amountSats?: number
   }) => {
@@ -32,26 +32,26 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
     })
     return { isLoading: false, isError: false, data: undefined }
   },
-  useArkadeCollaborativeExitMutation: () => ({ mutate, isPending: false }),
+  useArkadeOffboardMutation: () => ({ mutate, isPending: false }),
   useHasPendingBatchIntent: () => false,
   useHasPendingBatchIntentKind: () => false,
   usePendingBatchIntents: () => pendingBatchIntents.current,
 }))
 
-import { useCollaborativeExitFlow } from '@/hooks/useCollaborativeExitFlow'
+import { useArkadeOffboardFlow } from '@/hooks/useArkadeOffboardFlow'
 
 function renderExitFlow() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return renderHook(() => useCollaborativeExitFlow(), {
+  return renderHook(() => useArkadeOffboardFlow(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
   })
 }
 
-describe('useCollaborativeExitFlow', () => {
+describe('useArkadeOffboardFlow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pendingBatchIntents.current = []
@@ -72,7 +72,7 @@ describe('useCollaborativeExitFlow', () => {
   it('returns to management after a successful submit', () => {
     const { result } = renderExitFlow()
 
-    result.current.handleCollaborativeExit()
+    result.current.handleOffboard()
 
     expect(mutate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -86,7 +86,7 @@ describe('useCollaborativeExitFlow', () => {
   it('returns to management when a collaborative intent is processing', () => {
     pendingBatchIntents.current = [
       {
-        kind: 'collaborative_exit',
+        kind: 'offboard',
         lifecyclePhase: ARKADE_INTENT_LIFECYCLE_PHASES.processing,
       },
     ]

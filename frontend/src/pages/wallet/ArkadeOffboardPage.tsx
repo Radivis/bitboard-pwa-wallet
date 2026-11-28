@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Loader2, Wallet } from 'lucide-react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { ArkadeSessionGate } from '@/components/arkade/ArkadeSessionGate'
-import { ArkadeCollaborativeExitInfomodeContent } from '@/components/arkade/infomode/ArkadeCollaborativeExitInfomodeContent'
+import { ArkadeOffboardInfomodeContent } from '@/components/arkade/infomode/ArkadeOffboardInfomodeContent'
 import { ArkadeExitOperatorFeesInfomodeContent } from '@/components/arkade/infomode/ArkadeExitOperatorFeesInfomodeContent'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { PageHeader } from '@/components/PageHeader'
@@ -17,10 +17,10 @@ import { formatIntentFeePrograms } from '@/lib/arkade/arkade-exit-utils'
 import {
   arkadeCooperativeExitSpendableSats,
   arkadeHasPendingRecoveryDueToExpiredSignerBalance,
-  formatCollaborativeExitEstimateError,
-} from '@/lib/arkade/arkade-cooperative-exit'
+  formatOffboardEstimateError,
+} from '@/lib/arkade/arkade-offboard'
 import { useArkadeLoadLifecycleSnapshot } from '@/hooks/useArkadeLifecycleSnapshots'
-import { useCollaborativeExitFlow } from '@/hooks/useCollaborativeExitFlow'
+import { useArkadeOffboardFlow } from '@/hooks/useArkadeOffboardFlow'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 import {
   universalAmountEntryLabel,
@@ -28,13 +28,13 @@ import {
 } from '@/lib/wallet/universal-amount'
 import { DesignCardDescription } from '@/components/design/DesignCard'
 
-type CollaborativeExitFlow = ReturnType<typeof useCollaborativeExitFlow>
+type CollaborativeExitFlow = ReturnType<typeof useArkadeOffboardFlow>
 
-interface CollaborativeExitContentProps {
+interface ArkadeOffboardContentProps {
   exitFlow: CollaborativeExitFlow
 }
 
-function CollaborativeExitFeeEstimate({
+function ArkadeOffboardFeeEstimateView({
   collaborativeFeeQuery,
 }: {
   collaborativeFeeQuery: CollaborativeExitFlow['collaborativeFeeQuery']
@@ -49,7 +49,7 @@ function CollaborativeExitFeeEstimate({
       )}
       {collaborativeFeeQuery.isError && (
         <p className="design-type-regular text-destructive">
-          Could not load operator fee policy. You can still exit; fees apply at settlement.
+          Could not load operator fee policy. You can still offboard; fees apply at settlement.
         </p>
       )}
       {collaborativeFeeQuery.data && (
@@ -94,7 +94,7 @@ function CollaborativeExitFeeEstimate({
             )}
           {collaborativeFeeQuery.data.estimateError && (
             <p className="text-amber-700 dark:text-amber-300">
-              {formatCollaborativeExitEstimateError(collaborativeFeeQuery.data)}
+              {formatOffboardEstimateError(collaborativeFeeQuery.data)}
             </p>
           )}
           <DesignCardDescription>
@@ -106,7 +106,7 @@ function CollaborativeExitFeeEstimate({
   )
 }
 
-export function CollaborativeExitContent({ exitFlow }: CollaborativeExitContentProps) {
+export function ArkadeOffboardContent({ exitFlow }: ArkadeOffboardContentProps) {
   const amountEntry = useUniversalAmountEntry()
   const {
     networkMode,
@@ -118,37 +118,37 @@ export function CollaborativeExitContent({ exitFlow }: CollaborativeExitContentP
     setCollabAmountSats,
     collabAmountError,
     collaborativeFeeQuery,
-    collaborativeExitMutation,
-    collaborativeExitSubmitPhase,
-    canCollaborativeExit,
-    collaborativeExitBlockedByRotation,
-    handleCollaborativeExit,
+    offboardMutation,
+    offboardSubmitPhase,
+    canOffboard,
+    offboardBlockedByRotation,
+    handleOffboard,
   } = exitFlow
 
   return (
     <div className="max-w-md space-y-4">
       <DesignCardDescription>
         <InfomodeWrapper
-          infoId={ARKADE_INFOMODE_IDS.collaborativeExit}
-          infoComponent={ArkadeCollaborativeExitInfomodeContent}
+          infoId={ARKADE_INFOMODE_IDS.offboard}
+          infoComponent={ArkadeOffboardInfomodeContent}
           as="span"
         >
           Withdraw VTXOs to an on-chain address with the Arkade operator. Requires operator
           connectivity; faster and cheaper than unilateral exit.
         </InfomodeWrapper>
       </DesignCardDescription>
-      {collaborativeExitBlockedByRotation && (
+      {offboardBlockedByRotation && (
         <p
           className="design-type-regular rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-amber-900 dark:text-amber-100"
           data-testid="arkade-collab-exit-rotation-blocked"
         >
-          Operator signer rotation cutoff has passed. Cooperative exit is no longer available for
-          affected VTXOs — use unilateral exit instead.
+          Operator signer rotation cutoff has passed. Offboard is no longer available for affected
+          VTXOs — use unilateral exit instead.
         </p>
       )}
       {networkMode === 'mainnet' && (
         <p className="design-type-regular rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-amber-900 dark:text-amber-100">
-          You are on mainnet. Confirm the destination address before exiting.
+          You are on mainnet. Confirm the destination address before offboarding.
         </p>
       )}
       <div className="space-y-2">
@@ -184,7 +184,7 @@ export function CollaborativeExitContent({ exitFlow }: CollaborativeExitContentP
         {balanceQuery.data && (
           <DesignCardDescription className="space-y-0.5">
             <p>
-              Cooperatively exit spendable:{' '}
+              Offboard spendable:{' '}
               <BitcoinAmountDisplay
                 amountSats={arkadeCooperativeExitSpendableSats(
                   balanceQuery.data,
@@ -206,47 +206,47 @@ export function CollaborativeExitContent({ exitFlow }: CollaborativeExitContentP
         )}
         {collabAmountError && <p className="design-type-regular text-destructive">{collabAmountError}</p>}
       </div>
-      <CollaborativeExitFeeEstimate collaborativeFeeQuery={collaborativeFeeQuery} />
+      <ArkadeOffboardFeeEstimateView collaborativeFeeQuery={collaborativeFeeQuery} />
       <div className="flex flex-wrap gap-2">
         <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet/management">Back to Management</Link>
         </DesignButton>
         <DesignButton
           type="button"
-          disabled={!canCollaborativeExit || collaborativeExitMutation.isPending}
-          onClick={handleCollaborativeExit}
+          disabled={!canOffboard || offboardMutation.isPending}
+          onClick={handleOffboard}
           icon={
-            collaborativeExitSubmitPhase ? (
+            offboardSubmitPhase ? (
               <Loader2 className="animate-spin" aria-hidden />
             ) : undefined
           }
         >
-          {collaborativeExitSubmitPhase ? 'Exiting…' : 'Confirm exit'}
+          {offboardSubmitPhase ? 'Offboarding…' : 'Confirm offboard'}
         </DesignButton>
       </div>
     </div>
   )
 }
 
-function CollaborativeExitReady() {
-  const exitFlow = useCollaborativeExitFlow()
+function ArkadeOffboardReady() {
+  const exitFlow = useArkadeOffboardFlow()
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <PageHeader title="Collaborative exit" icon={ArkadeIcon} />
-      <CollaborativeExitContent exitFlow={exitFlow} />
+      <PageHeader title="Offboard" icon={ArkadeIcon} />
+      <ArkadeOffboardContent exitFlow={exitFlow} />
     </div>
   )
 }
 
-export function CollaborativeExitPage() {
+export function ArkadeOffboardPage() {
   const networkMode = useWalletStore(selectCommittedNetworkMode)
   const arkadeLoadSnapshot = useArkadeLoadLifecycleSnapshot()
 
   if (!isArkadeActiveForNetworkMode(networkMode)) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4">
-        <PageHeader title="Collaborative exit" icon={ArkadeIcon} />
+        <PageHeader title="Offboard" icon={ArkadeIcon} />
         <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
         <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet/management">Back to Management</Link>
@@ -261,7 +261,7 @@ export function CollaborativeExitPage() {
       errorMessage={arkadeLoadSnapshot.errorMessage}
       networkMode={arkadeLoadSnapshot.networkMode}
     >
-      <CollaborativeExitReady />
+      <ArkadeOffboardReady />
     </ArkadeSessionGate>
   )
 }

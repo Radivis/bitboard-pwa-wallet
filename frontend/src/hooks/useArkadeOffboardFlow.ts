@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
   useArkadeBalanceQuery,
-  useArkadeCollaborativeExitFeeQuery,
-  useArkadeCollaborativeExitMutation,
+  useArkadeOffboardFeeQuery,
+  useArkadeOffboardMutation,
   useHasPendingBatchIntent,
   useHasPendingBatchIntentKind,
   usePendingBatchIntents,
@@ -16,12 +16,12 @@ import {
   pendingIntentBannerPhase,
 } from '@/lib/arkade/arkade-pending-batch-intent'
 import {
-  isCollaborativeExitInsufficientFundsError,
+  isOffboardInsufficientFundsError,
   isSignerRotationCooperativeExitBlocked,
-} from '@/lib/arkade/arkade-cooperative-exit'
+} from '@/lib/arkade/arkade-offboard'
 import { useWalletStore } from '@/stores/walletStore'
 
-export function useCollaborativeExitFlow() {
+export function useArkadeOffboardFlow() {
   const navigate = useNavigate()
   const networkMode = useWalletStore((walletState) => walletState.networkMode)
   const currentAddress = useWalletStore((walletState) => walletState.currentAddress)
@@ -41,23 +41,23 @@ export function useCollaborativeExitFlow() {
   const collabAmount = collabAmountParse.ok ? collabAmountParse.amountSats : undefined
   const collabAmountError = collabAmountParse.ok ? null : collabAmountParse.message
 
-  const collaborativeFeeQuery = useArkadeCollaborativeExitFeeQuery({
+  const collaborativeFeeQuery = useArkadeOffboardFeeQuery({
     enabled: true,
     destinationAddress: collabDestination,
     amountSats: collabAmount,
   })
-  const collaborativeExitMutation = useArkadeCollaborativeExitMutation()
+  const offboardMutation = useArkadeOffboardMutation()
   const pendingBatchIntents = usePendingBatchIntents()
   const hasPendingBatchIntent = useHasPendingBatchIntent()
-  const hasPendingCollaborativeExit = useHasPendingBatchIntentKind('collaborative_exit')
+  const hasPendingOffboard = useHasPendingBatchIntentKind('offboard')
   const hasProcessingCollaborativeExit = pendingBatchIntents.some(
     (intent) =>
-      intent.kind === 'collaborative_exit' &&
+      intent.kind === 'offboard' &&
       pendingIntentBannerPhase(intent) === ARKADE_INTENT_LIFECYCLE_PHASES.processing,
   )
-  const collaborativeExitSubmitPhase = isIntentSubmitPhase({
-    mutationPending: collaborativeExitMutation.isPending,
-    pendingForAction: hasPendingCollaborativeExit,
+  const offboardSubmitPhase = isIntentSubmitPhase({
+    mutationPending: offboardMutation.isPending,
+    pendingForAction: hasPendingOffboard,
   })
 
   useEffect(() => {
@@ -72,24 +72,24 @@ export function useCollaborativeExitFlow() {
     }
   }, [hasProcessingCollaborativeExit, navigate])
 
-  const collaborativeExitBlockedByRotation =
+  const offboardBlockedByRotation =
     isSignerRotationCooperativeExitBlocked(signerMigrationHint)
   const collaborativeFeeEstimate = collaborativeFeeQuery.data
-  const collaborativeExitBlockedByFunds =
+  const offboardBlockedByFunds =
     collaborativeFeeEstimate != null &&
-    isCollaborativeExitInsufficientFundsError(collaborativeFeeEstimate)
+    isOffboardInsufficientFundsError(collaborativeFeeEstimate)
 
-  const canCollaborativeExit =
+  const canOffboard =
     collabDestination.trim().length > 0 &&
     collabAmountValid &&
-    !collaborativeExitMutation.isPending &&
-    !collaborativeExitBlockedByRotation &&
-    !collaborativeExitBlockedByFunds &&
+    !offboardMutation.isPending &&
+    !offboardBlockedByRotation &&
+    !offboardBlockedByFunds &&
     !hasPendingBatchIntent
 
-  const handleCollaborativeExit = () => {
-    if (!canCollaborativeExit) return
-    collaborativeExitMutation.mutate(
+  const handleOffboard = () => {
+    if (!canOffboard) return
+    offboardMutation.mutate(
       {
         destinationAddress: collabDestination.trim(),
         amountSats: collabAmount,
@@ -113,12 +113,12 @@ export function useCollaborativeExitFlow() {
     collabAmount,
     collabAmountError,
     collaborativeFeeQuery,
-    collaborativeExitMutation,
-    collaborativeExitSubmitPhase,
+    offboardMutation,
+    offboardSubmitPhase,
     hasProcessingCollaborativeExit,
-    canCollaborativeExit,
-    collaborativeExitBlockedByRotation,
-    collaborativeExitBlockedByFunds,
-    handleCollaborativeExit,
+    canOffboard,
+    offboardBlockedByRotation,
+    offboardBlockedByFunds,
+    handleOffboard,
   }
 }

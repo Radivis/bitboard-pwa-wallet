@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { Brain } from 'lucide-react'
 import { DesignButton } from '@/components/design/DesignButton'
 import type { ManagementRailSection } from '@/lib/wallet/management-search'
 
@@ -16,6 +17,7 @@ export function DashboardAdvancedActionsLink({ section }: { section: ManagementR
         search={{ section }}
         data-testid={ADVANCED_ACTIONS_TEST_ID[section]}
       >
+        <Brain aria-hidden />
         Advanced actions
       </Link>
     </DesignButton>

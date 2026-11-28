@@ -1,15 +1,15 @@
 //! Pending Bark actions and the locked portion of the balance.
 //!
-//! A collaborative exit parks as an offboard checkpoint. Those VTXOs stay
+//! An offboard parks as an offboard checkpoint. Those VTXOs stay
 //! locked until the action confirms or Bark fails it. The UI reads this list
 //! instead of treating the checkpoint id as the explanation.
 
 use serde::Serialize;
 
 pub const BARK_EXIT_PARKED_STATUS: &str =
-    "This exit is still in progress. Sync Bark to continue it.";
+    "This offboard is still in progress. Sync Bark to continue it.";
 pub const BARK_EXIT_AWAITING_CONFIRMATION_STATUS: &str =
-    "Waiting for the exit transaction to confirm.";
+    "Waiting for the offboard transaction to confirm.";
 
 const ARKOOR_IN_PROGRESS_STATUS: &str = "This send is still in progress. Sync Bark to continue it.";
 const LIGHTNING_IN_PROGRESS_STATUS: &str =
@@ -62,13 +62,13 @@ pub fn offboard_status_text(
         return BARK_EXIT_AWAITING_CONFIRMATION_STATUS.to_owned();
     }
     let step = match stage {
-        "start" => "Locking coins for this exit",
+        "start" => "Locking coins for this offboard",
         "split" => "Splitting coins for the on-chain amount",
         "register" => "Registering the split with the Bark server",
-        "prepare" => "Asking the server to build the exit transaction",
-        "sign" => "Signing the exit with the server",
-        "broadcast" => "Broadcasting the exit transaction",
-        _ => "Continuing this exit",
+        "prepare" => "Asking the server to build the offboard transaction",
+        "sign" => "Signing the offboard with the server",
+        "broadcast" => "Broadcasting the offboard transaction",
+        _ => "Continuing this offboard",
     };
     match drive_error.map(str::trim).filter(|error| !error.is_empty()) {
         Some(error) => format!("{step} failed: {error}. Sync Bark to retry it."),
@@ -108,7 +108,7 @@ impl PendingBarkAction {
         Self {
             id: id.into(),
             kind: "offboard",
-            title: "Bark exit",
+            title: "Offboard",
             status: offboard_status_text(stage, txid.as_deref(), drive_error),
             amount_sats: onchain_amount_sats,
             fee_sats: Some(fee_sats),
@@ -578,7 +578,9 @@ mod tests {
         assert_eq!(value[0]["feeSats"], 50_815);
         assert_eq!(
             value[0]["status"],
-            format!("Asking the server to build the exit transaction. {BARK_EXIT_PARKED_STATUS}"),
+            format!(
+                "Asking the server to build the offboard transaction. {BARK_EXIT_PARKED_STATUS}"
+            ),
         );
         assert!(value[0]["txid"].is_null());
         assert!(value[0]["error"].is_null());
@@ -602,7 +604,7 @@ mod tests {
         );
         assert_eq!(
             action.status,
-            "Broadcasting the exit transaction failed: esplora rejected the transaction. Sync Bark to retry it.",
+            "Broadcasting the offboard transaction failed: esplora rejected the transaction. Sync Bark to retry it.",
         );
         assert!(!action.status.contains(BARK_EXIT_PARKED_STATUS));
         assert_eq!(

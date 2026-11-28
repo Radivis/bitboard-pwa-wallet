@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
-import { CollaborativeExitContent } from '@/pages/wallet/CollaborativeExitPage'
+import { ArkadeOffboardContent } from '@/pages/wallet/ArkadeOffboardPage'
 import { ARKADE_INFOMODE_IDS } from '@/lib/arkade/arkade-infomode'
 import { renderWithProviders } from '@/test-utils/test-providers'
-import type { useCollaborativeExitFlow } from '@/hooks/useCollaborativeExitFlow'
+import type { useArkadeOffboardFlow } from '@/hooks/useArkadeOffboardFlow'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -13,7 +13,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-type ExitFlow = ReturnType<typeof useCollaborativeExitFlow>
+type ExitFlow = ReturnType<typeof useArkadeOffboardFlow>
 
 function buildExitFlow(overrides: Partial<ExitFlow>): ExitFlow {
   return {
@@ -41,18 +41,18 @@ function buildExitFlow(overrides: Partial<ExitFlow>): ExitFlow {
         changeSats: 9_980,
       },
     },
-    collaborativeExitMutation: { mutate: vi.fn(), isPending: false },
-    canCollaborativeExit: true,
-    handleCollaborativeExit: vi.fn(),
+    offboardMutation: { mutate: vi.fn(), isPending: false },
+    canOffboard: true,
+    handleOffboard: vi.fn(),
     ...overrides,
   } as unknown as ExitFlow
 }
 
-describe('CollaborativeExitPage', () => {
+describe('ArkadeOffboardPage', () => {
   it('renders infomode targets and operator fee estimate', () => {
-    const { container } = renderWithProviders(<CollaborativeExitContent exitFlow={buildExitFlow({})} />)
+    const { container } = renderWithProviders(<ArkadeOffboardContent exitFlow={buildExitFlow({})} />)
     expect(
-      container.querySelector(`[data-infomode-id="${ARKADE_INFOMODE_IDS.collaborativeExit}"]`),
+      container.querySelector(`[data-infomode-id="${ARKADE_INFOMODE_IDS.offboard}"]`),
     ).not.toBeNull()
     expect(
       container.querySelector(`[data-infomode-id="${ARKADE_INFOMODE_IDS.exitOperatorFees}"]`),
@@ -62,7 +62,7 @@ describe('CollaborativeExitPage', () => {
     expect(screen.getByText(/taken from the Ark change/i)).toBeInTheDocument()
   })
 
-  it('enables Confirm exit when fee estimate returns non-funds estimateError', () => {
+  it('enables Confirm offboard when fee estimate returns non-funds estimateError', () => {
     const exitFlow = buildExitFlow({
       collaborativeFeeQuery: {
         isLoading: false,
@@ -80,12 +80,12 @@ describe('CollaborativeExitPage', () => {
       },
     })
 
-    renderWithProviders(<CollaborativeExitContent exitFlow={exitFlow} />)
+    renderWithProviders(<ArkadeOffboardContent exitFlow={exitFlow} />)
 
-    expect(screen.getByRole('button', { name: 'Confirm exit' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Confirm offboard' })).toBeEnabled()
   })
 
-  it('disables Confirm exit when fee estimate reports zero cooperative balance', () => {
+  it('disables Confirm offboard when fee estimate reports zero cooperative balance', () => {
     const exitFlow = buildExitFlow({
       balanceQuery: {
         data: {
@@ -109,23 +109,23 @@ describe('CollaborativeExitPage', () => {
           estimateErrorCode: 'insufficient_cooperative_inputs',
         },
       },
-      canCollaborativeExit: false,
-      collaborativeExitBlockedByFunds: true,
+      canOffboard: false,
+      offboardBlockedByFunds: true,
     })
 
-    renderWithProviders(<CollaborativeExitContent exitFlow={exitFlow} />)
+    renderWithProviders(<ArkadeOffboardContent exitFlow={exitFlow} />)
 
-    expect(screen.getByRole('button', { name: 'Confirm exit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Confirm offboard' })).toBeDisabled()
     expect(
       screen.getByText(/No cooperatively spendable Arkade balance is available/i),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Cooperatively exit spendable:/i)).toBeInTheDocument()
+    expect(screen.getByText(/Offboard spendable:/i)).toBeInTheDocument()
     expect(screen.queryByText('0.00050000')).not.toBeInTheDocument()
   })
 
   it('shows rotation cutoff warning and pending recovery balance', () => {
     const exitFlow = buildExitFlow({
-      collaborativeExitBlockedByRotation: true,
+      offboardBlockedByRotation: true,
       balanceQuery: {
         data: {
           confirmedSats: 0,
@@ -133,40 +133,40 @@ describe('CollaborativeExitPage', () => {
           pendingRecoveryDueToExpiredSignerSats: 50_000,
         },
       },
-      canCollaborativeExit: false,
+      canOffboard: false,
     })
 
-    renderWithProviders(<CollaborativeExitContent exitFlow={exitFlow} />)
+    renderWithProviders(<ArkadeOffboardContent exitFlow={exitFlow} />)
 
     expect(screen.getByTestId('arkade-collab-exit-rotation-blocked')).toBeInTheDocument()
     expect(screen.getByTestId('arkade-collab-exit-pending-recovery-due-to-expired-signer')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Confirm exit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Confirm offboard' })).toBeDisabled()
   })
 
-  it('disables Confirm exit when amount input is invalid', () => {
+  it('disables Confirm offboard when amount input is invalid', () => {
     const exitFlow = buildExitFlow({
       collabAmountSats: '0.0006',
       collabAmountError: 'Enter a whole number of satoshis, or leave empty for full balance.',
-      canCollaborativeExit: false,
+      canOffboard: false,
     })
 
-    renderWithProviders(<CollaborativeExitContent exitFlow={exitFlow} />)
+    renderWithProviders(<ArkadeOffboardContent exitFlow={exitFlow} />)
 
-    expect(screen.getByRole('button', { name: 'Confirm exit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Confirm offboard' })).toBeDisabled()
     expect(
       screen.getByText('Enter a whole number of satoshis, or leave empty for full balance.'),
     ).toBeInTheDocument()
   })
 
-  it('shows submit-phase spinner on Confirm exit', () => {
+  it('shows submit-phase spinner on Confirm offboard', () => {
     renderWithProviders(
-      <CollaborativeExitContent
+      <ArkadeOffboardContent
         exitFlow={buildExitFlow({
-          collaborativeExitSubmitPhase: true,
-          collaborativeExitMutation: { mutate: vi.fn(), isPending: true },
+          offboardSubmitPhase: true,
+          offboardMutation: { mutate: vi.fn(), isPending: true },
         })}
       />,
     )
-    expect(screen.getByRole('button', { name: 'Exiting…' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Offboarding…' })).toBeInTheDocument()
   })
 })

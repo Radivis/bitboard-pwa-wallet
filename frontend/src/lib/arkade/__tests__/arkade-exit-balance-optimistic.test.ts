@@ -21,7 +21,7 @@ describe('arkade-exit-balance-optimistic', () => {
       totalSats: 200_000,
       offchainSpendableSats: 200_000,
       unilateralExitInProgressSats: 0,
-      collaborativeExitInProgressSats: 0,
+      offboardInProgressSats: 0,
     }
     queryClient.setQueryData(balanceKey, previousBalance)
 
@@ -39,7 +39,7 @@ describe('arkade-exit-balance-optimistic', () => {
       totalSats: 19_397,
       offchainSpendableSats: 19_397,
       unilateralExitInProgressSats: 180_603,
-      collaborativeExitInProgressSats: 0,
+      offboardInProgressSats: 0,
     })
     expect(context.previousBalance).toEqual(previousBalance)
   })
@@ -51,7 +51,7 @@ describe('arkade-exit-balance-optimistic', () => {
     const previousBalance = {
       confirmedSats: 200_000,
       totalSats: 200_000,
-      collaborativeExitInProgressSats: 0,
+      offboardInProgressSats: 0,
     }
     queryClient.setQueryData(balanceKey, previousBalance)
 
@@ -61,13 +61,13 @@ describe('arkade-exit-balance-optimistic', () => {
       networkMode,
       arkadeAccountId,
       50_000,
-      'collaborativeExitInProgressSats',
+      'offboardInProgressSats',
     )
 
     expect(queryClient.getQueryData(balanceKey)).toEqual({
       confirmedSats: 150_000,
       totalSats: 150_000,
-      collaborativeExitInProgressSats: 50_000,
+      offboardInProgressSats: 50_000,
     })
   })
 
@@ -86,7 +86,7 @@ describe('arkade-exit-balance-optimistic', () => {
       networkMode,
       arkadeAccountId,
       50_000,
-      'collaborativeExitInProgressSats',
+      'offboardInProgressSats',
     )
     revertOptimisticExitBalanceDeduction(queryClient, context)
 
@@ -100,10 +100,10 @@ describe('arkade-exit-balance-optimistic', () => {
         confirmedSats: 200_000,
         totalSats: 200_000,
         unilateralExitInProgressSats: 0,
-        collaborativeExitInProgressSats: 0,
+        offboardInProgressSats: 0,
       },
       deductedSats: 180_603,
-      exitField: 'collaborativeExitInProgressSats' as const,
+      exitField: 'offboardInProgressSats' as const,
     }
 
     const reconciled = reconcileBalanceAfterExitOperation(
@@ -111,13 +111,13 @@ describe('arkade-exit-balance-optimistic', () => {
         confirmedSats: 200_000,
         totalSats: 200_000,
         unilateralExitInProgressSats: 0,
-        collaborativeExitInProgressSats: 0,
+        offboardInProgressSats: 0,
       },
       context,
     )
 
     expect(reconciled.confirmedSats).toBe(19_397)
-    expect(reconciled.collaborativeExitInProgressSats).toBe(180_603)
+    expect(reconciled.offboardInProgressSats).toBe(180_603)
   })
 
   it('reconciles fetched balance when server exit bucket lags for unilateral exit', () => {
@@ -128,7 +128,7 @@ describe('arkade-exit-balance-optimistic', () => {
         totalSats: 200_000,
         offchainSpendableSats: 200_000,
         unilateralExitInProgressSats: 0,
-        collaborativeExitInProgressSats: 0,
+        offboardInProgressSats: 0,
       },
       deductedSats: 180_603,
       exitField: 'unilateralExitInProgressSats' as const,
@@ -140,7 +140,7 @@ describe('arkade-exit-balance-optimistic', () => {
         totalSats: 200_000,
         offchainSpendableSats: 200_000,
         unilateralExitInProgressSats: 0,
-        collaborativeExitInProgressSats: 0,
+        offboardInProgressSats: 0,
       },
       context,
     )

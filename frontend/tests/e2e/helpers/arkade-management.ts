@@ -75,9 +75,9 @@ export async function goToArkadeBoardPage(page: Page): Promise<void> {
   await waitForArkadeLoadReady(page)
   await page
     .getByTestId('dashboard-arkade-balance-card')
-    .getByRole('link', { name: 'Board from on-chain' })
+    .getByRole('link', { name: 'Board', exact: true })
     .click()
-  await expect(page.getByRole('heading', { name: 'Board to Arkade' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Board', exact: true })).toBeVisible()
 }
 
 export async function readBoardingAddress(page: Page): Promise<string> {

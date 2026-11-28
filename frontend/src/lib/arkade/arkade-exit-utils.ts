@@ -48,7 +48,7 @@ export type CollaborativeExitAmountParseResult =
   | { ok: true; amountSats: number | undefined }
   | { ok: false; message: string }
 
-function collaborativeExitAmountHelp(entry: UniversalAmountEntry): string {
+function offboardAmountHelp(entry: UniversalAmountEntry): string {
   if (entry.mode === 'bitcoin' && entry.bitcoinUnit === 'sat') {
     return COLLABORATIVE_EXIT_SAT_AMOUNT_HELP
   }
@@ -62,7 +62,7 @@ export function parseCollaborativeExitAmountSats(
   const parsedAmount = parseUniversalAmount(rawAmount, entry)
   if (parsedAmount.kind === 'empty') return { ok: true, amountSats: undefined }
   if (parsedAmount.kind !== 'sats' || parsedAmount.amountSats < 1) {
-    return { ok: false, message: collaborativeExitAmountHelp(entry) }
+    return { ok: false, message: offboardAmountHelp(entry) }
   }
   return { ok: true, amountSats: parsedAmount.amountSats }
 }

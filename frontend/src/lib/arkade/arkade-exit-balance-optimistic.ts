@@ -21,7 +21,7 @@ export type ExitBalanceOptimisticContext = {
   balanceKey: ReturnType<typeof arkadeBalanceQueryKey>
   previousBalance: ArkadeBalanceInfo | undefined
   deductedSats: number
-  exitField: 'unilateralExitInProgressSats' | 'collaborativeExitInProgressSats'
+  exitField: 'unilateralExitInProgressSats' | 'offboardInProgressSats'
 }
 
 function applyExitDeductionToBalance(

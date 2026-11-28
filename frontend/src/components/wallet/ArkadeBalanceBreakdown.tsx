@@ -14,7 +14,7 @@ import {
 import { ArkadeBumperWalletInfomodeContent } from '@/components/arkade/infomode/ArkadeBumperWalletInfomodeContent'
 import type { ArkadeBalanceInfo } from '@/workers/arkade-api'
 import {
-  arkadeCollaborativeExitInProgressSats,
+  arkadeOffboardInProgressSats,
   arkadeDashboardSpendableSats,
   arkadeHasBoardingBalance,
   arkadeHasExitInProgress,
@@ -49,7 +49,7 @@ export function ArkadeBalanceBreakdown({
   const dashboardSpendableSats = arkadeDashboardSpendableSats(balance)
   const showBoardingBreakdown = arkadeHasBoardingBalance(balance)
   const unilateralExitSats = arkadeUnilateralExitInProgressSats(balance)
-  const collaborativeExitSats = arkadeCollaborativeExitInProgressSats(balance)
+  const offboardSats = arkadeOffboardInProgressSats(balance)
   const showExitBreakdown = arkadeHasExitInProgress(balance)
   const pendingRecoveryDueToExpiredSignerSats =
     balance.pendingRecoveryDueToExpiredSignerSats ?? 0
@@ -152,7 +152,7 @@ export function ArkadeBalanceBreakdown({
               />
             </InfomodeWrapper>
           )}
-          {collaborativeExitSats > 0 && (
+          {offboardSats > 0 && (
             <InfomodeWrapper
               infoId={ARKADE_INFOMODE_IDS.balanceExitProgress}
               infoTitle={ARKADE_BALANCE_EXIT_PROGRESS_INFOMODE.title}
@@ -160,9 +160,9 @@ export function ArkadeBalanceBreakdown({
               as="span"
             >
               <LabeledFiatBtcAmount
-                label="Collaborative exit in progress: −"
-                amountSats={collaborativeExitSats}
-                testId="arkade-balance-collaborative-exit"
+                label="Offboard in progress: −"
+                amountSats={offboardSats}
+                testId="arkade-balance-offboard"
                 amountTypography="smallBalances"
                 fiat={fiatAmountProps}
               />

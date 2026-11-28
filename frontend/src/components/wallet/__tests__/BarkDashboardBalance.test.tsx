@@ -120,8 +120,8 @@ function pendingOffboard(): BarkPendingAction {
   return {
     id: '20fb503685add1f2fe5af4056979dc98',
     kind: 'offboard',
-    title: 'Bark exit',
-    status: 'This exit is still in progress. Sync Bark to continue it.',
+    title: 'Offboard',
+    status: 'This offboard is still in progress. Sync Bark to continue it.',
     amountSats: 10_000,
     feeSats: 50_815,
     destination: 'tb1qcurrentaddressxxxxxxxx',
@@ -188,7 +188,7 @@ describe('BarkDashboardBalance', () => {
     expect(screen.getByText('Bark balance')).toBeInTheDocument()
   })
 
-  it('BARK-BOARD-01 links to Board from on-chain when Bark is enabled on signet', () => {
+  it('BARK-BOARD-01 links to Board when Bark is enabled on signet', () => {
     renderWithProviders(<BarkDashboardBalance />)
     expect(screen.getByTestId('dashboard-bark-board-link')).toHaveAttribute(
       'href',
@@ -205,7 +205,7 @@ describe('BarkDashboardBalance', () => {
     expect(advancedActions).toHaveAttribute('href', '/wallet/management?section=bark')
   })
 
-  it('BARK-EXIT-01 links to Exit to on-chain when Bark is enabled on signet', () => {
+  it('BARK-EXIT-01 links to Offboard when Bark is enabled on signet', () => {
     renderWithProviders(<BarkDashboardBalance />)
     expect(screen.getByTestId('dashboard-bark-offboard-link')).toHaveAttribute(
       'href',
@@ -231,27 +231,27 @@ describe('BarkDashboardBalance', () => {
   it('BARK-EXIT-02 omits the exit link when Bark is disabled or the network is not signet', () => {
     featureState.isBarkEnabled = false
     const disabled = renderWithProviders(<BarkDashboardBalance />)
-    expect(disabled.queryByRole('link', { name: 'Exit to on-chain' })).not.toBeInTheDocument()
+    expect(disabled.queryByRole('link', { name: 'Offboard' })).not.toBeInTheDocument()
     disabled.unmount()
 
     featureState.isBarkEnabled = true
     walletStoreState.networkMode = 'mutinynet'
     walletStoreState.loadedDescriptorWallet = { networkMode: 'mutinynet' }
     const mutinynet = renderWithProviders(<BarkDashboardBalance />)
-    expect(mutinynet.queryByRole('link', { name: 'Exit to on-chain' })).not.toBeInTheDocument()
+    expect(mutinynet.queryByRole('link', { name: 'Offboard' })).not.toBeInTheDocument()
   })
 
   it('BARK-BOARD-02 omits the board link when Bark is disabled or the network is not signet', () => {
     featureState.isBarkEnabled = false
     const disabled = renderWithProviders(<BarkDashboardBalance />)
-    expect(disabled.queryByRole('link', { name: 'Board from on-chain' })).not.toBeInTheDocument()
+    expect(disabled.queryByRole('link', { name: 'Board' })).not.toBeInTheDocument()
     disabled.unmount()
 
     featureState.isBarkEnabled = true
     walletStoreState.networkMode = 'mutinynet'
     walletStoreState.loadedDescriptorWallet = { networkMode: 'mutinynet' }
     const mutinynet = renderWithProviders(<BarkDashboardBalance />)
-    expect(mutinynet.queryByRole('link', { name: 'Board from on-chain' })).not.toBeInTheDocument()
+    expect(mutinynet.queryByRole('link', { name: 'Board' })).not.toBeInTheDocument()
   })
 
   it('DASH-BARK-03 shows spendable sats after a successful sync', () => {
@@ -315,9 +315,9 @@ describe('BarkDashboardBalance', () => {
     pendingActions.current = [pendingOffboard()]
     renderWithProviders(<BarkDashboardBalance />)
     const banner = screen.getByTestId('bark-pending-action-banner')
-    expect(banner).toHaveTextContent('Bark exit')
+    expect(banner).toHaveTextContent('Offboard')
     expect(banner).toHaveTextContent(
-      'This exit is still in progress. Sync Bark to continue it.',
+      'This offboard is still in progress. Sync Bark to continue it.',
     )
     expect(screen.getByTestId('bark-pending-action-amount')).toHaveTextContent('0.00010000')
     expect(banner).toHaveTextContent('tb1qcurr...xxxxxxxx')

@@ -242,8 +242,8 @@ describe('BarkOffboardPage', () => {
       {
         id: '20fb503685add1f2fe5af4056979dc98',
         kind: 'offboard',
-        title: 'Bark exit',
-        status: 'This exit is still in progress. Sync Bark to continue it.',
+        title: 'Offboard',
+        status: 'This offboard is still in progress. Sync Bark to continue it.',
         amountSats: 10_000,
         feeSats: 50_815,
         destination: 'tb1qcurrent',
@@ -260,7 +260,7 @@ describe('BarkOffboardPage', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('bark-pending-action-banner')).toHaveTextContent(
-        'This exit is still in progress. Sync Bark to continue it.',
+        'This offboard is still in progress. Sync Bark to continue it.',
       )
     })
     expect(toast.error).not.toHaveBeenCalled()

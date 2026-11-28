@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ARKADE_COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS,
+  ARKADE_OFFBOARD_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS,
   arkadeCooperativeExitSpendableSats,
-  formatCollaborativeExitEstimateError,
-  isCollaborativeExitInsufficientFundsError,
+  formatOffboardEstimateError,
+  isOffboardInsufficientFundsError,
   isSignerRotationCooperativeExitBlocked,
-} from '@/lib/arkade/arkade-cooperative-exit'
+} from '@/lib/arkade/arkade-offboard'
 
 describe('arkade-cooperative-exit', () => {
   it('blocks cooperative exit when signer rotation is expired', () => {
@@ -27,26 +27,26 @@ describe('arkade-cooperative-exit', () => {
 
   it('detects insufficient cooperative inputs from structured estimate error code', () => {
     const estimate = {
-      estimateErrorCode: ARKADE_COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS,
+      estimateErrorCode: ARKADE_OFFBOARD_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS,
       estimateError: 'cannot afford to send 0.00050000 BTC, only have 0 BTC',
     }
-    expect(isCollaborativeExitInsufficientFundsError(estimate)).toBe(true)
-    expect(formatCollaborativeExitEstimateError(estimate)).toMatch(/unilateral exit/i)
+    expect(isOffboardInsufficientFundsError(estimate)).toBe(true)
+    expect(formatOffboardEstimateError(estimate)).toMatch(/unilateral exit/i)
   })
 
   it('passes through unrelated fee estimate errors', () => {
     const estimate = {
       estimateError: 'failed to convert between types: missing fee',
     }
-    expect(isCollaborativeExitInsufficientFundsError(estimate)).toBe(false)
-    expect(formatCollaborativeExitEstimateError(estimate)).toBe(estimate.estimateError)
+    expect(isOffboardInsufficientFundsError(estimate)).toBe(false)
+    expect(formatOffboardEstimateError(estimate)).toBe(estimate.estimateError)
   })
 
   it('cooperative exit spendable is zero when fee estimate reports insufficient inputs', () => {
     const balance = { confirmedSats: 50_000, offchainSpendableSats: 0, totalSats: 50_000 }
     expect(
       arkadeCooperativeExitSpendableSats(balance, {
-        estimateErrorCode: ARKADE_COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS,
+        estimateErrorCode: ARKADE_OFFBOARD_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS,
       }),
     ).toBe(0)
   })

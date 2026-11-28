@@ -142,7 +142,7 @@ describe('ArkadePanel', () => {
     expect(screen.queryByText('Arkade (offchain layer)')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Receive' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Send' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Board from on-chain' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Board' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Instant payments on Arkade/)).not.toBeInTheDocument()
     expect(screen.queryByText('tark1qtest')).not.toBeInTheDocument()
     expect(screen.queryByText('Balance')).not.toBeInTheDocument()

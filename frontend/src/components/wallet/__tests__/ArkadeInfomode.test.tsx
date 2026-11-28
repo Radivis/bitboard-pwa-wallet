@@ -70,8 +70,8 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
     }),
   useArkadeExitCandidatesQuery: () => ({ data: [], isLoading: false }),
   useArkadeBumperInfoQuery: () => ({ data: null, isLoading: false }),
-  useArkadeCollaborativeExitMutation: () => ({ mutate: vi.fn(), isPending: false }),
-  useArkadeCollaborativeExitFeeQuery: () => ({ isLoading: false, isError: false, data: null }),
+  useArkadeOffboardMutation: () => ({ mutate: vi.fn(), isPending: false }),
+  useArkadeOffboardFeeQuery: () => ({ isLoading: false, isError: false, data: null }),
   useArkadeCompleteExitMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useArkadeSignerMigrationMutation: () => ({
     mutate: vi.fn(),
@@ -183,7 +183,7 @@ describe('Arkade Infomode zones', () => {
       container.querySelector(`[data-infomode-id="${ARKADE_INFOMODE_IDS.boardFromOnchain}"]`),
     ).not.toBeNull()
     expect(
-      container.querySelector(`[data-infomode-id="${ARKADE_INFOMODE_IDS.collaborativeExit}"]`),
+      container.querySelector(`[data-infomode-id="${ARKADE_INFOMODE_IDS.offboard}"]`),
     ).not.toBeNull()
     expect(
       container.querySelector(`[data-infomode-id="${ARKADE_INFOMODE_IDS.renewVtxos}"]`),

@@ -114,7 +114,7 @@ export function BarkBoardPage() {
   if (!isBarkEnabled || !isBarkNetworkMode(networkMode)) {
     return (
       <BarkRailUnavailable
-        title="Board to Bark"
+        title="Board"
         message="Bark boarding is available on Signet and Mainnet when Bark is enabled."
         backTo="/wallet"
         backLabel="Back"
@@ -212,7 +212,7 @@ export function BarkBoardPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Board to Bark" />
+      <PageHeader title="Board" />
       {networkMode === 'mainnet' ? (
         <BitcoinFiatDenominationSwitch
           disabled={isReviewing || isConfirming}
