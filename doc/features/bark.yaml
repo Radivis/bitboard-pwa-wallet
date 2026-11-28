@@ -472,7 +472,7 @@ feature:
         implemented_by: frontend/src/lib/bark/__tests__/review-bark-offboard.test.ts
     vtxo_list:
       - id: BARK-VTX-01
-        description: Management shows List VTXOs only when Bark is on and the network is signet or mainnet
+        description: Management shows View VTXOs only when Bark is on and the network is signet or mainnet
         implemented_by: frontend/src/components/wallet/__tests__/BarkPanel.test.tsx
       - id: BARK-VTX-02
         description: The VTXO page is not the inventory unless Bark is enabled on signet or mainnet
@@ -537,7 +537,7 @@ feature:
     # docs/bark-emergency-exit.md
     emergency_exit:
       - id: BARK-EMG-01
-        description: Management shows Emergency exit only when Bark is on and the network is signet or mainnet
+        description: Management shows Emergency exit, as a tertiary control, only when Bark is on and the network is signet or mainnet
         implemented_by: frontend/src/components/wallet/__tests__/BarkPanel.test.tsx
       - id: BARK-EMG-02
         description: The emergency-exit page is not the control surface unless Bark is enabled on signet or mainnet
@@ -649,8 +649,8 @@ feature:
           - Embedded Bark session loading or error screen while the session is not ready
           - Yellow next refresh hint at the top of the card content
           - Pending Bark action banner
-          - List VTXOs link to /wallet/bark/vtxos
-          - Emergency exit link to /wallet/bark/emergency-exit
+          - View VTXOs link to /wallet/bark/vtxos, with a list icon
+          - Tertiary Emergency exit link to /wallet/bark/emergency-exit, with a helicopter icon
         requirements:
           - Contract BARK-VTX-01
           - Contract BARK-VTX-08

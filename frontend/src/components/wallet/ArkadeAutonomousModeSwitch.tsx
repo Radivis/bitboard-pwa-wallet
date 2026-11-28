@@ -10,7 +10,7 @@ import {
 } from '@/hooks/useArkadeQueries'
 import { ARKADE_INFOMODE_IDS } from '@/lib/arkade/arkade-infomode'
 import { cn } from '@/lib/shared/utils'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignCard, DesignCardContent, DesignCardDescription } from '@/components/design/DesignCard'
 
 
 const AUTONOMOUS_MODE_IMAGE_SRC = '/autonomous_mode_w600.jpg'
@@ -85,16 +85,13 @@ export function ArkadeAutonomousModeSwitch() {
         onConfirm={handleEnableConfirm}
         onCancel={handleEnableCancel}
       />
-    <div
-      className={cn(
-        'design-type-regular rounded-md border p-3',
-        checked
-          ? 'border-sky-500/40 bg-sky-500/10'
-          : 'border-border bg-muted/30',
-      )}
+    <DesignCard
+      cornerSize="small"
+      className="bg-[var(--design-elevation-2)]"
       role={checked ? 'status' : undefined}
       data-testid="arkade-autonomous-mode-switch"
     >
+      <DesignCardContent>
       <div
         className={cn(
           'flex gap-3',
@@ -173,7 +170,8 @@ export function ArkadeAutonomousModeSwitch() {
           ) : null}
         </div>
       </div>
-    </div>
+      </DesignCardContent>
+    </DesignCard>
     </>
   )
 }

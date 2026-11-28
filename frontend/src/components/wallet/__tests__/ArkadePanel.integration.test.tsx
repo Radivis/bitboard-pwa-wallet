@@ -150,6 +150,7 @@ describe('ArkadePanel', () => {
     expect(screen.queryByTestId('arkade-operator-batch-window-unavailable')).not.toBeInTheDocument()
     const renew = screen.getByRole('button', { name: 'Renew VTXOs now' })
     const viewVtxos = screen.getByRole('link', { name: 'View VTXOs' })
+    expect(viewVtxos.querySelector('svg')).toBeInTheDocument()
     const autonomous = screen.getByTestId('arkade-autonomous-mode-switch')
     expect(renew.compareDocumentPosition(viewVtxos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(renew.compareDocumentPosition(autonomous) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

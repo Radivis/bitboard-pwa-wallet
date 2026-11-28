@@ -143,5 +143,12 @@ describe('Arkade autonomous mode UI', () => {
     expect(
       screen.getByText(/do not contact this operator until you turn this off/i),
     ).toBeInTheDocument()
+    const autonomousCard = screen.getByTestId('arkade-autonomous-mode-switch')
+    expect(autonomousCard).toHaveAttribute('data-slot', 'design-card')
+    expect(autonomousCard).toHaveAttribute('data-corner-size', 'small')
+    expect(autonomousCard).toHaveAttribute('data-elevation', '1')
+    expect(autonomousCard.className).toContain('rounded-[20px]')
+    expect(autonomousCard.className).toContain('bg-[var(--design-elevation-2)]')
+    expect(autonomousCard.className).toContain('shadow-[var(--design-card-shadow)]')
   })
 })

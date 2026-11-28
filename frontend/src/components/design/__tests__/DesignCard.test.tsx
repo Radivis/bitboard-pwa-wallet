@@ -29,6 +29,8 @@ describe('DesignCard', () => {
     expect(card?.className).toContain('--design-surface-card')
     expect(card?.getAttribute('data-elevation')).toBe('1')
     expect(card?.className).toContain('shadow-[var(--design-card-shadow)]')
+    expect(card?.className).toContain('rounded-[32px]')
+    expect(card?.getAttribute('data-corner-size')).toBe('regular')
     expect(card?.className).not.toContain('border')
     const header = document.querySelector('[data-slot="design-card-header"]')
     expect(header?.className).toContain('gap-1.5')
@@ -43,5 +45,18 @@ describe('DesignCard', () => {
   it('marks a nested card as elevation 2', () => {
     render(<DesignCard elevation={2}>Nested</DesignCard>)
     expect(document.querySelector('[data-slot="design-card"]')?.getAttribute('data-elevation')).toBe('2')
+  })
+
+  it('uses a 20px radius for a small card and a 44px radius for a large card', () => {
+    const { rerender } = render(<DesignCard cornerSize="small">Small</DesignCard>)
+    const card = () => document.querySelector('[data-slot="design-card"]')
+    expect(card()?.getAttribute('data-corner-size')).toBe('small')
+    expect(card()?.className).toContain('rounded-[20px]')
+    expect(card()?.className).not.toContain('rounded-[32px]')
+
+    rerender(<DesignCard cornerSize="large">Large</DesignCard>)
+    expect(card()?.getAttribute('data-corner-size')).toBe('large')
+    expect(card()?.className).toContain('rounded-[44px]')
+    expect(card()?.className).not.toContain('rounded-[32px]')
   })
 })

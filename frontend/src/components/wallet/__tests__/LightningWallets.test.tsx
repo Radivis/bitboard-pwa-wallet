@@ -49,7 +49,9 @@ describe('LightningWallets remove confirmation', () => {
     useWalletStore.setState({ activeWalletId: connectedWallet.walletId })
     useLightningStore.setState({
       connectedWallets: [connectedWallet],
-      activeConnectionIds: {},
+      activeConnectionIds: {
+        [connectedWallet.walletId]: { mainnet: CONNECTION_ID },
+      },
       removeConnection,
     })
     renderWithProviders(<LightningWallets />)
@@ -58,6 +60,20 @@ describe('LightningWallets remove confirmation', () => {
   it('waits for confirmation before removing an NWC wallet', async () => {
     const user = userEvent.setup()
     renderConnectedWallet()
+
+    const walletCard = screen.getByTestId('connected-lightning-wallet-nwc-alby')
+    expect(walletCard).toHaveAttribute('data-slot', 'design-card')
+    expect(walletCard).toHaveAttribute('data-elevation', '1')
+    expect(walletCard.className).toContain('bg-[var(--design-elevation-2)]')
+    expect(walletCard.className).not.toContain('--design-surface-card')
+    expect(walletCard.className).toContain('shadow-[var(--design-card-shadow)]')
+    expect(screen.getByText('Mainnet')).toHaveAttribute('data-slot', 'design-tag')
+    expect(screen.getByText('NWC')).toHaveAttribute('data-slot', 'design-tag')
+    expect(screen.getByText('Active')).toHaveAttribute('data-slot', 'design-tag')
+    expect(screen.getByRole('button', { name: 'Remove Alby' })).toHaveAttribute(
+      'data-slot',
+      'design-destructive-button',
+    )
 
     await user.click(screen.getByRole('button', { name: 'Remove Alby' }))
 

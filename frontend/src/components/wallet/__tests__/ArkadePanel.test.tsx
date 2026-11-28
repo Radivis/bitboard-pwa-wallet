@@ -117,10 +117,9 @@ describe('ArkadeExitSection', () => {
 
   it('shows start unilateral exit as tertiary', () => {
     const { container } = renderWithProviders(<ArkadeExitSection />)
-    expect(screen.getByRole('link', { name: 'Start unilateral exit' })).toHaveAttribute(
-      'data-type',
-      'tertiary',
-    )
+    const startExit = screen.getByRole('link', { name: 'Start unilateral exit' })
+    expect(startExit).toHaveAttribute('data-type', 'tertiary')
+    expect(startExit.querySelector('svg')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Complete unilateral exit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Offboard' })).not.toBeInTheDocument()
     expect(screen.queryByText('Learn about exits')).not.toBeInTheDocument()
@@ -133,13 +132,11 @@ describe('ArkadeExitSection', () => {
   it('promotes the unilateral control to primary and shows complete while an exit is in progress', () => {
     unilateralExitState.inProgress = true
     renderWithProviders(<ArkadeExitSection />)
-    expect(screen.getByRole('link', { name: 'Control unilateral exit' })).toHaveAttribute(
-      'data-type',
-      'primary',
-    )
-    expect(screen.getByRole('link', { name: 'Complete unilateral exit' })).toHaveAttribute(
-      'data-type',
-      'secondary',
-    )
+    const controlExit = screen.getByRole('link', { name: 'Control unilateral exit' })
+    expect(controlExit).toHaveAttribute('data-type', 'primary')
+    expect(controlExit.querySelector('svg')).toBeInTheDocument()
+    const completeExit = screen.getByRole('link', { name: 'Complete unilateral exit' })
+    expect(completeExit).toHaveAttribute('data-type', 'secondary')
+    expect(completeExit.querySelector('svg')).toBeInTheDocument()
   })
 })

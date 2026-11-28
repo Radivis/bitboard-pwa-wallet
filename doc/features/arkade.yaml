@@ -486,16 +486,16 @@ feature:
       - visible_elements:
         - card title Arkade
         - expiring VTXO count when session open
-        - Start unilateral exit is tertiary (select VTXO, unroll) with bumper fee estimate; the same control is primary and labeled Control unilateral exit while an exit is in progress. A second unroll may start on other startable leaves after branch-complete while leftover unrolled coins wait to be claimed (ARK-EXIT-32)
-        - Complete unilateral exit stays secondary and links to /wallet/arkade/complete-unilateral-exit only when an exit is in progress
+        - Start unilateral exit is tertiary (select VTXO, unroll), with a helicopter icon and a bumper fee estimate; the same control is primary and labeled Control unilateral exit while an exit is in progress. A second unroll may start on other startable leaves after branch-complete while leftover unrolled coins wait to be claimed (ARK-EXIT-32)
+        - Complete unilateral exit stays secondary, keeps the helicopter icon, and links to /wallet/arkade/complete-unilateral-exit only when an exit is in progress
         - Renew VTXOs now is the first action. It is primary when expiringSoonCount is greater than zero, otherwise secondary (including while expiry is still loading)
-        - View VTXOs stays secondary and links to /wallet/arkade/vtxos
+        - View VTXOs stays secondary, uses a list icon, and links to /wallet/arkade/vtxos
         - batch complete multiple ready in-progress VTXOs in one on-chain transaction with dynamic completion fee estimate
         - pending_recovery_due_to_expired_signer_sats excludes VTXOs already in unilateral exit (no double-count with unilateral_exit_in_progress_sats)
         - signer migration banner when operator signing key rotated (migratable, due now, or expired regimes)
         - pending recovery banner when funds are locked past cooperative migration cutoff
         - recoverable VTXO banner when operator reports swept/expired/sub-dust VTXOs with Recover now action
-        - autonomous mode switch at the bottom of the card (persisted per ASP; confirm before enable)
+        - autonomous mode switch at the bottom of the card, in a small nested card (persisted per ASP; confirm before enable)
         - one pending batch-intent banner per open intent (processing spinner or timed-out Hourglass; Cancel/Retry per ARK-BATCH-10/11; offboard banner shows truncated on-chain destination when present); Recover now, Renew, and migrate disabled only when that action would register overlapping outpoints
       - requirements:
         - Shown only when isArkadeEnabled and current network supports Arkade

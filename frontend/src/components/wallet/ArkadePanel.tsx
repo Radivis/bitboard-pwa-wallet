@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { List } from 'lucide-react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { ArkadeSessionGate } from '@/components/arkade/ArkadeSessionGate'
 import { ArkadeOverviewInfomodeContent } from '@/components/arkade/infomode/ArkadeOverviewInfomodeContent'
@@ -90,7 +91,10 @@ export function ArkadePanel() {
         <div className="flex flex-wrap gap-2">
           <ArkadeRenewVtxosButton />
           <DesignButton type="button" appearance="secondary" asChild>
-            <Link to="/wallet/arkade/vtxos">View VTXOs</Link>
+            <Link to="/wallet/arkade/vtxos">
+              <List aria-hidden />
+              View VTXOs
+            </Link>
           </DesignButton>
           <ArkadeExitSection />
         </div>

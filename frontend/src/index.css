@@ -256,7 +256,7 @@ body {
  * Infomode highlight. The glow sits on the wrapper so a child card or button
  * keeps its own elevation shadow. The shadow follows this radius, which rounds
  * block targets that would otherwise glow as a sharp rectangle. Design cards
- * stay at 32px below so the glow still meets the card corner.
+ * stay at their corner size below so the glow still meets the card corner.
  * Blur and spread are 8px. Opacity lives on --design-special-infomode-highlight (60%).
  */
 [data-infomode-active] [data-infomode-id] {
@@ -269,8 +269,16 @@ body {
   display: inline-block;
 }
 
-[data-infomode-active] [data-infomode-id]:has(> [data-slot="design-card"]) {
+[data-infomode-active] [data-infomode-id]:has(> [data-slot="design-card"][data-corner-size="small"]) {
+  border-radius: 20px;
+}
+
+[data-infomode-active] [data-infomode-id]:has(> [data-slot="design-card"][data-corner-size="regular"]) {
   border-radius: 32px;
+}
+
+[data-infomode-active] [data-infomode-id]:has(> [data-slot="design-card"][data-corner-size="large"]) {
+  border-radius: 44px;
 }
 
 [data-infomode-active] [data-infomode-id]:has(> [data-slot="design-button"]),

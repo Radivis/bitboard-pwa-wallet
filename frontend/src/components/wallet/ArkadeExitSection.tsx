@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { Helicopter } from 'lucide-react'
 import { ArkadeUnilateralExitInfomodeContent } from '@/components/arkade/infomode/ArkadeUnilateralExitInfomodeContent'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignButton } from '@/components/design/DesignButton'
@@ -24,6 +25,7 @@ export function ArkadeExitSection() {
             to="/wallet/arkade/unilateral-exit"
             data-testid="arkade-unilateral-exit-control"
           >
+            <Helicopter aria-hidden />
             {hasUnilateralExitInProgress
               ? 'Control unilateral exit'
               : 'Start unilateral exit'}
@@ -36,6 +38,7 @@ export function ArkadeExitSection() {
             to="/wallet/arkade/complete-unilateral-exit"
             data-testid="arkade-complete-unilateral-exit"
           >
+            <Helicopter aria-hidden />
             Complete unilateral exit
           </Link>
         </DesignButton>

@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { Helicopter, List } from 'lucide-react'
 import { BarkNextRefreshHint } from '@/components/bark/BarkNextRefreshHint'
 import { BarkSessionGate } from '@/components/bark/BarkSessionGate'
 import { DesignButton } from '@/components/design/DesignButton'
@@ -36,11 +37,13 @@ export function BarkPanel() {
             <div className="flex flex-wrap gap-2">
               <DesignButton type="button" appearance="secondary" asChild>
                 <Link to="/wallet/bark/vtxos" data-testid="bark-list-vtxos-link">
-                  List VTXOs
+                  <List aria-hidden />
+                  View VTXOs
                 </Link>
               </DesignButton>
-              <DesignButton type="button" appearance="secondary" asChild>
+              <DesignButton type="button" appearance="tertiary" asChild>
                 <Link to="/wallet/bark/emergency-exit" data-testid="bark-emergency-exit-link">
+                  <Helicopter aria-hidden />
                   Emergency exit
                 </Link>
               </DesignButton>

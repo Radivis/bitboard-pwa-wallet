@@ -144,13 +144,14 @@ describe('BarkPanel', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })
 
-  it('BARK-VTX-01 shows List VTXOs when Bark is on and the network is signet or mainnet', () => {
+  it('BARK-VTX-01 shows View VTXOs when Bark is on and the network is signet or mainnet', () => {
     const signetRender = renderWithProviders(<BarkPanel />)
     expect(screen.getByTestId('bark-list-vtxos-link')).toHaveAttribute(
       'href',
       '/wallet/bark/vtxos',
     )
-    expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('List VTXOs')
+    expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('View VTXOs')
+    expect(screen.getByTestId('bark-list-vtxos-link').querySelector('svg')).toBeInTheDocument()
     signetRender.unmount()
 
     walletStoreState.networkMode = 'mainnet'
@@ -164,7 +165,8 @@ describe('BarkPanel', () => {
       'href',
       '/wallet/bark/vtxos',
     )
-    expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('List VTXOs')
+    expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('View VTXOs')
+    expect(screen.getByTestId('bark-list-vtxos-link').querySelector('svg')).toBeInTheDocument()
   })
 
   it('BARK-EMG-01 shows Emergency exit only when Bark is on and the network is signet or mainnet', () => {
@@ -174,6 +176,8 @@ describe('BarkPanel', () => {
       '/wallet/bark/emergency-exit',
     )
     expect(screen.getByTestId('bark-emergency-exit-link')).toHaveTextContent('Emergency exit')
+    expect(screen.getByTestId('bark-emergency-exit-link')).toHaveAttribute('data-type', 'tertiary')
+    expect(screen.getByTestId('bark-emergency-exit-link').querySelector('svg')).toBeInTheDocument()
     signetRender.unmount()
 
     walletStoreState.networkMode = 'mainnet'
@@ -188,6 +192,8 @@ describe('BarkPanel', () => {
       '/wallet/bark/emergency-exit',
     )
     expect(screen.getByTestId('bark-emergency-exit-link')).toHaveTextContent('Emergency exit')
+    expect(screen.getByTestId('bark-emergency-exit-link')).toHaveAttribute('data-type', 'tertiary')
+    expect(screen.getByTestId('bark-emergency-exit-link').querySelector('svg')).toBeInTheDocument()
   })
 
   it('BARK-EMG-01 hides Emergency exit when Bark is off or the network is not signet or mainnet', () => {
@@ -203,7 +209,7 @@ describe('BarkPanel', () => {
     expect(screen.queryByTestId('bark-emergency-exit-link')).not.toBeInTheDocument()
   })
 
-  it('BARK-VTX-01 hides List VTXOs when Bark is off or the network is not signet or mainnet', () => {
+  it('BARK-VTX-01 hides View VTXOs when Bark is off or the network is not signet or mainnet', () => {
     featureState.isBarkEnabled = false
     const disabled = renderWithProviders(<BarkPanel />)
     expect(screen.queryByTestId('bark-list-vtxos-link')).not.toBeInTheDocument()

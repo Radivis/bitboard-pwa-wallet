@@ -3,7 +3,8 @@ import { Zap, Trash2, Pencil, CheckCircle, XCircle, Loader2, Wifi, Tag, Link as 
 import { toast } from 'sonner'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { DesignButton } from '@/components/design/DesignButton'
-import { designDestructiveIconClassName } from '@/components/design/design-classes'
+import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
+import { DesignTag } from '@/components/design/DesignTag'
 import {
   DesignCard,
   DesignCardContent,
@@ -14,7 +15,6 @@ import {
 import { DesignInput } from '@/components/design/DesignInput'
 import { DesignModal } from '@/components/design/DesignModal'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { NwcWalletOptionsInfomodeContent } from '@/components/wallet/NwcWalletOptionsInfomodeContent'
 import { useInfomodeStore } from '@/stores/infomodeStore'
@@ -161,11 +161,11 @@ function WalletRow({
     plausibilityQuery.data.probableMismatch
 
   return (
-    <div
-      className={`flex items-start justify-between gap-2 rounded-md border p-3 transition-colors ${
-        isActive ? 'border-primary bg-primary/5' : ''
-      }`}
+    <DesignCard
+      className="bg-[var(--design-elevation-2)]"
+      data-testid={`connected-lightning-wallet-${wallet.id}`}
     >
+      <DesignCardContent className="flex-row items-start justify-between gap-2">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <button
           type="button"
@@ -174,21 +174,11 @@ function WalletRow({
         >
           <div className="flex flex-wrap items-center gap-2">
             <p className="design-type-emphasis">{wallet.label}</p>
-            <Badge variant="outline" className="design-type-regular">
-              {NETWORK_LABELS[wallet.networkMode]}
-            </Badge>
-            <Badge variant="outline" className="design-type-regular">
-              {walletTypeBadgeLabel(wallet.config.type)}
-            </Badge>
-            {isActive && (
-              <Badge variant="default" className="design-type-regular">
-                Active
-              </Badge>
-            )}
+            <DesignTag interactive={false}>{NETWORK_LABELS[wallet.networkMode]}</DesignTag>
+            <DesignTag interactive={false}>{walletTypeBadgeLabel(wallet.config.type)}</DesignTag>
+            {isActive && <DesignTag interactive={false}>Active</DesignTag>}
             {showNetworkMismatch && (
-              <Badge variant="destructive" className="design-type-regular">
-                Probable network mismatch
-              </Badge>
+              <DesignTag interactive={false}>Probable network mismatch</DesignTag>
             )}
           </div>
           <DesignCardDescription className="flex flex-col gap-0.5">
@@ -250,16 +240,16 @@ function WalletRow({
           aria-label={`Rename ${wallet.label}`}
           icon={<Pencil />}
         />
-        <DesignButton
-          appearance="tertiary"
+        <DesignDestructiveButton
           onClick={(e) => {
             e.stopPropagation()
             setRemoveConfirmOpen(true)
           }}
           aria-label={`Remove ${wallet.label}`}
-          icon={<Trash2 className={designDestructiveIconClassName} />}
+          icon={<Trash2 aria-hidden />}
         />
       </div>
+      </DesignCardContent>
       <RenameLightningWalletDialog
         wallet={wallet}
         open={renameOpen}
@@ -278,7 +268,7 @@ function WalletRow({
         }}
         onCancel={() => setRemoveConfirmOpen(false)}
       />
-    </div>
+    </DesignCard>
   )
 }
 
