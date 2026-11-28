@@ -214,11 +214,13 @@ Library tags are often links. They do not grow a separate mobile affordance. Spa
 
 ### Pagination
 
-The control for moving between pages of one list. First, previous, next, and last are icon-only Nav-Buttons in two clusters. The page trigger sits between them. Its label is the current page and the total with no spaces, such as `2/5`. The type is Button.
+The control for moving between pages of one list. It is a navigation landmark named for that list. First, previous, next, and last are icon-only Nav-Buttons in two clusters. The clusters stay visible at either end and those buttons are disabled.
 
-Closed, the trigger fill is `nav-button/background/default` (`--design-nav-background`) and the stroke is `nav-button/stroke`. Open, the fill becomes `nav-button/background/active` (`--design-nav-background-active`). A 2px ring in the accent's active color wraps it, and the chevron points up. That ring follows the network. The rest of the control does not.
+With five pages or fewer, a page trigger sits between the clusters. Its label is the current page and the total, such as `2 of 5`. The type is Button. Closed, the trigger fill is `nav-button/background/default` (`--design-nav-background`) and the stroke is `nav-button/stroke`. Open, the fill becomes `nav-button/background/active` (`--design-nav-background-active`). A 2px ring in the accent's active color wraps it, and the chevron points up. That ring follows the network. The rest of the control does not.
 
-The menu panel uses the side-drawer surface (`--design-elevation-drawer`) and the same 5px backdrop blur, with the nav-button stroke and a 20px radius. Each page row keeps the nav-button fill. The current page uses the active fill and the same ring. A hovered row uses `nav-button/background/hover`. The list scrolls after about five rows. The clusters stay visible at either end and those buttons are disabled.
+The menu panel uses the side-drawer surface (`--design-elevation-drawer`) and the same 5px backdrop blur, with the nav-button stroke and a 20px radius. Each page row uses the same `2 of 5` label and keeps the nav-button fill. The current page uses the active fill and the same ring. A hovered row uses `nav-button/background/hover`.
+
+With six pages or more, a number field in the same 48px pill sits between the clusters. The field shows the current page, with `of 12` beside it. Enter or leaving the field applies a whole number, clamped to the first or last page. An empty value or any other text restores the page already shown. The step buttons keep that committed page and replace an uncommitted value.
 
 ## Building a screen
 
