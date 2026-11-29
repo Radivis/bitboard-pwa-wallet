@@ -18,6 +18,7 @@ function sampleRow(overrides: Partial<BarkVtxoRow> & Pick<BarkVtxoRow, 'id'>): B
     state: 'spendable',
     lockHolder: null,
     registered: false,
+    createdAtUnixSeconds: null,
     ...overrides,
   }
 }

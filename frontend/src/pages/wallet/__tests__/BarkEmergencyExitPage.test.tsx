@@ -91,6 +91,7 @@ const spendableVtxo: BarkVtxoRow = {
   state: 'spendable',
   lockHolder: null,
   registered: true,
+  createdAtUnixSeconds: null,
 }
 
 const syncAutomation = vi.hoisted(() => vi.fn(async () => undefined))

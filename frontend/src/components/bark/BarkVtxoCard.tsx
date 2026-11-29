@@ -3,6 +3,7 @@ import { DesignTag } from '@/components/design/DesignTag'
 import { BarkVtxoStateIcon } from '@/components/bark/BarkVtxoStateIcon'
 import { formatBarkVtxoExpiry, type BarkBitcoinNetwork } from '@/lib/bark/bark-vtxo-expiry'
 import {
+  formatBarkVtxoCreatedAt,
   formatBarkVtxoLockHolderLine,
   getBarkVtxoStateLabel,
 } from '@/lib/bark/bark-vtxo-viewer-display'
@@ -52,6 +53,7 @@ export function BarkVtxoCard({
         ) : null
       }
       vtxoId={row.id}
+      createdAtLabel={formatBarkVtxoCreatedAt(row.createdAtUnixSeconds)}
       expiresLabel={expiry.dateLabel ?? expiry.blocksLabel}
       expiryTestId={`bark-vtxo-expiry-${row.id}`}
       lockLine={lockHolderLine}

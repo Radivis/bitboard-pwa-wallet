@@ -174,7 +174,7 @@ The coin row on the Arkade and Bark VTXO pages. Corner radius is 24. Padding is 
 
 The amount row has a 24px Bitcoin icon on the left and the amount, with the unit switcher, on the right. The status row is centered: a 16px icon and the status name. Arkade uses its classification icons. Bark uses Coins for Spendable, Lock for Locked, a banknote with a cross for Spent, and an exit arrow for Exited. Tags are centered and appear only when the coin has them. Arkade tags are the true flag chips. Bark shows Registered only when the coin is registered.
 
-The id row is label left and value right, with a copy icon. A successful copy raises a success toast. Created and Expires are metadata rows, label left and value right. Created is omitted when the coin has no created time, which is every Bark VTXO. Bark expiry is the approximate datetime prefixed with ~. The block count is not shown. When the chain tip is unknown, the expires value is Expiry time unavailable.
+The id row is label left and value right, with a copy icon. A successful copy raises a success toast. Created and Expires are metadata rows, label left and value right. Bark Created is the time of the movement that produced the coin, and the row is omitted when that movement is unknown. Bark expiry is the approximate datetime prefixed with ~. The block count is not shown. When the chain tip is unknown, the expires value is Expiry time unavailable.
 
 A locked Bark coin shows its lock line under Expires. Emergency exit phase appears only when the coin has a phase. A 24px helicopter sits beside the label Emergency exit phase: and the phase copy on the next line. That label is the same for Arkade and Bark. A Bark sweep or seizure keeps the spending transaction id on the title of that block.
 

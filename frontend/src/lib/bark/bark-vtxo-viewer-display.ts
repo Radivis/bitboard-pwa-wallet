@@ -1,3 +1,4 @@
+import { format } from 'date-fns'
 import { barkMovementActivityLabel } from '@/lib/bark/bark-history'
 import type { SyncLifecyclePhase } from '@/lib/wallet/lifecycle/rail-lifecycle-types'
 import { formatSats, truncateAddress } from '@/lib/wallet/bitcoin-utils'
@@ -41,6 +42,12 @@ const BARK_VTXO_STATE_LABELS: Record<BarkVtxoState, string> = {
 
 export function getBarkVtxoStateLabel(state: BarkVtxoState): string {
   return BARK_VTXO_STATE_LABELS[state]
+}
+
+/** Null hides the Created row. A missing or non-positive time has no producing movement. */
+export function formatBarkVtxoCreatedAt(unixSeconds: number | null): string | null {
+  if (unixSeconds == null || unixSeconds <= 0) return null
+  return format(new Date(unixSeconds * 1000), 'yyyy-MM-dd HH:mm')
 }
 
 export function isFinishedBarkVtxoState(state: BarkVtxoState): boolean {

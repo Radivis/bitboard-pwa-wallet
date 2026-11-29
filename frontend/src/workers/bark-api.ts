@@ -147,6 +147,8 @@ export type BarkVtxoRow = {
   state: BarkVtxoState
   lockHolder: BarkVtxoLockHolder | null
   registered: boolean
+  /** Unix seconds of the movement that produced this coin. Null when that movement is unknown. */
+  createdAtUnixSeconds: number | null
 }
 
 export type BarkVtxoList = {

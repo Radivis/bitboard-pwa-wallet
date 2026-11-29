@@ -11,6 +11,8 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn() },
 }))
 
+const createdAtUnixSeconds = 1_700_000_000
+
 function sampleRow(overrides: Partial<BarkVtxoRow> = {}): BarkVtxoRow {
   return {
     id: 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789:0',
@@ -19,6 +21,7 @@ function sampleRow(overrides: Partial<BarkVtxoRow> = {}): BarkVtxoRow {
     state: 'spendable',
     lockHolder: null,
     registered: false,
+    createdAtUnixSeconds,
     ...overrides,
   }
 }
@@ -42,7 +45,10 @@ describe('BarkVtxoCard', () => {
     expect(screen.getByTestId(`bark-vtxo-card-${row.id}`)).toBeInTheDocument()
     expect(screen.getByTestId(`bark-vtxo-amount-${row.id}`)).toBeInTheDocument()
     expect(screen.getByText('Spendable')).toBeInTheDocument()
-    expect(screen.queryByText('Created')).not.toBeInTheDocument()
+    expect(screen.getByText('Created')).toBeInTheDocument()
+    expect(
+      screen.getByText(format(new Date(createdAtUnixSeconds * 1000), 'yyyy-MM-dd HH:mm')),
+    ).toBeInTheDocument()
     expect(expiry).toHaveTextContent(`~ ${format(approximateExpiry, 'yyyy-MM-dd HH:mm')}`)
     expect(expiry).not.toHaveTextContent('Expires in')
     expect(expiry).not.toHaveTextContent('blocks')
@@ -52,6 +58,15 @@ describe('BarkVtxoCard', () => {
     expect(screen.queryByTestId(`bark-vtxo-lock-holder-${row.id}`)).not.toBeInTheDocument()
     expect(screen.queryByTestId(`bark-vtxo-registered-${row.id}`)).not.toBeInTheDocument()
     expect(screen.queryByTestId(`bark-vtxo-exit-phase-${row.id}`)).not.toBeInTheDocument()
+  })
+
+  it('BARK-VTX-03 omits Created when the producing movement is unknown', () => {
+    const row = sampleRow({ id: 'unknown-created:0', createdAtUnixSeconds: null })
+    renderWithProviders(
+      <BarkVtxoCard row={row} tipHeight={tipHeight} networkMode="mainnet" now={now} />,
+    )
+
+    expect(screen.queryByText('Created')).not.toBeInTheDocument()
   })
 
   it('BARK-VTX-10 shows the emergency exit phase on the last line', () => {
