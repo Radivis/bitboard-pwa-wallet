@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { BITCOIN_MAINNET_AVERAGE_BLOCK_SECONDS } from '@/lib/bark/bark-vtxo-expiry'
 import { screen } from '@testing-library/react'
 import { BarkVtxoCard } from '@/components/bark/BarkVtxoCard'
+import { getBarkVtxoStateLabel } from '@/lib/bark/bark-vtxo-viewer-display'
 import { renderWithProviders } from '@/test-utils/test-providers'
-import type { BarkPendingAction, BarkVtxoRow } from '@/workers/bark-api'
+import { BARK_VTXO_STATES, type BarkPendingAction, type BarkVtxoRow } from '@/workers/bark-api'
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn() },
@@ -26,7 +27,7 @@ describe('BarkVtxoCard', () => {
   const now = new Date('2026-10-02T06:00:00.000Z')
   const tipHeight = 240_000
 
-  it('BARK-VTX-03 shows amount, state, and blocks until expiry', () => {
+  it('BARK-VTX-03 shows amount, state, and an approximate expiry', () => {
     const row = sampleRow()
     renderWithProviders(
       <BarkVtxoCard row={row} tipHeight={tipHeight} networkMode="mainnet" now={now} />,
@@ -41,8 +42,11 @@ describe('BarkVtxoCard', () => {
     expect(screen.getByTestId(`bark-vtxo-card-${row.id}`)).toBeInTheDocument()
     expect(screen.getByTestId(`bark-vtxo-amount-${row.id}`)).toBeInTheDocument()
     expect(screen.getByText('Spendable')).toBeInTheDocument()
-    expect(expiry).toHaveTextContent(`Expires in ${blocksRemaining} blocks`)
-    expect(expiry).toHaveTextContent(`About ${format(approximateExpiry, 'yyyy-MM-dd HH:mm')}`)
+    expect(screen.queryByText('Created')).not.toBeInTheDocument()
+    expect(expiry).toHaveTextContent(`~ ${format(approximateExpiry, 'yyyy-MM-dd HH:mm')}`)
+    expect(expiry).not.toHaveTextContent('Expires in')
+    expect(expiry).not.toHaveTextContent('blocks')
+    expect(expiry).not.toHaveTextContent('About')
     expect(expiry).not.toHaveTextContent('Expiry height')
     expect(expiry).not.toHaveTextContent(String(row.expiryHeight))
     expect(screen.queryByTestId(`bark-vtxo-lock-holder-${row.id}`)).not.toBeInTheDocument()
@@ -117,5 +121,29 @@ describe('BarkVtxoCard', () => {
     const lockLine = screen.getByTestId('bark-vtxo-lock-holder-locked:2')
     expect(lockLine).toHaveTextContent('Locked')
     expect(lockLine).not.toHaveTextContent('unknown-action')
+  })
+
+  it('shows every Bark state', () => {
+    const iconClassByState = {
+      spendable: 'lucide-coins',
+      locked: 'lucide-lock',
+      spent: 'lucide-banknote-x',
+      exited: 'lucide-square-arrow-right-exit',
+    } as const
+
+    for (const state of BARK_VTXO_STATES) {
+      const { unmount } = renderWithProviders(
+        <BarkVtxoCard
+          row={sampleRow({ id: state, state })}
+          tipHeight={tipHeight}
+          networkMode="signet"
+          now={now}
+        />,
+      )
+      const card = screen.getByTestId(`bark-vtxo-card-${state}`)
+      expect(card).toHaveTextContent(getBarkVtxoStateLabel(state))
+      expect(card.querySelector(`.${iconClassByState[state]}`)).toBeInTheDocument()
+      unmount()
+    }
   })
 })

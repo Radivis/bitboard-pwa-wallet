@@ -1,7 +1,5 @@
-import { useState } from 'react'
-import { DesignCard, DesignCardContent, DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignVtxoCard } from '@/components/design/DesignVtxoCard'
 import { DesignTag } from '@/components/design/DesignTag'
-import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { ArkadeVtxoClassificationIcon } from '@/components/arkade/ArkadeVtxoClassificationIcon'
 import {
   formatArkadeVtxoDateTime,
@@ -9,78 +7,38 @@ import {
   getArkadeVtxoClassificationLabel,
   getArkadeVtxoFlagChipLabel,
   getArkadeVtxoFlagChips,
-  type ArkadeVtxoFlagChip,
 } from '@/lib/arkade/arkade-vtxo-viewer-display'
-import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
 import type { ArkadeVtxoExitPhase, ArkadeVtxoRowBase } from '@/workers/arkade-api'
-import { toast } from 'sonner'
 
 interface ArkadeVtxoCardProps {
   row: ArkadeVtxoRowBase
   unilateralExitPhase?: ArkadeVtxoExitPhase
 }
 
-function ArkadeVtxoFlagChipBadge({ chip }: { chip: ArkadeVtxoFlagChip }) {
-  return <DesignTag>{getArkadeVtxoFlagChipLabel(chip)}</DesignTag>
-}
-
 export function ArkadeVtxoCard({ row, unilateralExitPhase }: ArkadeVtxoCardProps) {
-  const [copied, setCopied] = useState(false)
   const flagChips = getArkadeVtxoFlagChips(row)
-  const unilateralExitPhaseLine = formatArkadeVtxoUnilateralExitPhaseLine(unilateralExitPhase)
-
-  const handleCopyId = async () => {
-    await navigator.clipboard.writeText(row.id)
-    setCopied(true)
-    toast.success('VTXO id copied')
-    setTimeout(() => setCopied(false), 2000)
-  }
 
   return (
-    <DesignCard data-testid={`arkade-vtxo-card-${row.id}`}>
-      <DesignCardContent className="space-y-2">
-        <div className="flex items-start justify-between gap-3">
-          <button
-            type="button"
-            className="design-type-addresses text-left text-primary underline-offset-4 hover:underline"
-            onClick={() => void handleCopyId()}
-            aria-label={`Copy VTXO id ${row.id}`}
-          >
-            {copied ? 'Copied' : truncateAddress(row.id, 8, 8)}
-          </button>
-          <BitcoinAmountDisplay
-            amountSats={row.amountSats}
-            className="design-type-emphasis"
-            data-testid={`arkade-vtxo-amount-${row.id}`}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="design-type-emphasis flex items-center gap-1.5">
-            <ArkadeVtxoClassificationIcon
-              classification={row.classification}
-              className="h-4 w-4"
-            />
-            {getArkadeVtxoClassificationLabel(row.classification)}
-          </span>
-          {flagChips.map((chip) => (
-            <ArkadeVtxoFlagChipBadge key={chip} chip={chip} />
-          ))}
-        </div>
-
-        <DesignCardDescription>
-          <span>Created: {formatArkadeVtxoDateTime(row.createdAt)}</span>
-          <span className="mx-2">·</span>
-          <span>Expires: {formatArkadeVtxoDateTime(row.expiresAt)}</span>
-        </DesignCardDescription>
-        {unilateralExitPhaseLine != null ? (
-          <DesignCardDescription
-            data-testid={`arkade-vtxo-unilateral-exit-phase-${row.id}`}
-          >
-            {unilateralExitPhaseLine}
-          </DesignCardDescription>
-        ) : null}
-      </DesignCardContent>
-    </DesignCard>
+    <DesignVtxoCard
+      testId={`arkade-vtxo-card-${row.id}`}
+      amountTestId={`arkade-vtxo-amount-${row.id}`}
+      amountSats={row.amountSats}
+      statusIcon={<ArkadeVtxoClassificationIcon classification={row.classification} />}
+      statusLabel={getArkadeVtxoClassificationLabel(row.classification)}
+      tags={
+        flagChips.length === 0
+          ? null
+          : flagChips.map((chip) => (
+              <DesignTag key={chip} interactive={false}>
+                {getArkadeVtxoFlagChipLabel(chip)}
+              </DesignTag>
+            ))
+      }
+      vtxoId={row.id}
+      createdAtLabel={formatArkadeVtxoDateTime(row.createdAt)}
+      expiresLabel={formatArkadeVtxoDateTime(row.expiresAt)}
+      emergencyExitPhaseLine={formatArkadeVtxoUnilateralExitPhaseLine(unilateralExitPhase)}
+      emergencyExitTestId={`arkade-vtxo-unilateral-exit-phase-${row.id}`}
+    />
   )
 }

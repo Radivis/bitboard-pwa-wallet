@@ -129,7 +129,7 @@ describe('ArkadeVtxoViewerPage', () => {
     renderWithProviders(<ArkadeVtxoViewerPage />)
 
     expect(screen.getByTestId('arkade-vtxo-unilateral-exit-phase-active:0')).toHaveTextContent(
-      'Unilateral exit phase: waiting for timelock',
+      'Emergency exit phase: waiting for timelock',
     )
   })
 

@@ -58,7 +58,7 @@ export function formatArkadeVtxoDateTime(unixSeconds: number): string {
   return format(new Date(unixSeconds * 1000), 'yyyy-MM-dd HH:mm')
 }
 
-const ARKADE_VTXO_UNILATERAL_EXIT_PHASE_LINE_PREFIX = 'Unilateral exit phase: '
+const ARKADE_VTXO_UNILATERAL_EXIT_PHASE_LINE_PREFIX = 'Emergency exit phase: '
 
 export function formatArkadeVtxoUnilateralExitPhaseLine(
   phase: ArkadeVtxoExitPhase | null | undefined,

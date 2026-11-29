@@ -530,6 +530,19 @@
 }
 
 /*
+ * VTXO card. Fill is elevation 1. The shadow is the elevation 1 stack from
+ * the Basics elevation-patterns frame. Light and Dark share that stack.
+ */
+[data-slot="design-vtxo-card"] {
+  background: var(--design-elevation-1);
+  --design-vtxo-card-shadow:
+    0 1px 3px 1px rgb(0 0 0 / 0.15),
+    0 3px 8px 0 rgb(0 0 0 / 0.25),
+    inset 0 4px 7px 0 rgb(245 244 246 / 0.08);
+  box-shadow: var(--design-vtxo-card-shadow);
+}
+
+/*
  * Card-Button. Default, hover, and active each keep their own outer drop
  * shadows and inner shadow. The fill steps through elevation 1, 2, and 3.
  * Shadows are set here so a Tailwind shadow or ring utility cannot drop a layer.

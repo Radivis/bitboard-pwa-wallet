@@ -168,6 +168,16 @@ The transaction row in the lab block Transactions card and the Mempool card. The
 
 A transfer keeps the sender on the left. The arrow and the recipient stay on the right. Below the md breakpoint the sender is its own row and the arrow with the recipient is the next row. From md up they share one row. Coinbase shows a Coinbase tag that hugs its label, then the arrow and the recipient, with no sender. The amount and the fee each have their own row, icon on the left and amount on the right. A coinbase fee is shown as 0. The transaction id is not on the card. The row links to the transaction page, except a coinbase that does not have a page yet.
 
+### VTXO card
+
+The coin row on the Arkade and Bark VTXO pages. Corner radius is 24. Padding is 24 by 12. The vertical gap is 8. Fill is elevation 1, with the elevation 1 shadow stack. The card fills its grid cell.
+
+The amount row has a 24px Bitcoin icon on the left and the amount, with the unit switcher, on the right. The status row is centered: a 16px icon and the status name. Arkade uses its classification icons. Bark uses Coins for Spendable, Lock for Locked, a banknote with a cross for Spent, and an exit arrow for Exited. Tags are centered and appear only when the coin has them. Arkade tags are the true flag chips. Bark shows Registered only when the coin is registered.
+
+The id row is label left and value right, with a copy icon. A successful copy raises a success toast. Created and Expires are metadata rows, label left and value right. Created is omitted when the coin has no created time, which is every Bark VTXO. Bark expiry is the approximate datetime prefixed with ~. The block count is not shown. When the chain tip is unknown, the expires value is Expiry time unavailable.
+
+A locked Bark coin shows its lock line under Expires. Emergency exit phase appears only when the coin has a phase. A 24px helicopter sits beside the label Emergency exit phase: and the phase copy on the next line. That label is the same for Arkade and Bark. A Bark sweep or seizure keeps the spending transaction id on the title of that block.
+
 ### Library card
 
 The article card on the Library index and each tag section, including when Bookmarked is selected. On the index the cards sit directly on the page. A tag section keeps its own card, and the article cards sit inside it. Corner radius is 20. Padding is 24 by 12. The title and the tag row are 16px apart. The list is a grid of equal columns: `repeat(auto-fill, minmax(min(100%, 240px), 1fr))`, with 16px between cards. The 240px floor is what decides how many columns fit, so a wide page adds a column whenever another 240px fits, and those columns then share the row. A fixed 480px track size would count columns at that maximum instead and leave the rest of the row empty. The card itself is still at most 480px wide, which caps a single column. Every card, including the last row, uses the same column width. A parent narrower than 240px shrinks the single column to the parent. The card fills its cell up to its cap.

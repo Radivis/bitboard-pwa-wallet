@@ -461,8 +461,8 @@ feature:
       - id: ARK-VTX-02
         description: >-
           Each card shows id, amount, classification, true-only flag chips (preconfirmed,
-          recoverable, unrolled, swept, spent), created and expiry timestamps, and a last line
-          Unilateral exit phase: {copy} from the VTXO child snapshot when the coin is not idle
+          recoverable, unrolled, swept, spent), created and expiry timestamps, and
+          Emergency exit phase: {copy} from the VTXO child snapshot when the coin is not idle
           (ARK-EXIT-32). Idle VTXOs omit that line. Cached exit materials are not shown as a chip.
       - id: ARK-ARK-MGMT-01
         description: >-
@@ -543,7 +543,7 @@ feature:
       - path: /wallet/arkade/vtxos
       - file: frontend/src/routes/wallet/arkade/vtxos.tsx
       - visible_elements:
-        - VTXO card grid (id, amount, classification, flag chips, created/expiry, last-line unilateral exit phase copy when not idle)
+        - VTXO card grid (id, amount, classification, flag chips, created/expiry, Emergency exit phase when not idle)
         - search by id or sats amount
         - classification filter chips with counts
         - sort by amount, expiry, or created

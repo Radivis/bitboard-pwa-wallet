@@ -45,7 +45,7 @@ describe('arkade-vtxo-viewer-display', () => {
     for (const phase of ARKADE_VTXO_EXIT_PHASES) {
       const copy = formatVtxoExitPhaseCopy(vtxoExitPhaseCopyFromPhase(phase))
       expect(formatArkadeVtxoUnilateralExitPhaseLine(phase)).toBe(
-        `Unilateral exit phase: ${copy}`,
+        `Emergency exit phase: ${copy}`,
       )
     }
   })
