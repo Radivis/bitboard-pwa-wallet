@@ -4,8 +4,16 @@ export function designOnOffGroup(page: Page, name: string): Locator {
   return page.getByRole('group', { name })
 }
 
-export function designOnOffButton(group: Locator, option: 'On' | 'Off'): Locator {
+export function designSwitchOption(group: Locator, option: string): Locator {
   return group.getByRole('button', { name: option, exact: true })
+}
+
+export function designOnOffButton(group: Locator, option: 'On' | 'Off'): Locator {
+  return designSwitchOption(group, option)
+}
+
+export async function designSwitchOptionIsPressed(group: Locator, option: string): Promise<boolean> {
+  return (await designSwitchOption(group, option).getAttribute('aria-pressed')) === 'true'
 }
 
 export async function designOnOffIsOn(group: Locator): Promise<boolean> {

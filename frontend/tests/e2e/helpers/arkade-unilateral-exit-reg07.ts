@@ -1,6 +1,12 @@
 import { expect, type Page } from '@playwright/test'
 import { ensureOnChainBumperFunds } from './arkade-management'
-import { designOnOffButton, designOnOffIsOn, turnDesignOnOffOn } from './design-on-off-switch'
+import {
+  designOnOffButton,
+  designOnOffIsOn,
+  designSwitchOption,
+  designSwitchOptionIsPressed,
+  turnDesignOnOffOn,
+} from './design-on-off-switch'
 import { formatUnilateralExitFailure } from './esplora-unilateral-exit-diagnostics'
 import { mineRegtestBlocks, reorgExcludingMempool } from './arkade-regtest'
 import { confirmStartUnilateralExitIfShown } from './arkade-unilateral-exit-start-confirm'
@@ -334,10 +340,10 @@ export async function selectAllUnilateralExitLeafNodes(page: Page): Promise<numb
   for (let index = 0; index < leafCount; index += 1) {
     await leafNodes.nth(index).click()
     const leafSelectSwitch = page.getByTestId('unilateral-exit-leaf-select-switch')
-    if (!(await designOnOffIsOn(leafSelectSwitch))) {
-      await designOnOffButton(leafSelectSwitch, 'On').click()
+    if (!(await designSwitchOptionIsPressed(leafSelectSwitch, 'Yes'))) {
+      await designSwitchOption(leafSelectSwitch, 'Yes').click()
     }
-    await expect(designOnOffButton(leafSelectSwitch, 'On')).toHaveAttribute('aria-pressed', 'true')
+    await expect(designSwitchOption(leafSelectSwitch, 'Yes')).toHaveAttribute('aria-pressed', 'true')
   }
 
   return leafCount

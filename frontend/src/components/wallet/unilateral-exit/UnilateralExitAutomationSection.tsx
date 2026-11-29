@@ -3,7 +3,13 @@ import { AutomatedFeeCapControls } from '@/components/wallet/AutomatedFeeCapCont
 import type { SendFeePresetLabel } from '@/lib/esplora/esplora-fee-estimates'
 import { AUTOMATIC_PROCEEDING_FEE_CAP_EXCEEDED_LABEL } from '@/lib/onchain/automated-step-fee-rate'
 import type { UnilateralExitAutomationPausedReason } from '@/lib/wallet/lifecycle/unilateral-exit-automation-types'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 
 
 const PAUSED_REASON_LABELS: Record<UnilateralExitAutomationPausedReason, string> = {
@@ -41,56 +47,62 @@ export function UnilateralExitAutomationSection(props: {
   } = props
 
   return (
-    <div className="rounded-md border p-4 space-y-4 md:col-span-2 xl:col-span-3" data-testid="unilateral-exit-automation-section">
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <p className="design-type-emphasis">Proceed automatically</p>
-          <DesignCardDescription>
-            Uses the selected fee rate degree (low, medium, or high) for each step. Automatic
-            proceeding requires the app to be unlocked and this wallet to be selected. This process
-            cannot be delegated.
-          </DesignCardDescription>
+    <DesignCard
+      className="md:col-span-2 xl:col-span-3"
+      data-testid="unilateral-exit-automation-section"
+    >
+      <DesignCardHeader className={proceedAutomatically ? undefined : 'pb-6'}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <DesignCardTitle>Proceed automatically</DesignCardTitle>
+            <DesignCardDescription>
+              Uses the selected fee rate degree (low, medium, or high) for each step. Automatic
+              proceeding requires the app to be unlocked and this wallet to be selected. This process
+              cannot be delegated.
+            </DesignCardDescription>
+          </div>
+          <DesignSwitch
+            aria-label="Proceed automatically"
+            className="shrink-0"
+            data-testid="unilateral-exit-proceed-automatically"
+            disabled={isPending}
+            value={proceedAutomatically ? 'on' : 'off'}
+            onValueChange={(next) => {
+              const nextEnabled = next === 'on'
+              if (nextEnabled !== proceedAutomatically) {
+                onProceedAutomaticallyChange(nextEnabled)
+              }
+            }}
+            options={[
+              { value: 'off', label: 'Off' },
+              { value: 'on', label: 'On' },
+            ]}
+          />
         </div>
-        <DesignSwitch
-          aria-label="Proceed automatically"
-          className="shrink-0"
-          data-testid="unilateral-exit-proceed-automatically"
-          disabled={isPending}
-          value={proceedAutomatically ? 'on' : 'off'}
-          onValueChange={(next) => {
-            const nextEnabled = next === 'on'
-            if (nextEnabled !== proceedAutomatically) {
-              onProceedAutomaticallyChange(nextEnabled)
-            }
-          }}
-          options={[
-            { value: 'off', label: 'Off' },
-            { value: 'on', label: 'On' },
-          ]}
-        />
-      </div>
+      </DesignCardHeader>
 
       {proceedAutomatically ? (
-        <AutomatedFeeCapControls
-          warningTestId="unilateral-exit-max-fee-warning"
-          maxFeeInputId="unilateral-exit-max-fee-rate"
-          maxFeeTestId="unilateral-exit-max-fee-rate"
-          maxFeeRateSatPerVb={maxFeeRateSatPerVb}
-          onMaxFeeRateChange={onMaxFeeRateChange}
-          feePresetSelection={feePresetLabel}
-          presetSatPerVbByLabel={presetSatPerVbByLabel}
-          feeEstimatesRefreshing={feeEstimatesRefreshing}
-          isPending={isPending}
-          onSelectPreset={onFeePresetChange}
-        />
+        <DesignCardContent className="space-y-4">
+          <AutomatedFeeCapControls
+            warningTestId="unilateral-exit-max-fee-warning"
+            maxFeeInputId="unilateral-exit-max-fee-rate"
+            maxFeeTestId="unilateral-exit-max-fee-rate"
+            maxFeeRateSatPerVb={maxFeeRateSatPerVb}
+            onMaxFeeRateChange={onMaxFeeRateChange}
+            feePresetSelection={feePresetLabel}
+            presetSatPerVbByLabel={presetSatPerVbByLabel}
+            feeEstimatesRefreshing={feeEstimatesRefreshing}
+            isPending={isPending}
+            onSelectPreset={onFeePresetChange}
+          />
+          {pausedReason != null ? (
+            <p className="design-type-regular text-amber-700 dark:text-amber-400" data-testid="unilateral-exit-automation-paused">
+              {PAUSED_REASON_LABELS[pausedReason]}
+              {lastErrorMessage != null ? ` ${lastErrorMessage}` : ''}
+            </p>
+          ) : null}
+        </DesignCardContent>
       ) : null}
-
-      {pausedReason != null && proceedAutomatically ? (
-        <p className="design-type-regular text-amber-700 dark:text-amber-400" data-testid="unilateral-exit-automation-paused">
-          {PAUSED_REASON_LABELS[pausedReason]}
-          {lastErrorMessage != null ? ` ${lastErrorMessage}` : ''}
-        </p>
-      ) : null}
-    </div>
+    </DesignCard>
   )
 }

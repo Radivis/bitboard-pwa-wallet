@@ -3,6 +3,8 @@ import { mineRegtestBlocks, reorgExcludingMempool } from './arkade-regtest'
 import {
   designOnOffButton,
   designOnOffIsOn,
+  designSwitchOption,
+  designSwitchOptionIsPressed,
   turnDesignOnOffOff,
 } from './design-on-off-switch'
 import { confirmStartUnilateralExitIfShown } from './arkade-unilateral-exit-start-confirm'
@@ -153,9 +155,9 @@ async function selectFirstLeafIfUnchecked(page: Page): Promise<void> {
   }
   await leaf.click()
   const leafSwitch = page.getByTestId('unilateral-exit-leaf-select-switch')
-  if ((await leafSwitch.isVisible()) && !(await designOnOffIsOn(leafSwitch))) {
-    await designOnOffButton(leafSwitch, 'On').click()
-    await expect(designOnOffButton(leafSwitch, 'On')).toHaveAttribute('aria-pressed', 'true')
+  if ((await leafSwitch.isVisible()) && !(await designSwitchOptionIsPressed(leafSwitch, 'Yes'))) {
+    await designSwitchOption(leafSwitch, 'Yes').click()
+    await expect(designSwitchOption(leafSwitch, 'Yes')).toHaveAttribute('aria-pressed', 'true')
   }
 }
 

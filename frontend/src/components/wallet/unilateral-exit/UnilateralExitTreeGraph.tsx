@@ -41,7 +41,7 @@ import type { VtxoExitChildSnapshotMap } from '@/lib/wallet/lifecycle/unilateral
 import { ExitTreeCoinBadge } from '@/components/wallet/unilateral-exit/ExitTreeCoinBadge'
 import { ExitTreeInProgressBadge } from '@/components/wallet/unilateral-exit/ExitTreeInProgressBadge'
 import { UnilateralExitTreeEdgesOverlay } from '@/components/wallet/unilateral-exit/UnilateralExitTreeEdgesOverlay'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignCardDescription, designCardCornerSizeClassName } from '@/components/design/DesignCard'
 
 
 interface UnilateralExitTreeGraphProps {
@@ -298,7 +298,10 @@ export function UnilateralExitTreeGraph({
   return (
     <div
       ref={containerRef}
-      className="h-[min(480px,55vh)] min-h-[320px] w-full rounded-md border"
+      className={cn(
+        'h-[min(480px,55vh)] min-h-[320px] w-full overflow-hidden border',
+        designCardCornerSizeClassName.regular,
+      )}
       data-testid={
         topology == null
           ? 'unilateral-exit-tree-loading'

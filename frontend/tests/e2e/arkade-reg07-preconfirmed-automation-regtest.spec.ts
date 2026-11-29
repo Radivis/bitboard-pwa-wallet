@@ -53,11 +53,7 @@ test.describe('Arkade REG-07 preconfirmed automation @arkade-reg07', () => {
 
     const leafCount = await selectAllUnilateralExitLeafNodes(page)
     expect(leafCount).toBeGreaterThanOrEqual(1)
-    const selectedOutpoints = page
-      .locator('p')
-      .filter({ hasText: /^Selected leaves$/ })
-      .locator('..')
-      .locator('ul > li')
+    const selectedOutpoints = page.getByTestId('unilateral-exit-selected-leaves').locator('li')
     await expect(selectedOutpoints.first()).toBeVisible({ timeout: 60_000 })
     expect(await selectedOutpoints.count()).toBeGreaterThanOrEqual(2)
 

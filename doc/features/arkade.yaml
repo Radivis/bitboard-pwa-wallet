@@ -561,6 +561,9 @@ feature:
         - responsive VTXO tree graph (React Flow + d3-dag)
         - node detail per-outpoint VTXO exit phase from child actors (ARK-EXIT-32)
         - node detail per-outpoint remaining tree expiry copy (ARK-EXIT-35)
+        - VTXO outpoints shown as abbreviated ids (deadbeef...deadbeef:0) with a copy button for the full outpoint
+        - node detail spend ids stay abbreviated and each has a copy button for the full transaction id
+        - leaf selection switch labeled No and Yes
         - host tx graph node dark-red fill when any hosted VTXO is expired; dark-yellow fill when any expires in less than 3 days (expired wins; ARK-EXIT-35)
         - unspent host VTXO overlay (Coins before the host tx confirms, Hourglass from its first confirmation while the exit timelock runs, HandCoins once every hosted exit is complete_ready)
         - Start / Proceed / abort / Complete controls as specified by ARK-EXIT-13 and related IDs

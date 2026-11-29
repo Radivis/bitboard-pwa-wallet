@@ -33,7 +33,18 @@ import type {
   ArkadeVtxoOutpoint,
 } from '@/workers/arkade-api'
 import { includesArkadeVtxoOutpoint } from '@/workers/arkade-api'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
+import {
+  CopyableAbbreviatedId,
+  CopyableAbbreviatedTxid,
+  CopyableAbbreviatedVtxoOutpoint,
+} from '@/components/wallet/unilateral-exit/CopyableAbbreviatedId'
 
 
 interface UnilateralExitNodeDetailCardProps {
@@ -103,28 +114,37 @@ function NodeDetailVtxoOutpointRow({
 }) {
   const networkMode = useWalletStore(selectCommittedNetworkMode)
   return (
-    <li className="design-type-regular flex items-center justify-between gap-3 rounded-md border px-3 py-2">
-      <span>Outpoint {vtxoRow.vout}</span>
-      <span className="text-right text-muted-foreground">
-        {vtxoRow.amountSats != null ? (
-          <span className="design-type-addresses block tabular-nums">
-            {vtxoRow.amountSats}<BitcoinSatUnit
-              indicator={getNetworkUnitIndicator(networkMode)}
-              className="ml-[0.5ch]"
-            />
+    <li>
+      {/* Elevation-2 fill on an elevation-1 card uses the elevation-1 shadow stack. */}
+      <DesignCard
+        cornerSize="small"
+        className="bg-[var(--design-elevation-2)]"
+        data-testid="unilateral-exit-vtxo-outpoint"
+      >
+        <DesignCardContent className="design-type-regular flex-row items-center justify-between gap-3 pt-6">
+          <CopyableAbbreviatedVtxoOutpoint txid={vtxoRow.txid} vout={vtxoRow.vout} />
+          <span className="text-right text-muted-foreground">
+            {vtxoRow.amountSats != null ? (
+              <span className="design-type-addresses block tabular-nums">
+                {vtxoRow.amountSats}<BitcoinSatUnit
+                  indicator={getNetworkUnitIndicator(networkMode)}
+                  className="ml-[0.5ch]"
+                />
+              </span>
+            ) : null}
+            {phaseLabel !== '' ? (
+              <span className="block" data-testid="unilateral-exit-vtxo-phase">
+                {phaseLabel}
+              </span>
+            ) : null}
+            {vtxoRow.expiryLabel != null ? (
+              <span className="block" data-testid="unilateral-exit-vtxo-expiry">
+                {vtxoRow.expiryLabel}
+              </span>
+            ) : null}
           </span>
-        ) : null}
-        {phaseLabel !== '' ? (
-          <span className="block" data-testid="unilateral-exit-vtxo-phase">
-            {phaseLabel}
-          </span>
-        ) : null}
-        {vtxoRow.expiryLabel != null ? (
-          <span className="block" data-testid="unilateral-exit-vtxo-expiry">
-            {vtxoRow.expiryLabel}
-          </span>
-        ) : null}
-      </span>
+        </DesignCardContent>
+      </DesignCard>
     </li>
   )
 }
@@ -183,89 +203,100 @@ export function UnilateralExitNodeDetailCard({
         : 'Pending'
 
   return (
-    <div
-      className="rounded-md border bg-card p-4 shadow-sm"
-      data-testid="unilateral-exit-node-detail"
-    >
-      <div className="flex items-start gap-3">
-        <div
-          className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-full border-2 bg-background',
-            topologyNode != null && 'border-muted-foreground/20',
-          )}
-        >
-          <Icon className="size-5 text-foreground" aria-hidden />
-        </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="design-type-emphasis">
-              {formatUnilateralExitTxTypeLabel(txType, isExitStartLeaf)}
-            </p>
-            {status.status === 'confirmed' && (
-              <Check className="size-4 text-green-600" aria-label={statusLabel} />
+    <DesignCard data-testid="unilateral-exit-node-detail">
+      <DesignCardHeader className={vtxoRows.length > 0 ? undefined : 'pb-6'}>
+        <div className="flex items-start gap-3">
+          <div
+            className={cn(
+              'flex size-11 shrink-0 items-center justify-center rounded-full border-2 bg-background',
+              topologyNode != null && 'border-muted-foreground/20',
             )}
-            {status.status === 'inProgress' && (
-              <Loader2 className="size-4 animate-spin text-blue-600" aria-label={statusLabel} />
-            )}
+          >
+            <Icon className="size-5 text-foreground" aria-hidden />
           </div>
-          <p className="design-type-addresses break-all text-muted-foreground">{txid}</p>
-          <DesignCardDescription>
-            Short id: {shortTxid(txid)} · {statusLabel}
-            {status.confirmations > 0 ? ` · ${status.confirmations} conf` : ''}
-          </DesignCardDescription>
-          {topologyNode != null && topologyNode.spends.length > 0 && (
-            <DesignCardDescription>
-              Spends: {topologyNode.spends.map((spendTxid) => shortTxid(spendTxid)).join(', ')}
-            </DesignCardDescription>
-          )}
-          {vtxoRows.length > 0 && (
-            <div className="space-y-3">
-              <div className="space-y-2">
-                <p className="design-type-metadata text-muted-foreground">
-                  VTXO outpoints on this {isExitStartLeaf ? 'leaf' : 'node'}
-                </p>
-                <ul className="space-y-1">
-                  {vtxoRows.map((vtxoRow) => (
-                    <NodeDetailVtxoOutpointRow
-                      key={vtxoRow.key}
-                      vtxoRow={vtxoRow}
-                      phaseLabel={phaseLabelForVtxoRow(vtxoExitSnapshots, vtxoRow)}
-                    />
-                  ))}
-                </ul>
-              </div>
-              {isExitStartLeaf && (
-                <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
-                  <InfomodeWrapper
-                    infoId={ARKADE_INFOMODE_IDS.sharedLeafUnilateralExit}
-                    infoComponent={ArkadeSharedLeafUnilateralExitInfomodeContent}
-                    as="span"
-                  >
-                    <span className="design-type-regular">Select this leaf for exit</span>
-                  </InfomodeWrapper>
-                  <DesignSwitch
-                    aria-label="Select this leaf for exit"
-                    className="shrink-0"
-                    data-testid="unilateral-exit-leaf-select-switch"
-                    disabled={!leafSelectEnabled}
-                    value={allLeafOutpointsSelected ? 'on' : 'off'}
-                    onValueChange={(next) => {
-                      const nextSelected = next === 'on'
-                      if (nextSelected !== allLeafOutpointsSelected) {
-                        onToggleLeafTxGroup(exitStartLeafOutpoints)
-                      }
-                    }}
-                    options={[
-                      { value: 'off', label: 'Off' },
-                      { value: 'on', label: 'On' },
-                    ]}
-                  />
-                </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <DesignCardTitle>
+                {formatUnilateralExitTxTypeLabel(txType, isExitStartLeaf)}
+              </DesignCardTitle>
+              {status.status === 'confirmed' && (
+                <Check className="size-4 text-green-600" aria-label={statusLabel} />
+              )}
+              {status.status === 'inProgress' && (
+                <Loader2 className="size-4 animate-spin text-blue-600" aria-label={statusLabel} />
               )}
             </div>
-          )}
+            <CopyableAbbreviatedTxid txid={txid} />
+            <DesignCardDescription>
+              {statusLabel}
+              {status.confirmations > 0 ? ` · ${status.confirmations} conf` : ''}
+            </DesignCardDescription>
+            {topologyNode != null && topologyNode.spends.length > 0 && (
+              <DesignCardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>Spends:</span>
+                {topologyNode.spends.map((spendTxid) => (
+                  <CopyableAbbreviatedId
+                    key={spendTxid}
+                    displayText={shortTxid(spendTxid)}
+                    copyText={spendTxid}
+                    copyAriaLabel={`Copy transaction id ${spendTxid}`}
+                    copiedMessage="Transaction id copied to clipboard"
+                  />
+                ))}
+              </DesignCardDescription>
+            )}
+          </div>
         </div>
-      </div>
-    </div>
+      </DesignCardHeader>
+      {vtxoRows.length > 0 && (
+        <DesignCardContent className="space-y-3">
+          <div className="space-y-2">
+            <p className="design-type-metadata text-muted-foreground">
+              VTXO outpoints on this {isExitStartLeaf ? 'leaf' : 'node'}
+            </p>
+            <ul className="space-y-3">
+              {vtxoRows.map((vtxoRow) => (
+                <NodeDetailVtxoOutpointRow
+                  key={vtxoRow.key}
+                  vtxoRow={vtxoRow}
+                  phaseLabel={phaseLabelForVtxoRow(vtxoExitSnapshots, vtxoRow)}
+                />
+              ))}
+            </ul>
+          </div>
+          {isExitStartLeaf && (
+            <div
+              className="flex items-center justify-center gap-4"
+              data-testid="unilateral-exit-leaf-select"
+            >
+              <InfomodeWrapper
+                infoId={ARKADE_INFOMODE_IDS.sharedLeafUnilateralExit}
+                infoComponent={ArkadeSharedLeafUnilateralExitInfomodeContent}
+                as="span"
+              >
+                <span className="design-type-regular">Select this leaf for exit</span>
+              </InfomodeWrapper>
+              <DesignSwitch
+                aria-label="Select this leaf for exit"
+                className="shrink-0"
+                data-testid="unilateral-exit-leaf-select-switch"
+                disabled={!leafSelectEnabled}
+                value={allLeafOutpointsSelected ? 'on' : 'off'}
+                onValueChange={(next) => {
+                  const nextSelected = next === 'on'
+                  if (nextSelected !== allLeafOutpointsSelected) {
+                    onToggleLeafTxGroup(exitStartLeafOutpoints)
+                  }
+                }}
+                options={[
+                  { value: 'off', label: 'No' },
+                  { value: 'on', label: 'Yes' },
+                ]}
+              />
+            </div>
+          )}
+        </DesignCardContent>
+      )}
+    </DesignCard>
   )
 }
