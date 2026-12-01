@@ -31,9 +31,12 @@ describe('AutomatedFeeCapControls', () => {
   it('shows the congestion warning, the max rate, and no custom fee', () => {
     renderControls()
 
-    expect(screen.getByTestId('fee-cap-warning')).toHaveTextContent(
-      /set a reasonable maximum for the fee rate/i,
-    )
+    const warning = screen.getByTestId('fee-cap-warning')
+    expect(warning).toHaveAttribute('data-slot', 'design-banner')
+    expect(warning).toHaveAttribute('data-status', 'warning')
+    expect(warning).toHaveTextContent('Fee rates may increase suddenly due to congestion.')
+    expect(warning).toHaveTextContent(/set a reasonable maximum for the fee rate/i)
+    expect(warning.querySelector('[data-slot="design-banner-actions"]')).toBeNull()
     expect(screen.getByTestId('fee-cap-max-rate')).toHaveValue(20)
     expect(screen.queryByRole('button', { name: 'Custom' })).not.toBeInTheDocument()
   })

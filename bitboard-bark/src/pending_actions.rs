@@ -15,7 +15,7 @@ const ARKOOR_IN_PROGRESS_STATUS: &str = "This send is still in progress. Sync Ba
 const LIGHTNING_IN_PROGRESS_STATUS: &str =
     "This Lightning send is still in progress. Sync Bark to continue it.";
 const BOARD_IN_PROGRESS_STATUS: &str =
-    "This boarding is still in progress. Sync Bark to continue it.";
+    "Wait for the on-chain boarding transaction to confirm, then sync Bark again.";
 
 /// How a VTXO contributes to the balance the dashboard shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -634,5 +634,9 @@ mod tests {
         assert_eq!(value[2]["id"], "7");
         assert_eq!(value[2]["amountSats"], 8_000);
         assert!(value[2]["destination"].is_null());
+        assert_eq!(
+            value[2]["status"],
+            "Wait for the on-chain boarding transaction to confirm, then sync Bark again.",
+        );
     }
 }

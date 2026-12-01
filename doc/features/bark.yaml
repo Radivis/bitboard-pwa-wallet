@@ -60,6 +60,7 @@ feature:
     - Review shows the server fee and the on-chain amount before confirm
     - Confirm submits the exit to Bark. It does not broadcast through the on-chain Esplora client
     - A parked exit stays pending, continues on the next Bark sync, and is shown as a banner rather than a toast
+    - A pending Bark boarding tells the user to wait for the on-chain boarding transaction to confirm, then sync Bark again. Syncing before that confirmation does not finish the boarding
     - When the server rejects an exit input as already spent, that VTXO is recorded as spent and the offboard checkpoint is dropped, so a later exit cannot select it
     - A bark.offboard movement is labeled as Offboard
     - A bark.round movement whose kind is refresh is labeled Bark refresh, including a failed row
