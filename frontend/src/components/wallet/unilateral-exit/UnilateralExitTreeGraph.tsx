@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Background,
-  Controls,
   ReactFlow,
   ReactFlowProvider,
   type Node,
@@ -39,7 +38,12 @@ import type {
 import { cn } from '@/lib/shared/utils'
 import type { VtxoExitChildSnapshotMap } from '@/lib/wallet/lifecycle/unilateral-exit/vtxo-exit-machine-types'
 import { ExitTreeCoinBadge } from '@/components/wallet/unilateral-exit/ExitTreeCoinBadge'
+import { ExitTreeGraphControls } from '@/components/wallet/unilateral-exit/ExitTreeGraphControls'
 import { ExitTreeInProgressBadge } from '@/components/wallet/unilateral-exit/ExitTreeInProgressBadge'
+import {
+  exitTreeNodeFocusRingClassName,
+  exitTreeNodeSurfaceClassName,
+} from '@/components/wallet/unilateral-exit/exit-tree-node-surface'
 import { UnilateralExitTreeEdgesOverlay } from '@/components/wallet/unilateral-exit/UnilateralExitTreeEdgesOverlay'
 import { DesignCardDescription, designCardCornerSizeClassName } from '@/components/design/DesignCard'
 
@@ -140,16 +144,20 @@ function UnilateralExitTreeNode({
     ? `unilateral-exit-leaf-node-${data.txid.slice(0, 8)}`
     : `unilateral-exit-node-${data.txid.slice(0, 8)}`
   const expiryFillClass = unilateralExitTreeNodeExpiryFillClass(data.vtxoExpiryUrgency)
+  const confirmed = data.status === 'confirmed'
 
   return (
     <div
       className={cn(
-        'relative flex size-12 items-center justify-center rounded-full border-2 shadow-sm',
-        expiryFillClass ?? 'bg-background text-foreground',
+        'relative flex size-12 items-center justify-center rounded-full border-2',
+        exitTreeNodeSurfaceClassName(confirmed),
+        expiryFillClass ?? 'text-foreground',
         data.isOnExitPath ? 'border-blue-500' : 'border-muted-foreground/25',
-        data.isFocused && 'ring-2 ring-blue-300 ring-offset-2 ring-offset-background',
+        data.isFocused && exitTreeNodeFocusRingClassName,
         expiryFillClass == null && data.isSelectedLeaf && 'bg-blue-50 dark:bg-blue-950/30',
       )}
+      data-slot="exit-tree-node"
+      data-confirmed={confirmed ? 'true' : 'false'}
       data-testid={nodeTestId}
       data-expiry-urgency={data.vtxoExpiryUrgency ?? undefined}
       aria-label={`${data.txType} node`}
@@ -182,15 +190,6 @@ function UnilateralExitTreeNode({
 const nodeTypes = {
   unilateralExitTreeNode: UnilateralExitTreeNode,
 }
-
-/** Theme React Flow zoom buttons with the same tokens as app outline buttons. */
-const UNILATERAL_EXIT_GRAPH_CONTROLS_STYLE = {
-  '--xy-controls-button-background-color': 'var(--background)',
-  '--xy-controls-button-background-color-hover': 'var(--accent)',
-  '--xy-controls-button-border-color': 'var(--border)',
-  '--xy-controls-button-color': 'var(--foreground)',
-  '--xy-controls-button-color-hover': 'var(--foreground)',
-} as CSSProperties
 
 function UnilateralExitTreeGraphCanvas({
   renderEpoch,
@@ -259,7 +258,7 @@ function UnilateralExitTreeGraphCanvas({
     >
       <UnilateralExitTreeEdgesOverlay edgePaths={edgePaths} />
       <Background />
-      <Controls showInteractive={false} style={UNILATERAL_EXIT_GRAPH_CONTROLS_STYLE} />
+      <ExitTreeGraphControls />
     </ReactFlow>
   )
 }

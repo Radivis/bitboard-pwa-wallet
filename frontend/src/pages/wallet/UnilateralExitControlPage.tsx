@@ -598,19 +598,6 @@ export function UnilateralExitControlPage() {
           </>
         )}
 
-        {topologyQuery.data != null && focusedNodeId != null && (
-          <UnilateralExitNodeDetailCard
-            topology={topologyQuery.data}
-            focusedNodeId={focusedNodeId}
-            nodeStatuses={nodeStatuses}
-            selectedLeafOutpoints={jobOutpoints}
-            onToggleLeafTxGroup={toggleLeafTxGroup}
-            startableOutpoints={startableOutpoints}
-            selectionLocked={selectionLocked}
-            vtxoExitSnapshots={vtxoExitSnapshots}
-          />
-        )}
-
         {showStepProgress && (
           <DesignCardDescription
             data-testid="unilateral-exit-step-progress"
@@ -628,6 +615,20 @@ export function UnilateralExitControlPage() {
             })}
           </DesignCardDescription>
         )}
+
+        {topologyQuery.data != null && focusedNodeId != null && (
+          <UnilateralExitNodeDetailCard
+            topology={topologyQuery.data}
+            focusedNodeId={focusedNodeId}
+            nodeStatuses={nodeStatuses}
+            selectedLeafOutpoints={jobOutpoints}
+            onToggleLeafTxGroup={toggleLeafTxGroup}
+            startableOutpoints={startableOutpoints}
+            selectionLocked={selectionLocked}
+            vtxoExitSnapshots={vtxoExitSnapshots}
+          />
+        )}
+
         {shouldShowUnilateralExitBranchCompleteStatus({
           jobActive: lifecycleJobActive || machineProceeding || isProceeding,
           hasPersistedFailure: persistedFailure != null,

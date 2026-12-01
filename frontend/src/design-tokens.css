@@ -530,6 +530,20 @@
 }
 
 /*
+ * Exit-tree node. Confirmed nodes match the elevation-1 card and have no
+ * shadow. Every other node uses an elevation-3 fill and the relative
+ * elevation-2 stack, one step below that fill because the graph sits on an
+ * elevation-1 card. The variable is applied with a Tailwind shadow utility so
+ * the focus ring keeps every layer. Light and Dark share this stack.
+ */
+[data-slot="exit-tree-node"] {
+  --exit-tree-node-shadow:
+    0 2px 6px 2px rgb(0 0 0 / 0.15),
+    0 4px 10px 0 rgb(0 0 0 / 0.25),
+    inset 0 4px 9px 0 rgb(236 235 239 / 0.08);
+}
+
+/*
  * VTXO card. Fill is elevation 1. The shadow is the elevation 1 stack from
  * the Basics elevation-patterns frame. Light and Dark share that stack.
  */

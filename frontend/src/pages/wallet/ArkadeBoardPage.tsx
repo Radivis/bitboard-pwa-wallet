@@ -179,51 +179,60 @@ export function ArkadeBoardPage() {
           {boardingStatusQuery.isPending || boardingStatusQuery.isFetching ? (
             <DesignCardDescription>Checking boarding UTXOs…</DesignCardDescription>
           ) : boardingStatus ? (
-            <div className="design-type-regular rounded-md border bg-muted/20 p-3">
-              <p className="design-type-emphasis">On-chain boarding status</p>
-              <ul className="mt-2 space-y-1 text-muted-foreground">
-                <li>
-                  <InfomodeWrapper
-                    infoId={ARKADE_INFOMODE_IDS.boardStatusReady}
-                    infoTitle={ARKADE_BOARD_STATUS_READY_INFOMODE.title}
-                    infoText={ARKADE_BOARD_STATUS_READY_INFOMODE.text}
-                    as="span"
-                  >
-                    Ready to settle:{' '}
+            <DesignCard
+              cornerSize="small"
+              className="bg-[var(--design-elevation-2)]"
+              data-testid="arkade-onchain-boarding-status"
+            >
+              {/* Elevation-2 fill on an elevation-1 card uses the elevation-1 shadow stack. */}
+              <DesignCardHeader>
+                <DesignCardTitle>On-chain boarding status</DesignCardTitle>
+              </DesignCardHeader>
+              <DesignCardContent className="design-type-regular gap-2">
+                <ul className="space-y-1 text-muted-foreground">
+                  <li>
+                    <InfomodeWrapper
+                      infoId={ARKADE_INFOMODE_IDS.boardStatusReady}
+                      infoTitle={ARKADE_BOARD_STATUS_READY_INFOMODE.title}
+                      infoText={ARKADE_BOARD_STATUS_READY_INFOMODE.text}
+                      as="span"
+                    >
+                      Ready to settle:{' '}
+                      <span className="design-type-addresses tabular-nums">
+                        {formatSats(boardingStatus.spendableSats)}
+                      </span>
+                    </InfomodeWrapper>
+                  </li>
+                  <li>
+                    Pending confirmation:{' '}
                     <span className="design-type-addresses tabular-nums">
-                      {formatSats(boardingStatus.spendableSats)}
+                      {formatSats(boardingStatus.pendingSats)}
                     </span>
-                  </InfomodeWrapper>
-                </li>
-                <li>
-                  Pending confirmation:{' '}
-                  <span className="design-type-addresses tabular-nums">
-                    {formatSats(boardingStatus.pendingSats)}
-                  </span>
-                </li>
-                <li>
-                  <InfomodeWrapper
-                    infoId={ARKADE_INFOMODE_IDS.boardStatusExpired}
-                    infoTitle={ARKADE_BOARD_STATUS_EXPIRED_INFOMODE.title}
-                    infoText={ARKADE_BOARD_STATUS_EXPIRED_INFOMODE.text}
-                    as="span"
-                  >
-                    Unilateral exit only:{' '}
-                    <span className="design-type-addresses tabular-nums">
-                      {formatSats(boardingStatus.expiredSats)}
-                    </span>
-                  </InfomodeWrapper>
-                </li>
-              </ul>
-              {boardingStatus.spendableSats === 0 &&
-              boardingStatus.pendingSats === 0 &&
-              boardingStatus.expiredSats === 0 ? (
-                <p className="mt-2 text-muted-foreground">
-                  No UTXOs detected at this boarding address yet. Confirm the send used the address
-                  above, not your regular on-chain receive address.
-                </p>
-              ) : null}
-            </div>
+                  </li>
+                  <li>
+                    <InfomodeWrapper
+                      infoId={ARKADE_INFOMODE_IDS.boardStatusExpired}
+                      infoTitle={ARKADE_BOARD_STATUS_EXPIRED_INFOMODE.title}
+                      infoText={ARKADE_BOARD_STATUS_EXPIRED_INFOMODE.text}
+                      as="span"
+                    >
+                      Unilateral exit only:{' '}
+                      <span className="design-type-addresses tabular-nums">
+                        {formatSats(boardingStatus.expiredSats)}
+                      </span>
+                    </InfomodeWrapper>
+                  </li>
+                </ul>
+                {boardingStatus.spendableSats === 0 &&
+                boardingStatus.pendingSats === 0 &&
+                boardingStatus.expiredSats === 0 ? (
+                  <p className="text-muted-foreground">
+                    No UTXOs detected at this boarding address yet. Confirm the send used the address
+                    above, not your regular on-chain receive address.
+                  </p>
+                ) : null}
+              </DesignCardContent>
+            </DesignCard>
           ) : null}
 
           <DesignButton

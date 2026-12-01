@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Background,
-  Controls,
   ReactFlow,
   ReactFlowProvider,
   type Node,
@@ -12,7 +11,12 @@ import { Check, Megaphone, Pickaxe, Wallet, type LucideIcon } from 'lucide-react
 import { toast } from 'sonner'
 import { BarkExitTreeEdgesOverlay } from '@/components/bark/BarkExitTreeEdgesOverlay'
 import { ExitTreeCoinBadge } from '@/components/wallet/unilateral-exit/ExitTreeCoinBadge'
+import { ExitTreeGraphControls } from '@/components/wallet/unilateral-exit/ExitTreeGraphControls'
 import { ExitTreeInProgressBadge } from '@/components/wallet/unilateral-exit/ExitTreeInProgressBadge'
+import {
+  exitTreeNodeFocusRingClassName,
+  exitTreeNodeSurfaceClassName,
+} from '@/components/wallet/unilateral-exit/exit-tree-node-surface'
 import {
   formatUnilateralExitTxTypeLabel,
   resolveUnilateralExitNodeIconKind,
@@ -46,14 +50,6 @@ interface BarkExitTreeGraphProps {
   vtxoRows: BarkVtxoRow[]
   unfundedParentTxids: readonly string[]
 }
-
-const GRAPH_CONTROLS_STYLE = {
-  '--xy-controls-button-background-color': 'var(--background)',
-  '--xy-controls-button-background-color-hover': 'var(--accent)',
-  '--xy-controls-button-border-color': 'var(--border)',
-  '--xy-controls-button-color': 'var(--foreground)',
-  '--xy-controls-button-color-hover': 'var(--foreground)',
-} as CSSProperties
 
 const BARK_EXIT_PHASE_BADGE: Partial<
   Record<BarkExitNodePhase, { icon: LucideIcon; iconName: string }>
@@ -89,13 +85,17 @@ function BarkExitTreeNode({ data }: NodeProps<Node<BarkExitTreeNodeData>>) {
   const typeLabel = formatUnilateralExitTxTypeLabel(data.txType, data.isLeaf)
   const phaseBadge = barkExitPhaseBadge(data.phase)
   const phaseLabel = barkExitNodePhaseLabel(data.phase) ?? undefined
+  const confirmed = data.phase === BARK_EXIT_NODE_PHASE.confirmed
   return (
     <div
       className={cn(
-        'relative flex size-12 items-center justify-center rounded-full border-2 bg-background shadow-sm',
+        'relative flex size-12 items-center justify-center rounded-full border-2',
+        exitTreeNodeSurfaceClassName(confirmed),
         data.isOnExitPath ? 'border-blue-500' : 'border-muted-foreground/25',
-        data.isFocused && 'ring-2 ring-blue-300 ring-offset-2 ring-offset-background',
+        data.isFocused && exitTreeNodeFocusRingClassName,
       )}
+      data-slot="exit-tree-node"
+      data-confirmed={confirmed ? 'true' : 'false'}
       data-testid={`bark-exit-tree-node-${data.txid}`}
       data-status={data.status}
       data-icon={iconKind}
@@ -176,7 +176,7 @@ function BarkExitTreeCanvas({
     >
       <BarkExitTreeEdgesOverlay edgePaths={edgePaths} />
       <Background />
-      <Controls showInteractive={false} style={GRAPH_CONTROLS_STYLE} />
+      <ExitTreeGraphControls />
     </ReactFlow>
   )
 }

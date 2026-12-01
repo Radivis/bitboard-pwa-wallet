@@ -533,6 +533,7 @@ feature:
       - file: frontend/src/routes/wallet/arkade/board.tsx
       - visible_elements:
         - boarding address from SDK
+        - On-chain boarding status as a nested card: elevation 2 fill, elevation 1 shadow, small corners
         - amount to send from on-chain wallet
         - steps for confirm on-chain then onboard via Ramps
         - one pending batch-intent banner per open intent (processing spinner or timed-out Hourglass; Cancel/Retry per ARK-BATCH-10/11; offboard banner shows truncated on-chain destination when present)
