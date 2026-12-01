@@ -470,13 +470,13 @@ feature:
           getInfo publishes it, or an explicit not-published message when it is null) but is not
           mounted on the Management Arkade card. A later page will surface it.
       - id: ARK-VTX-03
-        description: Hide finalized defaults on; toggle shows finalized cards
+        description: Hide is selected by default for finalized coins, and Show lists those cards
       - id: ARK-VTX-04
         description: Search filters by partial id or sats amount
       - id: ARK-VTX-05
-        description: Classification chips filter grid; counts reflect full list
+        description: The VTXO type switch filters the grid, using the same icons as the cards, and counts come from the full list
       - id: ARK-VTX-06
-        description: Pagination at 20 cards when filtered count exceeds page size
+        description: Pagination shows 6 cards below the two-column grid, 12 cards while the grid has two columns, and 18 cards from three columns up
       - id: ARK-VTX-07
         description: Management panel links to VTXO viewer
   pages:
@@ -543,13 +543,15 @@ feature:
       - path: /wallet/arkade/vtxos
       - file: frontend/src/routes/wallet/arkade/vtxos.tsx
       - visible_elements:
+        - page title Arkade VTXOs
         - VTXO card grid (id, amount, classification, flag chips, created/expiry, Emergency exit phase when not idle)
-        - search by id or sats amount
-        - classification filter chips with counts
+        - search by id or sats amount, inside the search and filter card
+        - VTXO type switch with the card icons and counts from the full list
         - sort by amount, expiry, or created
-        - hide finalized toggle (default on)
-        - pagination at 20 cards per page
+        - Hide and Show switch beside the finalized label, Hide by default
+        - pagination above the cards, 6 cards on a small screen, 12 on a medium screen, and 18 on a large screen
         - fromSnapshotSyncedAt subtitle when list served from local snapshot
+        - Legend card explaining each classification and the preconfirmed, recoverable, unrolled, swept, and spent tags
       - requirements:
         - Contracts ARK-VTX-01 through ARK-VTX-07
         - Shown only when isArkadeEnabled and current network supports Arkade

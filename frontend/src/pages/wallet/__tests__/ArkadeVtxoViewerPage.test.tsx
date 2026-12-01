@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { ArkadeVtxoViewerPage } from '@/pages/wallet/ArkadeVtxoViewerPage'
 import { renderWithProviders } from '@/test-utils/test-providers'
-import { ARKADE_VTXO_VIEWER_PAGE_SIZE } from '@/lib/arkade/arkade-vtxo-viewer-display'
 import type { VtxoExitChildSnapshotMap } from '@/lib/wallet/lifecycle/unilateral-exit/vtxo-exit-machine-types'
 import type {
   ArkadeVtxoListResult,
@@ -77,6 +76,14 @@ vi.mock('@/hooks/useUnilateralExitLifecycleSnapshot', () => ({
   useVtxoExitSnapshots: () => vtxoExitSnapshotsMock(),
 }))
 
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    writable: true,
+    value: width,
+  })
+}
+
 function sampleRow(
   overrides: Partial<ArkadeVtxoRowBase> & Pick<ArkadeVtxoRowBase, 'id'>,
 ): ArkadeVtxoRowBase {
@@ -143,7 +150,7 @@ describe('ArkadeVtxoViewerPage', () => {
   it('shows finalized cards when hide finalized is turned off', () => {
     renderWithProviders(<ArkadeVtxoViewerPage />)
 
-    fireEvent.click(screen.getByLabelText('Hide finalized'))
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }))
 
     expect(screen.getByTestId('arkade-vtxo-card-final:1')).toBeInTheDocument()
   })
@@ -169,24 +176,74 @@ describe('ArkadeVtxoViewerPage', () => {
   })
 
   it('paginate_vtxos_page_boundary', () => {
-    const rows = Array.from({ length: ARKADE_VTXO_VIEWER_PAGE_SIZE + 2 }, (_, index) =>
-      sampleRow({ id: `row:${index}` }),
-    )
+    const rows = Array.from({ length: 20 }, (_, index) => sampleRow({ id: `row:${index}` }))
     vtxoListQueryMock.mockReturnValue({
       data: { rows, fromSnapshotSyncedAt: null },
       isLoading: false,
     })
 
-    renderWithProviders(<ArkadeVtxoViewerPage />)
+    setViewportWidth(639)
+    const smallScreen = renderWithProviders(<ArkadeVtxoViewerPage />)
+    expect(screen.getByTestId('arkade-vtxo-card-row:5')).toBeInTheDocument()
+    expect(screen.queryByTestId('arkade-vtxo-card-row:6')).not.toBeInTheDocument()
+    smallScreen.unmount()
 
-    expect(screen.getByTestId('arkade-vtxo-card-row:0')).toBeInTheDocument()
-    expect(screen.queryByTestId(`arkade-vtxo-card-row:${ARKADE_VTXO_VIEWER_PAGE_SIZE}`)).not.toBeInTheDocument()
+    setViewportWidth(640)
+    const mediumScreen = renderWithProviders(<ArkadeVtxoViewerPage />)
+    expect(screen.getByTestId('arkade-vtxo-card-row:11')).toBeInTheDocument()
+    expect(screen.queryByTestId('arkade-vtxo-card-row:12')).not.toBeInTheDocument()
+    mediumScreen.unmount()
+
+    setViewportWidth(1024)
+    renderWithProviders(<ArkadeVtxoViewerPage />)
+    const firstCard = screen.getByTestId('arkade-vtxo-card-row:0')
+    const controlsBeforeCards =
+      screen.getByRole('button', { name: 'Next page' }).compareDocumentPosition(firstCard) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+    expect(controlsBeforeCards).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Next page' }).closest('[data-slot="design-pagination"]')
+        ?.parentElement?.className,
+    ).not.toContain('border-t')
+    expect(screen.getByTestId('arkade-vtxo-card-row:17')).toBeInTheDocument()
+    expect(screen.queryByTestId('arkade-vtxo-card-row:18')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
 
-    expect(
-      screen.getByTestId(`arkade-vtxo-card-row:${ARKADE_VTXO_VIEWER_PAGE_SIZE}`),
-    ).toBeInTheDocument()
+    expect(screen.getByTestId('arkade-vtxo-card-row:18')).toBeInTheDocument()
     expect(screen.queryByTestId('arkade-vtxo-card-row:0')).not.toBeInTheDocument()
+  })
+
+  it('titles the page Arkade VTXOs and explains classifications and flag tags', () => {
+    renderWithProviders(<ArkadeVtxoViewerPage />)
+
+    expect(screen.getByRole('heading', { name: 'Arkade VTXOs' })).toBeInTheDocument()
+    const legend = screen.getByTestId('arkade-vtxo-legend')
+    expect(legend).toHaveTextContent('The operator has not confirmed this coin in a round yet.')
+    expect(legend).toHaveTextContent('Settled in a round and available off-chain.')
+    expect(legend).toHaveTextContent(
+      'Swept, or below the dust limit, so it can be settled back into the wallet now.',
+    )
+    expect(legend).toHaveTextContent(
+      'Expired and still waiting for the operator to sweep it before it can be settled.',
+    )
+    expect(legend).toHaveTextContent(
+      'Created by an operator signer that has expired, so it needs recovery.',
+    )
+    expect(legend).toHaveTextContent('Published on-chain and not spent yet.')
+    expect(legend).toHaveTextContent(
+      'Spent or swept, and not one of the earlier cases, so it is no longer an active coin.',
+    )
+    expect(legend.querySelector('.lucide-coins')).toHaveClass('size-6')
+    expect(legend).toHaveTextContent('The round has not confirmed this coin yet.')
+    expect(legend).toHaveTextContent('The operator can still settle this coin.')
+    expect(legend).toHaveTextContent('An emergency exit has published this coin on-chain.')
+    expect(legend).toHaveTextContent('The operator has swept this coin.')
+    expect(legend).toHaveTextContent('This coin has been spent.')
+
+    const legendBeforeBack =
+      legend.compareDocumentPosition(screen.getByRole('link', { name: 'Back to wallet' })) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+    expect(legendBeforeBack).toBeTruthy()
   })
 })

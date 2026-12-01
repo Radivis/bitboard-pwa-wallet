@@ -6,12 +6,15 @@ import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { arkadeSessionBlockingScreen } from '@/components/arkade/arkade-session-blocking-screen'
 import { ArkadeVtxoCard } from '@/components/arkade/ArkadeVtxoCard'
 import { ArkadeVtxoClassificationIcon } from '@/components/arkade/ArkadeVtxoClassificationIcon'
+import { ArkadeVtxoLegend } from '@/components/arkade/ArkadeVtxoLegend'
 import { CardPagination } from '@/components/CardPagination'
 import { PageHeader } from '@/components/PageHeader'
 import { DesignButton } from '@/components/design/DesignButton'
+import { DesignCard, DesignCardContent, DesignCardDescription } from '@/components/design/DesignCard'
 import { DesignInput } from '@/components/design/DesignInput'
+import { DesignOptionMenu, type DesignOptionMenuOption } from '@/components/design/DesignOptionMenu'
+import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { RailSyncWarningBanner } from '@/components/wallet/RailSyncWarningBanner'
 import {
   useArkadeLoadLifecycleSnapshot,
@@ -21,9 +24,9 @@ import {
 import { useArkadeManualSyncMutation } from '@/hooks/useRailManualSyncMutations'
 import { useArkadeVtxoListQuery } from '@/hooks/useArkadeQueries'
 import { useVtxoExitSnapshots } from '@/hooks/useUnilateralExitLifecycleSnapshot'
+import { useVtxoCardPageSize } from '@/hooks/useVtxoCardPageSize'
 import {
   ARKADE_VTXO_CLASSIFICATIONS,
-  ARKADE_VTXO_VIEWER_PAGE_SIZE,
   EMPTY_ARKADE_VTXO_ROWS,
   countArkadeVtxoClassifications,
   filterArkadeVtxoRows,
@@ -35,7 +38,28 @@ import {
 import { isArkadeActiveForNetworkMode } from '@/lib/arkade/arkade-utils'
 import type { ArkadeVtxoClassification } from '@/workers/arkade-api'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+
+const ARKADE_VTXO_FINALIZED_VISIBILITY_OPTIONS = [
+  { value: 'hide', label: 'Hide' },
+  { value: 'show', label: 'Show' },
+] as const
+
+type ArkadeVtxoFinalizedVisibility = (typeof ARKADE_VTXO_FINALIZED_VISIBILITY_OPTIONS)[number]['value']
+
+const ARKADE_VTXO_CLASSIFICATION_FILTER_ALL = 'all'
+
+type ArkadeVtxoClassificationFilterValue =
+  | typeof ARKADE_VTXO_CLASSIFICATION_FILTER_ALL
+  | ArkadeVtxoClassification
+
+const ARKADE_VTXO_SORT_OPTIONS: readonly DesignOptionMenuOption<ArkadeVtxoSortKey>[] = [
+  { value: 'expiry_asc', label: 'Expiry (soonest)' },
+  { value: 'expiry_desc', label: 'Expiry (latest)' },
+  { value: 'amount_desc', label: 'Amount (high to low)' },
+  { value: 'amount_asc', label: 'Amount (low to high)' },
+  { value: 'created_desc', label: 'Created (newest)' },
+  { value: 'created_asc', label: 'Created (oldest)' },
+]
 
 
 export function ArkadeVtxoViewerPage() {
@@ -53,10 +77,11 @@ export function ArkadeVtxoViewerPage() {
   const [hideFinalized, setHideFinalized] = useState(true)
   const [sortKey, setSortKey] = useState<ArkadeVtxoSortKey>('expiry_asc')
   const [pageIndex, setPageIndex] = useState(0)
+  const pageSize = useVtxoCardPageSize()
 
   useEffect(() => {
     setPageIndex(0)
-  }, [searchQuery, classificationFilter, hideFinalized, sortKey])
+  }, [searchQuery, classificationFilter, hideFinalized, sortKey, pageSize])
 
   const allRows = vtxoListQuery.data?.rows ?? EMPTY_ARKADE_VTXO_ROWS
   const classificationCounts = useMemo(
@@ -77,16 +102,29 @@ export function ArkadeVtxoViewerPage() {
     [allRows, classificationFilter, hideFinalized, searchQuery, sortKey],
   )
 
-  const pageRows = paginateArkadeVtxoRows(
-    filteredRows,
-    pageIndex,
-    ARKADE_VTXO_VIEWER_PAGE_SIZE,
+  const pageRows = paginateArkadeVtxoRows(filteredRows, pageIndex, pageSize)
+  const classificationFilterValue: ArkadeVtxoClassificationFilterValue =
+    classificationFilter ?? ARKADE_VTXO_CLASSIFICATION_FILTER_ALL
+  const classificationFilterOptions = useMemo(
+    (): readonly DesignSwitchOption<ArkadeVtxoClassificationFilterValue>[] => [
+      {
+        value: ARKADE_VTXO_CLASSIFICATION_FILTER_ALL,
+        label: `All (${allRows.length})`,
+      },
+      ...ARKADE_VTXO_CLASSIFICATIONS.map((classification) => ({
+        value: classification,
+        label: `${getArkadeVtxoClassificationLabel(classification)} (${classificationCounts[classification]})`,
+        icon: <ArkadeVtxoClassificationIcon classification={classification} />,
+        showLabel: true,
+      })),
+    ],
+    [allRows.length, classificationCounts],
   )
 
   if (!isArkadeActiveForNetworkMode(networkMode)) {
     return (
       <div className="space-y-4">
-        <PageHeader title="VTXOs" icon={ArkadeIcon} />
+        <PageHeader title="Arkade VTXOs" icon={ArkadeIcon} />
         <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
         <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet">Back</Link>
@@ -109,7 +147,7 @@ export function ArkadeVtxoViewerPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="VTXOs" icon={ArkadeIcon} />
+      <PageHeader title="Arkade VTXOs" icon={ArkadeIcon} />
       {fromSnapshotSyncedAt != null && fromSnapshotSyncedAt > 0 ? (
         <DesignCardDescription>
           From snapshot synced{' '}
@@ -126,71 +164,57 @@ export function ArkadeVtxoViewerPage() {
         isRetrying={arkadeRail.syncPhase === 'syncing' || arkadeManualSync.isPending}
       />
 
-      <div className="space-y-4 rounded-lg border p-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="arkade-vtxo-search">Search</Label>
-            <DesignInput
-              id="arkade-vtxo-search"
-              leadingIcon={Search}
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="VTXO id or sats amount"
-            />
+      <DesignCard>
+        <DesignCardContent className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="arkade-vtxo-search">Search</Label>
+              <DesignInput
+                id="arkade-vtxo-search"
+                leadingIcon={Search}
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="VTXO id or sats amount"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="arkade-vtxo-sort">Sort</Label>
+              <DesignOptionMenu
+                id="arkade-vtxo-sort"
+                className="w-full"
+                ariaLabel="Sort"
+                value={sortKey}
+                options={ARKADE_VTXO_SORT_OPTIONS}
+                onValueChange={setSortKey}
+              />
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="arkade-vtxo-sort">Sort</Label>
-            <select
-              id="arkade-vtxo-sort"
-              className="design-type-addresses flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 shadow-xs"
-              value={sortKey}
-              onChange={(event) => setSortKey(event.target.value as ArkadeVtxoSortKey)}
-            >
-              <option value="expiry_asc">Expiry (soonest)</option>
-              <option value="expiry_desc">Expiry (latest)</option>
-              <option value="amount_desc">Amount (high to low)</option>
-              <option value="amount_asc">Amount (low to high)</option>
-              <option value="created_desc">Created (newest)</option>
-              <option value="created_asc">Created (oldest)</option>
-            </select>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <Switch
-            id="arkade-vtxo-hide-finalized"
-            checked={hideFinalized}
-            onCheckedChange={setHideFinalized}
-          />
-          <Label htmlFor="arkade-vtxo-hide-finalized">Hide finalized</Label>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <DesignButton
-            type="button"
-            appearance={classificationFilter == null ? 'primary' : 'secondary'}
-            onClick={() => setClassificationFilter(null)}
-          >
-            All ({allRows.length})
-          </DesignButton>
-          {ARKADE_VTXO_CLASSIFICATIONS.map((classification) => (
-            <DesignButton
-              key={classification}
-              type="button"
-              appearance={classificationFilter === classification ? 'primary' : 'secondary'}
-              onClick={() =>
-                setClassificationFilter((current) =>
-                  current === classification ? null : classification,
-                )
+          <div className="flex flex-wrap items-center gap-3">
+            <DesignSwitch
+              aria-label="Finalized"
+              value={hideFinalized ? 'hide' : 'show'}
+              onValueChange={(value: ArkadeVtxoFinalizedVisibility) =>
+                setHideFinalized(value === 'hide')
               }
-              icon={<ArkadeVtxoClassificationIcon classification={classification} />}
-            >
-              {getArkadeVtxoClassificationLabel(classification)} (
-              {classificationCounts[classification]})
-            </DesignButton>
-          ))}
-        </div>
-      </div>
+              options={ARKADE_VTXO_FINALIZED_VISIBILITY_OPTIONS}
+            />
+            <span className="design-type-regular text-[var(--design-text-regular)]">finalized</span>
+          </div>
+
+          <DesignSwitch
+            aria-label="VTXO type"
+            wrap
+            value={classificationFilterValue}
+            onValueChange={(value) =>
+              setClassificationFilter(
+                value === ARKADE_VTXO_CLASSIFICATION_FILTER_ALL ? null : value,
+              )
+            }
+            options={classificationFilterOptions}
+          />
+        </DesignCardContent>
+      </DesignCard>
 
       {vtxoListQuery.isLoading ? (
         <DesignCardDescription className="flex items-center gap-2">
@@ -203,11 +227,12 @@ export function ArkadeVtxoViewerPage() {
         <DesignCardDescription>No VTXOs match the current filters.</DesignCardDescription>
       ) : (
         <CardPagination
-          pageSize={ARKADE_VTXO_VIEWER_PAGE_SIZE}
+          pageSize={pageSize}
           totalCount={filteredRows.length}
           pageIndex={pageIndex}
           onPageChange={setPageIndex}
           ariaLabel="VTXO page"
+          controlsPlacement="top"
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {pageRows.map((row) => (
@@ -220,6 +245,8 @@ export function ArkadeVtxoViewerPage() {
           </div>
         </CardPagination>
       )}
+
+      <ArkadeVtxoLegend />
 
       <DesignButton type="button" appearance="secondary" asChild>
         <Link to="/wallet">Back to wallet</Link>

@@ -128,6 +128,27 @@ describe('bark-vtxo-viewer-display', () => {
     expect(sortBarkVtxoRows(rows, 'amount_desc').map((row) => row.id)).toEqual(['soon:1', 'late:0'])
   })
 
+  it('sorts a missing created time as newer than every recorded time', () => {
+    const rows = [
+      sampleRow({ id: 'older:0', createdAtUnixSeconds: 1_000 }),
+      sampleRow({ id: 'newer:1', createdAtUnixSeconds: 2_000 }),
+      sampleRow({ id: 'unknown:2', createdAtUnixSeconds: null }),
+      sampleRow({ id: 'unset:3', createdAtUnixSeconds: 0 }),
+    ]
+    expect(sortBarkVtxoRows(rows, 'created_desc').map((row) => row.id)).toEqual([
+      'unknown:2',
+      'unset:3',
+      'newer:1',
+      'older:0',
+    ])
+    expect(sortBarkVtxoRows(rows, 'created_asc').map((row) => row.id)).toEqual([
+      'older:0',
+      'newer:1',
+      'unknown:2',
+      'unset:3',
+    ])
+  })
+
   it('pages by the requested page size', () => {
     const pageSize = 6
     const rows = Array.from({ length: pageSize + 1 }, (_, index) =>

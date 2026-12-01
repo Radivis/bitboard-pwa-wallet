@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ARKADE_VTXO_VIEWER_PAGE_SIZE,
   filterArkadeVtxoRows,
   formatArkadeVtxoUnilateralExitPhaseLine,
   getArkadeVtxoFlagChips,
@@ -132,14 +131,15 @@ describe('arkade-vtxo-viewer-display', () => {
   })
 
   it('paginate_vtxos_page_boundary', () => {
-    const rows = Array.from({ length: ARKADE_VTXO_VIEWER_PAGE_SIZE + 3 }, (_, index) =>
+    const pageSize = 6
+    const rows = Array.from({ length: pageSize + 3 }, (_, index) =>
       sampleRow({ id: `row:${index}` }),
     )
 
-    const pageZero = paginateArkadeVtxoRows(rows, 0, ARKADE_VTXO_VIEWER_PAGE_SIZE)
-    const pageOne = paginateArkadeVtxoRows(rows, 1, ARKADE_VTXO_VIEWER_PAGE_SIZE)
+    const pageZero = paginateArkadeVtxoRows(rows, 0, pageSize)
+    const pageOne = paginateArkadeVtxoRows(rows, 1, pageSize)
 
-    expect(pageZero).toHaveLength(ARKADE_VTXO_VIEWER_PAGE_SIZE)
+    expect(pageZero).toHaveLength(pageSize)
     expect(pageOne).toHaveLength(3)
   })
 })

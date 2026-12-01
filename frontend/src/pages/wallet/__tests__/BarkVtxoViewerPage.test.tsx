@@ -264,7 +264,7 @@ describe('BarkVtxoViewerPage', () => {
     expect(legend.querySelector('.lucide-square-arrow-right-exit')).toBeTruthy()
     expect(legend).toHaveTextContent('Registered')
     expect(legend).toHaveTextContent(
-      "The Bark server has this coin's id and its signed exit chain. Recovery means restoring this wallet from the Bark server. The tag stays once that has happened.",
+      "The Bark server has this coin's id and its signed exit chain, so that it can be recovered. Recovery means restoring this wallet from the Bark server. The tag stays once that has happened.",
     )
 
     const legendBeforeBack =

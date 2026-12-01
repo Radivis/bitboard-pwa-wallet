@@ -17,7 +17,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { Label } from '@/components/ui/label'
 import { RailSyncErrorBanner } from '@/components/wallet/RailSyncErrorBanner'
 import { useBarkLoadLifecycleSnapshot } from '@/hooks/useBarkLoadLifecycleSnapshot'
-import { useBarkVtxoViewerPageSize } from '@/hooks/useBarkVtxoViewerPageSize'
+import { useVtxoCardPageSize } from '@/hooks/useVtxoCardPageSize'
 import { useBarkSyncLifecycleSnapshot } from '@/hooks/useBarkSyncLifecycleSnapshot'
 import { useBarkEmergencyExitQuery } from '@/hooks/useBarkEmergencyExitQuery'
 import { useBarkExitTopologyQuery } from '@/hooks/useBarkExitTopologyQuery'
@@ -80,6 +80,8 @@ const BARK_VTXO_SORT_OPTIONS: readonly DesignOptionMenuOption<BarkVtxoSortKey>[]
   { value: 'expiry_desc', label: 'Expiry (latest)' },
   { value: 'amount_desc', label: 'Amount (high to low)' },
   { value: 'amount_asc', label: 'Amount (low to high)' },
+  { value: 'created_desc', label: 'Created (newest)' },
+  { value: 'created_asc', label: 'Created (oldest)' },
 ]
 
 const EMPTY_BARK_EMERGENCY_EXIT_ROWS: BarkEmergencyExitRow[] = []
@@ -126,7 +128,7 @@ export function BarkVtxoViewerPage() {
   const [hideFinished, setHideFinished] = useState(true)
   const [sortKey, setSortKey] = useState<BarkVtxoSortKey>('expiry_asc')
   const [pageIndex, setPageIndex] = useState(0)
-  const pageSize = useBarkVtxoViewerPageSize()
+  const pageSize = useVtxoCardPageSize()
 
   useEffect(() => {
     setPageIndex(0)

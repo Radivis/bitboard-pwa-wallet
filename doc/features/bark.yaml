@@ -495,7 +495,7 @@ feature:
         description: Pagination shows 6 cards below the two-column grid, 12 cards while the grid has two columns, and 18 cards from three columns up
         implemented_by:
           - frontend/src/pages/wallet/__tests__/BarkVtxoViewerPage.test.tsx
-          - frontend/src/hooks/__tests__/useBarkVtxoViewerPageSize.test.ts
+          - frontend/src/hooks/__tests__/useVtxoCardPageSize.test.ts
       - id: BARK-VTX-08
         description: A pending offboard is a status banner on the management panel
         implemented_by: frontend/src/components/wallet/__tests__/BarkPanel.test.tsx
@@ -669,7 +669,7 @@ feature:
           - VTXO card grid with id, amount, Bark state, created time from the producing movement, omitted when that movement is unknown, an approximate expiry datetime prefixed with ~, a lock line that names the pending action or history label, Registered when registered, and Emergency exit phase when the coin has a live exit, is claimed, or was swept or seized. The block count is not shown
           - search by id or sats amount
           - VTXO type switch with the card icons and counts from the full list, inside the search and filter card
-          - sort by amount or expiry height
+          - sort by amount, expiry height, or created time. A coin with no created time sorts as the newest
           - Hide and Show switch beside the spent and exited label, Hide by default, keeping a live emergency exit, an anchor-swept coin, and a checkpoint-seized coin listed
           - pagination above the cards, 6 cards on a small screen, 12 on a medium screen, and 18 on a large screen
           - last successful sync subtitle when a sync time is known

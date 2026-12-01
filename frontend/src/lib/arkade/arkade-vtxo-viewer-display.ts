@@ -9,7 +9,6 @@ import type {
   ArkadeVtxoRowBase,
 } from '@/workers/arkade-api'
 
-export const ARKADE_VTXO_VIEWER_PAGE_SIZE = 20
 export const EMPTY_ARKADE_VTXO_ROWS: ArkadeVtxoRowBase[] = []
 
 export type ArkadeVtxoSortKey =

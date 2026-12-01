@@ -30,7 +30,26 @@ export function barkVtxoListPresentation(input: {
 
 export const EMPTY_BARK_VTXO_ROWS: BarkVtxoRow[] = []
 
-export type BarkVtxoSortKey = 'expiry_asc' | 'expiry_desc' | 'amount_desc' | 'amount_asc'
+export type BarkVtxoSortKey =
+  | 'expiry_asc'
+  | 'expiry_desc'
+  | 'amount_desc'
+  | 'amount_asc'
+  | 'created_desc'
+  | 'created_asc'
+
+/**
+ * A missing or non-positive created time sorts as newer than every recorded movement.
+ * Those coins have no producing movement, so they are treated as created now.
+ */
+const BARK_VTXO_MISSING_CREATED_AT_SORT_SECONDS = Number.MAX_SAFE_INTEGER
+
+function barkVtxoCreatedAtSortSeconds(unixSeconds: number | null): number {
+  if (unixSeconds == null || unixSeconds <= 0) {
+    return BARK_VTXO_MISSING_CREATED_AT_SORT_SECONDS
+  }
+  return unixSeconds
+}
 
 const BARK_VTXO_STATE_LABELS: Record<BarkVtxoState, string> = {
   spendable: 'Spendable',
@@ -143,6 +162,16 @@ export function sortBarkVtxoRows(rows: BarkVtxoRow[], sortKey: BarkVtxoSortKey):
         return right.expiryHeight - left.expiryHeight
       case 'expiry_asc':
         return left.expiryHeight - right.expiryHeight
+      case 'created_desc':
+        return (
+          barkVtxoCreatedAtSortSeconds(right.createdAtUnixSeconds) -
+          barkVtxoCreatedAtSortSeconds(left.createdAtUnixSeconds)
+        )
+      case 'created_asc':
+        return (
+          barkVtxoCreatedAtSortSeconds(left.createdAtUnixSeconds) -
+          barkVtxoCreatedAtSortSeconds(right.createdAtUnixSeconds)
+        )
     }
   })
   return sorted
