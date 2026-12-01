@@ -248,4 +248,38 @@ describe('watchBarkEmergencyExitTips', () => {
     expect(onProgressError).toHaveBeenCalledTimes(1)
     expect(attempts).toBe(2)
   })
+
+  it('stops without reading the tip when no emergency exit is listed', async () => {
+    const fetchTip = vi.fn(async () => tipAtTen)
+    const progress = vi.fn(async () => undefined)
+    const onListed = vi.fn(async () => undefined)
+    const onProgressStart = vi.fn()
+    const onNoLiveExits = vi.fn()
+    const wait = vi.fn(async () => undefined)
+
+    await watchBarkEmergencyExitTips({
+      signal: new AbortController().signal,
+      readGate: async () => ({
+        proceedAutomatically: true,
+        walletUnlocked: true,
+        sameWallet: true,
+        sameNetwork: true,
+        sessionLoaded: true,
+      }),
+      fetchTip,
+      listExitCount: async () => 0,
+      progress,
+      wait,
+      onListed,
+      onProgressStart,
+      onNoLiveExits,
+    })
+
+    expect(fetchTip).not.toHaveBeenCalled()
+    expect(progress).not.toHaveBeenCalled()
+    expect(onListed).not.toHaveBeenCalled()
+    expect(onProgressStart).not.toHaveBeenCalled()
+    expect(wait).not.toHaveBeenCalled()
+    expect(onNoLiveExits).toHaveBeenCalledTimes(1)
+  })
 })

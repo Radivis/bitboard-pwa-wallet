@@ -97,6 +97,8 @@ export async function watchBarkEmergencyExitTips(deps: {
   onProgressStart?: () => void
   onProgressSuccess?: () => void
   onProgressIdle?: () => void
+  /** The list is empty, so the poll stops. In-flight progress and its error should clear. */
+  onNoLiveExits?: () => void
   onProgressError?: (error: unknown) => void
   onTipReadError?: (error: unknown) => void
 }): Promise<void> {
@@ -104,8 +106,6 @@ export async function watchBarkEmergencyExitTips(deps: {
   let justBecameActive = true
   let rememberNextTipWithoutProgress = false
   while (!deps.signal.aborted) {
-    if (justBecameActive) deps.onProgressStart?.()
-
     let session: BarkEmergencyExitAutomationSessionGate
     try {
       session = await deps.readGate()
@@ -120,23 +120,28 @@ export async function watchBarkEmergencyExitTips(deps: {
       return
     }
 
+    let exitCount: number
+    try {
+      exitCount = await deps.listExitCount()
+    } catch {
+      if (deps.signal.aborted) return
+      await deps.wait(deps.signal)
+      continue
+    }
+    if (deps.signal.aborted) return
+    if (exitCount < 1) {
+      deps.onNoLiveExits?.()
+      return
+    }
+
+    if (justBecameActive) deps.onProgressStart?.()
+
     let nextTip: BarkEmergencyExitTip | null = null
     try {
       nextTip = await deps.fetchTip()
     } catch (error) {
       if (deps.signal.aborted) return
       deps.onTipReadError?.(error)
-    }
-    if (deps.signal.aborted) return
-
-    let exitCount: number
-    try {
-      exitCount = await deps.listExitCount()
-    } catch {
-      if (deps.signal.aborted) return
-      if (justBecameActive) deps.onProgressIdle?.()
-      await deps.wait(deps.signal)
-      continue
     }
     if (deps.signal.aborted) return
 
@@ -256,6 +261,7 @@ export function stopBarkEmergencyExitAutomation(): void {
 /**
  * Starts the tip loop when this wallet's rail has automatic proceeding on and the
  * Bark session is loaded for that same wallet and network. A no-op otherwise.
+ * The loop returns as soon as no live exit is listed.
  */
 export async function syncBarkEmergencyExitAutomation(
   scope: BarkEmergencyExitAutomationScope,
@@ -328,6 +334,9 @@ export async function syncBarkEmergencyExitAutomation(
       },
       onProgressIdle: () => {
         publishAutomationActivity(activityKeepingPause({ inFlight: false }))
+      },
+      onNoLiveExits: () => {
+        publishAutomationActivity(activityKeepingPause({ inFlight: false, errorMessage: null }))
       },
       onProgressError: (error) => {
         publishAutomationActivity(

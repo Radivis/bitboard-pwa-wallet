@@ -274,15 +274,16 @@ describe('BarkEmergencyExitPage', () => {
     expect(syncAutomation).toHaveBeenCalledWith({ walletId: 1, networkMode: 'signet' })
     expect(stopAutomation).not.toHaveBeenCalled()
     expect(screen.getByTestId('bark-emergency-exit-progress')).toBeDisabled()
-    expect(screen.getByTestId('bark-emergency-exit-automatic-status')).toHaveTextContent(
-      'Waiting for the next block.',
-    )
+    expect(screen.queryByTestId('bark-emergency-exit-automatic-status')).not.toBeInTheDocument()
   })
 
   it('shows the full automatic progress error on the live exits card', async () => {
     const childRejectReason = 'version=3 child would have too many ancestors'
     const packageError = `${'p'.repeat(400)} ${childRejectReason}`
     barkWorker.readProceedAutomatically.mockResolvedValue(true)
+    barkWorker.listEmergencyExits.mockResolvedValue([
+      exitRow({ vtxoId: 'vtxo-1', state: 'processing' }),
+    ])
     useBarkEmergencyExitAutomationStore.setState({ errorMessage: packageError })
     renderWithProviders(<BarkEmergencyExitPage />)
 
@@ -300,7 +301,37 @@ describe('BarkEmergencyExitPage', () => {
     await waitFor(() => {
       expect(progress).toBeDisabled()
     })
-    expect(screen.getByTestId('bark-emergency-exit-automatic-status')).toBeInTheDocument()
+    expect(screen.queryByTestId('bark-emergency-exit-automatic-status')).not.toBeInTheDocument()
+  })
+
+  it('shows automatic progress status only while a live exit exists', async () => {
+    barkWorker.readProceedAutomatically.mockResolvedValue(true)
+    barkWorker.listEmergencyExits.mockResolvedValue([
+      exitRow({ vtxoId: 'vtxo-1', state: 'processing' }),
+    ])
+    renderWithProviders(<BarkEmergencyExitPage />)
+
+    expect(await screen.findByTestId('bark-emergency-exit-automatic-status')).toHaveTextContent(
+      'Waiting for the next block.',
+    )
+  })
+
+  it('restarts automatic progress after an exit starts while the switch is on', async () => {
+    barkWorker.readProceedAutomatically.mockResolvedValue(true)
+    barkWorker.listEmergencyExits
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([exitRow({ vtxoId: 'vtxo-1', state: 'start', cancelable: true })])
+    renderWithProviders(<BarkEmergencyExitPage />)
+    fireEvent.click(await screen.findByTestId('bark-emergency-exit-vtxo-vtxo-1'))
+    fireEvent.click(screen.getByTestId('bark-emergency-exit-review'))
+    await confirmBarkEmergencyExitStart()
+
+    await waitFor(() => {
+      expect(syncAutomation).toHaveBeenCalledWith({ walletId: 1, networkMode: 'signet' })
+    })
+    expect(await screen.findByTestId('bark-emergency-exit-automatic-status')).toHaveTextContent(
+      'Waiting for the next block.',
+    )
   })
 
   it('BARK-EMG-02 is not the control surface unless Bark is enabled on signet', () => {

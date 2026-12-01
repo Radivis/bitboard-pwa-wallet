@@ -270,7 +270,9 @@ export function BarkEmergencyExitLiveCard({
   onCancel: (vtxoId: string) => void
 }) {
   const progressDisabled = busyAction != null || proceedAutomatically
+  const exitInProgress = rows.length > 0
   const showAutomaticStatus =
+    exitInProgress &&
     proceedAutomatically &&
     !automationPaused &&
     (automaticProgressInFlight || automaticProgressError == null)
@@ -291,7 +293,7 @@ export function BarkEmergencyExitLiveCard({
           disabled={progressDisabled}
           onClick={onProgress}
           icon={
-            automaticProgressInFlight ? (
+            exitInProgress && automaticProgressInFlight ? (
               <Loader2 className="animate-spin" aria-hidden />
             ) : undefined
           }
@@ -303,7 +305,7 @@ export function BarkEmergencyExitLiveCard({
             {automaticProgressInFlight ? 'Proceeding…' : 'Waiting for the next block.'}
           </DesignCardDescription>
         ) : null}
-        {proceedAutomatically && automaticProgressError != null ? (
+        {exitInProgress && proceedAutomatically && automaticProgressError != null ? (
           <p
             className="design-type-regular min-w-0 break-all text-destructive"
             role="alert"

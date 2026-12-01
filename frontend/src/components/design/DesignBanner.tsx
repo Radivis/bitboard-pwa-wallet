@@ -11,6 +11,8 @@ export type DesignBannerAction = {
   onClick?: (event: React.MouseEvent<HTMLElement>) => void
   /** Router path. Renders the action as a link instead of a button. */
   to?: string
+  /** External URL. Renders the action as a new-tab link instead of a button. */
+  href?: string
   icon?: React.ReactNode
   disabled?: boolean
   testId?: string
@@ -23,6 +25,7 @@ export function DesignBanner({
   optionalContent,
   primaryAction,
   secondaryAction,
+  tertiaryAction,
   className,
   ...props
 }: Omit<React.ComponentProps<'section'>, 'title'> & {
@@ -32,8 +35,10 @@ export function DesignBanner({
   optionalContent?: React.ReactNode
   primaryAction?: DesignBannerAction
   secondaryAction?: DesignBannerAction
+  /** Another tertiary button in the action row, after the secondary action. */
+  tertiaryAction?: DesignBannerAction
 }) {
-  const hasActions = primaryAction != null || secondaryAction != null
+  const hasActions = primaryAction != null || secondaryAction != null || tertiaryAction != null
 
   return (
     <section
@@ -80,6 +85,9 @@ export function DesignBanner({
             {secondaryAction != null ? (
               <DesignBannerActionButton action={secondaryAction} appearance="tertiary" />
             ) : null}
+            {tertiaryAction != null ? (
+              <DesignBannerActionButton action={tertiaryAction} appearance="tertiary" />
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -94,6 +102,23 @@ function DesignBannerActionButton({
   action: DesignBannerAction
   appearance: 'secondary' | 'tertiary'
 }) {
+  if (action.href != null) {
+    return (
+      <DesignButton appearance={appearance} disabled={action.disabled} asChild>
+        <a
+          href={action.href}
+          target="_blank"
+          rel="noreferrer"
+          onClick={action.onClick}
+          data-testid={action.testId}
+        >
+          {action.icon}
+          {action.label}
+        </a>
+      </DesignButton>
+    )
+  }
+
   if (action.to != null) {
     return (
       <DesignButton appearance={appearance} disabled={action.disabled} asChild>
