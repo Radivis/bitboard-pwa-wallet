@@ -1,0 +1,30 @@
+feature:
+  name: Guides introduction
+  description: "First-run introduction. A new database opens on the introduction; finishing it makes later visits open on the start page."
+  user_stories:
+    - As a new user, I want the app to open on the introduction so I see the five areas before the start page
+    - As a user who has finished the introduction, I want the app to open on the start page
+    - As an existing user upgrading the app, I want to keep opening on the start page
+  requirements:
+    - Opening / with no guide_progress row for introduction replaces the location with /guides/introduction and does not show the start page
+    - Opening / when that row exists shows the start page
+    - "Let's go to the actual app" on any introduction area page records guide_id introduction with completed_at, then navigates to /
+    - A second activation does not change the original completed_at
+    - A database that already has a row in wallets, settings, library_history, or library_articles is stamped complete by the schema migration
+    - A new database is not stamped, so the introduction is the default start
+    - Introduction routes stay reachable after completion
+  pages:
+    - path: /
+      description: Start page, or a redirect to the introduction when it is not complete
+      visible_elements:
+        - Loading spinner while the completion row is being read
+        - Start page (App areas) when introduction is complete
+      navigation:
+        - When introduction is not complete, replace the location with /guides/introduction
+    - path: /guides/introduction/guides
+      description: One of the area pages. The same action exists on every introduction area page.
+      visible_elements:
+        - Back link to /guides/introduction
+        - Button "Let's go to the actual app"
+      click_event:
+        - "Let's go to the actual app": persist introduction completion, then open /

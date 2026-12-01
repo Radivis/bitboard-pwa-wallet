@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -10,6 +11,15 @@ import {
 } from '@tanstack/react-router'
 import { GuideAreaIntroductionPage } from '@/pages/guides/GuideAreaIntroductionPage'
 import { GUIDE_AREA_INTRODUCTIONS } from '@/pages/guides/guide-area-introductions'
+
+const completeGuide = vi.hoisted(() => vi.fn(async () => '2026-01-01T00:00:00.000Z'))
+
+vi.mock('@/db', () => ({
+  useCompleteGuide: () => ({
+    mutateAsync: completeGuide,
+    isPending: false,
+  }),
+}))
 
 function renderGuidesIntroduction() {
   const introduction = GUIDE_AREA_INTRODUCTIONS.guides
@@ -67,15 +77,21 @@ function renderAreaIntroduction(
 }
 
 describe('GuideAreaIntroductionPage', () => {
+  beforeEach(() => {
+    completeGuide.mockClear()
+  })
+
   it('returns to the introduction or to Start', async () => {
+    const user = userEvent.setup()
     renderGuidesIntroduction()
 
     expect(await screen.findByRole('heading', { name: 'Bitcoin Codex Guides' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/guides/introduction')
-    expect(screen.getByRole('link', { name: 'Let’s go to the actual app' })).toHaveAttribute(
-      'href',
-      '/',
-    )
+
+    await user.click(screen.getByRole('button', { name: 'Let’s go to the actual app' }))
+
+    expect(completeGuide).toHaveBeenCalledWith('introduction')
+    expect(await screen.findByText('Start')).toBeInTheDocument()
   })
 
   it('renders each area introduction as separate paragraphs', async () => {

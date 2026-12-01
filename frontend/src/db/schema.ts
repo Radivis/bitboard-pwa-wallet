@@ -9,6 +9,7 @@ export interface Database {
   wallet_secrets: WalletSecretsTable
   library_history: LibraryHistoryTable
   library_articles: LibraryArticlesTable
+  guide_progress: GuideProgressTable
   device_data_migrations: DeviceDataMigrationsTable
   wallet_data_migrations: WalletDataMigrationsTable
 }
@@ -74,6 +75,14 @@ interface LibraryArticlesTable {
 export type LibraryArticleRow = Selectable<LibraryArticlesTable>
 export type NewLibraryArticleRow = Insertable<LibraryArticlesTable>
 export type LibraryArticleUpdate = Updateable<LibraryArticlesTable>
+
+/** One row per guide the user has finished. Absence means not completed. */
+interface GuideProgressTable {
+  guide_id: string
+  completed_at: string
+}
+
+export type GuideProgressRow = Selectable<GuideProgressTable>
 
 /** One row per device-level data migration (e.g. settings rewrites). */
 interface DeviceDataMigrationsTable {

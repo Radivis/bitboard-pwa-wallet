@@ -16,13 +16,16 @@ export {
   useAddWallet,
   useUpdateWallet,
   useDeleteWallet,
+  useGuideCompletedAt,
+  useCompleteGuide,
   useLibraryBookmarks,
   useSetArticleBookmark,
   usePendingBookmarkSlugs,
   useLibraryHistory,
   useWalletNoMnemonicBackupFlag,
 } from './hooks'
-export { walletKeys, libraryKeys } from './query-keys'
+export { walletKeys, libraryKeys, guideKeys } from './query-keys'
+export { INTRODUCTION_GUIDE_ID, getGuideCompletedAt, completeGuide } from './guide-progress'
 export { mapDbWalletToDomain } from './wallet-domain-mapper'
 export type {
   Wallet,
