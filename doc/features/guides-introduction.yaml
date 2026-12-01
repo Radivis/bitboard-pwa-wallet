@@ -8,6 +8,8 @@ feature:
   requirements:
     - Opening / with no guide_progress row for introduction replaces the location with /guides/introduction and does not show the start page
     - Opening / when that row exists shows the start page
+    - The introduction completion read is the canary for wallet-database reads. When it fails, that failure is reported to the secure-storage guard on purpose
+    - Opening / when that canary read fails replaces the location with /guides/introduction and does not show the start page. If the wallet SQLite file exists in OPFS, the banner says "Unable to read from wallet database in OPFS". If that file is absent, the pre-existing secure-storage message stays
     - "Let's go to the actual app" on any introduction area page records guide_id introduction with completed_at, then navigates to /
     - A second activation does not change the original completed_at
     - A database that already has a row in wallets, settings, library_history, or library_articles is stamped complete by the schema migration
@@ -21,6 +23,8 @@ feature:
         - Start page (App areas) when introduction is complete
       navigation:
         - When introduction is not complete, replace the location with /guides/introduction
+        - When the introduction-completion canary read fails and the wallet SQLite file exists in OPFS, replace the location with /guides/introduction and show "Unable to read from wallet database in OPFS", including the sanitized error detail
+        - When that canary read fails and the wallet SQLite file is absent, replace the location with /guides/introduction and keep the pre-existing secure-storage message
     - path: /guides/introduction/guides
       description: One of the area pages. The same action exists on every introduction area page.
       visible_elements:

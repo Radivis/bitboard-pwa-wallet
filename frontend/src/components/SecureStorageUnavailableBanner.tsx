@@ -4,29 +4,32 @@ import { sanitizeErrorMessageForUi } from '@/lib/shared/sanitize-error-for-ui'
 import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
 
 /**
- * Shown when OPFS-backed SQLite cannot be initialized — the app does not fall back to IndexedDB.
+ * Shown when OPFS-backed SQLite cannot be initialized, or a later database read fails.
+ * The app does not fall back to IndexedDB.
  */
 export function SecureStorageUnavailableBanner() {
-  const { isAvailable, lastErrorMessage, opfsLikelyUnsupported } =
+  const { isAvailable, lastErrorMessage, opfsLikelyUnsupported, walletDatabaseUnreadable } =
     useSecureStorageAvailabilityStore(
       useShallow((secureStorageAvailabilityState) => ({
         isAvailable: secureStorageAvailabilityState.isAvailable,
         lastErrorMessage: secureStorageAvailabilityState.lastErrorMessage,
         opfsLikelyUnsupported: secureStorageAvailabilityState.opfsLikelyUnsupported,
+        walletDatabaseUnreadable: secureStorageAvailabilityState.walletDatabaseUnreadable,
       })),
     )
 
-  if (isAvailable) {
+  if (isAvailable && !walletDatabaseUnreadable) {
     return null
   }
 
-  const title = opfsLikelyUnsupported
-    ? 'Secure storage is not available'
-    : 'Secure storage could not be opened'
-
-  const body = opfsLikelyUnsupported
-    ? 'This browser does not appear to support OPFS (Origin Private File System), which this wallet needs to store data safely. Update your browser or use a different one.'
-    : 'Wallet data may not persist on this device. Try updating your browser or use a supported browser, and avoid relying on local data until storage works.'
+  const title = secureStorageFailureTitle({
+    opfsLikelyUnsupported,
+    walletDatabaseUnreadable,
+  })
+  const body = secureStorageFailureBody({
+    opfsLikelyUnsupported,
+    walletDatabaseUnreadable,
+  })
 
   return (
     <DesignBanner
@@ -44,4 +47,28 @@ export function SecureStorageUnavailableBanner() {
       }
     />
   )
+}
+
+export const WALLET_DATABASE_UNREADABLE_TITLE = 'Unable to read from wallet database in OPFS'
+
+function secureStorageFailureTitle(failure: {
+  opfsLikelyUnsupported: boolean
+  walletDatabaseUnreadable: boolean
+}): string {
+  if (failure.walletDatabaseUnreadable) return WALLET_DATABASE_UNREADABLE_TITLE
+  if (failure.opfsLikelyUnsupported) return 'Secure storage is not available'
+  return 'Secure storage could not be opened'
+}
+
+function secureStorageFailureBody(failure: {
+  opfsLikelyUnsupported: boolean
+  walletDatabaseUnreadable: boolean
+}): string {
+  if (failure.walletDatabaseUnreadable) {
+    return 'The wallet database file is in OPFS, but reading it failed. Reload to try again, and avoid relying on local data until this read works.'
+  }
+  if (failure.opfsLikelyUnsupported) {
+    return 'This browser does not appear to support OPFS (Origin Private File System), which this wallet needs to store data safely. Update your browser or use a different one.'
+  }
+  return 'Wallet data may not persist on this device. Try updating your browser or use a supported browser, and avoid relying on local data until storage works.'
 }

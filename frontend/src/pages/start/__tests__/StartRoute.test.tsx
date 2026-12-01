@@ -8,13 +8,17 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
+import { SecureStorageUnavailableBanner } from '@/components/SecureStorageUnavailableBanner'
 import { InfomodeProvider } from '@/components/infomode/InfomodeProvider'
 import { StartRoute } from '@/pages/start/StartRoute'
 import { usePostLockPrivacyRedirectStore } from '@/stores/postLockPrivacyRedirectStore'
+import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
 
 const completionState = vi.hoisted(() => ({
   completedAt: null as string | null,
   isPending: false,
+  isError: false,
+  error: null as Error | null,
 }))
 
 vi.mock('@/db', () => ({
@@ -23,8 +27,22 @@ vi.mock('@/db', () => ({
   useGuideCompletedAt: () => ({
     data: completionState.isPending ? undefined : completionState.completedAt,
     isPending: completionState.isPending,
+    isError: completionState.isError,
+    error: completionState.error,
   }),
 }))
+
+const walletDatabaseFileExists = vi.hoisted(() => vi.fn(async () => true))
+
+vi.mock('@/db/opfs/opfs-root-file', async () => {
+  const actual = await vi.importActual<typeof import('@/db/opfs/opfs-root-file')>(
+    '@/db/opfs/opfs-root-file',
+  )
+  return {
+    ...actual,
+    opfsRootFileExists: (...args: unknown[]) => walletDatabaseFileExists(...args),
+  }
+})
 
 vi.mock('@/db/storage-adapter', () => ({
   sqliteStorage: {
@@ -38,6 +56,7 @@ function renderStartRoute() {
   const rootRoute = createRootRoute({
     component: () => (
       <InfomodeProvider>
+        <SecureStorageUnavailableBanner />
         <Outlet />
       </InfomodeProvider>
     ),
@@ -63,6 +82,16 @@ describe('StartRoute', () => {
   beforeEach(() => {
     completionState.completedAt = null
     completionState.isPending = false
+    completionState.isError = false
+    completionState.error = null
+    useSecureStorageAvailabilityStore.setState({
+      isAvailable: true,
+      lastErrorMessage: null,
+      opfsLikelyUnsupported: false,
+      walletDatabaseUnreadable: false,
+    })
+    walletDatabaseFileExists.mockReset()
+    walletDatabaseFileExists.mockResolvedValue(true)
     usePostLockPrivacyRedirectStore.getState().dismissPrivacyRedirectBanner()
   })
 
@@ -71,13 +100,28 @@ describe('StartRoute', () => {
 
     expect(await screen.findByText('Introduction')).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'App areas' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('opens the introduction and explains a failed completion read', async () => {
+    completionState.isError = true
+    completionState.error = new Error('sqlite failure')
+    renderStartRoute()
+
+    expect(await screen.findByText('Introduction')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'App areas' })).not.toBeInTheDocument()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Unable to read from wallet database in OPFS')
+    expect(screen.getByTestId('secure-storage-error-detail')).toHaveTextContent('sqlite failure')
   })
 
   it('shows the start page when the introduction is complete', async () => {
     completionState.completedAt = '2026-01-01T00:00:00.000Z'
+    useSecureStorageAvailabilityStore.getState().markWalletDatabaseUnreadable('stale failure')
     renderStartRoute()
 
     expect(await screen.findByRole('navigation', { name: 'App areas' })).toBeInTheDocument()
     expect(screen.queryByText('Introduction')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

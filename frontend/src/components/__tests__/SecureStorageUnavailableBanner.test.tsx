@@ -10,6 +10,7 @@ describe('SecureStorageUnavailableBanner', () => {
         isAvailable: true,
         lastErrorMessage: null,
         opfsLikelyUnsupported: false,
+        walletDatabaseUnreadable: false,
       })
     })
   })
@@ -51,6 +52,20 @@ describe('SecureStorageUnavailableBanner', () => {
     expect(
       screen.queryByText(/Origin Private File System/i),
     ).not.toBeInTheDocument()
+  })
+
+  it('says the wallet database in OPFS could not be read when that file is present', () => {
+    act(() => {
+      useSecureStorageAvailabilityStore.getState().markWalletDatabaseUnreadable('sqlite failure')
+    })
+    render(<SecureStorageUnavailableBanner />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to read from wallet database in OPFS')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The wallet database file is in OPFS, but reading it failed.',
+    )
+    expect(screen.getByTestId('secure-storage-error-detail')).toHaveTextContent('sqlite failure')
+    expect(screen.queryByText(/could not be opened/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Secure storage is not available/i)).not.toBeInTheDocument()
   })
 
   it('does not show raw filesystem paths in the error detail', () => {
