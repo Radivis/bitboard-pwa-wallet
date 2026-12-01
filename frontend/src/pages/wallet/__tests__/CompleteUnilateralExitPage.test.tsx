@@ -221,7 +221,9 @@ describe('CompleteUnilateralExitPage', () => {
       />,
     )
 
+    expect(screen.getByText('VTXOs to exit')).toBeInTheDocument()
     const feePanel = screen.getByTestId('arkade-unilateral-completion-fee')
+    expect(feePanel).toHaveTextContent('Fee summary')
     expect(feePanel).toHaveTextContent(/2(\.00)? sat\/vB/)
     expect(feePanel).toHaveTextContent(/0\.00001500/)
     expect(feePanel).toHaveTextContent(/0\.00198500/)

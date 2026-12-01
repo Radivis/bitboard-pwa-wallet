@@ -242,7 +242,7 @@ describe('ArkadeVtxoViewerPage', () => {
     expect(legend).toHaveTextContent('This coin has been spent.')
 
     const legendBeforeBack =
-      legend.compareDocumentPosition(screen.getByRole('link', { name: 'Back to wallet' })) &
+      legend.compareDocumentPosition(screen.getByRole('link', { name: 'Back to management' })) &
       Node.DOCUMENT_POSITION_FOLLOWING
     expect(legendBeforeBack).toBeTruthy()
   })

@@ -45,7 +45,13 @@ import {
 } from '@/lib/wallet/lifecycle/unilateral-exit/vtxo-exit-selectors'
 import type { VtxoExitChildSnapshotMap } from '@/lib/wallet/lifecycle/unilateral-exit/vtxo-exit-machine-types'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 
 
 type CompleteUnilateralExitFlow = ReturnType<typeof useCompleteUnilateralExitFlow>
@@ -137,25 +143,24 @@ function CompleteUnilateralExitInProgressList({
   onToggleRow: (row: ArkadeUnilateralExitInProgressDto) => void
   onSelectAllReady: () => void
 }) {
+  const readyCount = (rows ?? []).filter((row) => row.canComplete).length
+  let listBody
   if (isLoading) {
-    return (
+    listBody = (
       <DesignCardDescription className="flex items-center gap-2">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
         Loading exits in progress…
       </DesignCardDescription>
     )
-  }
-  if (rows?.length === 0) {
-    return (
+  } else if (rows?.length === 0) {
+    listBody = (
       <DesignCardDescription data-testid="arkade-unilateral-complete-empty">
         No unilateral exits in progress. Start an exit first, then return here after unroll.
       </DesignCardDescription>
     )
-  }
-
-  const readyCount = (rows ?? []).filter((row) => row.canComplete).length
-  return (
-    <>
+  } else {
+    listBody = (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <DesignCardDescription>
           {selectedOutpoints.length} selected ·{' '}
@@ -172,7 +177,7 @@ function CompleteUnilateralExitInProgressList({
           </DesignButton>
         )}
       </div>
-      <ul className="max-h-96 space-y-2 overflow-y-auto rounded-md border p-2">
+      <ul className="max-h-96 space-y-2 overflow-y-auto">
         {rows?.map((row) => (
           <li key={row.id}>
             <label className="design-type-regular flex cursor-pointer items-start gap-2">
@@ -199,7 +204,17 @@ function CompleteUnilateralExitInProgressList({
           </li>
         ))}
       </ul>
-    </>
+      </>
+    )
+  }
+
+  return (
+    <DesignCard>
+      <DesignCardHeader>
+        <DesignCardTitle>VTXOs to exit</DesignCardTitle>
+      </DesignCardHeader>
+      <DesignCardContent className="gap-4">{listBody}</DesignCardContent>
+    </DesignCard>
   )
 }
 
@@ -245,10 +260,11 @@ function CompleteUnilateralExitFeeDetails({
       )}
       {completionFeeEstimate &&
         !isUnilateralExitCompletionNotReadyError(completionFeeEstimate.estimateError) && (
-        <div
-          className="design-type-regular space-y-1 rounded-md border bg-muted/40 p-2"
-          data-testid="arkade-unilateral-completion-fee"
-        >
+        <DesignCard data-testid="arkade-unilateral-completion-fee">
+          <DesignCardHeader>
+            <DesignCardTitle>Fee summary</DesignCardTitle>
+          </DesignCardHeader>
+          <DesignCardContent className="design-type-regular gap-1">
           <p>
             Selected total:{' '}
             <BitcoinAmountDisplay amountSats={completionFeeEstimate.selectedTotalSats} size="sm" />
@@ -270,7 +286,8 @@ function CompleteUnilateralExitFeeDetails({
               {completionFeeEstimate.estimateError}
             </p>
           )}
-        </div>
+          </DesignCardContent>
+        </DesignCard>
       )}
       {missingBlocktimeWarning != null && (
         <div

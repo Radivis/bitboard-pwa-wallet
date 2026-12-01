@@ -249,7 +249,7 @@ export function ArkadeVtxoViewerPage() {
       <ArkadeVtxoLegend />
 
       <DesignButton type="button" appearance="secondary" asChild>
-        <Link to="/wallet">Back to wallet</Link>
+        <Link to="/wallet/management">Back to management</Link>
       </DesignButton>
     </div>
   )

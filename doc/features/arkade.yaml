@@ -552,6 +552,7 @@ feature:
         - pagination above the cards, 6 cards on a small screen, 12 on a medium screen, and 18 on a large screen
         - fromSnapshotSyncedAt subtitle when list served from local snapshot
         - Legend card explaining each classification and the preconfirmed, recoverable, unrolled, swept, and spent tags
+        - Back to management
       - requirements:
         - Contracts ARK-VTX-01 through ARK-VTX-07
         - Shown only when isArkadeEnabled and current network supports Arkade
@@ -593,10 +594,10 @@ feature:
       - file: frontend/src/pages/wallet/CompleteUnilateralExitPage.tsx
       - path: /wallet/arkade/complete-unilateral-exit
       - visible_elements:
-        - in-progress VTXO list with per-row phase copy from child actors (ARK-EXIT-32), falling back to the persisted record phase
+        - VTXOs to exit card with the in-progress list and per-row phase copy from child actors (ARK-EXIT-32), falling back to the persisted record phase
         - select all ready
         - destination address
-        - on-chain fee section and completion fee estimate
+        - on-chain fee section and a Fee summary card for the completion fee estimate
         - missing blocktime warning when Esplora omits confirmation time (ARK-EXIT-04)
         - Complete exit action
         - Back to Management
