@@ -481,7 +481,7 @@ feature:
         description: A card shows id, amount, state, created time from the producing movement, omitted when that movement is unknown, an approximate expiry datetime prefixed with ~, a lock line that names the exit instead of a raw id, and Registered only when true. The block count is not shown
         implemented_by: frontend/src/components/bark/__tests__/BarkVtxoCard.test.tsx
       - id: BARK-VTX-04
-        description: Hide spent and exited defaults on, and the toggle shows those cards. A live emergency exit, an anchor-swept coin, and a coin seized at a checkpoint, leaf, or internal node stay listed while the toggle is on
+        description: Hide is selected by default for spent and exited, and Show lists those cards. A live emergency exit, an anchor-swept coin, and a coin seized at a checkpoint, leaf, or internal node stay listed while Hide is selected
         implemented_by:
           - frontend/src/pages/wallet/__tests__/BarkVtxoViewerPage.test.tsx
           - frontend/src/lib/bark/__tests__/bark-vtxo-viewer-display.test.ts
@@ -489,11 +489,13 @@ feature:
         description: Search matches a partial id or a sats amount
         implemented_by: frontend/src/lib/bark/__tests__/bark-vtxo-viewer-display.test.ts
       - id: BARK-VTX-06
-        description: State chips filter the grid, and counts come from the full list
+        description: The VTXO type switch filters the grid, using the same icons as the cards, and counts come from the full list
         implemented_by: frontend/src/pages/wallet/__tests__/BarkVtxoViewerPage.test.tsx
       - id: BARK-VTX-07
-        description: Pagination shows 20 cards per page
-        implemented_by: frontend/src/pages/wallet/__tests__/BarkVtxoViewerPage.test.tsx
+        description: Pagination shows 6 cards below the two-column grid, 12 cards while the grid has two columns, and 18 cards from three columns up
+        implemented_by:
+          - frontend/src/pages/wallet/__tests__/BarkVtxoViewerPage.test.tsx
+          - frontend/src/hooks/__tests__/useBarkVtxoViewerPageSize.test.ts
       - id: BARK-VTX-08
         description: A pending offboard is a status banner on the management panel
         implemented_by: frontend/src/components/wallet/__tests__/BarkPanel.test.tsx
@@ -666,13 +668,14 @@ feature:
         visible_elements:
           - VTXO card grid with id, amount, Bark state, created time from the producing movement, omitted when that movement is unknown, an approximate expiry datetime prefixed with ~, a lock line that names the pending action or history label, Registered when registered, and Emergency exit phase when the coin has a live exit, is claimed, or was swept or seized. The block count is not shown
           - search by id or sats amount
-          - state filter chips with counts from the full list
+          - VTXO type switch with the card icons and counts from the full list, inside the search and filter card
           - sort by amount or expiry height
-          - hide spent and exited toggle, default on, keeping a live emergency exit, an anchor-swept coin, and a checkpoint-seized coin listed
-          - pagination at 20 cards per page
+          - Hide and Show switch beside the spent and exited label, Hide by default, keeping a live emergency exit, an anchor-swept coin, and a checkpoint-seized coin listed
+          - pagination above the cards, 6 cards on a small screen, 12 on a medium screen, and 18 on a large screen
           - last successful sync subtitle when a sync time is known
           - Bark sync error banner
           - Full-page Bark session loading or error screen while the session is not ready
+          - Legend card explaining Spendable, Locked, Spent, Exited, and the Registered tag. Registered means the Bark server can restore this wallet
           - Back to management
         requirements:
           - Contracts BARK-VTX-02 through BARK-VTX-07

@@ -28,7 +28,6 @@ export function barkVtxoListPresentation(input: {
   return 'ready'
 }
 
-export const BARK_VTXO_VIEWER_PAGE_SIZE = 20
 export const EMPTY_BARK_VTXO_ROWS: BarkVtxoRow[] = []
 
 export type BarkVtxoSortKey = 'expiry_asc' | 'expiry_desc' | 'amount_desc' | 'amount_asc'

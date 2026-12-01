@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BARK_VTXO_VIEWER_PAGE_SIZE,
   barkVtxoListPresentation,
   barkVtxoRowMatchesSearch,
   countBarkVtxoStates,
@@ -129,15 +128,14 @@ describe('bark-vtxo-viewer-display', () => {
     expect(sortBarkVtxoRows(rows, 'amount_desc').map((row) => row.id)).toEqual(['soon:1', 'late:0'])
   })
 
-  it('pages at the viewer page size', () => {
-    const rows = Array.from({ length: BARK_VTXO_VIEWER_PAGE_SIZE + 1 }, (_, index) =>
+  it('pages by the requested page size', () => {
+    const pageSize = 6
+    const rows = Array.from({ length: pageSize + 1 }, (_, index) =>
       sampleRow({ id: `row:${index}` }),
     )
-    expect(paginateBarkVtxoRows(rows, 0, BARK_VTXO_VIEWER_PAGE_SIZE)).toHaveLength(
-      BARK_VTXO_VIEWER_PAGE_SIZE,
-    )
-    expect(paginateBarkVtxoRows(rows, 1, BARK_VTXO_VIEWER_PAGE_SIZE).map((row) => row.id)).toEqual([
-      `row:${BARK_VTXO_VIEWER_PAGE_SIZE}`,
+    expect(paginateBarkVtxoRows(rows, 0, pageSize)).toHaveLength(pageSize)
+    expect(paginateBarkVtxoRows(rows, 1, pageSize).map((row) => row.id)).toEqual([
+      `row:${pageSize}`,
     ])
   })
 
