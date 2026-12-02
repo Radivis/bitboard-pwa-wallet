@@ -17,7 +17,7 @@ import {
   pointerStartedOnWalletDrawerToggle,
   walletDrawerSwipeMode,
 } from '@/components/design/wallet-drawer-swipe'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { cn } from '@/lib/shared/utils'
 import { useWalletStore } from '@/stores/walletStore'
 

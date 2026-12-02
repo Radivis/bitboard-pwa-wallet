@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
-import { getDatabase, libraryKeys, recordLibraryHistoryAccess } from '@/db'
+import { getDatabase } from '@/db/database'
+import { recordLibraryHistoryAccess } from '@/db/library-history'
+import { libraryKeys } from '@/db/query-keys'
 import { articleSlugFromAccessPath, isArticleSlug } from '@/lib/library/articles'
 
 export const Route = createFileRoute('/library')({

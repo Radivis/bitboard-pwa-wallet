@@ -8,7 +8,7 @@ import {
   LabBlockMetadataCard,
   LabBlockTransactionsCard,
 } from '@/components/lab/BlockDetailsCards'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { labOpGetBlockByHeight } from '@/lib/lab/lab-worker-operations'
 import type { LabBlockDetails } from '@/workers/lab-api'
 import { DesignCardDescription } from '@/components/design/DesignCard'

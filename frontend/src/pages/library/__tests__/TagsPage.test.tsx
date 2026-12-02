@@ -16,7 +16,7 @@ const setBookmark = vi.hoisted(() => vi.fn())
 import { isLibraryTagId, type LibraryTagId } from '@/lib/library/tags'
 import { useLibraryFilterSortStore } from '@/stores/libraryFilterSortStore'
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useLibraryBookmarks: () => ({ data: new Set<string>(), isLoading: false }),
   useSetArticleBookmark: () => ({
     mutateAsync: setBookmark,

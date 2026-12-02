@@ -16,7 +16,7 @@ import { useLibraryFilterSortStore } from '@/stores/libraryFilterSortStore'
 
 const setBookmark = vi.hoisted(() => vi.fn())
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useLibraryBookmarks: () => ({ data: new Set<string>(), isLoading: false }),
   usePendingBookmarkSlugs: () => new Set<string>(),
   useSetArticleBookmark: () => ({

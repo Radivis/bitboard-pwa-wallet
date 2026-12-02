@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react'
 import { Navigate } from '@tanstack/react-router'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { useGuideCompletedAt } from '@/db'
+import { useGuideCompletedAt } from '@/db/hooks'
 import { INTRODUCTION_GUIDE_ID } from '@/db/guide-progress'
 import {
   abandonIntroductionCompletionReadCanary,

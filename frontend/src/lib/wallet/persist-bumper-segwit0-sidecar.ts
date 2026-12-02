@@ -1,4 +1,5 @@
-import { ensureSchemaAndDataMigrated, getDatabase, loadWalletSecretsPayload } from '@/db'
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
+import { loadWalletSecretsPayload } from '@/db/wallet-persistence'
 import {
   findDescriptorWallet,
   updateDescriptorWalletChangeset,

@@ -26,7 +26,7 @@ const completionState = vi.hoisted(() => ({
   error: null as Error | null,
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: [] as { walletId: number }[] }),
   useWallet: () => ({ data: null, isSuccess: false }),
   useGuideCompletedAt: () => ({

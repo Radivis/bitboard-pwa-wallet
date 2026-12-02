@@ -27,7 +27,7 @@ const dbState = vi.hoisted(() => ({
 
 const orchestrateLockMock = vi.hoisted(() => vi.fn())
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: dbState.wallets }),
   useWallet: () => ({
     data: dbState.activeWallet,

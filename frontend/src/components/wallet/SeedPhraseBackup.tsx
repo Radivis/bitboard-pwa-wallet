@@ -3,12 +3,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Eye, EyeOff } from 'lucide-react'
 import { useWalletStore } from '@/stores/walletStore'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
-import {
-  getDatabase,
-  ensureSchemaAndDataMigrated,
-  clearWalletNoMnemonicBackupFlag,
-  useWalletNoMnemonicBackupFlag,
-} from '@/db'
+import { getDatabase, ensureSchemaAndDataMigrated } from '@/db/database'
+import { useWalletNoMnemonicBackupFlag } from '@/db/hooks'
+import { clearWalletNoMnemonicBackupFlag } from '@/db/wallet-no-mnemonic-backup'
 import {
   loadWalletSecrets,
   loadWalletSecretsWithPassword,

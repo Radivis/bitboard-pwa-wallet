@@ -21,7 +21,7 @@ vi.mock('sonner', () => ({
 
 const ensureSchemaAndDataMigrated = vi.hoisted(() => vi.fn())
 const getDatabase = vi.hoisted(() => vi.fn())
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: (...args: unknown[]) => ensureSchemaAndDataMigrated(...args),
   getDatabase: (...args: unknown[]) => getDatabase(...args),
 }))

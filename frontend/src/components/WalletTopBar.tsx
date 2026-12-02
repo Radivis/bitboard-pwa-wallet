@@ -16,7 +16,7 @@ import { DRAWER_NETWORK_LABELS } from '@/components/design/network-drawer-labels
 import { WalletUnlock } from '@/components/WalletUnlock'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { usePostLockWalletReturn } from '@/hooks/usePostLockWalletReturn'
-import { useWallet, useWallets } from '@/db'
+import { useWallet, useWallets } from '@/db/hooks'
 import { orchestrateLock } from '@/lib/wallet/lifecycle/lock-lifecycle-orchestrator'
 import { reportWalletSaveBlockingLock } from '@/lib/wallet/wallet-save-error-toast'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'

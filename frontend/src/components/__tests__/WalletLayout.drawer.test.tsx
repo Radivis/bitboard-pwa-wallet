@@ -32,17 +32,14 @@ const walletListState = vi.hoisted(() => ({
 
 const prepareActiveWalletSwitchMock = vi.hoisted(() => vi.fn())
 
-vi.mock('@/db', async () => {
-  const actual = await vi.importActual<typeof import('@/db')>('@/db')
-  return {
-    ...actual,
-    useWallets: () => ({ data: walletListState.wallets }),
-    useWallet: (walletId: number | null) => {
-      const wallet = walletListState.wallets.find((entry) => entry.walletId === walletId) ?? null
-      return { data: wallet, isSuccess: wallet != null }
-    },
-  }
-})
+vi.mock('@/db/hooks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/db/hooks')>()),
+  useWallets: () => ({ data: walletListState.wallets }),
+  useWallet: (walletId: number | null) => {
+    const wallet = walletListState.wallets.find((entry) => entry.walletId === walletId) ?? null
+    return { data: wallet, isSuccess: wallet != null }
+  },
+}))
 
 vi.mock('@/lib/wallet/prepare-active-wallet-switch', () => ({
   prepareActiveWalletSwitch: prepareActiveWalletSwitchMock,

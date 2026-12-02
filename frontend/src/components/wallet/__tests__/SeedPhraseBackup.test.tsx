@@ -12,12 +12,29 @@ const dbMocks = vi.hoisted(() => ({
   loadWalletSecretsWithPassword: vi.fn(),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useWalletNoMnemonicBackupFlag: () => ({ data: false }),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
     dbMocks.tryLoadNearZeroSessionIntoMemory(...args),
-  useWalletNoMnemonicBackupFlag: () => ({ data: false }),
+}))
+
+vi.mock('@/db/wallet-no-mnemonic-backup', () => ({
   clearWalletNoMnemonicBackupFlag: vi.fn(),
 }))
 

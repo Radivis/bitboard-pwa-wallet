@@ -37,20 +37,18 @@ vi.mock('@/stores/walletStore', () => ({
     selector(walletStoreState),
 }))
 
-vi.mock('@/db', () => ({
-  useWallets: () => ({ data: walletsState.data }),
-  ensureSchemaAndDataMigrated: mockEnsureSchemaAndDataMigrated,
-  getDatabase: mockGetDatabase,
-  loadWalletSecrets: mockLoadWalletSecrets,
-}))
-
-vi.mock('@/db/wallet-persistence', () => ({
-  loadWalletSecretsWithPassword: mockLoadWalletSecretsWithPassword,
-}))
-
 vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: mockEnsureSchemaAndDataMigrated,
   getDatabase: mockGetDatabase,
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useWallets: () => ({ data: walletsState.data }),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
+  loadWalletSecrets: mockLoadWalletSecrets,
+  loadWalletSecretsWithPassword: mockLoadWalletSecretsWithPassword,
 }))
 
 vi.mock('@/db/opfs/opfs-root-file', () => ({

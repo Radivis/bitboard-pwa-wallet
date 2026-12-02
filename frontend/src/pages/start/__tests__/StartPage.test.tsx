@@ -16,7 +16,7 @@ const walletsState = vi.hoisted(() => ({
   wallets: undefined as { walletId: number }[] | undefined,
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: walletsState.wallets }),
   useWallet: () => ({ data: null, isSuccess: false }),
 }))

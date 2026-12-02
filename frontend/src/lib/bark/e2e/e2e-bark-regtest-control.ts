@@ -1,4 +1,4 @@
-import { getDatabase } from '@/db'
+import { getDatabase } from '@/db/database'
 import { loadWalletSecrets } from '@/db/wallet-persistence'
 import {
   BARK_REGTEST_ESPLORA_URL,

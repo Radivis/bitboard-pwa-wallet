@@ -8,7 +8,7 @@ import { LibraryArticleList } from '@/components/library/LibraryArticleList'
 import { useLibraryCatalogClick } from '@/components/library/useLibraryCatalogClick'
 import { LibraryFilterSort } from '@/components/library/LibraryFilterSort'
 import { PageHeader } from '@/components/PageHeader'
-import { useLibraryBookmarks } from '@/db'
+import { useLibraryBookmarks } from '@/db/hooks'
 import { listArticles, type LibraryArticle } from '@/lib/library/articles'
 import {
   applyLibraryFilterSort,

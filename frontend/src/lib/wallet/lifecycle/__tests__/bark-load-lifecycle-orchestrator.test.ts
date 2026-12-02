@@ -54,8 +54,11 @@ vi.mock('@/workers/bark-persistence-channel', () => ({
   ensureBarkEncryptedSecretsHost: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(() => ({})),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
   getWalletSecretsEncrypted: vi.fn(async () => ({
     mnemonic: {
       ciphertext: new Uint8Array(),

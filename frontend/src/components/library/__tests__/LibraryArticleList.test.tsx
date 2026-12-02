@@ -15,7 +15,7 @@ const bookmarkQuery = vi.hoisted(() => ({
   slugs: new Set(['what-is-a-wallet']) as Set<string> | undefined,
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useLibraryBookmarks: () => ({
     data: bookmarkQuery.slugs,
     isLoading: bookmarkQuery.slugs == null,

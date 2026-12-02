@@ -1,9 +1,5 @@
-import {
-  ensureSchemaAndDataMigrated,
-  getDatabase,
-  getWalletSecretsEncrypted,
-  loadWalletSecretsPayload,
-} from '@/db'
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
+import { getWalletSecretsEncrypted, loadWalletSecretsPayload } from '@/db/wallet-persistence'
 import {
   BUMPER_ACCOUNT_ID,
   BUMPER_ADDRESS_TYPE,

@@ -16,9 +16,12 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }))
 
 const getInitialDatabaseHealth = vi.hoisted(() => vi.fn())
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   getInitialDatabaseHealth: () => getInitialDatabaseHealth(),
   getDatabase: vi.fn(),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   syncNearZeroSecurityActiveFlagFromDb: vi.fn().mockResolvedValue(undefined),
 }))
 

@@ -13,7 +13,7 @@ import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import type { AddressType } from '@/lib/wallet/wallet-domain-types'
 import { selectCommittedAddressType, useWalletStore } from '@/stores/walletStore'
 import { useLabMiningStore } from '@/stores/labMiningStore'
-import { useWallet, useWallets } from '@/db'
+import { useWallet, useWallets } from '@/db/hooks'
 import {
   useLabMineBlocksMutation,
   useLabCreateRandomTransactionsMutation,

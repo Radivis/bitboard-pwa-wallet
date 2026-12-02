@@ -8,7 +8,7 @@ import {
   LabBlockMetadataCard,
   LabBlockTransactionsCard,
 } from '@/components/lab/BlockDetailsCards'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { useLabIndexPageData } from '@/hooks/useLabIndexPageData'
 import { selectCommittedAddressType, useWalletStore } from '@/stores/walletStore'
 import { LabOwnerType } from '@/lib/lab/lab-owner-type'

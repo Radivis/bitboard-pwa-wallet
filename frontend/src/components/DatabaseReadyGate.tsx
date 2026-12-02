@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
-import { getInitialDatabaseHealth, getDatabase, syncNearZeroSecurityActiveFlagFromDb } from '@/db'
+import { getInitialDatabaseHealth, getDatabase } from '@/db/database'
+import { syncNearZeroSecurityActiveFlagFromDb } from '@/db/near-zero-security'
 import { WALLET_MIGRATION_FAILURE_OPFS_FILENAME } from '@/db/migrations/wallet-migration-failure-report'
 import { readTextFileFromOpfsRootIfExists } from '@/db/opfs/opfs-root-file'
 import { LoadingSpinner } from '@/components/LoadingSpinner'

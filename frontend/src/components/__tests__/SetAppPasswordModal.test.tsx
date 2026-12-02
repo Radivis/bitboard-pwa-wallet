@@ -25,9 +25,12 @@ vi.mock('@/lib/wallet/wallet-secrets-session', () => ({
 const dbMocks = vi.hoisted(() => ({
   generateAndPersistNearZeroSession: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   generateAndPersistNearZeroSession: (...args: unknown[]) =>
     dbMocks.generateAndPersistNearZeroSession(...args),
 }))

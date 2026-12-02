@@ -11,9 +11,12 @@ vi.mock('@/lib/wallet/descriptor-wallet-manager', () => ({
   findDescriptorWallet: (...args: unknown[]) => mockFindDescriptorWallet(...args),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   getDatabase: vi.fn(() => ({})),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
   loadWalletSecretsPayload: (...args: unknown[]) =>
     mockLoadWalletSecretsPayload(...args),
 }))

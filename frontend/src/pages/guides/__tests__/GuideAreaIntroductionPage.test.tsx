@@ -19,7 +19,7 @@ const completeGuide = vi.hoisted(() => vi.fn(async () => '2026-01-01T00:00:00.00
 
 const walletDatabaseFileExists = vi.hoisted(() => vi.fn(async () => true))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useCompleteGuide: () => ({
     mutateAsync: completeGuide,
     isPending: false,

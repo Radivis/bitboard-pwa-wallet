@@ -9,7 +9,7 @@ import {
   DesignCardTitle,
 } from '@/components/design/DesignCard'
 import { PageHeader } from '@/components/PageHeader'
-import { useLibraryHistory } from '@/db'
+import { useLibraryHistory } from '@/db/hooks'
 import { articleSlugFromAccessPath, resolveHistoryPathLabel } from '@/lib/library/articles'
 
 /** UI cap for the history list. DB pruning keeps at most `LIBRARY_HISTORY_MAX_ROWS` (see `library-history.ts`). */
