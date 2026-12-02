@@ -4,7 +4,6 @@ import { WALLET_SQLITE_OPFS_BASENAME } from '@/db/opfs/opfs-sqlite-database-name
 import { errorMessage } from '@/lib/shared/utils'
 import {
   SqliteStorageAvailabilityEventType,
-  type SqliteStorageAvailability,
   type WalletDatabaseAccessClassificationEvent,
 } from '@/stores/sqliteStorageAvailability'
 import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
@@ -56,16 +55,32 @@ async function classifyWalletDatabaseAccessFailure(
   const walletDatabaseFileProbe = await probeWalletSqliteFile()
   if (signal.aborted) return
 
-  if (walletDatabaseFileProbe !== 'absent') {
-    applyClassification(signal, {
-      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
-      lastErrorMessage,
-    })
-    return
+  switch (walletDatabaseFileProbe) {
+    case 'present':
+    case 'failed':
+      applyClassification(signal, {
+        type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+        lastErrorMessage,
+      })
+      return
+    case 'absent':
+      await classifyAbsentWalletDatabaseFile(signal, lastErrorMessage)
+      return
   }
+}
 
+/**
+ * The probe already said the file is absent. A startup failure remembered on
+ * the in-flight check stays. Otherwise the OPFS support check decides the banner.
+ */
+async function classifyAbsentWalletDatabaseFile(
+  signal: AbortSignal,
+  lastErrorMessage: string | null,
+): Promise<void> {
   const availability = useSqliteStorageAvailabilityStore.getState().availability
-  if (walletDatabaseFileIsMissingWhileStorageWasUnavailable(availability)) {
+  const rememberedFailure =
+    availability.phase === 'classifyingAccessFailure' ? availability.rememberedFailure : null
+  if (rememberedFailure?.kind === 'unavailable') {
     applyClassification(signal, {
       type: SqliteStorageAvailabilityEventType.walletDatabaseFileMissing,
     })
@@ -86,15 +101,6 @@ function applyClassification(
 ): void {
   if (signal.aborted) return
   useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent(event)
-}
-
-function walletDatabaseFileIsMissingWhileStorageWasUnavailable(
-  availability: SqliteStorageAvailability,
-): boolean {
-  return (
-    availability.phase === 'classifyingAccessFailure' &&
-    availability.rememberedFailure?.kind === 'unavailable'
-  )
 }
 
 type WalletSqliteFileProbe = 'present' | 'absent' | 'failed'
