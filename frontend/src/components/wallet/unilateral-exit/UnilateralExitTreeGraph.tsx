@@ -45,8 +45,8 @@ import {
   exitTreeNodeSurfaceClassName,
 } from '@/components/wallet/unilateral-exit/exit-tree-node-surface'
 import { UnilateralExitTreeEdgesOverlay } from '@/components/wallet/unilateral-exit/UnilateralExitTreeEdgesOverlay'
-import { DesignCardDescription, designCardCornerSizeClassName } from '@/components/design/DesignCard'
-
+import { DesignCardDescription } from '@/components/design/DesignCard'
+import { designCardCornerSizeClassName } from '@/components/design/design-card-corner'
 
 interface UnilateralExitTreeGraphProps {
   renderEpoch: number

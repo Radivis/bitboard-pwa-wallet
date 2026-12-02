@@ -31,7 +31,7 @@ export function BarkMovementItem({ movement }: { movement: BarkMovementRow }) {
             value: (
               <BitcoinAmountDisplay
                 amountSats={movement.offchainFeeSats}
-                amountTypography="addresses"
+                amountTypography="smallBalances"
               />
             ),
           },

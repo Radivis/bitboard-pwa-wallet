@@ -13,7 +13,7 @@ export function SignedBitcoinAmount({
   return (
     <span data-testid={testId} className="inline-flex items-baseline gap-1">
       {sign !== '' ? <span className="tabular-nums">{sign}</span> : null}
-      <BitcoinAmountDisplay amountSats={amountSats} amountTypography="addresses" />
+      <BitcoinAmountDisplay amountSats={amountSats} amountTypography="smallBalances" />
     </span>
   )
 }

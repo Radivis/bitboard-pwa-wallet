@@ -22,17 +22,23 @@ const ARKADE_VTXO_FLAG_CHIPS: readonly ArkadeVtxoFlagChip[] = [
   'spent',
 ]
 
-const ARKADE_VTXO_CLASSIFICATION_DESCRIPTIONS: Record<ArkadeVtxoClassification, string> = {
-  pre_confirmed: 'The operator has not confirmed this coin in a round yet.',
-  confirmed: 'Settled in a round and available off-chain.',
-  recoverable_settleable:
-    'Swept, or below the dust limit, so it can be settled back into the wallet now.',
-  recoverable_pending_operator_sweep:
-    'Expired and still waiting for the operator to sweep it before it can be settled.',
-  pending_recovery_due_to_expired_signer:
-    'Created by an operator signer that has expired, so it needs recovery.',
-  exiting: 'Published on-chain and not spent yet.',
-  finalized: 'Spent or swept, and not one of the earlier cases, so it is no longer an active coin.',
+function arkadeVtxoClassificationDescription(classification: ArkadeVtxoClassification): string {
+  switch (classification) {
+    case 'pre_confirmed':
+      return 'The operator has not confirmed this coin in a round yet.'
+    case 'confirmed':
+      return 'Settled in a round and available off-chain.'
+    case 'recoverable_settleable':
+      return 'Swept, or below the dust limit, so it can be settled back into the wallet now.'
+    case 'recoverable_pending_operator_sweep':
+      return 'Expired and still waiting for the operator to sweep it before it can be settled.'
+    case 'pending_recovery_due_to_expired_signer':
+      return 'Created by an operator signer that has expired, so it needs recovery.'
+    case 'exiting':
+      return 'Published on-chain and not spent yet.'
+    case 'finalized':
+      return 'Spent or swept, and not one of the earlier cases, so it is no longer an active coin.'
+  }
 }
 
 const ARKADE_VTXO_FLAG_DESCRIPTIONS: Record<ArkadeVtxoFlagChip, string> = {
@@ -60,7 +66,7 @@ export function ArkadeVtxoLegend() {
                 {getArkadeVtxoClassificationLabel(classification)}
               </p>
               <p className="design-type-regular text-[var(--design-text-card-description)]">
-                {ARKADE_VTXO_CLASSIFICATION_DESCRIPTIONS[classification]}
+                {arkadeVtxoClassificationDescription(classification)}
               </p>
             </div>
           </div>

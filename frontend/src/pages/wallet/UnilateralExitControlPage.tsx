@@ -99,8 +99,8 @@ import {
   DesignCardDescription,
   DesignCardHeader,
   DesignCardTitle,
-  designCardCornerSizeClassName,
 } from '@/components/design/DesignCard'
+import { designCardCornerSizeClassName } from '@/components/design/design-card-corner'
 
 
 const EMPTY_TOPOLOGY_OUTPOINTS: ArkadeVtxoOutpoint[] = []

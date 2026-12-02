@@ -49,7 +49,11 @@ for (const envPath of [
 }
 
 function buildE2eDevServerCommand(): string {
-  const envFlags: string[] = [`E2E_DEV_SERVER_PORT=${E2E_DEV_SERVER_PORT}`]
+  const envFlags: string[] = [
+    `E2E_DEV_SERVER_PORT=${E2E_DEV_SERVER_PORT}`,
+    // The devtools panel sits on the bottom bar and steals pointer events.
+    'VITE_HIDE_ROUTER_DEVTOOLS=1',
+  ]
   if (process.env.VITE_E2E_NWC_MOCK === 'true') {
     envFlags.push('VITE_E2E_NWC_MOCK=true')
   }

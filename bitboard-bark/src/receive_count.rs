@@ -21,8 +21,6 @@ pub(crate) enum ReceiveCountMovementStatus {
     Successful,
     Failed,
     /// Bark can cancel a movement. The wasm session maps that status here.
-    /// Native builds do not compile that session.
-    #[allow(dead_code)]
     Canceled,
 }
 

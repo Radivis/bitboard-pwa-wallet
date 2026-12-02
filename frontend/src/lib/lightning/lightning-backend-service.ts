@@ -202,7 +202,7 @@ async function nwcCreateInvoice(
     )
   } catch (error) {
     if (walletRejectedAmountlessInvoice(error)) {
-      throw new Error(AMOUNTLESS_INVOICE_UNSUPPORTED_BY_WALLET_MESSAGE)
+      throw new Error(AMOUNTLESS_INVOICE_UNSUPPORTED_BY_WALLET_MESSAGE, { cause: error })
     }
     throw error
   }

@@ -32,7 +32,7 @@ export function LightningPaymentItem({ payment }: { payment: LightningPaymentWit
   if (payment.feesPaidSats > 0) {
     details.push({
       label: 'Fee',
-      value: <BitcoinAmountDisplay amountSats={payment.feesPaidSats} amountTypography="addresses" />,
+      value: <BitcoinAmountDisplay amountSats={payment.feesPaidSats} amountTypography="smallBalances" />,
     })
   }
   if (isSent) {
@@ -41,7 +41,7 @@ export function LightningPaymentItem({ payment }: { payment: LightningPaymentWit
       value: (
         <BitcoinAmountDisplay
           amountSats={getLnOutgoingTotalInclFeeSats(payment)}
-          amountTypography="addresses"
+          amountTypography="smallBalances"
         />
       ),
     })

@@ -16,26 +16,25 @@ test.describe('Exchange guide steps', () => {
     await expect(page.getByRole('link', { name: 'Next step' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Previous step' })).toHaveCount(0)
 
-    // force: TanStack Router Devtools can sit over the bottom bar outside CI.
-    await page.getByRole('link', { name: 'Last step' }).click({ force: true })
+    await page.getByRole('link', { name: 'Last step' }).click()
     await expect(page).toHaveURL(/\/guides\/how-to-get-bitcoin\/exchanges\/4$/)
     await expect(page.getByText('Step 4/4')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Coin Transfer' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Next step' })).toHaveCount(0)
 
-    await page.getByRole('link', { name: 'First step' }).click({ force: true })
+    await page.getByRole('link', { name: 'First step' }).click()
     await expect(page).toHaveURL(/\/guides\/how-to-get-bitcoin\/exchanges\/1$/)
     await expect(page.getByText('Step 1/4')).toBeVisible()
 
-    await page.getByRole('link', { name: 'Next step' }).click({ force: true })
+    await page.getByRole('link', { name: 'Next step' }).click()
     await expect(page).toHaveURL(/\/guides\/how-to-get-bitcoin\/exchanges\/2$/)
     await expect(page.getByText('Step 2/4')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Hide navigation' }).click({ force: true })
+    await page.getByRole('button', { name: 'Hide navigation' }).click()
     await expect(page.getByRole('button', { name: 'Show navigation' })).toBeVisible()
     await expect(stepNav).toHaveAttribute('aria-hidden', 'true')
 
-    await page.getByRole('button', { name: 'Show navigation' }).click({ force: true })
+    await page.getByRole('button', { name: 'Show navigation' }).click()
     await expect(page.getByRole('button', { name: 'Hide navigation' })).toBeVisible()
     await expect(stepNav).toHaveAttribute('aria-hidden', 'false')
   })

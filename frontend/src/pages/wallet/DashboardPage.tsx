@@ -51,11 +51,10 @@ import { LightningPaymentItem } from '@/components/LightningPaymentItem'
 import { ArkadePaymentItem } from '@/components/ArkadePaymentItem'
 import { BarkMovementItem } from '@/components/BarkMovementItem'
 import { ArkadeDashboardBalance } from '@/components/wallet/ArkadeDashboardBalance'
-import { BarkDashboardBalance, isBarkDashboardBalanceVisible } from '@/components/wallet/BarkDashboardBalance'
-import {
-  LightningDashboardBalance,
-  useIsLightningDashboardBalanceShown,
-} from '@/components/wallet/LightningDashboardBalance'
+import { BarkDashboardBalance } from '@/components/wallet/BarkDashboardBalance'
+import { isBarkDashboardBalanceVisible } from '@/lib/bark/bark-dashboard-visibility'
+import { LightningDashboardBalance } from '@/components/wallet/LightningDashboardBalance'
+import { useIsLightningDashboardBalanceShown } from '@/hooks/useLightningDashboardBalance'
 import { RailLoadErrorBanner } from '@/components/wallet/RailLoadErrorBanner'
 import { RailSyncControl } from '@/components/wallet/RailSyncControl'
 import { RailSyncErrorBanner } from '@/components/wallet/RailSyncErrorBanner'

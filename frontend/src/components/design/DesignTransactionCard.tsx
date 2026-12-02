@@ -2,7 +2,7 @@ import { useState, type ComponentProps, type ReactNode } from 'react'
 import { ArrowDownLeft, ArrowUpRight, BanknoteX, CircleCheck, CircleX, Clock, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { designCardCornerSizeClassName } from '@/components/design/DesignCard'
+import { designCardCornerSizeClassName } from '@/components/design/design-card-corner'
 import { designFocusClassName } from '@/components/design/design-classes'
 import { designTypeClassName } from '@/components/design/design-type'
 import { cn } from '@/lib/shared/utils'

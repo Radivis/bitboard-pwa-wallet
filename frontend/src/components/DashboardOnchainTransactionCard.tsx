@@ -86,7 +86,7 @@ function onchainDetails(
   if (transaction.feeSats != null) {
     details.push({
       label: 'Fee',
-      value: <BitcoinAmountDisplay amountSats={transaction.feeSats} amountTypography="addresses" />,
+      value: <BitcoinAmountDisplay amountSats={transaction.feeSats} amountTypography="smallBalances" />,
     })
   }
   if (isSent) {
@@ -95,7 +95,7 @@ function onchainDetails(
       value: (
         <BitcoinAmountDisplay
           amountSats={getTxGrossWalletDebitSats(transaction)}
-          amountTypography="addresses"
+          amountTypography="smallBalances"
         />
       ),
     })

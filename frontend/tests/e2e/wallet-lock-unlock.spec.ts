@@ -82,7 +82,7 @@ test.describe('Wallet Lock/Unlock', () => {
     await expectWalletUnlockDialog(page)
   })
 
-  test('settings network switch unlocks inline and does not re-prompt', async ({ page }) => {
+  test('network switch after a deliberate unlock does not prompt again', async ({ page }) => {
     test.setTimeout(120_000)
     await createWalletViaUI(page)
 
@@ -94,14 +94,21 @@ test.describe('Wallet Lock/Unlock', () => {
 
     await clickDrawerNavLink(page, 'Settings')
     await openSettingsMainTab(page)
+    await expect(page.getByRole('button', { name: /^Network,/ })).toHaveCount(0)
 
-    await clickSettingsNetworkButton(page, 'Signet')
+    await page.getByRole('button', { name: 'Unlock wallet' }).click()
     await expectWalletUnlockDialog(page)
     await fillWalletUnlockDialog(page, TEST_PASSWORD)
 
     await expect(page.getByRole('dialog', { name: 'Unlock Wallet' })).not.toBeVisible({
       timeout: 60_000,
     })
+    await expect(page.getByRole('heading', { name: 'Management' })).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await clickSettingsNetworkButton(page, 'Signet')
+    await expect(page.getByRole('dialog', { name: 'Unlock Wallet' })).not.toBeVisible()
     await waitForSettingsNetworkSwitchComplete(page)
     await waitForSettingsNetworkModeButtonSelected(page, 'Signet')
 
