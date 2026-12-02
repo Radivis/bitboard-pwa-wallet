@@ -4,6 +4,7 @@ import { DesignButton } from '@/components/design/DesignButton'
 import { designTypeClassName } from '@/components/design/design-type'
 import { useCompleteGuide } from '@/db'
 import { INTRODUCTION_GUIDE_ID } from '@/db/guide-progress'
+import { reportWalletDatabaseAccessFailure } from '@/db/wallet-database-access-failure'
 import { cn } from '@/lib/shared/utils'
 import { GUIDE_AREA_INTRODUCTIONS } from '@/pages/guides/guide-area-introductions'
 
@@ -35,6 +36,7 @@ export function GuideAreaIntroductionPage({ title, paragraphs }: GuideAreaIntrod
       await completeIntroduction.mutateAsync(INTRODUCTION_GUIDE_ID)
     } catch (completionError) {
       console.error('Failed to record introduction completion', completionError)
+      reportWalletDatabaseAccessFailure(completionError)
       return
     }
     await navigate({ to: '/' })

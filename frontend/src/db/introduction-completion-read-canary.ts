@@ -1,7 +1,7 @@
-import { assessOpfsLikelyUnsupported } from '@/db/opfs/opfs-capability'
-import { opfsRootFileExists } from '@/db/opfs/opfs-root-file'
-import { WALLET_SQLITE_OPFS_BASENAME } from '@/db/opfs/opfs-sqlite-database-names'
-import { errorMessage } from '@/lib/shared/utils'
+import {
+  dismissWalletDatabaseAccessFailure,
+  reportWalletDatabaseAccessFailure,
+} from '@/db/wallet-database-access-failure'
 import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
 
 /**
@@ -23,57 +23,12 @@ export function reportIntroductionCompletionReadCanary(introductionCompletionRea
 
   const storageState = useSecureStorageAvailabilityStore.getState()
   if (!introductionCompletionRead.isError) {
-    walletDatabaseFileCheck = null
+    dismissWalletDatabaseAccessFailure()
     if (storageState.walletDatabaseUnreadable || !storageState.isAvailable) {
       storageState.clearWalletDatabaseReadFailure()
     }
     return
   }
 
-  const lastErrorMessage = databaseReadFailureDetail(introductionCompletionRead.error)
-  if (
-    storageState.walletDatabaseUnreadable &&
-    storageState.lastErrorMessage === lastErrorMessage
-  ) {
-    return
-  }
-  if (walletDatabaseFileCheck) return
-
-  walletDatabaseFileCheck = classifyFailedCanaryRead(lastErrorMessage).finally(() => {
-    walletDatabaseFileCheck = null
-  })
-}
-
-let walletDatabaseFileCheck: Promise<void> | null = null
-
-async function classifyFailedCanaryRead(lastErrorMessage: string | null): Promise<void> {
-  const walletDatabaseFileExists = await walletSqliteFileExists()
-  const storageState = useSecureStorageAvailabilityStore.getState()
-
-  if (walletDatabaseFileExists) {
-    storageState.markWalletDatabaseUnreadable(lastErrorMessage)
-    return
-  }
-
-  if (!storageState.isAvailable) return
-
-  const opfsLikelyUnsupported = await assessOpfsLikelyUnsupported()
-  useSecureStorageAvailabilityStore.getState().markUnavailable({
-    lastErrorMessage,
-    opfsLikelyUnsupported,
-  })
-}
-
-async function walletSqliteFileExists(): Promise<boolean> {
-  try {
-    return await opfsRootFileExists(WALLET_SQLITE_OPFS_BASENAME)
-  } catch {
-    return false
-  }
-}
-
-function databaseReadFailureDetail(error: unknown): string | null {
-  if (error == null) return null
-  const detail = errorMessage(error)
-  return detail === '' ? null : detail
+  reportWalletDatabaseAccessFailure(introductionCompletionRead.error)
 }

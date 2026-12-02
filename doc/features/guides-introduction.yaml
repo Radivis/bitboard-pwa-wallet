@@ -23,7 +23,7 @@ feature:
         - Start page (App areas) when introduction is complete
       navigation:
         - When introduction is not complete, replace the location with /guides/introduction
-        - When the introduction-completion canary read fails and the wallet SQLite file exists in OPFS, replace the location with /guides/introduction and show "Unable to read from wallet database in OPFS", including the sanitized error detail
+        - When the introduction-completion canary read fails and the wallet SQLite file exists in OPFS, replace the location with /guides/introduction and show "Unable to read from wallet database in OPFS", including the sanitized error detail. The banner points to Settings → Security → Delete all app data and warns that restoring a wallet requires its seed phrase
         - When that canary read fails and the wallet SQLite file is absent, replace the location with /guides/introduction and keep the pre-existing secure-storage message
     - path: /guides/introduction/guides
       description: One of the area pages. The same action exists on every introduction area page.
@@ -32,3 +32,4 @@ feature:
         - Button "Let's go to the actual app"
       click_event:
         - "Let's go to the actual app": persist introduction completion, then open /
+        - If that save fails and the wallet SQLite file exists, stay on the page and show "Unable to read from wallet database in OPFS", pointing to Settings → Security → Delete all app data and warning that restoring a wallet requires its seed phrase

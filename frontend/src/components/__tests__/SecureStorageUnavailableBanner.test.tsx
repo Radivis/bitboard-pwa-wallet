@@ -1,7 +1,41 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { SecureStorageUnavailableBanner } from '@/components/SecureStorageUnavailableBanner'
 import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
+
+function renderUnreadableBanner() {
+  const rootRoute = createRootRoute({
+    component: () => (
+      <>
+        <SecureStorageUnavailableBanner />
+        <Outlet />
+      </>
+    ),
+  })
+  const indexRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    component: () => null,
+  })
+  const securityRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/settings/security',
+    component: () => <div>Security</div>,
+  })
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([indexRoute, securityRoute]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+  return render(<RouterProvider router={router} />)
+}
 
 describe('SecureStorageUnavailableBanner', () => {
   afterEach(() => {
@@ -54,14 +88,21 @@ describe('SecureStorageUnavailableBanner', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('says the wallet database in OPFS could not be read when that file is present', () => {
+  it('says the wallet database in OPFS could not be read when that file is present', async () => {
     act(() => {
       useSecureStorageAvailabilityStore.getState().markWalletDatabaseUnreadable('sqlite failure')
     })
-    render(<SecureStorageUnavailableBanner />)
-    expect(screen.getByRole('alert')).toHaveTextContent('Unable to read from wallet database in OPFS')
+    renderUnreadableBanner()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to read from wallet database in OPFS',
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Delete all app data')
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'The wallet database file is in OPFS, but reading it failed.',
+      'Restoring a wallet after that requires its seed phrase.',
+    )
+    expect(screen.getByRole('link', { name: 'Open Security settings' })).toHaveAttribute(
+      'href',
+      '/settings/security',
     )
     expect(screen.getByTestId('secure-storage-error-detail')).toHaveTextContent('sqlite failure')
     expect(screen.queryByText(/could not be opened/i)).not.toBeInTheDocument()

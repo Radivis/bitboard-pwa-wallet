@@ -38,6 +38,14 @@ export function SecureStorageUnavailableBanner() {
       className="mx-4 mt-4"
       title={title}
       description={body}
+      primaryAction={
+        walletDatabaseUnreadable
+          ? {
+              label: 'Open Security settings',
+              to: '/settings/security',
+            }
+          : undefined
+      }
       optionalContent={
         lastErrorMessage ? (
           <p className="design-type-addresses break-words" data-testid="secure-storage-error-detail">
@@ -65,7 +73,7 @@ function secureStorageFailureBody(failure: {
   walletDatabaseUnreadable: boolean
 }): string {
   if (failure.walletDatabaseUnreadable) {
-    return 'The wallet database file is in OPFS, but reading it failed. Reload to try again, and avoid relying on local data until this read works.'
+    return 'The wallet database file is in OPFS, but the app could not use it. If this keeps happening, open Settings → Security and choose Delete all app data. Restoring a wallet after that requires its seed phrase.'
   }
   if (failure.opfsLikelyUnsupported) {
     return 'This browser does not appear to support OPFS (Origin Private File System), which this wallet needs to store data safely. Update your browser or use a different one.'
