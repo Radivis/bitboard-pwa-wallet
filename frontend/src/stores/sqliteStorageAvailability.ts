@@ -4,8 +4,8 @@
  * `readingIntroduction` and `classifyingAccessFailure` hide any failure already
  * found. A successful introduction read clears it. A failed read stays hidden
  * until the OPFS file check classifies it.
- * `databaseAccessFailureClassified` is false for the startup open failure, so
- * `/` can keep its spinner until that later classification finishes.
+ * `databaseAccessFailureClassified` is false for an open failure, so
+ * `/` can keep its spinner until a later classification finishes.
  */
 
 export type SqliteStorageAvailability =
@@ -37,7 +37,7 @@ export const SqliteStorageAvailabilityEventType = {
   sqliteStorageOpenFailed: 'sqliteStorageOpenFailed',
   walletDatabaseMarkedUnreadable: 'walletDatabaseMarkedUnreadable',
   walletDatabaseAccessClassifiedAsUnavailable: 'walletDatabaseAccessClassifiedAsUnavailable',
-  walletDatabaseFileMissingWhileStorageUnavailable: 'walletDatabaseFileMissingWhileStorageUnavailable',
+  walletDatabaseFileMissing: 'walletDatabaseFileMissing',
 } as const
 
 export type SqliteStorageAvailabilityEvent =
@@ -61,12 +61,14 @@ export type SqliteStorageAvailabilityEvent =
       lastErrorMessage: string | null
       opfsLikelyUnsupported: boolean
     }
-  | { type: typeof SqliteStorageAvailabilityEventType.walletDatabaseFileMissingWhileStorageUnavailable }
+  | { type: typeof SqliteStorageAvailabilityEventType.walletDatabaseFileMissing }
 
-/** Identity of one in-flight wallet-database file check. A newer check or introduction read replaces it. */
-export interface WalletDatabaseAccessClassification {
-  readonly lastErrorMessage: string | null
-}
+/**
+ * Identity of one in-flight wallet-database file check.
+ * The object has no fields. Callers compare it with ===.
+ * A newer check or introduction read replaces it.
+ */
+export type WalletDatabaseAccessClassification = Record<string, never>
 
 export type WalletDatabaseAccessClassificationEvent = Extract<
   SqliteStorageAvailabilityEvent,
@@ -74,15 +76,23 @@ export type WalletDatabaseAccessClassificationEvent = Extract<
     type:
       | typeof SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable
       | typeof SqliteStorageAvailabilityEventType.walletDatabaseAccessClassifiedAsUnavailable
-      | typeof SqliteStorageAvailabilityEventType.walletDatabaseFileMissingWhileStorageUnavailable
+      | typeof SqliteStorageAvailabilityEventType.walletDatabaseFileMissing
   }
 >
 
-export interface VisibleSqliteStorageFailure {
-  lastErrorMessage: string | null
-  opfsLikelyUnsupported: boolean
-  walletDatabaseUnreadable: boolean
-}
+export type VisibleSqliteStorageFailure =
+  | {
+      kind: 'unreadable'
+      lastErrorMessage: string | null
+    }
+  | {
+      kind: 'opfsUnsupported'
+      lastErrorMessage: string | null
+    }
+  | {
+      kind: 'openFailed'
+      lastErrorMessage: string | null
+    }
 
 type RememberedSqliteStorageFailure =
   | {
@@ -114,7 +124,7 @@ export function transitionSqliteStorageAvailability(
       return markWalletDatabaseUnreadable(current, event.lastErrorMessage)
     case SqliteStorageAvailabilityEventType.walletDatabaseAccessClassifiedAsUnavailable:
       return classifyWalletDatabaseAsUnavailable(event)
-    case SqliteStorageAvailabilityEventType.walletDatabaseFileMissingWhileStorageUnavailable:
+    case SqliteStorageAvailabilityEventType.walletDatabaseFileMissing:
       return keepUnavailableWalletDatabase(current)
     default: {
       const unexpectedEvent: never = event
@@ -132,16 +142,11 @@ export function visibleSqliteStorageFailure(
     case 'classifyingAccessFailure':
       return null
     case 'unreadable':
-      return {
-        lastErrorMessage: availability.lastErrorMessage,
-        opfsLikelyUnsupported: false,
-        walletDatabaseUnreadable: true,
-      }
+      return { kind: 'unreadable', lastErrorMessage: availability.lastErrorMessage }
     case 'unavailable':
       return {
+        kind: availability.opfsLikelyUnsupported ? 'opfsUnsupported' : 'openFailed',
         lastErrorMessage: availability.lastErrorMessage,
-        opfsLikelyUnsupported: availability.opfsLikelyUnsupported,
-        walletDatabaseUnreadable: false,
       }
   }
 }
@@ -187,7 +192,7 @@ function beginWalletDatabaseAccessClassification(
   if (current.phase === 'classifyingAccessFailure') return current
   return {
     phase: 'classifyingAccessFailure',
-    classification: { lastErrorMessage: event.lastErrorMessage },
+    classification: {},
     rememberedFailure,
   }
 }
@@ -219,7 +224,7 @@ function recordSqliteStorageOpenFailure(
     phase: 'unavailable',
     lastErrorMessage: event.lastErrorMessage,
     opfsLikelyUnsupported: event.opfsLikelyUnsupported,
-    databaseAccessFailureClassified: isWalletDatabaseAccessFailureClassified(current),
+    databaseAccessFailureClassified: false,
   }
 }
 

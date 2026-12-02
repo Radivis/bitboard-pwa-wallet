@@ -43,7 +43,7 @@ describe('SqliteStorage availability', () => {
       lastErrorMessage: 'sqlite failure',
     })
     const kept = transitionSqliteStorageAvailability(classifying, {
-      type: SqliteStorageAvailabilityEventType.walletDatabaseFileMissingWhileStorageUnavailable,
+      type: SqliteStorageAvailabilityEventType.walletDatabaseFileMissing,
     })
 
     expect(kept).toEqual({
@@ -65,6 +65,7 @@ describe('SqliteStorage availability', () => {
     if (classifying.phase !== 'classifyingAccessFailure') {
       throw new Error('Expected a wallet-database access classification to start')
     }
+    expect(classifying.classification).toEqual({})
     store.applySqliteStorageAvailabilityEvent({ type: SqliteStorageAvailabilityEventType.introductionReadStarted })
 
     const afterStaleResult = store.applyCurrentWalletDatabaseAccessClassification(
@@ -92,6 +93,53 @@ describe('SqliteStorage availability', () => {
     expect(isWalletDatabaseAccessFailureClassified(reportedAgain)).toBe(true)
   })
 
+  it('records a new open failure as unclassified after a finished classification', () => {
+    const unreadable = transitionSqliteStorageAvailability(initialSqliteStorageAvailability, {
+      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      lastErrorMessage: 'sqlite failure',
+    })
+    const openedAfterUnreadable = transitionSqliteStorageAvailability(unreadable, {
+      ...openFailure,
+      lastErrorMessage: 'opfs init failed later',
+    })
+
+    expect(openedAfterUnreadable).toEqual({
+      phase: 'unavailable',
+      lastErrorMessage: 'opfs init failed later',
+      opfsLikelyUnsupported: false,
+      databaseAccessFailureClassified: false,
+    })
+
+    const classifiedUnavailable = transitionSqliteStorageAvailability(
+      transitionSqliteStorageAvailability(initialSqliteStorageAvailability, {
+        ...openFailure,
+        opfsLikelyUnsupported: true,
+      }),
+      {
+        type: SqliteStorageAvailabilityEventType.walletDatabaseAccessClassifiedAsUnavailable,
+        lastErrorMessage: 'opfs init failed',
+        opfsLikelyUnsupported: true,
+      },
+    )
+    const openedAfterClassified = transitionSqliteStorageAvailability(classifiedUnavailable, {
+      ...openFailure,
+      lastErrorMessage: 'a later open failure',
+    })
+
+    expect(isWalletDatabaseAccessFailureClassified(classifiedUnavailable)).toBe(true)
+    const repeatedOpenFailure = transitionSqliteStorageAvailability(classifiedUnavailable, {
+      ...openFailure,
+      opfsLikelyUnsupported: true,
+    })
+    expect(repeatedOpenFailure).toBe(classifiedUnavailable)
+    expect(openedAfterClassified).toEqual({
+      phase: 'unavailable',
+      lastErrorMessage: 'a later open failure',
+      opfsLikelyUnsupported: false,
+      databaseAccessFailureClassified: false,
+    })
+  })
+
   it('leaves the startup open failure unclassified until a database access check finishes', () => {
     const unavailable = transitionSqliteStorageAvailability(
       initialSqliteStorageAvailability,
@@ -99,9 +147,9 @@ describe('SqliteStorage availability', () => {
     )
 
     expect(isWalletDatabaseAccessFailureClassified(unavailable)).toBe(false)
-    expect(visibleSqliteStorageFailure(unavailable)).toMatchObject({
+    expect(visibleSqliteStorageFailure(unavailable)).toEqual({
+      kind: 'openFailed',
       lastErrorMessage: 'opfs init failed',
-      walletDatabaseUnreadable: false,
     })
   })
 })

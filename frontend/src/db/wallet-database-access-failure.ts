@@ -15,8 +15,9 @@ import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailab
  * Classifies a failed wallet-database read or write.
  *
  * A present SQLite file means the database is there but unusable, so the banner
- * points at Delete all app data. An absent file keeps the pre-existing
- * SqliteStorage message.
+ * points at Delete all app data. A file check that throws is the same outcome:
+ * the probe error is logged, and the original failure stays on that banner.
+ * An absent file keeps the pre-existing SqliteStorage message.
  * The result is applied only while its classification object is still the one
  * in the store. A newer introduction read replaces that object.
  */
@@ -39,11 +40,11 @@ async function classifyWalletDatabaseAccessFailure(
   lastErrorMessage: string | null,
   classification: WalletDatabaseAccessClassification,
 ): Promise<void> {
-  const walletDatabaseFileExists = await walletSqliteFileExists()
+  const walletDatabaseFileProbe = await probeWalletSqliteFile()
   const availability = useSqliteStorageAvailabilityStore.getState().availability
   if (!isCurrentWalletDatabaseAccessClassification(availability, classification)) return
 
-  if (walletDatabaseFileExists) {
+  if (walletDatabaseFileProbe !== 'absent') {
     applyClassification(classification, {
       type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
       lastErrorMessage,
@@ -51,9 +52,9 @@ async function classifyWalletDatabaseAccessFailure(
     return
   }
 
-  if (walletDatabaseFileIsMissingWhileStorageIsUnavailable(availability)) {
+  if (walletDatabaseFileIsMissingWhileStorageWasUnavailable(availability)) {
     applyClassification(classification, {
-      type: SqliteStorageAvailabilityEventType.walletDatabaseFileMissingWhileStorageUnavailable,
+      type: SqliteStorageAvailabilityEventType.walletDatabaseFileMissing,
     })
     return
   }
@@ -75,7 +76,7 @@ function applyClassification(
     .applyCurrentWalletDatabaseAccessClassification(classification, event)
 }
 
-function walletDatabaseFileIsMissingWhileStorageIsUnavailable(
+function walletDatabaseFileIsMissingWhileStorageWasUnavailable(
   availability: SqliteStorageAvailability,
 ): boolean {
   return (
@@ -84,11 +85,15 @@ function walletDatabaseFileIsMissingWhileStorageIsUnavailable(
   )
 }
 
-async function walletSqliteFileExists(): Promise<boolean> {
+type WalletSqliteFileProbe = 'present' | 'absent' | 'failed'
+
+async function probeWalletSqliteFile(): Promise<WalletSqliteFileProbe> {
   try {
-    return await opfsRootFileExists(WALLET_SQLITE_OPFS_BASENAME)
-  } catch {
-    return false
+    const walletDatabaseFileExists = await opfsRootFileExists(WALLET_SQLITE_OPFS_BASENAME)
+    return walletDatabaseFileExists ? 'present' : 'absent'
+  } catch (probeError) {
+    console.error('Failed to check for the wallet database file in OPFS', probeError)
+    return 'failed'
   }
 }
 

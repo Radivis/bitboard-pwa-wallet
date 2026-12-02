@@ -21,6 +21,7 @@ import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailab
 const completionState = vi.hoisted(() => ({
   completedAt: null as string | null,
   isPending: false,
+  isFetchedAfterMount: true,
   isError: false,
   error: null as Error | null,
 }))
@@ -31,6 +32,7 @@ vi.mock('@/db', () => ({
   useGuideCompletedAt: () => ({
     data: completionState.isPending ? undefined : completionState.completedAt,
     isPending: completionState.isPending,
+    isFetchedAfterMount: completionState.isFetchedAfterMount,
     isError: completionState.isError,
     error: completionState.error,
   }),
@@ -86,6 +88,7 @@ describe('StartRoute', () => {
   beforeEach(() => {
     completionState.completedAt = null
     completionState.isPending = false
+    completionState.isFetchedAfterMount = true
     completionState.isError = false
     completionState.error = null
     useSqliteStorageAvailabilityStore.setState({
@@ -155,8 +158,22 @@ describe('StartRoute', () => {
     expect(screen.getByTestId('sqlite-storage-error-detail')).toHaveTextContent('sqlite failure')
   })
 
+  it('keeps the unreadable banner when a cached incomplete read opens the introduction', async () => {
+    completionState.isFetchedAfterMount = false
+    useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      lastErrorMessage: 'sqlite failure',
+    })
+    renderStartRoute()
+
+    expect(await screen.findByText('Introduction')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to read from wallet database in OPFS')
+    expect(screen.queryByRole('navigation', { name: 'App areas' })).not.toBeInTheDocument()
+  })
+
   it('shows the start page when the introduction is complete', async () => {
     completionState.completedAt = '2026-01-01T00:00:00.000Z'
+    completionState.isFetchedAfterMount = true
     useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
       type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
       lastErrorMessage: 'stale failure',

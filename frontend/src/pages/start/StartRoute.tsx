@@ -9,14 +9,16 @@ import { isWalletDatabaseAccessFailureClassified } from '@/stores/sqliteStorageA
 import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
 export function StartRoute() {
-  const { isPending, isError, error, data } = useGuideCompletedAt(INTRODUCTION_GUIDE_ID)
+  const { isPending, isFetchedAfterMount, isError, error, data } = useGuideCompletedAt(
+    INTRODUCTION_GUIDE_ID,
+  )
   const walletDatabaseFailureClassified = useSqliteStorageAvailabilityStore((storageState) =>
     isWalletDatabaseAccessFailureClassified(storageState.availability),
   )
 
   useLayoutEffect(() => {
-    reportIntroductionCompletionReadCanary({ isPending, isError, error })
-  }, [isPending, isError, error])
+    reportIntroductionCompletionReadCanary({ isPending, isFetchedAfterMount, isError, error })
+  }, [isPending, isFetchedAfterMount, isError, error])
 
   if (isPending || (isError && !walletDatabaseFailureClassified)) {
     return (
