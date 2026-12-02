@@ -95,6 +95,15 @@ describe('StartRoute', () => {
     usePostLockPrivacyRedirectStore.getState().dismissPrivacyRedirectBanner()
   })
 
+  it('shows a loading spinner while the completion row is being read', async () => {
+    completionState.isPending = true
+    renderStartRoute()
+
+    expect(await screen.findByText('Loading...')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'App areas' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Introduction')).not.toBeInTheDocument()
+  })
+
   it('opens the introduction when it is not complete', async () => {
     renderStartRoute()
 

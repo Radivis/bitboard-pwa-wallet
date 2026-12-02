@@ -10,7 +10,7 @@ feature:
     - Opening / when that row exists shows the start page
     - The introduction completion read is the canary for wallet-database reads. When it fails, that failure is reported to the secure-storage guard on purpose
     - Opening / when that canary read fails replaces the location with /guides/introduction and does not show the start page. If the wallet SQLite file exists in OPFS, the banner says "Unable to read from wallet database in OPFS". If that file is absent, the pre-existing secure-storage message stays
-    - "Let's go to the actual app" on any introduction area page records guide_id introduction with completed_at, then navigates to /
+    - "Let’s go to the actual app" on any introduction area page records guide_id introduction with completed_at, then navigates to /
     - A second activation does not change the original completed_at
     - A database that already has a row in wallets, settings, library_history, or library_articles is stamped complete by the schema migration
     - A new database is not stamped, so the introduction is the default start
@@ -29,7 +29,7 @@ feature:
       description: One of the area pages. The same action exists on every introduction area page.
       visible_elements:
         - Back link to /guides/introduction
-        - Button "Let's go to the actual app"
+        - Button "Let’s go to the actual app"
       click_event:
-        - "Let's go to the actual app": persist introduction completion, then open /
+        - "Let’s go to the actual app": persist introduction completion, then open /
         - If that save fails and the wallet SQLite file exists, stay on the page and show "Unable to read from wallet database in OPFS", pointing to Settings → Security → Delete all app data and warning that restoring a wallet requires its seed phrase
