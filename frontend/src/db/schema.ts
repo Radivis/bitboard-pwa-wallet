@@ -82,8 +82,6 @@ interface GuideProgressTable {
   completed_at: string
 }
 
-export type GuideProgressRow = Selectable<GuideProgressTable>
-
 /** One row per device-level data migration (e.g. settings rewrites). */
 interface DeviceDataMigrationsTable {
   migration_name: string
