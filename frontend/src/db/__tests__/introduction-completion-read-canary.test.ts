@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reportIntroductionCompletionReadCanary } from '@/db/introduction-completion-read-canary'
 import { WALLET_SQLITE_OPFS_BASENAME } from '@/db/opfs/opfs-sqlite-database-names'
 import {
+  cancelWalletDatabaseAccessCheck,
+  reportWalletDatabaseAccessFailure,
+} from '@/db/wallet-database-access-failure'
+import {
   initialSqliteStorageAvailability,
   SqliteStorageAvailabilityEventType,
 } from '@/stores/sqliteStorageAvailability'
@@ -18,6 +22,27 @@ vi.mock('@/db/opfs/opfs-capability', () => ({
   assessOpfsLikelyUnsupported: () => assessOpfsLikelyUnsupported(),
 }))
 
+const pendingRead = {
+  isPending: true,
+  isFetchedAfterMount: false,
+  isError: false,
+  error: null,
+}
+
+const freshSuccessfulRead = {
+  isPending: false,
+  isFetchedAfterMount: true,
+  isError: false,
+  error: null,
+}
+
+const cachedSuccessfulRead = {
+  isPending: false,
+  isFetchedAfterMount: false,
+  isError: false,
+  error: null,
+}
+
 const failedRead = {
   isPending: false,
   isFetchedAfterMount: true,
@@ -26,13 +51,8 @@ const failedRead = {
 }
 
 function resetStorage(): void {
+  cancelWalletDatabaseAccessCheck()
   useSqliteStorageAvailabilityStore.setState({ availability: initialSqliteStorageAvailability })
-  reportIntroductionCompletionReadCanary({
-    isPending: false,
-    isFetchedAfterMount: true,
-    isError: false,
-    error: null,
-  })
 }
 
 describe('introduction completion read canary', () => {
@@ -44,16 +64,11 @@ describe('introduction completion read canary', () => {
 
   it('leaves a save failure in place when the completion row is only cached', () => {
     useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
-      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnreadable,
       lastErrorMessage: 'sqlite failure',
     })
 
-    reportIntroductionCompletionReadCanary({
-      isPending: false,
-      isFetchedAfterMount: false,
-      isError: false,
-      error: null,
-    })
+    reportIntroductionCompletionReadCanary(cachedSuccessfulRead)
 
     expect(useSqliteStorageAvailabilityStore.getState().availability).toEqual({
       phase: 'unreadable',
@@ -63,16 +78,11 @@ describe('introduction completion read canary', () => {
 
   it('clears a save failure after a completion read finishes on this visit', () => {
     useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
-      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnreadable,
       lastErrorMessage: 'sqlite failure',
     })
 
-    reportIntroductionCompletionReadCanary({
-      isPending: false,
-      isFetchedAfterMount: true,
-      isError: false,
-      error: null,
-    })
+    reportIntroductionCompletionReadCanary(freshSuccessfulRead)
 
     expect(useSqliteStorageAvailabilityStore.getState().availability).toEqual({ phase: 'available' })
   })
@@ -115,20 +125,12 @@ describe('introduction completion read canary', () => {
       }),
     )
 
-    reportIntroductionCompletionReadCanary(failedRead)
-    await vi.waitFor(() => {
-      expect(opfsRootFileExists).toHaveBeenCalled()
-    })
-    reportIntroductionCompletionReadCanary({
-      isPending: true,
-      isFetchedAfterMount: false,
-      isError: false,
-      error: null,
-    })
+    const supersededClassification = reportWalletDatabaseAccessFailure(failedRead.error)
+    expect(opfsRootFileExists).toHaveBeenCalled()
+    reportIntroductionCompletionReadCanary(pendingRead)
 
     resolveWalletDatabaseFileExists(true)
-    await Promise.resolve()
-    await Promise.resolve()
+    await supersededClassification
 
     expect(useSqliteStorageAvailabilityStore.getState().availability.phase).toBe('readingIntroduction')
     expect(assessOpfsLikelyUnsupported).not.toHaveBeenCalled()

@@ -36,7 +36,7 @@ export function GuideAreaIntroductionPage({ title, paragraphs }: GuideAreaIntrod
       await completeIntroduction.mutateAsync(INTRODUCTION_GUIDE_ID)
     } catch (completionError) {
       console.error('Failed to record introduction completion', completionError)
-      reportWalletDatabaseAccessFailure(completionError)
+      void reportWalletDatabaseAccessFailure(completionError)
       return
     }
     await navigate({ to: '/' })

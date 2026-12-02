@@ -114,6 +114,22 @@ describe('StartRoute', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('shows the startup failure again after leaving / while the completion read is pending', async () => {
+    completionState.isPending = true
+    useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+      type: SqliteStorageAvailabilityEventType.sqliteStorageOpenFailed,
+      lastErrorMessage: 'opfs init failed',
+      opfsLikelyUnsupported: false,
+    })
+    const startRoute = renderStartRoute()
+    expect(await screen.findByText('Loading...')).toBeInTheDocument()
+
+    startRoute.unmount()
+    render(<SqliteStorageUnavailableBanner />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('App database could not be opened')
+  })
+
   it('keeps the loading spinner until a failed read has been classified', async () => {
     let resolveWalletDatabaseFileExists: (walletDatabaseFileExists: boolean) => void = () => {}
     walletDatabaseFileExists.mockReturnValue(
@@ -161,7 +177,7 @@ describe('StartRoute', () => {
   it('keeps the unreadable banner when a cached incomplete read opens the introduction', async () => {
     completionState.isFetchedAfterMount = false
     useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
-      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnreadable,
       lastErrorMessage: 'sqlite failure',
     })
     renderStartRoute()
@@ -175,7 +191,7 @@ describe('StartRoute', () => {
     completionState.completedAt = '2026-01-01T00:00:00.000Z'
     completionState.isFetchedAfterMount = true
     useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
-      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnreadable,
       lastErrorMessage: 'stale failure',
     })
     renderStartRoute()

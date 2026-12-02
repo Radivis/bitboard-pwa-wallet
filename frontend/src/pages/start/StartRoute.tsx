@@ -3,7 +3,10 @@ import { Navigate } from '@tanstack/react-router'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { useGuideCompletedAt } from '@/db'
 import { INTRODUCTION_GUIDE_ID } from '@/db/guide-progress'
-import { reportIntroductionCompletionReadCanary } from '@/db/introduction-completion-read-canary'
+import {
+  abandonIntroductionCompletionReadCanary,
+  reportIntroductionCompletionReadCanary,
+} from '@/db/introduction-completion-read-canary'
 import { StartPage } from '@/pages/start/StartPage'
 import { isWalletDatabaseAccessFailureClassified } from '@/stores/sqliteStorageAvailability'
 import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
@@ -19,6 +22,8 @@ export function StartRoute() {
   useLayoutEffect(() => {
     reportIntroductionCompletionReadCanary({ isPending, isFetchedAfterMount, isError, error })
   }, [isPending, isFetchedAfterMount, isError, error])
+
+  useLayoutEffect(() => abandonIntroductionCompletionReadCanary, [])
 
   if (isPending || (isError && !walletDatabaseFailureClassified)) {
     return (

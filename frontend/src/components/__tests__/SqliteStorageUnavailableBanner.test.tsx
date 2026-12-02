@@ -94,7 +94,7 @@ describe('SqliteStorageUnavailableBanner', () => {
   it('says the wallet database in OPFS could not be read when that file is present', async () => {
     act(() => {
       useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
-        type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+        type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnreadable,
         lastErrorMessage: 'sqlite failure',
       })
     })

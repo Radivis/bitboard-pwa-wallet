@@ -5,6 +5,7 @@ import {
   SqliteStorageAvailabilityEventType,
   transitionSqliteStorageAvailability,
   visibleSqliteStorageFailure,
+  type SqliteStorageAvailability,
 } from '@/stores/sqliteStorageAvailability'
 import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
@@ -43,7 +44,7 @@ describe('SqliteStorage availability', () => {
       lastErrorMessage: 'sqlite failure',
     })
     const kept = transitionSqliteStorageAvailability(classifying, {
-      type: SqliteStorageAvailabilityEventType.walletDatabaseFileMissing,
+      type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsRememberedUnavailable,
     })
 
     expect(kept).toEqual({
@@ -57,7 +58,7 @@ describe('SqliteStorage availability', () => {
 
   it('shows an already unreadable database again without another classification', () => {
     const unreadable = transitionSqliteStorageAvailability(initialSqliteStorageAvailability, {
-      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnreadable,
       lastErrorMessage: 'sqlite failure',
     })
     const reading = transitionSqliteStorageAvailability(unreadable, { type: SqliteStorageAvailabilityEventType.introductionReadStarted })
@@ -72,7 +73,7 @@ describe('SqliteStorage availability', () => {
 
   it('records a new open failure as unclassified after a finished classification', () => {
     const unreadable = transitionSqliteStorageAvailability(initialSqliteStorageAvailability, {
-      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnreadable,
       lastErrorMessage: 'sqlite failure',
     })
     const openedAfterUnreadable = transitionSqliteStorageAvailability(unreadable, {
@@ -93,7 +94,7 @@ describe('SqliteStorage availability', () => {
         opfsLikelyUnsupported: true,
       }),
       {
-        type: SqliteStorageAvailabilityEventType.walletDatabaseAccessClassifiedAsUnavailable,
+        type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnavailable,
         lastErrorMessage: 'opfs init failed',
         opfsLikelyUnsupported: true,
       },
@@ -115,6 +116,53 @@ describe('SqliteStorage availability', () => {
       opfsLikelyUnsupported: false,
       databaseAccessFailureClassified: false,
     })
+  })
+
+  it('restores the hidden failure when the introduction read is abandoned', () => {
+    const abandonIntroductionRead = (hiddenFrom: SqliteStorageAvailability) =>
+      transitionSqliteStorageAvailability(
+        transitionSqliteStorageAvailability(hiddenFrom, {
+          type: SqliteStorageAvailabilityEventType.introductionReadStarted,
+        }),
+        { type: SqliteStorageAvailabilityEventType.introductionReadAbandoned },
+      )
+    const classifiedUnavailable: SqliteStorageAvailability = {
+      phase: 'unavailable',
+      lastErrorMessage: 'opfs init failed',
+      opfsLikelyUnsupported: true,
+      databaseAccessFailureClassified: true,
+    }
+    const unreadable: SqliteStorageAvailability = {
+      phase: 'unreadable',
+      lastErrorMessage: 'sqlite failure',
+    }
+
+    expect(abandonIntroductionRead(classifiedUnavailable)).toEqual({
+      ...classifiedUnavailable,
+      databaseAccessFailureClassified: false,
+    })
+    expect(abandonIntroductionRead(unreadable)).toEqual(unreadable)
+    expect(abandonIntroductionRead(initialSqliteStorageAvailability)).toEqual(
+      initialSqliteStorageAvailability,
+    )
+  })
+
+  it('ignores an abandoned introduction read outside readingIntroduction', () => {
+    const classifying = transitionSqliteStorageAvailability(
+      transitionSqliteStorageAvailability(initialSqliteStorageAvailability, openFailure),
+      {
+        type: SqliteStorageAvailabilityEventType.walletDatabaseAccessFailureReported,
+        lastErrorMessage: 'sqlite failure',
+      },
+    )
+    const unavailable = transitionSqliteStorageAvailability(
+      initialSqliteStorageAvailability,
+      openFailure,
+    )
+    const abandoned = { type: SqliteStorageAvailabilityEventType.introductionReadAbandoned }
+
+    expect(transitionSqliteStorageAvailability(classifying, abandoned)).toBe(classifying)
+    expect(transitionSqliteStorageAvailability(unavailable, abandoned)).toBe(unavailable)
   })
 
   it('leaves the startup open failure unclassified until a database access check finishes', () => {

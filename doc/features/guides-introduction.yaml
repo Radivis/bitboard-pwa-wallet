@@ -9,6 +9,7 @@ feature:
     - Opening / with no guide_progress row for introduction replaces the location with /guides/introduction and does not show the start page
     - Opening / when that row exists shows the start page
     - A cached introduction-completion result does not clear a wallet-database failure. A read that finishes on this visit to / does
+    - Leaving / while the introduction-completion read is still pending shows the SqliteStorage failure that the read was hiding
     - The introduction completion read is the canary for wallet-database reads. When it fails, that failure is reported to the SqliteStorage guard on purpose
     - Opening / when that canary read fails replaces the location with /guides/introduction and does not show the start page. If the wallet SQLite file exists in OPFS, the banner says "Unable to read from wallet database in OPFS". If that file is absent, the pre-existing SqliteStorage message stays. If the check for that file throws, the error is logged and the banner is the same unreadable-database message
     - "Let’s go to the actual app" on any introduction area page records guide_id introduction with completed_at, then navigates to /

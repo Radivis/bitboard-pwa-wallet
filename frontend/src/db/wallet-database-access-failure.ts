@@ -3,6 +3,7 @@ import { opfsRootFileExists } from '@/db/opfs/opfs-root-file'
 import { WALLET_SQLITE_OPFS_BASENAME } from '@/db/opfs/opfs-sqlite-database-names'
 import { errorMessage } from '@/lib/shared/utils'
 import {
+  rememberedUnavailableFailureOf,
   SqliteStorageAvailabilityEventType,
   type WalletDatabaseAccessClassificationEvent,
 } from '@/stores/sqliteStorageAvailability'
@@ -33,7 +34,8 @@ function replaceWalletDatabaseAccessCheck(): AbortSignal {
   return walletDatabaseAccessCheck.signal
 }
 
-export function reportWalletDatabaseAccessFailure(error: unknown): void {
+/** Settles once the classification is applied, or dropped because it was superseded. */
+export function reportWalletDatabaseAccessFailure(error: unknown): Promise<void> {
   const lastErrorMessage = databaseAccessFailureDetail(error)
   const availability = useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
     type: SqliteStorageAvailabilityEventType.walletDatabaseAccessFailureReported,
@@ -41,11 +43,11 @@ export function reportWalletDatabaseAccessFailure(error: unknown): void {
   })
   if (availability.phase !== 'classifyingAccessFailure') {
     cancelWalletDatabaseAccessCheck()
-    return
+    return Promise.resolve()
   }
 
   const signal = replaceWalletDatabaseAccessCheck()
-  void classifyWalletDatabaseAccessFailure(signal, lastErrorMessage)
+  return classifyWalletDatabaseAccessFailure(signal, lastErrorMessage)
 }
 
 async function classifyWalletDatabaseAccessFailure(
@@ -59,7 +61,7 @@ async function classifyWalletDatabaseAccessFailure(
     case 'present':
     case 'failed':
       applyClassification(signal, {
-        type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+        type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnreadable,
         lastErrorMessage,
       })
       return
@@ -78,18 +80,16 @@ async function classifyAbsentWalletDatabaseFile(
   lastErrorMessage: string | null,
 ): Promise<void> {
   const availability = useSqliteStorageAvailabilityStore.getState().availability
-  const rememberedFailure =
-    availability.phase === 'classifyingAccessFailure' ? availability.rememberedFailure : null
-  if (rememberedFailure?.kind === 'unavailable') {
+  if (rememberedUnavailableFailureOf(availability) != null) {
     applyClassification(signal, {
-      type: SqliteStorageAvailabilityEventType.walletDatabaseFileMissing,
+      type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsRememberedUnavailable,
     })
     return
   }
 
   const opfsLikelyUnsupported = await assessOpfsLikelyUnsupported()
   applyClassification(signal, {
-    type: SqliteStorageAvailabilityEventType.walletDatabaseAccessClassifiedAsUnavailable,
+    type: SqliteStorageAvailabilityEventType.accessFailureClassifiedAsUnavailable,
     lastErrorMessage,
     opfsLikelyUnsupported,
   })

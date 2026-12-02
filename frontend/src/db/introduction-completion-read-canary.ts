@@ -45,5 +45,19 @@ export function reportIntroductionCompletionReadCanary(introductionCompletionRea
     return
   }
 
-  reportWalletDatabaseAccessFailure(introductionCompletionRead.error)
+  void reportWalletDatabaseAccessFailure(introductionCompletionRead.error)
+}
+
+/**
+ * Call when `/` unmounts. A read that was still pending would otherwise keep the
+ * SqliteStorage banner hidden on every page until the next read on `/`.
+ *
+ * The window is short: the first attempt plus its one retry, about a second when
+ * the database cannot be opened. It is closed anyway because the banner is global.
+ * Outside `readingIntroduction` the event does nothing, so a settled read is untouched.
+ */
+export function abandonIntroductionCompletionReadCanary(): void {
+  useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+    type: SqliteStorageAvailabilityEventType.introductionReadAbandoned,
+  })
 }

@@ -1,0 +1,36 @@
+---
+description: Shipped schema and data migrations are frozen; they must not depend on app code that keeps changing
+globs: frontend/src/db/migrations/**/*.ts,frontend/src/db/data-migrations/**/*.ts
+alwaysApply: false
+---
+
+# Frozen migrations
+
+A migration records what happened to a database at one point in time. A device may run it months later, against whatever app code is current then. Once a migration has shipped, it must keep doing exactly what it did when it shipped.
+
+## Schema migrations (`frontend/src/db/migrations/wallet/`, `lab/`)
+
+1. Import only from `kysely`. Do not import constants, helpers, or types from app code.
+2. When a migration needs an app value, copy it into a local constant and say it is frozen.
+3. Do not change the behavior of a shipped migration. Fix forward with a new migration that has a later timestamp. Comments and lint-only edits are fine.
+4. If a value the migration wrote is renamed later, add a forward migration that rewrites the stored rows. Do not edit the old one.
+5. Test the migration through the current app constant, so a drift between the frozen copy and the app fails the test (for example `stamps introduction when the database already has user data` in `frontend/src/db/__tests__/guide-progress.test.ts`).
+
+```ts
+// ❌ BAD: renaming INTRODUCTION_GUIDE_ID silently changes what this migration writes
+import { INTRODUCTION_GUIDE_ID } from '../../guide-progress'
+
+// ✅ GOOD
+/** Frozen copy of `INTRODUCTION_GUIDE_ID`. A rename needs a new forward migration. */
+const INTRODUCTION_GUIDE_ID = 'introduction'
+```
+
+## Data migrations (`frontend/src/db/data-migrations/`)
+
+- A registered name in `data-migration-names.ts` never changes once shipped.
+- A registered `migrate` function keeps its behavior. Keep its logic in a module that exists only for that migration (like `signet-network-split-migration.ts`), not in a helper that other features keep editing.
+- Changed behavior is a new entry appended to `WALLET_DATA_MIGRATIONS`, never an edit to an existing one.
+
+## Before shipping
+
+A migration in an open PR that no user has run yet may still change. After it has shipped, treat it as read-only.
