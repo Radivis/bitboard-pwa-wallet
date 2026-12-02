@@ -3,6 +3,12 @@ import { ARGON2_KDF_PHC_PRODUCTION } from '@/lib/shared/kdf-phc-constants'
 
 export type { EncryptedBlob }
 
+/** Mnemonic ciphertext for one wallet, sent to the encryption worker for comparison. */
+export type EncryptedMnemonicForWallet = {
+  walletId: number
+  mnemonic: EncryptedBlob
+}
+
 export interface EncryptionService {
   setSecretsPort(port: MessagePort): Promise<void>
   beginSecretsSession(password: string): Promise<void>
@@ -15,6 +21,14 @@ export interface EncryptionService {
   ): Promise<Uint8Array>
   encryptData(plaintext: string): Promise<EncryptedBlob>
   decryptData(encrypted: EncryptedBlob): Promise<string>
+  /**
+   * Decrypts stored mnemonics inside the worker and returns the first wallet id whose
+   * phrase matches `candidateMnemonic`. Plaintext mnemonics stay in the worker.
+   */
+  findFirstWalletIdWithSameMnemonic(
+    candidateMnemonic: string,
+    encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
+  ): Promise<number | null>
   /** One-shot encrypt without an active wallet session (near-zero wrapper, tests). */
   encryptDataWithPassword(password: string, plaintext: string): Promise<EncryptedBlob>
   /** One-shot decrypt without an active wallet session. */

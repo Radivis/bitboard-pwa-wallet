@@ -5,6 +5,8 @@
 import { pbkdf2Sync } from 'node:crypto'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import { ARGON2_KDF_PHC_PRODUCTION } from '@/lib/shared/kdf-phc-constants'
+import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
+import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import { MSG_SECRETS_SESSION_ALREADY_ACTIVE } from '@/workers/encryption-secrets-session'
 
 const SALT_LENGTH_BYTES = 16
@@ -125,6 +127,16 @@ export function getMockEncryptionWorker() {
 
     async decryptData(encrypted: EncryptedBlob): Promise<string> {
       return decryptWithPassword(requireSessionPassword(), encrypted)
+    },
+
+    async findFirstWalletIdWithSameMnemonic(
+      candidateMnemonic: string,
+      encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
+    ): Promise<number | null> {
+      const password = requireSessionPassword()
+      return compareEncryptedMnemonics(candidateMnemonic, encryptedMnemonics, (encrypted) =>
+        decryptWithPassword(password, encrypted),
+      )
     },
 
     async encryptDataWithPassword(password: string, plaintext: string): Promise<EncryptedBlob> {

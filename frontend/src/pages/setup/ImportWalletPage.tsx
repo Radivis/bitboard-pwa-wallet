@@ -12,7 +12,12 @@ import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { EnterAppPasswordModal } from '@/components/EnterAppPasswordModal'
 import { SetupFlowHeading } from '@/components/setup/SetupFlowHeading'
 import { SetupNewWalletGate } from '@/components/setup/SetupNewWalletGate'
+import { getDatabase } from '@/db/database'
 import { useCryptoStore } from '@/stores/cryptoStore'
+import {
+  findWalletWithSameMnemonic,
+  mnemonicAlreadyUsedErrorMessage,
+} from '@/lib/wallet/mnemonic-already-used'
 import { newWalletPersistFieldsFromEncryptResult } from '@/lib/wallet/new-wallet'
 import { isWalletSecretsSessionActive } from '@/lib/wallet/wallet-secrets-session'
 import {
@@ -74,6 +79,11 @@ export function ImportWalletPage() {
       if (!canRestore) throw new Error('Invalid input')
 
       const encryptionTarget = await prepareNewWalletEncryptionCall(appPassword)
+      const existingWallet = await findWalletWithSameMnemonic(getDatabase(), mnemonic)
+      if (existingWallet) {
+        throw new Error(mnemonicAlreadyUsedErrorMessage(existingWallet.name))
+      }
+
       const importWalletOutcome = await importWalletAndEncryptSecrets({
         mnemonic,
         ...encryptionTarget,

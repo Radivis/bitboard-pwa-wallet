@@ -7,6 +7,7 @@ import {
   encryptDataWithPassword,
 } from './encryption'
 import { trackWalletSecretsWrite } from '@/db/wallet-secrets-write-tracker'
+import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
 import {
   deleteWalletDataMigrationMarkers,
   recordAllWalletDataMigrationsApplied,
@@ -639,6 +640,34 @@ export async function listWalletIdsWithSecrets(
     .orderBy('wallet_id', 'asc')
     .execute()
   return rows.map((row) => row.wallet_id)
+}
+
+/** Mnemonic ciphertext for every wallet that has secrets, ordered by wallet id. Does not decrypt. */
+export async function listEncryptedWalletMnemonics(
+  walletDb: Kysely<Database>,
+): Promise<EncryptedMnemonicForWallet[]> {
+  const rows = await walletDb
+    .selectFrom('wallet_secrets')
+    .select([
+      'wallet_id',
+      'mnemonic_encrypted_data',
+      'mnemonic_iv',
+      'mnemonic_salt',
+      'mnemonic_kdf_phc',
+    ])
+    .orderBy('wallet_id', 'asc')
+    .execute()
+
+  return rows.map((walletSecretsRow) => ({
+    walletId: walletSecretsRow.wallet_id,
+    mnemonic: rowToMnemonicBlob({
+      wallet_id: walletSecretsRow.wallet_id,
+      mnemonic_encrypted_data: walletSecretsRow.mnemonic_encrypted_data,
+      mnemonic_iv: walletSecretsRow.mnemonic_iv,
+      mnemonic_salt: walletSecretsRow.mnemonic_salt,
+      mnemonic_kdf_phc: walletSecretsRow.mnemonic_kdf_phc,
+    }),
+  }))
 }
 
 type ReencryptAllWalletSecretsParams = {

@@ -1,5 +1,6 @@
 import { getEncryptionWorker } from '@/workers/encryption-factory'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
+import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
 
 /** Re-export so wallet-persistence and tests keep the same import shape. */
 export type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
@@ -27,6 +28,20 @@ export async function encryptData(plaintext: string): Promise<EncryptedBlob> {
  */
 export async function decryptData(encrypted: EncryptedBlob): Promise<string> {
   return getEncryptionWorker().decryptData(encrypted)
+}
+
+/**
+ * Asks the encryption worker which stored mnemonic matches `candidateMnemonic`.
+ * The worker returns a wallet id. Stored phrases stay in the worker.
+ */
+export async function findFirstWalletIdWithSameMnemonic(
+  candidateMnemonic: string,
+  encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
+): Promise<number | null> {
+  return getEncryptionWorker().findFirstWalletIdWithSameMnemonic(
+    candidateMnemonic,
+    encryptedMnemonics,
+  )
 }
 
 /** One-shot encrypt with an explicit password (near-zero wrapper, change-password, tests). */

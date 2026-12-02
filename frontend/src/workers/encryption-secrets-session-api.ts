@@ -1,5 +1,7 @@
 import type { EncryptedBlobMessage } from '@/workers/secrets-channel-types'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
+import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
+import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import {
   beginSecretsSession,
   endSecretsSession,
@@ -72,6 +74,17 @@ export function createEncryptionServiceSessionApi(
 
     async decryptData(encrypted: EncryptedBlob): Promise<string> {
       return withSessionPassword((password) => doDecrypt(password, encrypted))
+    },
+
+    async findFirstWalletIdWithSameMnemonic(
+      candidateMnemonic: string,
+      encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
+    ): Promise<number | null> {
+      return withSessionPassword((password) =>
+        compareEncryptedMnemonics(candidateMnemonic, encryptedMnemonics, (encrypted) =>
+          doDecrypt(password, encrypted),
+        ),
+      )
     },
 
     async encryptDataWithPassword(password: string, plaintext: string): Promise<EncryptedBlob> {

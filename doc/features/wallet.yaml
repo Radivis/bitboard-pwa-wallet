@@ -83,7 +83,10 @@ feature:
         - validation indicator showing whether mnemonic is valid
         - restore wallet button (disabled until mnemonic is valid; encryption uses session app password)
           - click_event:
-            - validate mnemonic, encrypt with session app password, restore wallet, persist to IndexedDB
+            - after the secrets session is ready, the encryption worker decrypts each existing wallet mnemonic and rejects the import when the same seed phrase is already stored. The main thread sends ciphertext and wallet ids and receives only the matching wallet id (comparison ignores letter case and extra spaces; the seed itself is the identity, independent of network, address type, or account)
+            - on a duplicate: show an error toast naming the existing wallet, leave the seed phrase in the field, and do not encrypt or insert a wallet
+            - if an existing mnemonic cannot be decrypted, abort the import
+            - otherwise encrypt with the session app password, restore the wallet, and persist it
             - navigate to Dashboard
     - Dashboard:
       - description: "Main wallet view showing balance, sync status, and recent transactions"

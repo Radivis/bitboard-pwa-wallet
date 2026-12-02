@@ -1,7 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { renderWithProviders, TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
+
+const mockFindWalletWithSameMnemonic = vi.hoisted(() => vi.fn())
+
+vi.mock('sonner', () => ({
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+  },
+}))
+
+vi.mock('@/lib/wallet/mnemonic-already-used', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/wallet/mnemonic-already-used')>()
+  return {
+    ...actual,
+    findWalletWithSameMnemonic: (...args: unknown[]) => mockFindWalletWithSameMnemonic(...args),
+  }
+})
 
 const mockNavigate = vi.fn()
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -149,6 +167,7 @@ describe('ImportWalletPage', () => {
     mockEnsureWalletSecretsSession.mockResolvedValue(undefined)
     mockIsWalletSecretsSessionActive.mockResolvedValue(true)
     mockAbandonFirstRunAppPasswordChoiceIfNoWallets.mockResolvedValue(undefined)
+    mockFindWalletWithSameMnemonic.mockResolvedValue(null)
   })
 
   afterEach(() => {
@@ -277,6 +296,34 @@ describe('ImportWalletPage', () => {
       })
     })
     expect(mockEnsureWalletSecretsSession).toHaveBeenCalledWith(undefined)
+  })
+
+  it('shows an error toast and does not encrypt when the seed is already used', async () => {
+    vi.useRealTimers()
+    const user = userEvent.setup()
+    mockValidateMnemonic.mockResolvedValue(true)
+    mockFindWalletWithSameMnemonic.mockResolvedValue({ walletId: 4, name: 'Savings' })
+    renderWithProviders(<ImportWalletPage />)
+
+    await user.type(screen.getByLabelText('Seed Phrase'), TEST_MNEMONIC_12)
+    await waitFor(
+      () => expect(screen.getByText('Valid mnemonic')).toBeInTheDocument(),
+      { timeout: 2000 },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Restore Wallet' }))
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        'This seed phrase is already used by “Savings”.',
+      )
+    })
+    expect(mockImportWalletAndEncryptSecrets).not.toHaveBeenCalled()
+    expect(mockMutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Seed Phrase')).toHaveValue(TEST_MNEMONIC_12)
+    const sessionCallOrder = mockEnsureWalletSecretsSession.mock.invocationCallOrder[0]
+    const duplicateCheckCallOrder = mockFindWalletWithSameMnemonic.mock.invocationCallOrder[0]
+    expect(sessionCallOrder).toBeLessThan(duplicateCheckCallOrder)
   })
 
   it('opens password modal when secrets session is inactive', async () => {
