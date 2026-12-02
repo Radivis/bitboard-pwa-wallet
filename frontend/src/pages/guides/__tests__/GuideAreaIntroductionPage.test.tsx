@@ -9,10 +9,11 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { SecureStorageUnavailableBanner } from '@/components/SecureStorageUnavailableBanner'
+import { SqliteStorageUnavailableBanner } from '@/components/SqliteStorageUnavailableBanner'
 import { GuideAreaIntroductionPage } from '@/pages/guides/GuideAreaIntroductionPage'
 import { GUIDE_AREA_INTRODUCTIONS } from '@/pages/guides/guide-area-introductions'
-import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
+import { initialSqliteStorageAvailability } from '@/stores/sqliteStorageAvailability'
+import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
 const completeGuide = vi.hoisted(() => vi.fn(async () => '2026-01-01T00:00:00.000Z'))
 
@@ -34,7 +35,7 @@ function renderGuidesIntroduction() {
   const rootRoute = createRootRoute({
     component: () => (
       <>
-        <SecureStorageUnavailableBanner />
+        <SqliteStorageUnavailableBanner />
         <Outlet />
       </>
     ),
@@ -102,11 +103,8 @@ describe('GuideAreaIntroductionPage', () => {
     completeGuide.mockResolvedValue('2026-01-01T00:00:00.000Z')
     walletDatabaseFileExists.mockReset()
     walletDatabaseFileExists.mockResolvedValue(true)
-    useSecureStorageAvailabilityStore.setState({
-      isAvailable: true,
-      lastErrorMessage: null,
-      opfsLikelyUnsupported: false,
-      walletDatabaseUnreadable: false,
+    useSqliteStorageAvailabilityStore.setState({
+      availability: initialSqliteStorageAvailability,
     })
   })
 

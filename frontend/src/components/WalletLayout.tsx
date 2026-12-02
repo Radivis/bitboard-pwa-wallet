@@ -39,7 +39,7 @@ import { useNetworkModeSelection } from '@/hooks/useNetworkModeSelection'
 import { useNetworkConnectivityStore } from '@/stores/networkConnectivityStore'
 import { NearZeroSecurityBanner } from '@/components/NearZeroSecurityBanner'
 import { NoMnemonicBackupBanner } from '@/components/NoMnemonicBackupBanner'
-import { SecureStorageUnavailableBanner } from '@/components/SecureStorageUnavailableBanner'
+import { SqliteStorageUnavailableBanner } from '@/components/SqliteStorageUnavailableBanner'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 import { cn } from '@/lib/shared/utils'
 
@@ -513,7 +513,7 @@ export function WalletLayout({ children }: WalletLayoutProps) {
       />
       {unlockDialog}
 
-      <SecureStorageUnavailableBanner />
+      <SqliteStorageUnavailableBanner />
       <NearZeroSecurityBanner />
       <NoMnemonicBackupBanner />
       <BarkExitSeizureBanner />

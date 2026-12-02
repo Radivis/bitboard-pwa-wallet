@@ -47,7 +47,7 @@ flowchart TB
 | `bitboard-wallet` | `WALLET_SQLITE_OPFS_BASENAME` | `frontend/src/db/database.ts` | Wallet metadata, encrypted secrets, UI settings, library |
 | `bitboard-lab` | `LAB_SQLITE_OPFS_BASENAME` | `frontend/src/db/lab-database.ts` | Chain simulator state |
 
-There is **no IndexedDB fallback**. If OPFS or SQLite is unavailable, the app shows `SecureStorageUnavailableBanner` and does not silently degrade.
+There is **no IndexedDB fallback**. If OPFS or SQLite is unavailable, the app shows `SqliteStorageUnavailableBanner` and does not silently degrade.
 
 ## Two persistence layers
 

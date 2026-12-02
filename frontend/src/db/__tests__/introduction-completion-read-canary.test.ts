@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reportIntroductionCompletionReadCanary } from '@/db/introduction-completion-read-canary'
 import { WALLET_SQLITE_OPFS_BASENAME } from '@/db/opfs/opfs-sqlite-database-names'
-import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
+import {
+  initialSqliteStorageAvailability,
+  SqliteStorageAvailabilityEventType,
+} from '@/stores/sqliteStorageAvailability'
+import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
 const opfsRootFileExists = vi.hoisted(() => vi.fn<(fileName: string) => Promise<boolean>>())
 const assessOpfsLikelyUnsupported = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
@@ -21,12 +25,7 @@ const failedRead = {
 }
 
 function resetStorage(): void {
-  useSecureStorageAvailabilityStore.setState({
-    isAvailable: true,
-    lastErrorMessage: null,
-    opfsLikelyUnsupported: false,
-    walletDatabaseUnreadable: false,
-  })
+  useSqliteStorageAvailabilityStore.setState({ availability: initialSqliteStorageAvailability })
   reportIntroductionCompletionReadCanary({
     isPending: false,
     isError: false,
@@ -47,17 +46,22 @@ describe('introduction completion read canary', () => {
     reportIntroductionCompletionReadCanary(failedRead)
 
     await vi.waitFor(() => {
-      expect(useSecureStorageAvailabilityStore.getState().walletDatabaseUnreadable).toBe(true)
+      expect(useSqliteStorageAvailabilityStore.getState().availability.phase).toBe('unreadable')
     })
     expect(opfsRootFileExists).toHaveBeenCalledWith(WALLET_SQLITE_OPFS_BASENAME)
-    expect(useSecureStorageAvailabilityStore.getState().lastErrorMessage).toBe('sqlite failure')
+    const unreadable = useSqliteStorageAvailabilityStore.getState().availability
+    if (unreadable.phase !== 'unreadable') {
+      throw new Error('Expected the wallet database to be unreadable')
+    }
+    expect(unreadable.lastErrorMessage).toBe('sqlite failure')
     expect(assessOpfsLikelyUnsupported).not.toHaveBeenCalled()
   })
 
-  it('keeps the pre-existing secure-storage failure when the OPFS file is absent', async () => {
+  it('keeps the pre-existing SqliteStorage failure when the OPFS file is absent', async () => {
     opfsRootFileExists.mockResolvedValue(false)
     assessOpfsLikelyUnsupported.mockResolvedValue(true)
-    useSecureStorageAvailabilityStore.getState().markUnavailable({
+    useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+      type: SqliteStorageAvailabilityEventType.sqliteStorageOpenFailed,
       lastErrorMessage: 'opfs init failed',
       opfsLikelyUnsupported: true,
     })
@@ -68,26 +72,30 @@ describe('introduction completion read canary', () => {
     })
     await opfsRootFileExists.mock.results[0]?.value
 
-    const storageState = useSecureStorageAvailabilityStore.getState()
-    expect(storageState.walletDatabaseUnreadable).toBe(false)
-    expect(storageState.isAvailable).toBe(false)
-    expect(storageState.opfsLikelyUnsupported).toBe(true)
-    expect(storageState.lastErrorMessage).toBe('opfs init failed')
+    const storageState = useSqliteStorageAvailabilityStore.getState().availability
+    expect(storageState).toMatchObject({
+      phase: 'unavailable',
+      opfsLikelyUnsupported: true,
+      lastErrorMessage: 'opfs init failed',
+      databaseAccessFailureClassified: true,
+    })
     expect(assessOpfsLikelyUnsupported).not.toHaveBeenCalled()
   })
 
-  it('uses the pre-existing secure-storage failure when the file is absent and storage still looked available', async () => {
+  it('uses the pre-existing SqliteStorage failure when the file is absent and storage still looked available', async () => {
     opfsRootFileExists.mockResolvedValue(false)
     assessOpfsLikelyUnsupported.mockResolvedValue(false)
 
     reportIntroductionCompletionReadCanary(failedRead)
 
     await vi.waitFor(() => {
-      expect(useSecureStorageAvailabilityStore.getState().isAvailable).toBe(false)
+      expect(useSqliteStorageAvailabilityStore.getState().availability.phase).toBe('unavailable')
     })
-    const storageState = useSecureStorageAvailabilityStore.getState()
-    expect(storageState.walletDatabaseUnreadable).toBe(false)
-    expect(storageState.opfsLikelyUnsupported).toBe(false)
-    expect(storageState.lastErrorMessage).toBe('sqlite failure')
+    expect(useSqliteStorageAvailabilityStore.getState().availability).toMatchObject({
+      phase: 'unavailable',
+      opfsLikelyUnsupported: false,
+      lastErrorMessage: 'sqlite failure',
+      databaseAccessFailureClassified: true,
+    })
   })
 })

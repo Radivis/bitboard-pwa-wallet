@@ -1,32 +1,26 @@
-import { useShallow } from 'zustand/react/shallow'
 import { DesignBanner } from '@/components/design/DesignBanner'
 import { sanitizeErrorMessageForUi } from '@/lib/shared/sanitize-error-for-ui'
-import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
+import { visibleSqliteStorageFailure } from '@/stores/sqliteStorageAvailability'
+import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
 /**
  * Shown when OPFS-backed SQLite cannot be initialized, or a later database read fails.
  * The app does not fall back to IndexedDB.
  */
-export function SecureStorageUnavailableBanner() {
-  const { isAvailable, lastErrorMessage, opfsLikelyUnsupported, walletDatabaseUnreadable } =
-    useSecureStorageAvailabilityStore(
-      useShallow((secureStorageAvailabilityState) => ({
-        isAvailable: secureStorageAvailabilityState.isAvailable,
-        lastErrorMessage: secureStorageAvailabilityState.lastErrorMessage,
-        opfsLikelyUnsupported: secureStorageAvailabilityState.opfsLikelyUnsupported,
-        walletDatabaseUnreadable: secureStorageAvailabilityState.walletDatabaseUnreadable,
-      })),
-    )
+export function SqliteStorageUnavailableBanner() {
+  const availability = useSqliteStorageAvailabilityStore(
+    (sqliteStorageAvailabilityState) => sqliteStorageAvailabilityState.availability,
+  )
+  const failure = visibleSqliteStorageFailure(availability)
+  if (failure == null) return null
 
-  if (isAvailable && !walletDatabaseUnreadable) {
-    return null
-  }
+  const { lastErrorMessage, opfsLikelyUnsupported, walletDatabaseUnreadable } = failure
 
-  const title = secureStorageFailureTitle({
+  const title = sqliteStorageFailureTitle({
     opfsLikelyUnsupported,
     walletDatabaseUnreadable,
   })
-  const body = secureStorageFailureBody({
+  const body = sqliteStorageFailureBody({
     opfsLikelyUnsupported,
     walletDatabaseUnreadable,
   })
@@ -48,7 +42,7 @@ export function SecureStorageUnavailableBanner() {
       }
       optionalContent={
         lastErrorMessage ? (
-          <p className="design-type-addresses break-words" data-testid="secure-storage-error-detail">
+          <p className="design-type-addresses break-words" data-testid="sqlite-storage-error-detail">
             {sanitizeErrorMessageForUi(lastErrorMessage)}
           </p>
         ) : null
@@ -59,16 +53,16 @@ export function SecureStorageUnavailableBanner() {
 
 export const WALLET_DATABASE_UNREADABLE_TITLE = 'Unable to read from wallet database in OPFS'
 
-function secureStorageFailureTitle(failure: {
+function sqliteStorageFailureTitle(failure: {
   opfsLikelyUnsupported: boolean
   walletDatabaseUnreadable: boolean
 }): string {
   if (failure.walletDatabaseUnreadable) return WALLET_DATABASE_UNREADABLE_TITLE
-  if (failure.opfsLikelyUnsupported) return 'Secure storage is not available'
-  return 'Secure storage could not be opened'
+  if (failure.opfsLikelyUnsupported) return 'App database is not available'
+  return 'App database could not be opened'
 }
 
-function secureStorageFailureBody(failure: {
+function sqliteStorageFailureBody(failure: {
   opfsLikelyUnsupported: boolean
   walletDatabaseUnreadable: boolean
 }): string {

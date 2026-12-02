@@ -8,14 +8,18 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { SecureStorageUnavailableBanner } from '@/components/SecureStorageUnavailableBanner'
-import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
+import { SqliteStorageUnavailableBanner } from '@/components/SqliteStorageUnavailableBanner'
+import {
+  initialSqliteStorageAvailability,
+  SqliteStorageAvailabilityEventType,
+} from '@/stores/sqliteStorageAvailability'
+import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
 function renderUnreadableBanner() {
   const rootRoute = createRootRoute({
     component: () => (
       <>
-        <SecureStorageUnavailableBanner />
+        <SqliteStorageUnavailableBanner />
         <Outlet />
       </>
     ),
@@ -37,51 +41,50 @@ function renderUnreadableBanner() {
   return render(<RouterProvider router={router} />)
 }
 
-describe('SecureStorageUnavailableBanner', () => {
+describe('SqliteStorageUnavailableBanner', () => {
   afterEach(() => {
     act(() => {
-      useSecureStorageAvailabilityStore.setState({
-        isAvailable: true,
-        lastErrorMessage: null,
-        opfsLikelyUnsupported: false,
-        walletDatabaseUnreadable: false,
+      useSqliteStorageAvailabilityStore.setState({
+        availability: initialSqliteStorageAvailability,
       })
     })
   })
 
-  it('renders nothing when secure storage is available', () => {
-    const { container } = render(<SecureStorageUnavailableBanner />)
+  it('renders nothing when SqliteStorage is available', () => {
+    const { container } = render(<SqliteStorageUnavailableBanner />)
     expect(container.textContent).toBe('')
   })
 
   it('shows OPFS-oriented copy when OPFS is likely unsupported', () => {
     act(() => {
-      useSecureStorageAvailabilityStore.getState().markUnavailable({
+      useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+        type: SqliteStorageAvailabilityEventType.sqliteStorageOpenFailed,
         lastErrorMessage: 'unit test error',
         opfsLikelyUnsupported: true,
       })
     })
-    render(<SecureStorageUnavailableBanner />)
-    expect(screen.getByRole('alert')).toBeInTheDocument()
+    render(<SqliteStorageUnavailableBanner />)
+    expect(screen.getByRole('alert')).toHaveTextContent('App database is not available')
     expect(
       screen.getByText(/Origin Private File System/i),
     ).toBeInTheDocument()
-    expect(screen.getByTestId('secure-storage-error-detail')).toHaveTextContent(
+    expect(screen.getByTestId('sqlite-storage-error-detail')).toHaveTextContent(
       'unit test error',
     )
   })
 
   it('shows broader copy when OPFS probe succeeded but DB failed', () => {
     act(() => {
-      useSecureStorageAvailabilityStore.getState().markUnavailable({
+      useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+        type: SqliteStorageAvailabilityEventType.sqliteStorageOpenFailed,
         lastErrorMessage: 'sqlite failure',
         opfsLikelyUnsupported: false,
       })
     })
-    render(<SecureStorageUnavailableBanner />)
+    render(<SqliteStorageUnavailableBanner />)
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(
-      screen.getByText(/Secure storage could not be opened/i),
+      screen.getByText(/App database could not be opened/i),
     ).toBeInTheDocument()
     expect(
       screen.queryByText(/Origin Private File System/i),
@@ -90,7 +93,10 @@ describe('SecureStorageUnavailableBanner', () => {
 
   it('says the wallet database in OPFS could not be read when that file is present', async () => {
     act(() => {
-      useSecureStorageAvailabilityStore.getState().markWalletDatabaseUnreadable('sqlite failure')
+      useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+        type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+        lastErrorMessage: 'sqlite failure',
+      })
     })
     renderUnreadableBanner()
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -104,21 +110,21 @@ describe('SecureStorageUnavailableBanner', () => {
       'href',
       '/settings/security',
     )
-    expect(screen.getByTestId('secure-storage-error-detail')).toHaveTextContent('sqlite failure')
+    expect(screen.getByTestId('sqlite-storage-error-detail')).toHaveTextContent('sqlite failure')
     expect(screen.queryByText(/could not be opened/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/Secure storage is not available/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/App database is not available/i)).not.toBeInTheDocument()
   })
 
   it('does not show raw filesystem paths in the error detail', () => {
     act(() => {
-      useSecureStorageAvailabilityStore.getState().markUnavailable({
-        lastErrorMessage:
-          'open failed /home/radivis/projects/wallet/bitboard.sqlite',
+      useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+        type: SqliteStorageAvailabilityEventType.sqliteStorageOpenFailed,
+        lastErrorMessage: 'open failed /home/radivis/projects/wallet/bitboard.sqlite',
         opfsLikelyUnsupported: false,
       })
     })
-    render(<SecureStorageUnavailableBanner />)
-    const detail = screen.getByTestId('secure-storage-error-detail')
+    render(<SqliteStorageUnavailableBanner />)
+    const detail = screen.getByTestId('sqlite-storage-error-detail')
     expect(detail.textContent).not.toContain('/home/radivis')
     expect(detail.textContent).not.toContain('bitboard.sqlite')
     expect(detail.textContent).toContain('[path]')

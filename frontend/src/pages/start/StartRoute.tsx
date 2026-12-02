@@ -1,15 +1,24 @@
+import { useLayoutEffect } from 'react'
 import { Navigate } from '@tanstack/react-router'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { useGuideCompletedAt } from '@/db'
 import { INTRODUCTION_GUIDE_ID } from '@/db/guide-progress'
 import { reportIntroductionCompletionReadCanary } from '@/db/introduction-completion-read-canary'
 import { StartPage } from '@/pages/start/StartPage'
+import { isWalletDatabaseAccessFailureClassified } from '@/stores/sqliteStorageAvailability'
+import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
 export function StartRoute() {
-  const introductionCompletion = useGuideCompletedAt(INTRODUCTION_GUIDE_ID)
-  reportIntroductionCompletionReadCanary(introductionCompletion)
+  const { isPending, isError, error, data } = useGuideCompletedAt(INTRODUCTION_GUIDE_ID)
+  const walletDatabaseFailureClassified = useSqliteStorageAvailabilityStore((storageState) =>
+    isWalletDatabaseAccessFailureClassified(storageState.availability),
+  )
 
-  if (introductionCompletion.isPending) {
+  useLayoutEffect(() => {
+    reportIntroductionCompletionReadCanary({ isPending, isError, error })
+  }, [isPending, isError, error])
+
+  if (isPending || (isError && !walletDatabaseFailureClassified)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner text="Loading..." />
@@ -17,7 +26,7 @@ export function StartRoute() {
     )
   }
 
-  if (introductionCompletion.isError || introductionCompletion.data == null) {
+  if (isError || data == null) {
     return <Navigate to="/guides/introduction" replace />
   }
 

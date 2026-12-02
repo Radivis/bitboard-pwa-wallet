@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -8,11 +8,15 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { SecureStorageUnavailableBanner } from '@/components/SecureStorageUnavailableBanner'
+import { SqliteStorageUnavailableBanner } from '@/components/SqliteStorageUnavailableBanner'
 import { InfomodeProvider } from '@/components/infomode/InfomodeProvider'
 import { StartRoute } from '@/pages/start/StartRoute'
 import { usePostLockPrivacyRedirectStore } from '@/stores/postLockPrivacyRedirectStore'
-import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
+import {
+  initialSqliteStorageAvailability,
+  SqliteStorageAvailabilityEventType,
+} from '@/stores/sqliteStorageAvailability'
+import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
 const completionState = vi.hoisted(() => ({
   completedAt: null as string | null,
@@ -56,7 +60,7 @@ function renderStartRoute() {
   const rootRoute = createRootRoute({
     component: () => (
       <InfomodeProvider>
-        <SecureStorageUnavailableBanner />
+        <SqliteStorageUnavailableBanner />
         <Outlet />
       </InfomodeProvider>
     ),
@@ -84,11 +88,8 @@ describe('StartRoute', () => {
     completionState.isPending = false
     completionState.isError = false
     completionState.error = null
-    useSecureStorageAvailabilityStore.setState({
-      isAvailable: true,
-      lastErrorMessage: null,
-      opfsLikelyUnsupported: false,
-      walletDatabaseUnreadable: false,
+    useSqliteStorageAvailabilityStore.setState({
+      availability: initialSqliteStorageAvailability,
     })
     walletDatabaseFileExists.mockReset()
     walletDatabaseFileExists.mockResolvedValue(true)
@@ -97,11 +98,41 @@ describe('StartRoute', () => {
 
   it('shows a loading spinner while the completion row is being read', async () => {
     completionState.isPending = true
+    useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+      type: SqliteStorageAvailabilityEventType.sqliteStorageOpenFailed,
+      lastErrorMessage: 'opfs init failed',
+      opfsLikelyUnsupported: false,
+    })
     renderStartRoute()
 
     expect(await screen.findByText('Loading...')).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'App areas' })).not.toBeInTheDocument()
     expect(screen.queryByText('Introduction')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the loading spinner until a failed read has been classified', async () => {
+    let resolveWalletDatabaseFileExists: (walletDatabaseFileExists: boolean) => void = () => {}
+    walletDatabaseFileExists.mockReturnValue(
+      new Promise((resolve) => {
+        resolveWalletDatabaseFileExists = resolve
+      }),
+    )
+    completionState.isError = true
+    completionState.error = new Error('sqlite failure')
+    renderStartRoute()
+
+    expect(await screen.findByText('Loading...')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Introduction')).not.toBeInTheDocument()
+
+    await act(async () => {
+      resolveWalletDatabaseFileExists(true)
+    })
+
+    expect(await screen.findByText('Introduction')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to read from wallet database in OPFS')
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument()
   })
 
   it('opens the introduction when it is not complete', async () => {
@@ -121,12 +152,15 @@ describe('StartRoute', () => {
     expect(screen.queryByRole('navigation', { name: 'App areas' })).not.toBeInTheDocument()
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Unable to read from wallet database in OPFS')
-    expect(screen.getByTestId('secure-storage-error-detail')).toHaveTextContent('sqlite failure')
+    expect(screen.getByTestId('sqlite-storage-error-detail')).toHaveTextContent('sqlite failure')
   })
 
   it('shows the start page when the introduction is complete', async () => {
     completionState.completedAt = '2026-01-01T00:00:00.000Z'
-    useSecureStorageAvailabilityStore.getState().markWalletDatabaseUnreadable('stale failure')
+    useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+      type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
+      lastErrorMessage: 'stale failure',
+    })
     renderStartRoute()
 
     expect(await screen.findByRole('navigation', { name: 'App areas' })).toBeInTheDocument()
