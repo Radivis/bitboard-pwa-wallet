@@ -38,6 +38,7 @@ import { BarkExitSeizureBanner } from '@/components/bark/BarkExitSeizureBanner'
 import { useNetworkModeSelection } from '@/hooks/useNetworkModeSelection'
 import { useNetworkConnectivityStore } from '@/stores/networkConnectivityStore'
 import { NearZeroSecurityBanner } from '@/components/NearZeroSecurityBanner'
+import { PostLockPrivacyBanner } from '@/components/PostLockPrivacyBanner'
 import { NoMnemonicBackupBanner } from '@/components/NoMnemonicBackupBanner'
 import { SqliteStorageUnavailableBanner } from '@/components/SqliteStorageUnavailableBanner'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
@@ -527,6 +528,7 @@ export function WalletLayout({ children }: WalletLayoutProps) {
           ),
         )}
       >
+        <PostLockPrivacyBanner />
         {children}
       </main>
 

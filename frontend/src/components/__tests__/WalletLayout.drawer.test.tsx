@@ -16,6 +16,7 @@ import { DESIGN_SIDE_DRAWER_ID } from '@/components/design/DesignSideDrawer'
 import { DESIGN_WALLET_DRAWER_ID } from '@/components/design/DesignWalletDrawer'
 import { InfomodeProvider } from '@/components/infomode/InfomodeProvider'
 import { createTestQueryClient } from '@/test-utils/test-utils'
+import { usePostLockPrivacyRedirectStore } from '@/stores/postLockPrivacyRedirectStore'
 import { useWalletStore } from '@/stores/walletStore'
 
 vi.mock('@/db/storage-adapter', () => ({
@@ -89,12 +90,29 @@ describe('WalletLayout side drawer', () => {
   })
 
   afterEach(() => {
+    usePostLockPrivacyRedirectStore.getState().dismissPrivacyRedirectBanner()
     useWalletStore.setState({
       walletStatus: 'none',
       activeWalletId: null,
       networkMode: 'testnet',
       loadedDescriptorWallet: null,
     })
+  })
+
+  it('shows the lock privacy notice on the current page while a return is waiting', async () => {
+    usePostLockPrivacyRedirectStore.getState().setPrivacyRedirectFromLock('/wallet/management')
+    useWalletStore.setState({
+      walletStatus: 'locked',
+      activeWalletId: 1,
+      networkMode: 'testnet',
+      loadedDescriptorWallet: null,
+    })
+    renderSetupLayout()
+
+    expect(
+      await screen.findByRole('region', { name: 'Wallet lock privacy notice' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('setup')).toBeInTheDocument()
   })
 
   it('hamburger opens and closes the drawer without the old theme toggle', async () => {

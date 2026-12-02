@@ -7,8 +7,9 @@ import { usePostLockPrivacyRedirectStore } from '@/stores/postLockPrivacyRedirec
 import { useWalletStore } from '@/stores/walletStore'
 
 /**
- * Shown on start after locking from a wallet route: explains the privacy redirect
- * and offers returning to the prior wallet screen after unlock.
+ * Shown after locking from a wallet route. An unfinished introduction replaces
+ * start with the guide, so the notice lives in the app shell and stays visible
+ * there. It offers returning to the prior wallet screen after unlock.
  */
 export function PostLockPrivacyBanner() {
   const [returnUnlockOpen, setReturnUnlockOpen] = useState(false)
