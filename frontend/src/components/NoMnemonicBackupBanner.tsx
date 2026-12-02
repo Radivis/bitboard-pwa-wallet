@@ -2,7 +2,7 @@
 import { useState, useEffect, useLayoutEffect } from 'react'
 import { useLocation } from '@tanstack/react-router'
 import { DesignBanner } from '@/components/design/DesignBanner'
-import { useWalletNoMnemonicBackupFlag } from '@/db'
+import { useWalletNoMnemonicBackupFlag } from '@/db/hooks'
 import { useWalletStore } from '@/stores/walletStore'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 

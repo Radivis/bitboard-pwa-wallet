@@ -21,7 +21,7 @@ const dbState = vi.hoisted(() => ({
   ],
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: dbState.wallets }),
 }))
 

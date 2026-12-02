@@ -23,7 +23,7 @@ vi.mock('@/lib/shared/app-router', async (importOriginal) => {
   }
 })
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: [{ walletId: 1, name: 'Test Wallet', createdAt: '' }] }),
 }))
 

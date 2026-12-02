@@ -289,16 +289,33 @@ vi.mock('@/stores/themeStore', () => ({
     selector({ themeMode: 'system', setThemeMode: mockSetThemeMode }),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(),
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   isWalletDatabaseTeardownBlockedError: (error: unknown) =>
     error instanceof Error && error.message === 'Wallet database access blocked during teardown',
-  loadWalletSecrets: vi.fn().mockRejectedValue(new Error('Wrong password')),
-  loadWalletSecretsPayload: mockLoadWalletSecretsPayload,
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useWallets: () => ({ data: mockWalletsState.data }),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
     mockTryLoadNearZeroSessionIntoMemory(...args),
-  useWallets: () => ({ data: mockWalletsState.data }),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
+  loadWalletSecrets: vi.fn().mockRejectedValue(new Error('Wrong password')),
+  loadWalletSecretsPayload: mockLoadWalletSecretsPayload,
 }))
 
 vi.mock('@/lib/wallet/bitcoin-utils', async (importOriginal) => {

@@ -39,17 +39,14 @@ vi.mock('@/workers/secrets-channel', () => ({
 
 let testDb: Kysely<DbSchema>
 
-vi.mock('@/db', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/db')>()
-  return {
-    ...actual,
-    getDatabase: () => {
-      if (!testDb) throw new Error('testDb not initialized')
-      return testDb
-    },
-    ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
-  }
-})
+vi.mock('@/db/database', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/db/database')>()),
+  getDatabase: () => {
+    if (!testDb) throw new Error('testDb not initialized')
+    return testDb
+  },
+  ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
+}))
 
 const mockCreateWallet = vi.fn()
 

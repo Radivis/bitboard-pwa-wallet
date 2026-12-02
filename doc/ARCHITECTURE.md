@@ -11,7 +11,7 @@ PWA building: vite-plugin-pwa
 Framework: React
 API handling & data fetching: TanStack Query
 Routing: TanStack Route
-Global state: TanStack Query for async / worker / DB–backed data; Zustand for UI-only state (see [Client state: TanStack Query and Zustand](#client-state-tanstack-query-and-zustand))
+Global state: TanStack Query for async / worker / DB–backed data; Zustand for UI-only state (see [Client state: TanStack Query and Zustand](#client-state-tanstack-query-and-zustand) and [Choosing the client state tool](#choosing-the-client-state-tool))
 Styling: Tailwind CSS + shadcn/ui
 Animation: Motion
 Crypto integration: Web workers for WASM
@@ -102,6 +102,22 @@ flowchart TB
 **Why:** Mixing Zustand (or ad hoc React state) with TanStack Query for the **same** logical data creates sync bugs: the UI may read a stale cache or store while a mutation has already persisted to SQLite, or two writers may race. Lab chain state is the reference pattern: **`runLabOp`** + worker + **`persistLabState`**, then **`setQueryData`**; never push a React/Zustand snapshot into the worker as authority.
 
 **Component `useState`:** Fine for strictly local UI (e.g. which accordion is open). Avoid mirroring server/worker/DB entities in component state when those entities are also in Query or Zustand—pick one source of truth per entity.
+
+### Choosing the client state tool
+
+Pick the tool from what the value is. One fact has one home. This is demonstrated via the example of the introduction guide completion check.
+
+**TanStack Query** holds a value that is fetched or saved through HTTP, a worker, or SQLite and can be in flight again. The query key identifies the attempt, so a later attempt replaces an earlier one. The introduction-completion read is this: `useGuideCompletedAt`.
+
+**Zustand** holds a UI or session fact that several places publish and that is not itself the database row. Theme, an open modal, and a wizard step are this. The SqliteStorage banner is this too. The startup health check, a failed introduction read, and a failed "Let's go" save each publish one conclusion, and that conclusion stays up after `/` has navigated away.
+
+**A plain transition function** holds a handful of phases, with no timers, child actors, or retries. `transitionSqliteStorageAvailability` is this. The wallet-database file check is the latest `AbortSignal`. A new failure report or an introduction read aborts the previous one, and a late result is not applied. A second consumer of the file-exists result would make the probe a query, and the transition would record the query's outcome.
+
+**XState** holds a long-running workflow with cancellation, delays, and more than one actor. Unilateral exit is the bar: a job machine, per-VTXO children, hydrate, and `after` delays. See `.cursor/rules/unilateral-exit-xstate.mdc`. A banner stays a transition function.
+
+**Wallet-rail orchestrators** already own lock, load, and sync in `frontend/src/lib/wallet/lifecycle/`. Their phase stays in the orchestrator. Query runs the async work. A new feature on that path joins the orchestrator.
+
+**SqliteStorage, worked example.** Query holds the guide row (`useGuideCompletedAt`). Zustand holds the banner conclusion (`useSqliteStorageAvailabilityStore`). `transitionSqliteStorageAvailability` holds the phases. The file check applies its result only while its `AbortSignal` is still current.
 
 ### Wallet lifecycle orchestrators
 

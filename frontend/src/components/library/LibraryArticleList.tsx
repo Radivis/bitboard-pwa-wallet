@@ -1,6 +1,6 @@
 import { DesignLibraryCard } from '@/components/design/DesignLibraryCard'
 import { DesignTag } from '@/components/design/DesignTag'
-import { useLibraryBookmarks, usePendingBookmarkSlugs } from '@/db'
+import { useLibraryBookmarks, usePendingBookmarkSlugs } from '@/db/hooks'
 import type { LibraryArticle } from '@/lib/library/articles'
 import { libraryTagHref } from '@/lib/library/library-catalog-click'
 import { getTagLabel, type LibraryTagId } from '@/lib/library/tags'

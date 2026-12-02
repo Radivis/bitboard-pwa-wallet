@@ -10,6 +10,10 @@ export const walletKeys = {
     [...WALLET_DB_QUERY_KEY_ROOT, 'wallets', 'no_mnemonic_backup', 'none'] as const,
 }
 
+export const guideKeys = {
+  completedAt: (guideId: string) => ['guides', 'completed-at', guideId] as const,
+}
+
 export const libraryKeys = {
   bookmarks: ['library', 'bookmarks'] as const,
   /** Shared by every `useSetArticleBookmark` call so pending state is app-wide. */

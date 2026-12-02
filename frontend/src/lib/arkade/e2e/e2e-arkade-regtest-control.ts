@@ -1,4 +1,5 @@
-import { getDatabase, getWalletSecretsEncrypted } from '@/db'
+import { getDatabase } from '@/db/database'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import { findActiveArkadeAccountSummary } from '@/lib/arkade/arkade-encrypted-persistence-manager'
 import { arkadeBumperInfoQueryKey } from '@/lib/arkade/arkade-query-keys'
 import { getArkadeEndpoints, isArkadeSupportedNetworkMode } from '@/lib/arkade/arkade-endpoints'

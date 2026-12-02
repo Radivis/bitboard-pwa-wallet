@@ -86,14 +86,26 @@ vi.mock('@/stores/sessionStore', () => ({
 }))
 
 const mockMutateAsync = vi.fn().mockResolvedValue(1)
-vi.mock('@/db', () => ({
-  useAddWallet: () => ({ mutateAsync: mockMutateAsync }),
-  useWallets: () => ({ data: [], isLoading: false }),
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(),
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
-  persistNewWalletWithSecrets: vi.fn().mockResolvedValue(1),
-  setWalletNoMnemonicBackupFlag: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useAddWallet: () => ({ mutateAsync: mockMutateAsync }),
+  useWallets: () => ({ data: [], isLoading: false }),
+}))
+
+vi.mock('@/db/query-keys', () => ({
   walletKeys: { all: ['wallet_db', 'wallets'] as const },
+}))
+
+vi.mock('@/db/wallet-no-mnemonic-backup', () => ({
+  setWalletNoMnemonicBackupFlag: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
+  persistNewWalletWithSecrets: vi.fn().mockResolvedValue(1),
 }))
 
 vi.mock('@/workers/secrets-channel', () => ({

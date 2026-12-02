@@ -3,7 +3,7 @@ import { Tag } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useWalletStore } from '@/stores/walletStore'
-import { useUpdateWallet, useWallet, useWallets } from '@/db'
+import { useUpdateWallet, useWallet, useWallets } from '@/db/hooks'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignButton } from '@/components/design/DesignButton'
 import {

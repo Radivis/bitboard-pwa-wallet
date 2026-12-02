@@ -21,7 +21,7 @@ import { toast } from 'sonner'
 import { isCoinbase } from '@/lib/lab/lab-operations'
 import { getOwnerIcon } from '@/lib/lab/lab-utils'
 import { LabOwnerDisplayWithAddressType } from '@/components/lab/LabOwnerDisplayWithAddressType'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import { cn } from '@/lib/shared/utils'
 

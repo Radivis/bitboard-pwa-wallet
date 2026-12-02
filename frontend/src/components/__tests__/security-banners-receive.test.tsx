@@ -49,7 +49,7 @@ vi.mock('@/stores/walletStore', () => ({
     }),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useWalletNoMnemonicBackupFlag: () => ({ data: true }),
 }))
 

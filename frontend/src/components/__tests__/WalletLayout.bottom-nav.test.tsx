@@ -23,14 +23,11 @@ vi.mock('@/db/storage-adapter', () => ({
   },
 }))
 
-vi.mock('@/db', async () => {
-  const actual = await vi.importActual<typeof import('@/db')>('@/db')
-  return {
-    ...actual,
-    useWallets: () => ({ data: [] }),
-    useWallet: () => ({ data: null, isSuccess: false }),
-  }
-})
+vi.mock('@/db/hooks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/db/hooks')>()),
+  useWallets: () => ({ data: [] }),
+  useWallet: () => ({ data: null, isSuccess: false }),
+}))
 
 vi.mock('@/lib/wallet/prepare-active-wallet-switch', () => ({
   prepareActiveWalletSwitch: vi.fn(),

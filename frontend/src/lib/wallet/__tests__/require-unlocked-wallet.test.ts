@@ -13,8 +13,19 @@ const orchestrateBootstrapUnlock = vi.fn()
 const walletSecretsSessionActive = vi.fn()
 const endWalletSecretsSession = vi.fn()
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+vi.mock('@/db/database', () => ({
   getDatabase: () => ({}),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
     tryLoadNearZeroSessionIntoMemory(...args),
 }))

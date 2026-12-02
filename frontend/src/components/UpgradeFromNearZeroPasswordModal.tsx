@@ -11,11 +11,8 @@ import {
   isNewAppPasswordValid,
 } from '@/components/AppPasswordFields'
 import { AppPasswordFundsLossWarning } from '@/components/AppPasswordFundsLossWarning'
-import {
-  ensureSchemaAndDataMigrated,
-  getDatabase,
-  upgradeNearZeroToUserPassword,
-} from '@/db'
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
+import { upgradeNearZeroToUserPassword } from '@/db/near-zero-security'
 import { invalidateWalletRelatedQueriesAndNotifyOtherTabs } from '@/lib/wallet/wallet-query-cache-sync'
 import { errorMessage } from '@/lib/shared/utils'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'

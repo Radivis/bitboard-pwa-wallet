@@ -14,11 +14,8 @@ import {
   isNewAppPasswordValid,
 } from '@/components/AppPasswordFields'
 import { AppPasswordFundsLossWarning } from '@/components/AppPasswordFundsLossWarning'
-import {
-  ensureSchemaAndDataMigrated,
-  getDatabase,
-  reencryptAllWalletSecretsWithNewPassword,
-} from '@/db'
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
+import { reencryptAllWalletSecretsWithNewPassword } from '@/db/wallet-persistence'
 import { replaceWalletSecretsSession } from '@/lib/wallet/wallet-secrets-session'
 import { errorMessage } from '@/lib/shared/utils'
 import { DesignCardDescription } from '@/components/design/DesignCard'

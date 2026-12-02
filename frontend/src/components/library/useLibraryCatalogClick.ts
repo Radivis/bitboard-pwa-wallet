@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 
-import { useSetArticleBookmark } from '@/db'
+import { useSetArticleBookmark } from '@/db/hooks'
 import { handleLibraryCatalogClick } from '@/lib/library/library-catalog-click'
 
 export function useLibraryCatalogClick(bookmarkSlugs: ReadonlySet<string> | undefined) {

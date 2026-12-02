@@ -12,7 +12,7 @@ import { PostLockPrivacyBanner } from '@/components/PostLockPrivacyBanner'
 import { usePostLockPrivacyRedirectStore } from '@/stores/postLockPrivacyRedirectStore'
 import { useWalletStore } from '@/stores/walletStore'
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useWallet: () => ({ data: { name: 'Alpha' }, isSuccess: true }),
 }))
 

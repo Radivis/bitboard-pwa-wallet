@@ -1,7 +1,12 @@
 import { useCallback, useState } from 'react'
 import { Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
-import { getDatabase, ensureSchemaAndDataMigrated, isWalletDatabaseTeardownBlockedError, useWallets } from '@/db'
+import {
+  getDatabase,
+  ensureSchemaAndDataMigrated,
+  isWalletDatabaseTeardownBlockedError,
+} from '@/db/database'
+import { useWallets } from '@/db/hooks'
 import { anyWalletHasNoMnemonicBackupFlag } from '@/db/wallet-no-mnemonic-backup'
 import { BitcoinSatUnit } from '@/components/icons/BitcoinSatUnit'
 import { formatBTC, formatSats } from '@/lib/wallet/bitcoin-utils'

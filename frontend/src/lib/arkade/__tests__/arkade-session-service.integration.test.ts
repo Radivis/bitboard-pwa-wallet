@@ -85,12 +85,18 @@ vi.mock('@/workers/secrets-channel', () => ({
     ensureArkadeWorkerSecretsChannelMock(...args),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(() => ({})),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
   getWalletSecretsEncrypted: vi.fn(async () => ({
     mnemonic: encryptedMnemonic,
     payload: encryptedPayload,
   })),
+}))
+
+vi.mock('@/db/wallet-secrets-write-tracker', () => ({
   awaitInFlightWalletSecretsWrites: (...args: unknown[]) =>
     awaitInFlightWalletSecretsWritesMock(...args),
 }))

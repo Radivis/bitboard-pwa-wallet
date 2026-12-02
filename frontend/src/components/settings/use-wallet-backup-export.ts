@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { WALLET_SQLITE_OPFS_BASENAME } from '@/db/opfs/opfs-sqlite-database-names'
 import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { loadWalletSecretsWithPassword } from '@/db/wallet-persistence'
 import { resolveArgon2CiParamsOrThrow } from '@/lib/shared/argon2-ci-env'
 import {

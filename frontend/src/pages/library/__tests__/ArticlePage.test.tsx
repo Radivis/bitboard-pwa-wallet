@@ -12,7 +12,7 @@ import {
 import { ArticlePage } from '@/pages/library/ArticlePage'
 import { isLibraryTagId, type LibraryTagId } from '@/lib/library/tags'
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useLibraryBookmarks: () => ({ data: new Set<string>(), isLoading: false }),
   usePendingBookmarkSlugs: () => new Set<string>(),
   useSetArticleBookmark: () => ({

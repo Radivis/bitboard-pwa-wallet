@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DesignBanner } from '@/components/design/DesignBanner'
 import { WalletUnlock } from '@/components/WalletUnlock'
 import { usePostLockWalletReturn } from '@/hooks/usePostLockWalletReturn'
-import { useWallet } from '@/db'
+import { useWallet } from '@/db/hooks'
 import { usePostLockPrivacyRedirectStore } from '@/stores/postLockPrivacyRedirectStore'
 import { useWalletStore } from '@/stores/walletStore'
 

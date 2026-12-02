@@ -4,7 +4,7 @@ import { DesignCardButton } from '@/components/design/DesignCardButton'
 import { designButtonGroupClassName } from '@/components/design/design-classes'
 import { PostLockPrivacyBanner } from '@/components/PostLockPrivacyBanner'
 import { cn } from '@/lib/shared/utils'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 
 export function StartPage() {
   const { data: wallets } = useWallets()

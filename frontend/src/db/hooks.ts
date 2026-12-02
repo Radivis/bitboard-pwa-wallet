@@ -1,11 +1,12 @@
 import { useQuery, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query'
 import { useWalletStore } from '@/stores/walletStore'
 import { getDatabase, ensureSchemaAndDataMigrated } from './database'
+import { completeGuide, getGuideCompletedAt } from './guide-progress'
 import { getAllBookmarkSlugs, setArticleBookmark } from './library-articles'
 import { listLibraryHistory } from './library-history'
 import { walletHasNoMnemonicBackupFlag } from './wallet-no-mnemonic-backup'
 import { deleteWalletCompletely } from './wallet-persistence'
-import { libraryKeys, walletKeys } from './query-keys'
+import { guideKeys, libraryKeys, walletKeys } from './query-keys'
 import type { NewWallet, WalletUpdate } from './schema'
 import { mapDbWalletToDomain } from './wallet-domain-mapper'
 import { invalidateWalletRelatedQueriesAndNotifyOtherTabs } from '@/lib/wallet/wallet-query-cache-sync'
@@ -115,6 +116,29 @@ export function useWalletNoMnemonicBackupFlag(walletId: number | null) {
     },
     enabled: walletId !== null,
     refetchOnWindowFocus: 'always',
+  })
+}
+
+export function useGuideCompletedAt(guideId: string) {
+  return useQuery({
+    queryKey: guideKeys.completedAt(guideId),
+    queryFn: async () => {
+      await ensureSchemaAndDataMigrated()
+      return getGuideCompletedAt(getDatabase(), guideId)
+    },
+  })
+}
+
+export function useCompleteGuide() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (guideId: string) => {
+      await ensureSchemaAndDataMigrated()
+      return completeGuide(getDatabase(), guideId, new Date().toISOString())
+    },
+    onSuccess: (completedAt, guideId) => {
+      queryClient.setQueryData(guideKeys.completedAt(guideId), completedAt)
+    },
   })
 }
 

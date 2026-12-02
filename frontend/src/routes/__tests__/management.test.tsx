@@ -71,7 +71,12 @@ vi.mock('@/lib/wallet/wallet-delete-finalize', () => ({
   finalizeWalletDeletion: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
+  ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
+  getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: [{ walletId: 1, name: 'Test Wallet', createdAt: '' }] }),
   useWallet: () => ({
     data: { walletId: 1, name: 'Test Wallet', createdAt: '' },
@@ -88,8 +93,9 @@ vi.mock('@/db', () => ({
   useWalletNoMnemonicBackupFlag: () => ({
     data: managementDbMocks.noMnemonicBackupFlag,
   }),
-  ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
-  getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: vi.fn().mockResolvedValue(false),
 }))
 

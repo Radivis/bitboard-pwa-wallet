@@ -8,7 +8,7 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
-import { useLibraryBookmarks, usePendingBookmarkSlugs, useSetArticleBookmark } from '@/db'
+import { useLibraryBookmarks, usePendingBookmarkSlugs, useSetArticleBookmark } from '@/db/hooks'
 import { getArticle, isArticleSlug, LIBRARY_ARTICLE_TITLE_CLASS } from '@/lib/library/articles'
 import { getTagLabel } from '@/lib/library/tags'
 import { cn } from '@/lib/shared/utils'

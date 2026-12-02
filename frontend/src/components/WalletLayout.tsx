@@ -32,14 +32,14 @@ import {
 import { DesignNetworkDrawer } from '@/components/design/DesignNetworkDrawer'
 import { DesignWalletDrawer } from '@/components/design/DesignWalletDrawer'
 import { WalletTopBar } from '@/components/WalletTopBar'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { prepareActiveWalletSwitch } from '@/lib/wallet/prepare-active-wallet-switch'
 import { BarkExitSeizureBanner } from '@/components/bark/BarkExitSeizureBanner'
 import { useNetworkModeSelection } from '@/hooks/useNetworkModeSelection'
 import { useNetworkConnectivityStore } from '@/stores/networkConnectivityStore'
 import { NearZeroSecurityBanner } from '@/components/NearZeroSecurityBanner'
 import { NoMnemonicBackupBanner } from '@/components/NoMnemonicBackupBanner'
-import { SecureStorageUnavailableBanner } from '@/components/SecureStorageUnavailableBanner'
+import { SqliteStorageUnavailableBanner } from '@/components/SqliteStorageUnavailableBanner'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 import { cn } from '@/lib/shared/utils'
 
@@ -513,7 +513,7 @@ export function WalletLayout({ children }: WalletLayoutProps) {
       />
       {unlockDialog}
 
-      <SecureStorageUnavailableBanner />
+      <SqliteStorageUnavailableBanner />
       <NearZeroSecurityBanner />
       <NoMnemonicBackupBanner />
       <BarkExitSeizureBanner />

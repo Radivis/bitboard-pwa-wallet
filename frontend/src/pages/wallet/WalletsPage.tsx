@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Trash2, Wallet } from 'lucide-react'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { prepareActiveWalletSwitch } from '@/lib/wallet/prepare-active-wallet-switch'
 import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
 import {
