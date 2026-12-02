@@ -217,6 +217,23 @@ function findDescriptorWalletInPayload({
   );
 }
 
+type EncryptedDescriptorWalletLookup = {
+  encryptedPayload: EncryptedBlobMessage;
+  network: BitcoinNetwork;
+  addressType: AddressType;
+  accountId: number;
+};
+
+/** Decrypts the payload via the secrets channel and returns the matching descriptor wallet. */
+async function readDescriptorWalletFromEncryptedPayload(
+  lookup: EncryptedDescriptorWalletLookup,
+): Promise<DescriptorWalletData | undefined> {
+  const { encryptedPayload, network, addressType, accountId } = lookup;
+  const plaintext = await requestDecrypt(encryptedPayload);
+  const payload = parseWalletPayloadJson(plaintext);
+  return findDescriptorWalletInPayload({ payload, network, addressType, accountId });
+}
+
 async function findOrCreateDescriptorWalletRow(
   params: {
     encryptedPayload: EncryptedBlobMessage;
@@ -712,22 +729,21 @@ const cryptoService = {
     return encryptedBlobMessageToStoreFields(newBlob);
   },
 
-  async readLastSuccessfulEsploraSyncAtForDescriptorWallet(params: {
-    encryptedPayload: EncryptedBlobMessage;
-    network: BitcoinNetwork;
-    addressType: AddressType;
-    accountId: number;
-  }): Promise<string | undefined> {
-    const { encryptedPayload, network, addressType, accountId } = params;
-    const plaintext = await requestDecrypt(encryptedPayload);
-    const payload = parseWalletPayloadJson(plaintext);
-    const descriptorWallet = findDescriptorWalletInPayload({
-      payload,
-      network,
-      addressType,
-      accountId,
-    });
+  async readLastSuccessfulEsploraSyncAtForDescriptorWallet(
+    params: EncryptedDescriptorWalletLookup,
+  ): Promise<string | undefined> {
+    const descriptorWallet = await readDescriptorWalletFromEncryptedPayload(params);
     return descriptorWallet?.lastSuccessfulEsploraSyncAt;
+  },
+
+  async readExternalPublicDescriptorForDescriptorWallet(
+    params: EncryptedDescriptorWalletLookup,
+  ): Promise<string | undefined> {
+    const descriptorWallet = await readDescriptorWalletFromEncryptedPayload(params);
+    if (!descriptorWallet) return undefined;
+    return invokeWasmCrypto((wasmModule) =>
+      wasmModule.public_descriptor_from_private(descriptorWallet.externalDescriptor),
+    );
   },
 
   async createWalletAndEncryptSecrets(params: {

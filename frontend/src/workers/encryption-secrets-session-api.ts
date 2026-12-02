@@ -1,12 +1,16 @@
 import type { EncryptedBlobMessage } from '@/workers/secrets-channel-types'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
-import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
+import type {
+  EncryptedMnemonicForWallet,
+  SameMnemonicSearchResult,
+} from '@/workers/encryption-api'
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import {
   beginSecretsSession,
   endSecretsSession,
   encryptedBlobMessageToStoreFields,
   isSecretsSessionActive,
+  requireSessionPassword,
   withSessionPassword,
 } from '@/workers/encryption-secrets-session'
 
@@ -15,6 +19,19 @@ export type SessionDecryptFn = (
   password: string,
   encrypted: EncryptedBlob,
 ) => Promise<string>
+
+/** Maps a failed decrypt to null. The password is resolved by the caller, so session errors still throw. */
+export async function decryptOrNull(
+  doDecrypt: SessionDecryptFn,
+  password: string,
+  encrypted: EncryptedBlob,
+): Promise<string | null> {
+  try {
+    return await doDecrypt(password, encrypted)
+  } catch {
+    return null
+  }
+}
 
 export function createSecretsSessionChannelApi(
   doEncrypt: SessionEncryptFn,
@@ -79,11 +96,11 @@ export function createEncryptionServiceSessionApi(
     async findFirstWalletIdWithSameMnemonic(
       candidateMnemonic: string,
       encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
-    ): Promise<number | null> {
-      return withSessionPassword((password) =>
-        compareEncryptedMnemonics(candidateMnemonic, encryptedMnemonics, (encrypted) =>
-          doDecrypt(password, encrypted),
-        ),
+    ): Promise<SameMnemonicSearchResult> {
+      // Not counted as in flight: one Argon2 run per wallet would block lock for the whole loop.
+      // Each row re-reads the session, so the row after a lock throws. Nothing is written back.
+      return compareEncryptedMnemonics(candidateMnemonic, encryptedMnemonics, (encrypted) =>
+        decryptOrNull(doDecrypt, requireSessionPassword(), encrypted),
       )
     },
 

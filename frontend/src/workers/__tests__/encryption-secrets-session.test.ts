@@ -8,7 +8,23 @@ import {
   MSG_SECRETS_SESSION_NOT_ACTIVE,
   withSessionPassword,
 } from '@/workers/encryption-secrets-session'
-import { createSecretsSessionChannelApi } from '@/workers/encryption-secrets-session-api'
+import {
+  createEncryptionServiceSessionApi,
+  createSecretsSessionChannelApi,
+} from '@/workers/encryption-secrets-session-api'
+import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
+
+function encryptedMnemonic(walletId: number, tag: number): EncryptedMnemonicForWallet {
+  return {
+    walletId,
+    mnemonic: {
+      ciphertext: new Uint8Array([tag]),
+      iv: new Uint8Array([2]),
+      salt: new Uint8Array([3]),
+      kdfPhc: 'phc',
+    },
+  }
+}
 
 describe('encryption-secrets-session', () => {
   beforeEach(() => {
@@ -93,5 +109,56 @@ describe('encryption-secrets-session', () => {
     releaseInFlight!()
     await pending
     endSecretsSession()
+  })
+
+  it('lock can end the session during the duplicate mnemonic check, which then aborts', async () => {
+    const decryptedTags: number[] = []
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by the duplicate check')
+      },
+      async (_password, encrypted) => {
+        const tag = encrypted.ciphertext[0]
+        decryptedTags.push(tag)
+        if (tag === 1) {
+          endSecretsSession()
+        }
+        return 'different phrase'
+      },
+    )
+
+    await api.beginSecretsSession('pw')
+
+    await expect(
+      api.findFirstWalletIdWithSameMnemonic('candidate phrase', [
+        encryptedMnemonic(10, 1),
+        encryptedMnemonic(20, 2),
+      ]),
+    ).rejects.toThrow(MSG_SECRETS_SESSION_NOT_ACTIVE)
+    expect(decryptedTags).toEqual([1])
+    expect(isSecretsSessionActive()).toBe(false)
+  })
+
+  it('reports a stored mnemonic that fails to decrypt as undecryptable', async () => {
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by the duplicate check')
+      },
+      async (_password, encrypted) => {
+        if (encrypted.ciphertext[0] === 2) {
+          throw new Error('Decryption failed: incorrect password or corrupted data')
+        }
+        return 'different phrase'
+      },
+    )
+
+    await api.beginSecretsSession('pw')
+
+    await expect(
+      api.findFirstWalletIdWithSameMnemonic('candidate phrase', [
+        encryptedMnemonic(10, 1),
+        encryptedMnemonic(20, 2),
+      ]),
+    ).resolves.toEqual({ outcome: 'undecryptable', walletId: 20 })
   })
 })

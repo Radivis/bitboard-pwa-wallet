@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { renderWithProviders, TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
@@ -158,6 +158,7 @@ vi.mock('@/lib/wallet/wallet-query-cache-sync', () => ({
 }))
 
 import { ImportWalletPage } from '@/pages/setup/ImportWalletPage'
+import { StoredMnemonicUndecryptableError } from '@/lib/wallet/mnemonic-already-used'
 
 describe('ImportWalletPage', () => {
   beforeEach(() => {
@@ -324,6 +325,61 @@ describe('ImportWalletPage', () => {
     const sessionCallOrder = mockEnsureWalletSecretsSession.mock.invocationCallOrder[0]
     const duplicateCheckCallOrder = mockFindWalletWithSameMnemonic.mock.invocationCallOrder[0]
     expect(sessionCallOrder).toBeLessThan(duplicateCheckCallOrder)
+  })
+
+  it('shows a banner naming the damaged wallet with delete-and-reimport guidance', async () => {
+    vi.useRealTimers()
+    const user = userEvent.setup()
+    mockValidateMnemonic.mockResolvedValue(true)
+    mockFindWalletWithSameMnemonic.mockRejectedValue(
+      new StoredMnemonicUndecryptableError(4, 'Savings'),
+    )
+    renderWithProviders(<ImportWalletPage />)
+
+    await user.type(screen.getByLabelText('Seed Phrase'), TEST_MNEMONIC_12)
+    await waitFor(
+      () => expect(screen.getByText('Valid mnemonic')).toBeInTheDocument(),
+      { timeout: 2000 },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Restore Wallet' }))
+
+    const banner = await screen.findByRole('alert')
+    expect(banner).toHaveTextContent('“Savings”')
+    expect(banner).toHaveTextContent(/delete/i)
+    expect(banner).toHaveTextContent(/import it again/i)
+    expect(banner).toHaveTextContent(/without/i)
+    expect(within(banner).getByRole('link', { name: 'Open Wallets' })).toHaveAttribute(
+      'href',
+      '/wallet/wallets',
+    )
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(mockImportWalletAndEncryptSecrets).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Seed Phrase')).toHaveValue(TEST_MNEMONIC_12)
+  })
+
+  it('identifies the damaged wallet by id when its name cannot be read', async () => {
+    vi.useRealTimers()
+    const user = userEvent.setup()
+    mockValidateMnemonic.mockResolvedValue(true)
+    mockFindWalletWithSameMnemonic.mockRejectedValue(
+      new StoredMnemonicUndecryptableError(4, null),
+    )
+    renderWithProviders(<ImportWalletPage />)
+
+    await user.type(screen.getByLabelText('Seed Phrase'), TEST_MNEMONIC_12)
+    await waitFor(
+      () => expect(screen.getByText('Valid mnemonic')).toBeInTheDocument(),
+      { timeout: 2000 },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Restore Wallet' }))
+
+    const banner = await screen.findByRole('alert')
+    expect(banner).toHaveTextContent('wallet 4')
+    expect(banner).toHaveTextContent(/name could not be read/i)
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(mockImportWalletAndEncryptSecrets).not.toHaveBeenCalled()
   })
 
   it('opens password modal when secrets session is inactive', async () => {

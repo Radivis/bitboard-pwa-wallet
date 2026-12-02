@@ -41,6 +41,7 @@ import type {
   ResolveDescriptorWalletParams,
   ResolveDescriptorWalletResult,
   ReadLastSuccessfulEsploraSyncAtParams,
+  ReadExternalPublicDescriptorParams,
   UpdateDescriptorWalletChangesetParams,
   WalletSessionHandle,
   WalletUtxoRow,
@@ -125,6 +126,10 @@ interface CryptoState {
 
   readLastSuccessfulEsploraSyncAtForDescriptorWallet: (
     params: ReadLastSuccessfulEsploraSyncAtParams,
+  ) => Promise<string | undefined>;
+
+  readExternalPublicDescriptorForDescriptorWallet: (
+    params: ReadExternalPublicDescriptorParams,
   ) => Promise<string | undefined>;
 
   createWalletAndEncryptSecrets: (
@@ -290,6 +295,11 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
     readLastSuccessfulEsploraSyncAtForDescriptorWallet: (params) =>
       withErrorHandling((worker) =>
         worker.readLastSuccessfulEsploraSyncAtForDescriptorWallet(params),
+      ),
+
+    readExternalPublicDescriptorForDescriptorWallet: (params) =>
+      withErrorHandling((worker) =>
+        worker.readExternalPublicDescriptorForDescriptorWallet(params),
       ),
 
     createWalletAndEncryptSecrets: (params) =>

@@ -5,7 +5,11 @@
 import { pbkdf2Sync } from 'node:crypto'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import { ARGON2_KDF_PHC_PRODUCTION } from '@/lib/shared/kdf-phc-constants'
-import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
+import type {
+  EncryptedMnemonicForWallet,
+  SameMnemonicSearchResult,
+} from '@/workers/encryption-api'
+import { decryptOrNull } from '@/workers/encryption-secrets-session-api'
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import { MSG_SECRETS_SESSION_ALREADY_ACTIVE } from '@/workers/encryption-secrets-session'
 
@@ -132,10 +136,9 @@ export function getMockEncryptionWorker() {
     async findFirstWalletIdWithSameMnemonic(
       candidateMnemonic: string,
       encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
-    ): Promise<number | null> {
-      const password = requireSessionPassword()
+    ): Promise<SameMnemonicSearchResult> {
       return compareEncryptedMnemonics(candidateMnemonic, encryptedMnemonics, (encrypted) =>
-        decryptWithPassword(password, encrypted),
+        decryptOrNull(decryptWithPassword, requireSessionPassword(), encrypted),
       )
     },
 

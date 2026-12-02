@@ -213,13 +213,18 @@ export interface UpdateDescriptorWalletChangesetParams {
   lastSuccessfulEsploraSyncAt?: string;
 }
 
-export interface ReadLastSuccessfulEsploraSyncAtParams {
+/** Locates one descriptor wallet inside a WalletSecretsPayload ciphertext. */
+export interface EncryptedDescriptorWalletLookupParams {
   /** WalletSecretsPayload ciphertext only (after split migration). */
   encryptedPayload: EncryptedBlobForDb;
   network: BitcoinNetwork;
   addressType: AddressType;
   accountId: number;
 }
+
+export type ReadLastSuccessfulEsploraSyncAtParams = EncryptedDescriptorWalletLookupParams;
+
+export type ReadExternalPublicDescriptorParams = EncryptedDescriptorWalletLookupParams;
 
 export interface CreateWalletAndEncryptSecretsParams {
   network: BitcoinNetwork;
@@ -350,6 +355,15 @@ export interface CryptoService {
    */
   readLastSuccessfulEsploraSyncAtForDescriptorWallet(
     params: ReadLastSuccessfulEsploraSyncAtParams,
+  ): Promise<string | undefined>;
+
+  /**
+   * Public external descriptor (xpub with key origin) for one descriptor wallet.
+   * The stored descriptor holds the root private key; decrypt and conversion happen in the
+   * worker, and only the public form (or undefined) is returned.
+   */
+  readExternalPublicDescriptorForDescriptorWallet(
+    params: ReadExternalPublicDescriptorParams,
   ): Promise<string | undefined>;
 
   /**

@@ -21,16 +21,50 @@ For **reporting vulnerabilities** in Bitcoin Codex, see the repository root [SEC
 
 **Where secrets are created**
 
-- **Mnemonic:** Generated only in the **crypto worker** via WASM (`generate_mnemonic`). It is never sent to the main thread except when intentionally shown to the user (create backup step, seed phrase backup).
-- **Password:** Comes only from user input. During an unlocked wallet session it is held exclusively in the **encryption worker** (`beginSecretsSession` / `endSecretsSession`). The main thread, crypto worker, and arkade worker never store or receive the password over Comlink; they call session-scoped `decrypt` / `encrypt` on the secrets channel. One-shot password parameters remain only for pre-unlock flows (wallet backup manifest, change-password re-encryption, near-zero wrapper).
+- **Mnemonic:** Generated only in the **crypto worker** via WASM (`generate_mnemonic`). After creation it reaches the main thread when intentionally shown to the user (create backup step, seed phrase backup) and in the other flows listed under [Known main-thread plaintext exceptions](#known-main-thread-plaintext-exceptions).
+- **Password:** Comes only from user input. During an unlocked wallet session it is held exclusively in the **encryption worker** (`beginSecretsSession` / `endSecretsSession`). The crypto worker and arkade worker never store or receive the password over Comlink; they call session-scoped `decrypt` / `encrypt` on the secrets channel. The main thread does not keep the password after handing it to the encryption worker. It still handles the password transiently: the user types it there, and one-shot password parameters are passed from the main thread for pre-unlock flows (wallet backup manifest, seed phrase reveal, change-password re-encryption, near-zero wrapper). In near-zero mode the main thread also generates and unwraps the session secret that stands in for the password (see [Known main-thread plaintext exceptions](#known-main-thread-plaintext-exceptions)).
 - **Derived keys:** Created only inside the **encryption worker**: Argon2id (WASM) then Web Crypto `importKey` for AES-GCM. Used only for encrypt/decrypt; the raw key buffer is zeroed with `fill(0)` after `importKey`. A comment in code notes that Web Crypto may retain internal copies of the key.
 
 **Worker-to-worker secrets channel**
 
-- The main thread never sees decrypted wallet secrets (mnemonic, or the wallet **payload** JSON that holds descriptor wallets, Lightning metadata, and Arkade metadata). A **MessageChannel** connects the encryption worker and the crypto worker; the main thread creates the channel and passes one port to each worker (using Comlink `transfer()` so ports are transferred, not cloned). It never reads from that channel.
-- The import duplicate check follows that rule: the main thread sends the pasted phrase plus each wallet id and its mnemonic ciphertext to the encryption worker, and the worker returns only the first matching wallet id. Stored mnemonics are not decrypted on the main thread.
-- Decrypt/encrypt for “resolve descriptor wallet” and “update changeset” run via this channel: crypto worker requests decrypt/encrypt from the encryption worker over the port; plaintext secrets stay in the workers. The main thread never sees decrypted wallet secrets: it only passes encrypted blobs between the crypto worker and the app’s DB layer. DB operations are initiated from the main thread via Kysely; the actual SQLite/OPFS access is performed by the WaSqlite worker (Kysely’s `WaSqliteWorkerDialect`), not the main thread.
+- **Goal, not a hard boundary:** Decrypted wallet secrets (mnemonic, or the wallet **payload** JSON that holds descriptor wallets, Lightning metadata, and Arkade metadata) are kept off the main thread wherever the flow allows it. This limits how often and how long plaintext sits in the main thread’s memory. It does **not** protect against script running on the main thread during an unlocked session (XSS, a malicious dependency, a hostile extension): the encryption worker’s Comlink API exposes `decryptData` to the main thread, which returns plaintext for any blob it is given. The flows that do bring plaintext to the main thread are listed in [Known main-thread plaintext exceptions](#known-main-thread-plaintext-exceptions).
+- A **MessageChannel** connects the encryption worker and the crypto worker; the main thread creates the channel and passes one port to each worker (using Comlink `transfer()` so ports are transferred, not cloned). It never reads from that channel.
+- Decrypt/encrypt for “resolve descriptor wallet” and “update changeset” run via this channel: crypto worker requests decrypt/encrypt from the encryption worker over the port; plaintext secrets stay in the workers. On these paths the main thread only passes encrypted blobs between the crypto worker and the app’s DB layer. DB operations are initiated from the main thread via Kysely; the actual SQLite/OPFS access is performed by the WaSqlite worker (Kysely’s `WaSqliteWorkerDialect`), not the main thread.
+- The import duplicate check keeps stored mnemonics in the encryption worker: the main thread sends the pasted phrase plus each wallet id and its mnemonic ciphertext, and the worker returns only the first matching wallet id. The check does not count as an in-flight session operation, so locking can end the session while it runs; the next wallet's decrypt then fails and the import aborts.
+- The **receiving descriptor** on Receive is read the same way: the crypto worker decrypts the payload over the channel, strips the private key from the stored descriptor, and returns only the public form (extended public key with key origin and checksum).
 - The channel is established by `ensureSecretsChannel()` after `beginWalletSecretsSession(password)` on unlock. When the user manually locks the wallet, workers flush pending ciphertext writes, the crypto and arkade workers are terminated, `endWalletSecretsSession()` clears the password from the encryption worker, and `resetSecretsChannel()` is called so the next unlock re-establishes ports for new workers.
+
+#### Known main-thread plaintext exceptions
+
+The flows below bring decrypted secrets (or the password-equivalent near-zero session secret) to the main thread. **Inherent** means the plaintext has to reach the DOM or starts there. **Implementation-driven** means the work could move into a worker but currently runs in TypeScript on the main thread, usually because the wallet DB layer (Kysely) and the code that transforms the payload live there.
+
+Note that the payload is as sensitive as the mnemonic for spending (see **Mnemonic vs. payload** below).
+
+Mnemonic:
+
+- **Seed phrase entry on import** (inherent): The user types or pastes the phrase into the page. The main thread sends it to the crypto worker for validation and derivation, and to the encryption worker for the duplicate check.
+- **New-wallet backup step** (inherent): The generated mnemonic is shown so the user can write it down.
+- **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The phrase is shown to the user. It uses `loadWalletSecrets` / `loadWalletSecretsWithPassword`, which also decrypt the payload even though only the mnemonic is displayed (implementation-driven).
+- **Change app password and near-zero upgrade** (`reencryptAllWalletSecretsWithNewPassword`, implementation-driven): Every wallet’s mnemonic and payload is decrypted with the old password on the main thread and encrypted again with the new one. Moving the whole decrypt-and-re-encrypt step into the encryption worker would keep plaintext there.
+- **Password check before signed wallet export** (`useWalletBackupExport`, implementation-driven): To confirm the signing password matches the app password, the active wallet’s secrets are fully decrypted, including the mnemonic. Only the success or failure of the decrypt is needed.
+
+Wallet payload (descriptor wallets, Lightning NWC connections, Arkade metadata):
+
+- **Lightning NWC connections** (`lightning-wallet-secrets`, `lightning-wallet-snapshot-persistence`, `lightning-dashboard-sync`): The NWC client runs on the main thread and needs the connection strings, which carry the NWC secret, to talk to the wallet service (inherent with the current NWC design). Reading and patching cached NWC snapshots also decrypts the whole payload (implementation-driven).
+- **Wallet data migrations** (`run-pending-wallet-data-migrations`, implementation-driven): Migrations transform the payload JSON in TypeScript inside the wallet-secrets CAS update.
+- **On-chain sync timestamp** (`persistLastSuccessfulEsploraSyncAt`, implementation-driven): Writes `lastSuccessfulEsploraSyncAt` into the payload.
+- **Bumper SegWit v0 descriptor row** (`ensure-segwit0-descriptor-row`, `persist-bumper-segwit0-sidecar`, implementation-driven): Looks up the bumper descriptor wallet in the payload before creating or updating it.
+- **Mainnet balance probe** (`mainnet-onchain-balance-probe`, implementation-driven): Reads every mainnet descriptor wallet to open short-lived WASM sessions for the balance check.
+
+Password-equivalent session secret:
+
+- **Near-zero mode** (`near-zero-security`, implementation-driven): The main thread generates the random session secret, unwraps it from settings with the public wrapper password, and passes it to `beginWalletSecretsSession`. It also uses it as the old password when upgrading to a real app password. Near-zero mode already treats this secret as recoverable by anyone with device access, so this adds no exposure beyond that stated trade-off.
+
+Development only:
+
+- **E2E Bark fixture export** (`e2e-bark-regtest-control`): Returns the mnemonic to Playwright via `window`. Enabled only in dev builds with `VITE_E2E_BARK_REGTEST=true`.
+
+When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or a worker method that returns only the result the main thread needs (as the import duplicate check does). If the plaintext has to reach the main thread, add the flow to this list with its reason.
 
 **Storage**
 
@@ -42,6 +76,8 @@ For **reporting vulnerabilities** in Bitcoin Codex, see the repository root [SEC
 **Mnemonic vs. payload (moderate hardening, not per-descriptor-wallet isolation)**
 
 - The **BIP39 mnemonic is the master secret** from which descriptors are derived. Storing it in a **separate ciphertext** from the rest of the wallet secrets allows many routine operations to **decrypt only the payload** (e.g. updating a descriptor wallet changeset, resolving an existing descriptor wallet, listing or saving NWC connections) **without** decrypting the mnemonic. The mnemonic is decrypted only when an operation **requires** the seed (e.g. first-time derivation of a new descriptor wallet, displaying the backup phrase, re-encrypting all secrets with a new app password). This is **incremental** hardening: it reduces unnecessary exposure of the master seed during normal use; it is **not** a substitute for hardware signing or a compromised-host guarantee.
+
+- **Payload is spend-equivalent:** Each descriptor wallet’s descriptors are built on the **BIP32 root private key** (`tprv…` / `xprv…`, derived from the seed with an empty BIP39 passphrase). Anyone who obtains the decrypted payload of a wallet that has at least one descriptor wallet can derive every key for every account and address type of that seed. The separate mnemonic ciphertext therefore mainly limits exposure of the **human-readable backup phrase**; for fund safety, a decrypted payload must be treated like a decrypted mnemonic.
 
 - **Blast radius:** Bitboard **does not** aim to limit exposure to a **single** descriptor wallet. The payload JSON still contains **every materialized** descriptor wallet’s descriptors and changesets (plus Lightning connection rows) in one structure; when that payload is decrypted for persistence, **all of that** can exist in memory for that operation. At runtime, **one** BDK wallet is loaded in WASM at a time, which limits **active** signing and chain state—not the contents of the decrypted payload when it is read or written. Further isolation (e.g. separate ciphertext per descriptor wallet) would be a larger architectural trade-off and is **not** currently planned.
 
@@ -138,7 +174,7 @@ The following cannot be fully eliminated in a browser-based wallet:
 
 **Memory and debugging**
 
-- Process memory can be inspected (e.g. DevTools, debugging, or a compromised machine). Extensions and other scripts in the same origin can potentially observe behavior. We rely on worker isolation and not exposing secrets on the main thread to reduce the attack surface.
+- Process memory can be inspected (e.g. DevTools, debugging, or a compromised machine). Extensions and other scripts in the same origin can potentially observe behavior. We rely on worker isolation and on keeping secrets off the main thread where possible to reduce the attack surface; this does not stop same-origin script during an unlocked session (see [Known main-thread plaintext exceptions](#known-main-thread-plaintext-exceptions)).
 
 **Storage trust**
 

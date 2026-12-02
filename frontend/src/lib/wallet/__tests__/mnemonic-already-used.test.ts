@@ -25,7 +25,10 @@ vi.mock('@/workers/encryption-factory', async () => {
 })
 
 import { saveWalletSecrets } from '@/db/wallet-persistence'
-import { findWalletWithSameMnemonic } from '@/lib/wallet/mnemonic-already-used'
+import {
+  findWalletWithSameMnemonic,
+  StoredMnemonicUndecryptableError,
+} from '@/lib/wallet/mnemonic-already-used'
 
 const OTHER_MNEMONIC =
   'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong'
@@ -110,8 +113,71 @@ describe('findWalletWithSameMnemonic', () => {
       .where('wallet_id', '=', walletId)
       .execute()
 
-    await expect(findWalletWithSameMnemonic(walletDb, OTHER_MNEMONIC)).rejects.toThrow(
-      /Decryption failed/,
+    const duplicateCheck = findWalletWithSameMnemonic(walletDb, OTHER_MNEMONIC)
+
+    await expect(duplicateCheck).rejects.toBeInstanceOf(StoredMnemonicUndecryptableError)
+    await expect(duplicateCheck).rejects.toMatchObject({
+      walletId,
+      walletName: 'Savings',
+    })
+  })
+
+  it('names the wallet by id when its name cannot be read', async () => {
+    const walletId = await insertWallet('Savings')
+    await saveWalletSecrets({
+      walletDb,
+      walletId,
+      secrets: secretsWithMnemonic(TEST_MNEMONIC_12),
+    })
+    await walletDb
+      .updateTable('wallet_secrets')
+      .set({ mnemonic_encrypted_data: new Uint8Array(32) })
+      .where('wallet_id', '=', walletId)
+      .execute()
+    await walletDb.deleteFrom('wallets').where('wallet_id', '=', walletId).execute()
+
+    const duplicateCheck = findWalletWithSameMnemonic(walletDb, OTHER_MNEMONIC)
+
+    await expect(duplicateCheck).rejects.toBeInstanceOf(StoredMnemonicUndecryptableError)
+    await expect(duplicateCheck).rejects.toMatchObject({ walletId, walletName: null })
+    await expect(duplicateCheck).rejects.toThrow(/name could not be read/)
+  })
+
+  it('names the wallet by id when reading its name throws', async () => {
+    const walletId = await insertWallet('Savings')
+    await saveWalletSecrets({
+      walletDb,
+      walletId,
+      secrets: secretsWithMnemonic(TEST_MNEMONIC_12),
+    })
+    await walletDb
+      .updateTable('wallet_secrets')
+      .set({ mnemonic_encrypted_data: new Uint8Array(32) })
+      .where('wallet_id', '=', walletId)
+      .execute()
+
+    const duplicateCheck = findWalletWithSameMnemonic(
+      walletDbWithFailingNameLookup(walletDb),
+      OTHER_MNEMONIC,
     )
+
+    await expect(duplicateCheck).rejects.toMatchObject({ walletId, walletName: null })
   })
 })
+
+/** Wallet secrets stay readable. Only the wallets table, which holds the name, fails. */
+function walletDbWithFailingNameLookup(walletDb: Kysely<Database>): Kysely<Database> {
+  return new Proxy(walletDb, {
+    get(target, property, receiver) {
+      if (property !== 'selectFrom') {
+        return Reflect.get(target, property, receiver)
+      }
+      return (tableName: string) => {
+        if (tableName === 'wallets') {
+          throw new Error('SQLITE_CORRUPT: wallets table is unreadable')
+        }
+        return target.selectFrom(tableName as 'wallet_secrets')
+      }
+    },
+  })
+}

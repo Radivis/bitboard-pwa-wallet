@@ -153,6 +153,12 @@ pub fn derive_descriptors(
     serde_wasm_bindgen::to_value(&descriptor_pair).map_display_err_to_js()
 }
 
+/// Public form of a descriptor (no private keys, with key origin and checksum).
+#[wasm_bindgen]
+pub fn public_descriptor_from_private(descriptor: &str) -> Result<String, JsValue> {
+    descriptors::public_descriptor_from_private(descriptor).map_err(Into::into)
+}
+
 // ---------------------------------------------------------------------------
 // Wallet wrappers
 // ---------------------------------------------------------------------------

@@ -14,9 +14,11 @@ import { SetupFlowHeading } from '@/components/setup/SetupFlowHeading'
 import { SetupNewWalletGate } from '@/components/setup/SetupNewWalletGate'
 import { getDatabase } from '@/db/database'
 import { useCryptoStore } from '@/stores/cryptoStore'
+import { UndecryptableStoredMnemonicBanner } from '@/components/setup/UndecryptableStoredMnemonicBanner'
 import {
   findWalletWithSameMnemonic,
   mnemonicAlreadyUsedErrorMessage,
+  StoredMnemonicUndecryptableError,
 } from '@/lib/wallet/mnemonic-already-used'
 import { newWalletPersistFieldsFromEncryptResult } from '@/lib/wallet/new-wallet'
 import { isWalletSecretsSessionActive } from '@/lib/wallet/wallet-secrets-session'
@@ -33,6 +35,10 @@ export function ImportWalletPage() {
   const [validating, setValidating] = useState(false)
   const [isValid, setIsValid] = useState<boolean | null>(null)
   const [confirmPasswordOpen, setConfirmPasswordOpen] = useState(false)
+  const [undecryptableWallet, setUndecryptableWallet] = useState<{
+    walletId: number
+    walletName: string | null
+  } | null>(null)
 
   const validateMnemonic = useCryptoStore((cryptoState) => cryptoState.validateMnemonic)
   const importWalletAndEncryptSecrets = useCryptoStore((cryptoState) => cryptoState.importWalletAndEncryptSecrets)
@@ -96,11 +102,18 @@ export function ImportWalletPage() {
         markNoMnemonicBackup: false,
       })
     },
+    onMutate: () => {
+      setUndecryptableWallet(null)
+    },
     onSuccess: () => {
       setMnemonicInput('')
       completeNewWalletSetup(navigate, 'Wallet imported successfully!')
     },
     onError: (err) => {
+      if (err instanceof StoredMnemonicUndecryptableError) {
+        setUndecryptableWallet({ walletId: err.walletId, walletName: err.walletName })
+        return
+      }
       toastNewWalletFlowError(err, 'Failed to import wallet')
     },
   })
@@ -117,6 +130,13 @@ export function ImportWalletPage() {
     <SetupNewWalletGate>
       <div className="space-y-4">
         <SetupFlowHeading title="Import Wallet" />
+
+        {undecryptableWallet != null && (
+          <UndecryptableStoredMnemonicBanner
+            walletId={undecryptableWallet.walletId}
+            walletName={undecryptableWallet.walletName}
+          />
+        )}
 
         <Card>
           <CardHeader>

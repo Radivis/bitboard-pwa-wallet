@@ -9,6 +9,12 @@ export type EncryptedMnemonicForWallet = {
   mnemonic: EncryptedBlob
 }
 
+/** Outcome of comparing a candidate phrase with stored mnemonics. Carries no plaintext. */
+export type SameMnemonicSearchResult =
+  | { outcome: 'found'; walletId: number }
+  | { outcome: 'notFound' }
+  | { outcome: 'undecryptable'; walletId: number }
+
 export interface EncryptionService {
   setSecretsPort(port: MessagePort): Promise<void>
   beginSecretsSession(password: string): Promise<void>
@@ -22,13 +28,14 @@ export interface EncryptionService {
   encryptData(plaintext: string): Promise<EncryptedBlob>
   decryptData(encrypted: EncryptedBlob): Promise<string>
   /**
-   * Decrypts stored mnemonics inside the worker and returns the first wallet id whose
-   * phrase matches `candidateMnemonic`. Plaintext mnemonics stay in the worker.
+   * Decrypts stored mnemonics inside the worker and reports the first wallet whose phrase
+   * matches `candidateMnemonic`, or the first wallet whose mnemonic cannot be decrypted.
+   * Plaintext mnemonics stay in the worker. Rejects if the secrets session is not active.
    */
   findFirstWalletIdWithSameMnemonic(
     candidateMnemonic: string,
     encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
-  ): Promise<number | null>
+  ): Promise<SameMnemonicSearchResult>
   /** One-shot encrypt without an active wallet session (near-zero wrapper, tests). */
   encryptDataWithPassword(password: string, plaintext: string): Promise<EncryptedBlob>
   /** One-shot decrypt without an active wallet session. */

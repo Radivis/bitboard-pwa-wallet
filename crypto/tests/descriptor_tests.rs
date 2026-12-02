@@ -312,3 +312,112 @@ fn descriptors_contain_private_key_material() {
         "External descriptor should contain private key material for signing capability"
     );
 }
+
+// --- Public descriptor (safe to display and export) ---
+
+const PUBLIC_DESCRIPTOR_ADDRESS_SAMPLE_COUNT: u32 = 5;
+
+fn external_public_descriptor(network: BitcoinNetwork, address_type: AddressType) -> String {
+    let pair = descriptors::derive_descriptors(
+        TEST_MNEMONIC_12,
+        network,
+        address_type,
+        DEFAULT_ACCOUNT_ID,
+    )
+    .unwrap();
+    descriptors::public_descriptor_from_private(&pair.external_descriptor).unwrap()
+}
+
+#[rstest]
+#[case(BitcoinNetwork::Signet, AddressType::Taproot)]
+#[case(BitcoinNetwork::Bitcoin, AddressType::Segwit)]
+fn public_descriptor_contains_no_private_key_material(
+    #[case] network: BitcoinNetwork,
+    #[case] address_type: AddressType,
+) {
+    let public_descriptor = external_public_descriptor(network, address_type);
+    assert!(
+        !public_descriptor.contains("prv"),
+        "Public descriptor must not contain an extended private key, got: {public_descriptor}"
+    );
+}
+
+#[rstest]
+#[case(
+    BitcoinNetwork::Signet,
+    AddressType::Taproot,
+    "tr([",
+    "/86'/1'/0']tpub"
+)]
+#[case(
+    BitcoinNetwork::Bitcoin,
+    AddressType::Segwit,
+    "wpkh([",
+    "/84'/0'/0']xpub"
+)]
+fn public_descriptor_records_key_origin_and_external_path(
+    #[case] network: BitcoinNetwork,
+    #[case] address_type: AddressType,
+    #[case] expected_prefix: &str,
+    #[case] expected_origin_suffix: &str,
+) {
+    let public_descriptor = external_public_descriptor(network, address_type);
+    assert!(
+        public_descriptor.starts_with(expected_prefix),
+        "Expected prefix '{expected_prefix}', got: {public_descriptor}"
+    );
+    assert!(
+        public_descriptor.contains(expected_origin_suffix),
+        "Expected key origin ending in '{expected_origin_suffix}', got: {public_descriptor}"
+    );
+    assert!(
+        public_descriptor.contains("/0/*)#"),
+        "Expected external path with checksum, got: {public_descriptor}"
+    );
+}
+
+#[test]
+fn public_descriptor_derives_same_addresses_as_private_wallet() {
+    use bdk_wallet::KeychainKind;
+    use bdk_wallet::bitcoin::Network;
+    use bdk_wallet::miniscript::{Descriptor, DescriptorPublicKey};
+    use std::str::FromStr;
+
+    let pair = descriptors::derive_descriptors(
+        TEST_MNEMONIC_12,
+        BitcoinNetwork::Signet,
+        AddressType::Taproot,
+        DEFAULT_ACCOUNT_ID,
+    )
+    .unwrap();
+    let private_wallet = bitboard_crypto::wallet::create_wallet(
+        &pair.external_descriptor,
+        &pair.internal_descriptor,
+        BitcoinNetwork::Signet,
+    )
+    .unwrap();
+    let public_descriptor = Descriptor::<DescriptorPublicKey>::from_str(
+        &descriptors::public_descriptor_from_private(&pair.external_descriptor).unwrap(),
+    )
+    .unwrap();
+
+    for index in 0..PUBLIC_DESCRIPTOR_ADDRESS_SAMPLE_COUNT {
+        let private_wallet_address = private_wallet
+            .peek_address(KeychainKind::External, index)
+            .address;
+        let public_descriptor_address = public_descriptor
+            .at_derivation_index(index)
+            .unwrap()
+            .address(Network::Signet)
+            .unwrap();
+        assert_eq!(
+            public_descriptor_address, private_wallet_address,
+            "Address mismatch at index {index}"
+        );
+    }
+}
+
+#[test]
+fn public_descriptor_rejects_invalid_descriptor() {
+    assert!(descriptors::public_descriptor_from_private("not a descriptor").is_err());
+}

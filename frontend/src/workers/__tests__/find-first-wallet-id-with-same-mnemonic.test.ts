@@ -27,20 +27,48 @@ describe('findFirstWalletIdWithSameMnemonic', () => {
       return 'later phrase'
     }
 
-    const walletId = await findFirstWalletIdWithSameMnemonic(
+    const searchResult = await findFirstWalletIdWithSameMnemonic(
       '  alpha   beta ',
       [encryptedMnemonic(10, 1), encryptedMnemonic(20, 2), encryptedMnemonic(30, 3)],
       decryptMnemonic,
     )
 
-    expect(walletId).toBe(20)
+    expect(searchResult).toEqual({ outcome: 'found', walletId: 20 })
     expect(decryptedTags).toEqual([1, 2])
   })
 
-  it('rejects when a decrypt throws', async () => {
+  it('returns notFound when no stored mnemonic matches', async () => {
+    const searchResult = await findFirstWalletIdWithSameMnemonic(
+      'candidate phrase',
+      [encryptedMnemonic(10, 1)],
+      async () => 'different phrase',
+    )
+
+    expect(searchResult).toEqual({ outcome: 'notFound' })
+  })
+
+  it('reports the first undecryptable wallet and stops there', async () => {
+    const decryptedTags: number[] = []
+    const decryptMnemonic = async (encrypted: EncryptedBlob) => {
+      const tag = encrypted.ciphertext[0]
+      decryptedTags.push(tag)
+      return tag === 2 ? null : 'different phrase'
+    }
+
+    const searchResult = await findFirstWalletIdWithSameMnemonic(
+      'candidate phrase',
+      [encryptedMnemonic(10, 1), encryptedMnemonic(20, 2), encryptedMnemonic(30, 3)],
+      decryptMnemonic,
+    )
+
+    expect(searchResult).toEqual({ outcome: 'undecryptable', walletId: 20 })
+    expect(decryptedTags).toEqual([1, 2])
+  })
+
+  it('rejects when decrypt throws, for example because the session ended', async () => {
     const decryptMnemonic = async (encrypted: EncryptedBlob) => {
       if (encrypted.ciphertext[0] === 2) {
-        throw new Error('Decryption failed: incorrect password or corrupted data')
+        throw new Error('Wallet secrets session is not active — unlock the wallet first')
       }
       return 'different phrase'
     }
@@ -51,6 +79,6 @@ describe('findFirstWalletIdWithSameMnemonic', () => {
         [encryptedMnemonic(10, 1), encryptedMnemonic(20, 2)],
         decryptMnemonic,
       ),
-    ).rejects.toThrow(/Decryption failed/)
+    ).rejects.toThrow(/session is not active/)
   })
 })

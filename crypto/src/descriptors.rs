@@ -1,6 +1,8 @@
 use bdk_wallet::bitcoin::Network;
 use bdk_wallet::bitcoin::bip32::Xpriv;
+use bdk_wallet::bitcoin::secp256k1::Secp256k1;
 use bdk_wallet::keys::bip39::{Language, Mnemonic};
+use bdk_wallet::miniscript::{Descriptor, DescriptorPublicKey};
 
 use crate::error::CryptoError;
 use crate::types::{AddressType, BitcoinNetwork, DescriptorPair};
@@ -49,4 +51,16 @@ pub fn derive_descriptors(
             "{script_template_prefix}({xpriv}/{purpose}'/{coin_type}'/{account_id}'/1/*)"
         ),
     })
+}
+
+/// Convert a descriptor that may contain extended private keys into its public form.
+///
+/// The result is safe to display or export to a watch-only wallet: it carries no private key
+/// material, records the key origin (fingerprint and hardened path), and ends with a checksum.
+pub fn public_descriptor_from_private(descriptor: &str) -> Result<String, CryptoError> {
+    let secp = Secp256k1::signing_only();
+    let (public_descriptor, _secret_key_map) =
+        Descriptor::<DescriptorPublicKey>::parse_descriptor(&secp, descriptor)
+            .map_err(|e| CryptoError::Descriptor(e.to_string()))?;
+    Ok(public_descriptor.to_string())
 }

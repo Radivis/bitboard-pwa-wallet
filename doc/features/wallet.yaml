@@ -85,7 +85,7 @@ feature:
           - click_event:
             - after the secrets session is ready, the encryption worker decrypts each existing wallet mnemonic and rejects the import when the same seed phrase is already stored. The main thread sends ciphertext and wallet ids and receives only the matching wallet id (comparison ignores letter case and extra spaces; the seed itself is the identity, independent of network, address type, or account)
             - on a duplicate: show an error toast naming the existing wallet, leave the seed phrase in the field, and do not encrypt or insert a wallet
-            - if an existing mnemonic cannot be decrypted, abort the import
+            - if an existing mnemonic cannot be decrypted, abort the import and show a banner naming that wallet. When the wallet name cannot be read, the banner identifies it by its id and says the name could not be read. It recommends deleting that wallet and importing it again from its seed phrase, warns not to delete it without the seed phrase, notes that device-only data such as Lightning connections and Arkade state is removed, and links to the Wallets page
             - otherwise encrypt with the session app password, restore the wallet, and persist it
             - navigate to Dashboard
     - Dashboard:
