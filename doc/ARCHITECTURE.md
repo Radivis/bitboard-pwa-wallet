@@ -111,13 +111,13 @@ Pick the tool from what the value is. One fact has one home. This is demonstrate
 
 **Zustand** holds a UI or session fact that several places publish and that is not itself the database row. Theme, an open modal, and a wizard step are this. The SqliteStorage banner is this too. The startup health check, a failed introduction read, and a failed "Let's go" save each publish one conclusion, and that conclusion stays up after `/` has navigated away.
 
-**A plain transition function** holds a handful of phases, with no timers, child actors, or retries. `transitionSqliteStorageAvailability` is this. The classification object on `classifyingAccessFailure` is empty, one per file check, because the OPFS file check is a bare promise whose only consumer is that transition. A second consumer of the file-exists result would make the probe a query, and the transition would record the query's outcome.
+**A plain transition function** holds a handful of phases, with no timers, child actors, or retries. `transitionSqliteStorageAvailability` is this. The wallet-database file check is the latest `AbortSignal`. A new failure report or an introduction read aborts the previous one, and a late result is not applied. A second consumer of the file-exists result would make the probe a query, and the transition would record the query's outcome.
 
 **XState** holds a long-running workflow with cancellation, delays, and more than one actor. Unilateral exit is the bar: a job machine, per-VTXO children, hydrate, and `after` delays. See `.cursor/rules/unilateral-exit-xstate.mdc`. A banner stays a transition function.
 
 **Wallet-rail orchestrators** already own lock, load, and sync in `frontend/src/lib/wallet/lifecycle/`. Their phase stays in the orchestrator. Query runs the async work. A new feature on that path joins the orchestrator.
 
-**SqliteStorage, worked example.** Query holds the guide row (`useGuideCompletedAt`). Zustand holds the banner conclusion (`useSqliteStorageAvailabilityStore`). `transitionSqliteStorageAvailability` holds the phases. The file check applies its result only while the store still holds the same classification object.
+**SqliteStorage, worked example.** Query holds the guide row (`useGuideCompletedAt`). Zustand holds the banner conclusion (`useSqliteStorageAvailabilityStore`). `transitionSqliteStorageAvailability` holds the phases. The file check applies its result only while its `AbortSignal` is still current.
 
 ### Wallet lifecycle orchestrators
 

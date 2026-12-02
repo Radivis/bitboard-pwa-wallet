@@ -107,6 +107,33 @@ describe('introduction completion read canary', () => {
     }
   })
 
+  it('drops a wallet-file check that an introduction read superseded', async () => {
+    let resolveWalletDatabaseFileExists: (walletDatabaseFileExists: boolean) => void = () => {}
+    opfsRootFileExists.mockReturnValue(
+      new Promise((resolve) => {
+        resolveWalletDatabaseFileExists = resolve
+      }),
+    )
+
+    reportIntroductionCompletionReadCanary(failedRead)
+    await vi.waitFor(() => {
+      expect(opfsRootFileExists).toHaveBeenCalled()
+    })
+    reportIntroductionCompletionReadCanary({
+      isPending: true,
+      isFetchedAfterMount: false,
+      isError: false,
+      error: null,
+    })
+
+    resolveWalletDatabaseFileExists(true)
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(useSqliteStorageAvailabilityStore.getState().availability.phase).toBe('readingIntroduction')
+    expect(assessOpfsLikelyUnsupported).not.toHaveBeenCalled()
+  })
+
   it('reports an unreadable wallet database when the OPFS file exists', async () => {
     opfsRootFileExists.mockResolvedValue(true)
 

@@ -3,10 +3,8 @@ import { opfsRootFileExists } from '@/db/opfs/opfs-root-file'
 import { WALLET_SQLITE_OPFS_BASENAME } from '@/db/opfs/opfs-sqlite-database-names'
 import { errorMessage } from '@/lib/shared/utils'
 import {
-  isCurrentWalletDatabaseAccessClassification,
   SqliteStorageAvailabilityEventType,
   type SqliteStorageAvailability,
-  type WalletDatabaseAccessClassification,
   type WalletDatabaseAccessClassificationEvent,
 } from '@/stores/sqliteStorageAvailability'
 import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
@@ -18,49 +16,64 @@ import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailab
  * points at Delete all app data. A file check that throws is the same outcome:
  * the probe error is logged, and the original failure stays on that banner.
  * An absent file keeps the pre-existing SqliteStorage message.
- * The result is applied only while its classification object is still the one
- * in the store. A newer introduction read replaces that object.
+ *
+ * The latest failure report wins. A newer report or an introduction read aborts
+ * the signal, and a late result is not applied. The file check itself still
+ * runs to completion.
  */
+let walletDatabaseAccessCheck: AbortController | null = null
+
+export function cancelWalletDatabaseAccessCheck(): void {
+  walletDatabaseAccessCheck?.abort()
+  walletDatabaseAccessCheck = null
+}
+
+function replaceWalletDatabaseAccessCheck(): AbortSignal {
+  cancelWalletDatabaseAccessCheck()
+  walletDatabaseAccessCheck = new AbortController()
+  return walletDatabaseAccessCheck.signal
+}
+
 export function reportWalletDatabaseAccessFailure(error: unknown): void {
   const lastErrorMessage = databaseAccessFailureDetail(error)
-  const store = useSqliteStorageAvailabilityStore.getState()
-  const previousAvailability = store.availability
-  const availability = store.applySqliteStorageAvailabilityEvent({
+  const availability = useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
     type: SqliteStorageAvailabilityEventType.walletDatabaseAccessFailureReported,
     lastErrorMessage,
   })
-  if (availability === previousAvailability || availability.phase !== 'classifyingAccessFailure') {
+  if (availability.phase !== 'classifyingAccessFailure') {
+    cancelWalletDatabaseAccessCheck()
     return
   }
 
-  void classifyWalletDatabaseAccessFailure(lastErrorMessage, availability.classification)
+  const signal = replaceWalletDatabaseAccessCheck()
+  void classifyWalletDatabaseAccessFailure(signal, lastErrorMessage)
 }
 
 async function classifyWalletDatabaseAccessFailure(
+  signal: AbortSignal,
   lastErrorMessage: string | null,
-  classification: WalletDatabaseAccessClassification,
 ): Promise<void> {
   const walletDatabaseFileProbe = await probeWalletSqliteFile()
-  const availability = useSqliteStorageAvailabilityStore.getState().availability
-  if (!isCurrentWalletDatabaseAccessClassification(availability, classification)) return
+  if (signal.aborted) return
 
   if (walletDatabaseFileProbe !== 'absent') {
-    applyClassification(classification, {
+    applyClassification(signal, {
       type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,
       lastErrorMessage,
     })
     return
   }
 
+  const availability = useSqliteStorageAvailabilityStore.getState().availability
   if (walletDatabaseFileIsMissingWhileStorageWasUnavailable(availability)) {
-    applyClassification(classification, {
+    applyClassification(signal, {
       type: SqliteStorageAvailabilityEventType.walletDatabaseFileMissing,
     })
     return
   }
 
   const opfsLikelyUnsupported = await assessOpfsLikelyUnsupported()
-  applyClassification(classification, {
+  applyClassification(signal, {
     type: SqliteStorageAvailabilityEventType.walletDatabaseAccessClassifiedAsUnavailable,
     lastErrorMessage,
     opfsLikelyUnsupported,
@@ -68,12 +81,11 @@ async function classifyWalletDatabaseAccessFailure(
 }
 
 function applyClassification(
-  classification: WalletDatabaseAccessClassification,
+  signal: AbortSignal,
   event: WalletDatabaseAccessClassificationEvent,
 ): void {
-  useSqliteStorageAvailabilityStore
-    .getState()
-    .applyCurrentWalletDatabaseAccessClassification(classification, event)
+  if (signal.aborted) return
+  useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent(event)
 }
 
 function walletDatabaseFileIsMissingWhileStorageWasUnavailable(

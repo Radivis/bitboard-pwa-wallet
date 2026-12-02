@@ -1,4 +1,7 @@
-import { reportWalletDatabaseAccessFailure } from '@/db/wallet-database-access-failure'
+import {
+  cancelWalletDatabaseAccessCheck,
+  reportWalletDatabaseAccessFailure,
+} from '@/db/wallet-database-access-failure'
 import { SqliteStorageAvailabilityEventType } from '@/stores/sqliteStorageAvailability'
 import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
@@ -26,6 +29,7 @@ export function reportIntroductionCompletionReadCanary(introductionCompletionRea
     useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent
 
   if (introductionCompletionRead.isPending) {
+    cancelWalletDatabaseAccessCheck()
     applySqliteStorageAvailabilityEvent({
       type: SqliteStorageAvailabilityEventType.introductionReadStarted,
     })
@@ -34,6 +38,7 @@ export function reportIntroductionCompletionReadCanary(introductionCompletionRea
 
   if (!introductionCompletionRead.isError) {
     if (!introductionCompletionRead.isFetchedAfterMount) return
+    cancelWalletDatabaseAccessCheck()
     applySqliteStorageAvailabilityEvent({
       type: SqliteStorageAvailabilityEventType.introductionReadSucceeded,
     })

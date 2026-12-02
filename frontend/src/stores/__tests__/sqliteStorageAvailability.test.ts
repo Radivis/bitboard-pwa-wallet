@@ -55,29 +55,6 @@ describe('SqliteStorage availability', () => {
     expect(visibleSqliteStorageFailure(classifying)).toBeNull()
   })
 
-  it('ignores a classification that a newer introduction read has superseded', () => {
-    const store = useSqliteStorageAvailabilityStore.getState()
-    store.applySqliteStorageAvailabilityEvent({ type: SqliteStorageAvailabilityEventType.introductionReadSucceeded })
-    const classifying = store.applySqliteStorageAvailabilityEvent({
-      type: SqliteStorageAvailabilityEventType.walletDatabaseAccessFailureReported,
-      lastErrorMessage: 'sqlite failure',
-    })
-    if (classifying.phase !== 'classifyingAccessFailure') {
-      throw new Error('Expected a wallet-database access classification to start')
-    }
-    expect(classifying.classification).toEqual({})
-    store.applySqliteStorageAvailabilityEvent({ type: SqliteStorageAvailabilityEventType.introductionReadStarted })
-
-    const afterStaleResult = store.applyCurrentWalletDatabaseAccessClassification(
-      classifying.classification,
-      { type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable, lastErrorMessage: 'sqlite failure' },
-    )
-
-    expect(afterStaleResult.phase).toBe('readingIntroduction')
-    expect(visibleSqliteStorageFailure(afterStaleResult)).toBeNull()
-    expect(useSqliteStorageAvailabilityStore.getState().availability).toBe(afterStaleResult)
-  })
-
   it('shows an already unreadable database again without another classification', () => {
     const unreadable = transitionSqliteStorageAvailability(initialSqliteStorageAvailability, {
       type: SqliteStorageAvailabilityEventType.walletDatabaseMarkedUnreadable,

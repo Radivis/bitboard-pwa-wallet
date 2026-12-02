@@ -16,7 +16,6 @@ export type SqliteStorageAvailability =
     }
   | {
       phase: 'classifyingAccessFailure'
-      classification: WalletDatabaseAccessClassification
       rememberedFailure: RememberedSqliteStorageFailure | null
     }
   | {
@@ -62,13 +61,6 @@ export type SqliteStorageAvailabilityEvent =
       opfsLikelyUnsupported: boolean
     }
   | { type: typeof SqliteStorageAvailabilityEventType.walletDatabaseFileMissing }
-
-/**
- * Identity of one in-flight wallet-database file check.
- * The object has no fields. Callers compare it with ===.
- * A newer check or introduction read replaces it.
- */
-export type WalletDatabaseAccessClassification = Record<string, never>
 
 export type WalletDatabaseAccessClassificationEvent = Extract<
   SqliteStorageAvailabilityEvent,
@@ -151,16 +143,6 @@ export function visibleSqliteStorageFailure(
   }
 }
 
-export function isCurrentWalletDatabaseAccessClassification(
-  availability: SqliteStorageAvailability,
-  classification: WalletDatabaseAccessClassification,
-): boolean {
-  return (
-    availability.phase === 'classifyingAccessFailure' &&
-    availability.classification === classification
-  )
-}
-
 export function isWalletDatabaseAccessFailureClassified(
   availability: SqliteStorageAvailability,
 ): boolean {
@@ -190,11 +172,7 @@ function beginWalletDatabaseAccessClassification(
     return markWalletDatabaseUnreadable(current, event.lastErrorMessage)
   }
   if (current.phase === 'classifyingAccessFailure') return current
-  return {
-    phase: 'classifyingAccessFailure',
-    classification: {},
-    rememberedFailure,
-  }
+  return { phase: 'classifyingAccessFailure', rememberedFailure }
 }
 
 function recordSqliteStorageOpenFailure(
