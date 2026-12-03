@@ -53,6 +53,7 @@ import {
   persistBumperSegwit0SidecarEncrypted,
   toBumperSegwit0RowView,
 } from '@/workers/descriptor-wallet-payload-patch';
+import { sumMainnetOnChainBalanceFromEncryptedPayload as sumMainnetBalanceFromPayload } from '@/workers/mainnet-onchain-balance-from-payload';
 import { rethrowWasmCryptoErrorForComlink } from '@/lib/shared/wasm-crypto-error';
 import {
   type DecryptedSigningMaterial,
@@ -340,6 +341,46 @@ async function findOrCreateDescriptorWalletRow(
   };
 }
 
+async function openLocalWalletSession(params: {
+  externalDescriptor: string;
+  internalDescriptor: string;
+  network: BitcoinNetwork;
+  changesetJson: string;
+  useEmptyChain: boolean;
+}): Promise<{
+  getBalance: () => Promise<BalanceInfo>;
+  exportChangeset: () => Promise<string>;
+  free: () => void;
+}> {
+  const {
+    externalDescriptor,
+    internalDescriptor,
+    network,
+    changesetJson,
+    useEmptyChain,
+  } = params;
+  return invokeWasmCrypto((wasmModule) => {
+    const session = new wasmModule.WalletSession(
+      externalDescriptor,
+      internalDescriptor,
+      network,
+      changesetJson,
+      useEmptyChain,
+    );
+    return {
+      getBalance: async () => {
+        const wire = await invokeWasmCrypto(() => session.get_balance());
+        return mapWireBalanceToDomain(wire as WireBalanceInfo);
+      },
+      exportChangeset: async () =>
+        invokeWasmCrypto(() => session.export_changeset()),
+      free: () => {
+        session.free();
+      },
+    };
+  });
+}
+
 const cryptoService = {
   async setSecretsPort(port: MessagePort): Promise<void> {
     secretsProxy = wrap<SecretsChannelService>(port);
@@ -424,34 +465,21 @@ const cryptoService = {
     changesetJson: string;
     useEmptyChain: boolean;
   }): Promise<import('./crypto-api').WalletSessionHandle> {
-    const {
-      externalDescriptor,
-      internalDescriptor,
-      network,
-      changesetJson,
-      useEmptyChain,
-    } = params;
-    return invokeWasmCrypto((wasmModule) => {
-      const session = new wasmModule.WalletSession(
-        externalDescriptor,
-        internalDescriptor,
-        network,
-        changesetJson,
-        useEmptyChain,
-      );
-      // Comlink cannot structured-clone function objects; proxy keeps the handle on the worker.
-      return proxy({
-        getBalance: async () => {
-          const wire = await invokeWasmCrypto(() => session.get_balance());
-          return mapWireBalanceToDomain(wire as WireBalanceInfo);
-        },
-        exportChangeset: async () =>
-          invokeWasmCrypto(() => session.export_changeset()),
-        free: () => {
-          session.free();
-        },
-      });
-    });
+    const session = await openLocalWalletSession(params);
+    // Comlink cannot structured-clone function objects; proxy keeps the handle on the worker.
+    return proxy(session);
+  },
+
+  async sumMainnetOnChainBalanceFromEncryptedPayload(params: {
+    encryptedPayload: EncryptedBlobMessage;
+  }): Promise<import('./crypto-api').MainnetOnChainBalanceFromPayload> {
+    return sumMainnetBalanceFromPayload(
+      {
+        decrypt: requestDecrypt,
+        openSession: (sessionParams) => openLocalWalletSession(sessionParams),
+      },
+      params.encryptedPayload,
+    );
   },
 
   async getNewAddress(): Promise<string> {

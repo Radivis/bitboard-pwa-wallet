@@ -70,6 +70,16 @@ export interface WalletSessionHandle {
   free(): void;
 }
 
+/** BDK total for mainnet descriptor rows. `unverifiable` means a persisted changeset was rejected. */
+export interface MainnetOnChainBalanceFromPayload {
+  totalSats: number;
+  unverifiable: boolean;
+}
+
+export interface SumMainnetOnChainBalanceFromEncryptedPayloadParams {
+  encryptedPayload: EncryptedBlobForDb;
+}
+
 export interface BuildAndSignLabTransactionParams {
   utxosJson: string;
   toAddress: string;
@@ -294,6 +304,15 @@ export interface CryptoService {
   loadWallet(params: LoadWalletParams): Promise<boolean>;
 
   openWalletSession(params: OpenWalletSessionParams): Promise<WalletSessionHandle>;
+
+  /**
+   * Sums BDK total sats for every mainnet descriptor wallet in the payload.
+   * Decrypt and session open stay in this worker. The page receives only the total,
+   * or `unverifiable` when a persisted changeset is rejected.
+   */
+  sumMainnetOnChainBalanceFromEncryptedPayload(
+    params: SumMainnetOnChainBalanceFromEncryptedPayloadParams,
+  ): Promise<MainnetOnChainBalanceFromPayload>;
 
   getNewAddress(): Promise<string>;
   getCurrentAddress(): Promise<string>;
