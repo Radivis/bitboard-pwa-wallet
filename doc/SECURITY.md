@@ -64,7 +64,7 @@ Development only:
 
 - **E2E Bark fixture export** (`e2e-bark-regtest-control`): Returns the mnemonic to Playwright via `window`. Enabled only in dev builds with `VITE_E2E_BARK_REGTEST=true`.
 
-When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or a worker method that returns only the result the main thread needs (as the import duplicate check does). If the plaintext has to reach the main thread, add the flow to this list with its reason.
+When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or a worker method that returns only the result the main thread needs (as the import duplicate check does). If the plaintext has to reach the main thread, add the flow to this list with its reason. A new production import of these decrypt helpers is rejected by `no-restricted-imports` in `frontend/eslint.config.js`; landing it means adding that file to the allowlist there and to this section.
 
 **Storage**
 

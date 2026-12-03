@@ -13,6 +13,66 @@ const rawTypeUtilityPattern =
 const rawTypeUtilityMessage =
   'Use a design-type class from design-type.ts. Raw Tailwind size, weight, leading, and tracking utilities are not legal type.'
 
+const MAIN_THREAD_DECRYPT_MESSAGE =
+  'Decrypting wallet secrets on the main thread is limited to the allowlist in this file and "Known main-thread plaintext exceptions" in doc/SECURITY.md. Prefer a worker method that returns only the needed result, or add this file to both places.'
+
+const ENCRYPTION_IMPORT_GROUPS = ['@/db/encryption', './encryption', '**/db/encryption']
+
+const PERSISTENCE_IMPORT_GROUPS = [
+  '@/db/wallet-persistence',
+  './wallet-persistence',
+  '**/db/wallet-persistence',
+]
+
+const RESTRICTED_ENCRYPTION_IMPORTS = ['decryptData', 'decryptDataWithPassword']
+
+const RESTRICTED_PERSISTENCE_IMPORTS = [
+  'loadWalletSecrets',
+  'loadWalletSecretsPayload',
+  'loadWalletSecretsWithPassword',
+  'updateWalletSecretsPayloadWithRetry',
+  'reencryptAllWalletSecretsWithNewPassword',
+  'saveWalletSecrets',
+]
+
+function namesExcept(allNames, allowedNames) {
+  const allowed = new Set(allowedNames)
+  return allNames.filter((name) => !allowed.has(name))
+}
+
+/** Bans the decrypt helpers this file is not already permitted to import. */
+function mainThreadDecryptImportRestriction(allowed = {}) {
+  const patterns = []
+  const encryptionNames = namesExcept(RESTRICTED_ENCRYPTION_IMPORTS, allowed.encryption ?? [])
+  const persistenceNames = namesExcept(RESTRICTED_PERSISTENCE_IMPORTS, allowed.persistence ?? [])
+
+  if (encryptionNames.length > 0) {
+    patterns.push({
+      group: ENCRYPTION_IMPORT_GROUPS,
+      importNames: encryptionNames,
+      message: MAIN_THREAD_DECRYPT_MESSAGE,
+    })
+  }
+  if (persistenceNames.length > 0) {
+    patterns.push({
+      group: PERSISTENCE_IMPORT_GROUPS,
+      importNames: persistenceNames,
+      message: MAIN_THREAD_DECRYPT_MESSAGE,
+    })
+  }
+
+  return ['error', { patterns }]
+}
+
+function allowMainThreadDecryptImports(files, allowed) {
+  return {
+    files,
+    rules: {
+      'no-restricted-imports': mainThreadDecryptImportRestriction(allowed),
+    },
+  }
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -117,4 +177,58 @@ export default tseslint.config(
       globals: { ...globals.node, ...globals.browser },
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/**/__tests__/**',
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+      'src/test-utils/**',
+    ],
+    rules: {
+      'no-restricted-imports': mainThreadDecryptImportRestriction(),
+    },
+  },
+  allowMainThreadDecryptImports(['src/db/wallet-persistence.ts'], {
+    encryption: RESTRICTED_ENCRYPTION_IMPORTS,
+  }),
+  allowMainThreadDecryptImports(['src/db/near-zero-security.ts'], {
+    encryption: RESTRICTED_ENCRYPTION_IMPORTS,
+    persistence: ['reencryptAllWalletSecretsWithNewPassword'],
+  }),
+  allowMainThreadDecryptImports(['src/components/wallet/SeedPhraseBackup.tsx'], {
+    persistence: ['loadWalletSecrets', 'loadWalletSecretsWithPassword'],
+  }),
+  allowMainThreadDecryptImports(['src/components/settings/use-wallet-backup-export.ts'], {
+    persistence: ['loadWalletSecretsWithPassword'],
+  }),
+  allowMainThreadDecryptImports(['src/components/ChangeAppPasswordModal.tsx'], {
+    persistence: ['reencryptAllWalletSecretsWithNewPassword'],
+  }),
+  allowMainThreadDecryptImports(
+    [
+      'src/lib/wallet/ensure-segwit0-descriptor-row.ts',
+      'src/lib/wallet/persist-bumper-segwit0-sidecar.ts',
+      'src/lib/lightning/lightning-dashboard-sync.ts',
+      'src/lib/esplora/mainnet-onchain-balance-probe.ts',
+    ],
+    { persistence: ['loadWalletSecretsPayload'] },
+  ),
+  allowMainThreadDecryptImports(
+    [
+      'src/lib/wallet/onchain-esplora-sync-metadata.ts',
+      'src/db/data-migrations/run-pending-wallet-data-migrations.ts',
+    ],
+    { persistence: ['updateWalletSecretsPayloadWithRetry'] },
+  ),
+  allowMainThreadDecryptImports(
+    [
+      'src/lib/lightning/lightning-wallet-secrets.ts',
+      'src/lib/lightning/lightning-wallet-snapshot-persistence.ts',
+    ],
+    { persistence: ['loadWalletSecretsPayload', 'updateWalletSecretsPayloadWithRetry'] },
+  ),
+  allowMainThreadDecryptImports(['src/lib/bark/e2e/e2e-bark-regtest-control.ts'], {
+    persistence: ['loadWalletSecrets'],
+  }),
 )
