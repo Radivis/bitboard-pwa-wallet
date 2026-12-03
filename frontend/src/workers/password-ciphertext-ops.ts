@@ -1,21 +1,30 @@
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type { SplitSecretsCiphertextRow } from '@/workers/encryption-api'
+import type {
+  SessionDecryptFn,
+  SessionEncryptFn,
+} from '@/workers/encryption-secrets-session-api'
 
-type DecryptCiphertext = (password: string, encrypted: EncryptedBlob) => Promise<string>
-type EncryptCiphertext = (password: string, plaintext: string) => Promise<EncryptedBlob>
+/** Maps a failed decrypt to null. The password is resolved by the caller, so session errors still throw. */
+export async function decryptOrNull(
+  decrypt: SessionDecryptFn,
+  password: string,
+  encrypted: EncryptedBlob,
+): Promise<string | null> {
+  try {
+    return await decrypt(password, encrypted)
+  } catch {
+    return null
+  }
+}
 
 /** Decrypts and discards the plaintext. A failed decrypt is a closed ciphertext. */
 export async function passwordOpensCiphertext(
   password: string,
   encrypted: EncryptedBlob,
-  decrypt: DecryptCiphertext,
+  decrypt: SessionDecryptFn,
 ): Promise<boolean> {
-  try {
-    await decrypt(password, encrypted)
-    return true
-  } catch {
-    return false
-  }
+  return (await decryptOrNull(decrypt, password, encrypted)) !== null
 }
 
 type SplitSecretsPlaintext = {
@@ -33,8 +42,8 @@ export async function reencryptSplitSecrets(
   oldPassword: string,
   newPassword: string,
   rows: readonly SplitSecretsCiphertextRow[],
-  decrypt: DecryptCiphertext,
-  encrypt: EncryptCiphertext,
+  decrypt: SessionDecryptFn,
+  encrypt: SessionEncryptFn,
   beforeEncrypt?: () => Promise<void>,
 ): Promise<SplitSecretsCiphertextRow[]> {
   const plaintexts = await decryptEveryRow(rows, oldPassword, decrypt)
@@ -45,7 +54,7 @@ export async function reencryptSplitSecrets(
 async function decryptEveryRow(
   rows: readonly SplitSecretsCiphertextRow[],
   oldPassword: string,
-  decrypt: DecryptCiphertext,
+  decrypt: SessionDecryptFn,
 ): Promise<SplitSecretsPlaintext[]> {
   const plaintexts: SplitSecretsPlaintext[] = []
   for (const row of rows) {
@@ -61,7 +70,7 @@ async function decryptEveryRow(
 async function encryptEveryRow(
   plaintexts: readonly SplitSecretsPlaintext[],
   newPassword: string,
-  encrypt: EncryptCiphertext,
+  encrypt: SessionEncryptFn,
 ): Promise<SplitSecretsCiphertextRow[]> {
   const rewrapped: SplitSecretsCiphertextRow[] = []
   for (const plaintext of plaintexts) {

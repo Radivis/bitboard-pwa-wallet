@@ -7,7 +7,10 @@ import {
   reencryptSplitSecrets,
 } from './encryption'
 import { trackWalletSecretsWrite } from '@/db/wallet-secrets-write-tracker'
-import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
+import type {
+  EncryptedMnemonicForWallet,
+  SplitSecretsCiphertextRow,
+} from '@/workers/encryption-api'
 import {
   deleteWalletDataMigrationMarkers,
   recordAllWalletDataMigrationsApplied,
@@ -702,7 +705,7 @@ async function reencryptAllWalletSecretsWithNewPasswordImpl(
     throw new Error('No wallet secrets to re-encrypt')
   }
 
-  const ciphertextRows = []
+  const ciphertextRows: SplitSecretsCiphertextRow[] = []
   for (const walletId of walletIds) {
     const encrypted = await getWalletSecretsEncrypted(walletDb, walletId)
     ciphertextRows.push({

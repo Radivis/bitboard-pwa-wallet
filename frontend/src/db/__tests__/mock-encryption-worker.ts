@@ -11,10 +11,10 @@ import type {
   SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
 import {
+  decryptOrNull,
   passwordOpensCiphertext as ciphertextOpensWithPassword,
   reencryptSplitSecrets as rewrapSplitSecrets,
-} from '@/workers/reencrypt-ciphertexts'
-import { decryptOrNull } from '@/workers/encryption-secrets-session-api'
+} from '@/workers/password-ciphertext-ops'
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import { MSG_SECRETS_SESSION_ALREADY_ACTIVE } from '@/workers/encryption-secrets-session'
 

@@ -4,7 +4,7 @@ import type { SplitSecretsCiphertextRow } from '@/workers/encryption-api'
 import {
   passwordOpensCiphertext,
   reencryptSplitSecrets,
-} from '@/workers/reencrypt-ciphertexts'
+} from '@/workers/password-ciphertext-ops'
 
 function blob(tag: number, kdfPhc = 'stored'): EncryptedBlob {
   return {

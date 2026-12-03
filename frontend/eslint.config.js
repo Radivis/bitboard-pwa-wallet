@@ -14,13 +14,19 @@ const rawTypeUtilityMessage =
   'Use a design-type class from design-type.ts. Raw Tailwind size, weight, leading, and tracking utilities are not legal type.'
 
 const MAIN_THREAD_DECRYPT_MESSAGE =
-  'Decrypting wallet secrets on the main thread is limited to the allowlist in this file and "Known main-thread plaintext exceptions" in doc/SECURITY.md. Prefer a worker method that returns only the needed result, or add this file to both places.'
+  'Handling plaintext wallet secrets on the main thread is limited to the allowlist in this file and "Known main-thread plaintext exceptions" in doc/SECURITY.md. Prefer a worker method that returns only the needed result, or add this file to both places.'
 
-const ENCRYPTION_IMPORT_GROUPS = ['@/db/encryption', './encryption', '**/db/encryption']
+const ENCRYPTION_IMPORT_GROUPS = [
+  '@/db/encryption',
+  './encryption',
+  '../encryption',
+  '**/db/encryption',
+]
 
 const PERSISTENCE_IMPORT_GROUPS = [
   '@/db/wallet-persistence',
   './wallet-persistence',
+  '../wallet-persistence',
   '**/db/wallet-persistence',
 ]
 
@@ -31,7 +37,6 @@ const RESTRICTED_PERSISTENCE_IMPORTS = [
   'loadWalletSecretsPayload',
   'loadWalletSecretsWithPassword',
   'updateWalletSecretsPayloadWithRetry',
-  'reencryptAllWalletSecretsWithNewPassword',
   'saveWalletSecrets',
 ]
 
@@ -194,13 +199,9 @@ export default tseslint.config(
   }),
   allowMainThreadDecryptImports(['src/db/near-zero-security.ts'], {
     encryption: RESTRICTED_ENCRYPTION_IMPORTS,
-    persistence: ['reencryptAllWalletSecretsWithNewPassword'],
   }),
   allowMainThreadDecryptImports(['src/components/wallet/SeedPhraseBackup.tsx'], {
     persistence: ['loadWalletSecrets', 'loadWalletSecretsWithPassword'],
-  }),
-  allowMainThreadDecryptImports(['src/components/ChangeAppPasswordModal.tsx'], {
-    persistence: ['reencryptAllWalletSecretsWithNewPassword'],
   }),
   allowMainThreadDecryptImports(
     [
