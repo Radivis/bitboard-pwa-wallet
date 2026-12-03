@@ -2,25 +2,56 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Kysely } from 'kysely'
 import type { Database } from '@/db/schema'
 import { createTestDatabase } from '@/db/test-helpers'
-import {
-  saveWalletSecrets,
-  loadWalletSecretsPayload,
-  updateWalletSecretsPayloadWithRetry,
-} from '@/db/wallet-persistence'
+import { saveWalletSecrets, loadWalletSecretsPayload } from '@/db/wallet-persistence'
 import { beginWalletSecretsSession, endWalletSecretsSession } from '@/lib/wallet/wallet-secrets-session'
 import {
-  connectedWalletToStored,
+  applyLightningConnectionCommand,
   loadLightningConnectionsForWallet,
-  updateLightningConnectionsForWallet,
 } from '@/lib/lightning/lightning-wallet-secrets'
 import type { WalletSecrets } from '@/db/wallet-persistence'
-import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
 import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
+import type { StoredNwcLightningConnection } from '@/lib/wallet/wallet-domain-types'
 
 vi.mock('@/workers/encryption-factory', async () => {
   const { getMockEncryptionWorker } = await import('@/db/__tests__/mock-encryption-worker')
   return {
     getEncryptionWorker: () => getMockEncryptionWorker(),
+  }
+})
+
+vi.mock('@/workers/lightning/ready', async () => {
+  const { getLightningWorker } = await import('@/workers/lightning/factory')
+  return {
+    callReadyLightningWorker: <T>(
+      call: (worker: ReturnType<typeof getLightningWorker>) => Promise<T>,
+    ) => call(getLightningWorker()),
+  }
+})
+
+vi.mock('@/workers/lightning/factory', async () => {
+  const { createLightningSessionService } = await import('@/workers/lightning/session')
+  const { createEncryptedWalletSecretsHost } = await import(
+    '@/lib/wallet/encrypted-wallet-secrets-host'
+  )
+  const { getMockEncryptionWorker } = await import('@/db/__tests__/mock-encryption-worker')
+  return {
+    getLightningWorker: () => {
+      const encryptionWorker = getMockEncryptionWorker()
+      return createLightningSessionService({
+        secretsProxy: {
+          beginSession: async () => undefined,
+          endSession: async () => undefined,
+          isSessionActive: async () => true,
+          decrypt: (encryptedBlob) => encryptionWorker.decryptData(encryptedBlob),
+          encrypt: (plaintext) => encryptionWorker.encryptData(plaintext),
+        },
+        encryptedHost: createEncryptedWalletSecretsHost(),
+        e2eMockHost: null,
+        createBackendService: () => {
+          throw new Error('NWC client is not used by connection persistence tests')
+        },
+      })
+    },
   }
 })
 
@@ -33,6 +64,11 @@ vi.mock('@/db/database', async (importOriginal) => {
     getDatabase: () => testDb,
   }
 })
+
+const CONNECTION_SECRET =
+  'nostr+walletconnect://0000000000000000000000000000000000000000000000000000000000000000?relay=wss%3A%2F%2Frelay.example.com'
+const SECOND_CONNECTION_SECRET =
+  'nostr+walletconnect://1111111111111111111111111111111111111111111111111111111111111111?relay=wss%3A%2F%2Frelay.example.com'
 
 describe('lightning-wallet-secrets persistence', () => {
   const password = 'test-password'
@@ -56,8 +92,7 @@ describe('lightning-wallet-secrets persistence', () => {
         id: 'conn-1',
         label: 'Conn 1',
         networkMode: 'signet',
-        connectionString:
-          'nostr+walletconnect://0000000000000000000000000000000000000000000000000000000000000000?relay=wss%3A%2F%2Frelay.example.com',
+        connectionString: CONNECTION_SECRET,
         createdAt: '2020-01-01T00:00:00.000Z',
         nwcSnapshot: {
           balanceSats: 100,
@@ -92,49 +127,46 @@ describe('lightning-wallet-secrets persistence', () => {
     await testDb.destroy()
   })
 
-  function secondConnection(): ConnectedLightningWallet {
+  function secondStoredConnection(): StoredNwcLightningConnection {
     return {
       id: 'conn-2',
-      walletId,
       label: 'Conn 2',
       networkMode: 'signet',
-      config: {
-        type: 'nwc',
-        connectionString:
-          'nostr+walletconnect://1111111111111111111111111111111111111111111111111111111111111111?relay=wss%3A%2F%2Frelay.example.com',
-      },
+      connectionString: SECOND_CONNECTION_SECRET,
       createdAt: '2020-01-03T00:00:00.000Z',
     }
   }
 
-  function renameConnection(connectionId: string, label: string) {
-    return (storedConnections: ConnectedLightningWallet[]) =>
-      storedConnections.map((connection) =>
-        connection.id === connectionId ? { ...connection, label } : connection,
-      )
-  }
-
   it('preserves existing snapshots when updating the connection list', async () => {
-    await updateLightningConnectionsForWallet({
+    const written = await applyLightningConnectionCommand({
       walletId,
-      updateConnections: (storedConnections) => [
-        ...renameConnection('conn-1', 'Conn 1 renamed')(storedConnections),
-        secondConnection(),
-      ],
+      command: {
+        kind: 'add',
+        connection: {
+          id: 'conn-2',
+          label: 'Conn 2',
+          networkMode: 'signet',
+          connectionString: SECOND_CONNECTION_SECRET,
+          createdAt: '2020-01-03T00:00:00.000Z',
+        },
+      },
     })
 
+    expect(JSON.stringify(written)).not.toContain(CONNECTION_SECRET)
+    expect(JSON.stringify(written)).not.toContain(SECOND_CONNECTION_SECRET)
     const payload = await loadWalletSecretsPayload(testDb, walletId)
     expect(payload.descriptorWallets).toEqual(baseSecrets.descriptorWallets)
     expect(payload.lightningNwcConnections).toHaveLength(2)
-    const preserved = payload.lightningNwcConnections.find((c) => c.id === 'conn-1')
-    expect(preserved?.label).toBe('Conn 1 renamed')
+    const preserved = payload.lightningNwcConnections.find((connection) => connection.id === 'conn-1')
+    expect(preserved?.label).toBe('Conn 1')
     expect(preserved?.nwcSnapshot?.balanceSats).toBe(100)
+    expect(preserved?.connectionString).toBe(CONNECTION_SECRET)
   })
 
   it('removes connections without touching descriptor payload', async () => {
-    await updateLightningConnectionsForWallet({
+    await applyLightningConnectionCommand({
       walletId,
-      updateConnections: () => [],
+      command: { kind: 'remove', connectionId: 'conn-1' },
     })
 
     const payload = await loadWalletSecretsPayload(testDb, walletId)
@@ -145,21 +177,20 @@ describe('lightning-wallet-secrets persistence', () => {
   it('keeps a connection another writer added after the caller read the list', async () => {
     const readBeforeOtherWriter = await loadLightningConnectionsForWallet({ walletId })
     expect(readBeforeOtherWriter.map((connection) => connection.id)).toEqual(['conn-1'])
+    expect(JSON.stringify(readBeforeOtherWriter)).not.toContain(CONNECTION_SECRET)
+    const { updateWalletSecretsPayloadWithRetry } = await import('@/db/wallet-persistence')
     await updateWalletSecretsPayloadWithRetry({
       walletDb: testDb,
       walletId,
       transform: (payload) => ({
         ...payload,
-        lightningNwcConnections: [
-          ...payload.lightningNwcConnections,
-          connectedWalletToStored(secondConnection()),
-        ],
+        lightningNwcConnections: [...payload.lightningNwcConnections, secondStoredConnection()],
       }),
     })
 
-    await updateLightningConnectionsForWallet({
+    await applyLightningConnectionCommand({
       walletId,
-      updateConnections: renameConnection('conn-1', 'Conn 1 renamed'),
+      command: { kind: 'rename', connectionId: 'conn-1', label: 'Conn 1 renamed' },
     })
 
     const payload = await loadWalletSecretsPayload(testDb, walletId)
@@ -168,15 +199,19 @@ describe('lightning-wallet-secrets persistence', () => {
       'conn-2',
     ])
     expect(payload.lightningNwcConnections[0]?.label).toBe('Conn 1 renamed')
+    expect(payload.lightningNwcConnections[0]?.nwcSnapshot?.balanceSats).toBe(100)
+    expect(payload.lightningNwcConnections[1]?.connectionString).toBe(SECOND_CONNECTION_SECRET)
   })
 
-  it('returns the connection list it wrote', async () => {
-    const written = await updateLightningConnectionsForWallet({
+  it('returns the public connection list it wrote', async () => {
+    const written = await applyLightningConnectionCommand({
       walletId,
-      updateConnections: (storedConnections) => [...storedConnections, secondConnection()],
+      command: { kind: 'rename', connectionId: 'conn-1', label: 'Conn 1 renamed' },
     })
 
-    expect(written.map((connection) => connection.id)).toEqual(['conn-1', 'conn-2'])
+    expect(written.map((connection) => connection.id)).toEqual(['conn-1'])
     expect(written.every((connection) => connection.walletId === walletId)).toBe(true)
+    expect(written[0]?.config).toEqual({ type: 'nwc' })
+    expect(JSON.stringify(written)).not.toContain('nostr+walletconnect://')
   })
 })

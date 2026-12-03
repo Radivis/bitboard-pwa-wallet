@@ -63,10 +63,7 @@ describe('LightningReceive amountless invoices', () => {
       walletId: 1,
       label: 'Test wallet',
       networkMode: 'signet',
-      config: {
-        type: 'nwc',
-        connectionString: 'nostr+walletconnect://example?relay=wss%3A%2F%2Frelay.example&secret=ab',
-      },
+      config: { type: 'nwc' },
       createdAt: '2026-01-01T00:00:00.000Z',
     }
     useWalletStore.setState({ activeWalletId: 1, networkMode: 'signet' })

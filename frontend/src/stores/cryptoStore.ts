@@ -15,6 +15,8 @@ import { closeArkadeSession } from '@/lib/arkade/arkade-session-service';
 import { closeBarkSession } from '@/lib/bark/bark-session-service';
 import { endWalletSecretsSessionReliably } from '@/lib/wallet/wallet-secrets-session';
 import { getArkadeWorkerIfExists } from '@/workers/arkade-factory';
+import { awaitLightningPaymentQuiescence } from '@/lib/lightning/lightning-rpc-inflight';
+import { terminateLightningWorker } from '@/workers/lightning/factory';
 import { resetSecretsChannel } from '@/workers/secrets-channel';
 import { awaitInFlightWalletSecretsWrites } from '@/db/wallet-secrets-write-tracker';
 import { navigateToStartIfOnWalletRoute } from '@/lib/shared/app-router';
@@ -412,11 +414,19 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
         }
       } finally {
         // Lock must drop the crypto worker and clear runtime secrets even if session teardown rejects.
+        // An in-flight NWC pay has to settle first. Killing the worker mid-call makes the app
+        // report a failure after the hub may already have paid. Other Lightning calls are cut off.
+        await awaitLightningPaymentQuiescence();
         terminateCryptoWorker();
-        await endWalletSecretsSessionReliably();
-        resetSecretsChannel();
-        clearLegacySessionState();
-        set({ _worker: null, error: null, workerHealth: 'initializing', workerError: null });
+        try {
+          await endWalletSecretsSessionReliably();
+        } finally {
+          // The session ends first, so a lightning worker that a late call starts cannot decrypt.
+          terminateLightningWorker();
+          resetSecretsChannel();
+          clearLegacySessionState();
+          set({ _worker: null, error: null, workerHealth: 'initializing', workerError: null });
+        }
       }
     },
 

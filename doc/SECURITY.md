@@ -51,7 +51,8 @@ Mnemonic:
 
 Wallet payload (descriptor wallets, Lightning NWC connections, Arkade metadata):
 
-- **Lightning NWC connections** (`lightning-wallet-secrets`, `lightning-wallet-snapshot-persistence`, `lightning-dashboard-sync`): The NWC client runs on the main thread and needs the connection strings, which carry the NWC secret, to talk to the wallet service (inherent with the current NWC design). Reading and patching cached NWC snapshots also decrypts the whole payload (implementation-driven).
+- **Lightning connect form** (`LightningWallets`, inherent): The user pastes a `nostr+walletconnect://` URI into the page. The page sends that string to the lightning worker for the connection test and to store it. The worker does not return it. After a successful save, the form clears the field and the save retry state drops the URI. A failed save keeps the URI until retry succeeds or the wallet locks. Stored connection strings, snapshot edits, and NWC calls (`getBalance`, `listPayments`, `createInvoice`, `payInvoice`, `getInfo`) stay in the lightning worker. The page receives connection ids, labels, balances, and payment rows.
+- **Lightning invoices and preimages** (inherent): A bolt11 invoice and a payment preimage reach the page because the screen shows them or the user supplied the invoice. They are not the NWC connection secret.
 - **Bumper session open** (`resolveBumperHydrateForSessionOpen`): The crypto worker returns that one SegWit v0 row’s public descriptor, changeset, and full-scan flag. Hydrate restores from the changeset. The rest of the payload stays in the worker.
 
 Password-equivalent session secret:
@@ -83,6 +84,8 @@ When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or
 
 - **Session:** `sessionStore.clear()` sets `password: null`. It does **not** overwrite the previous string in memory (see limitations below).
 - **Lock:** From Settings, “Lock Wallet” calls `lockWallet()`, terminates the crypto worker, resets the secrets channel, clears the session, and clears the auto-lock timer. Idle auto-lock is suppressed while near-zero security is configured (not started, disarmed if the flag appears later, skipped if a due timer fires); it is armed after the user sets a real password. Manual lock still works. No password or mnemonic is stored in URL, `localStorage`, or `sessionStorage`.
+- **Lightning worker on lock:** Lock waits for an in-flight NWC `payInvoice` before it tears anything down, because the hub may pay after the request leaves the device and a local abort would look like a failed payment. The `@getalby/sdk` timeouts bound that wait: about 4.4 s to connect to the relay, 5 s to publish, and 60 s for the reply. So lock can keep the session key in the encryption worker for up to about 70 s after it starts, while the UI already shows the locked state. Lock does not wait for other Lightning calls (balance, payment list, invoice creation, chain tip, connection test); terminating the lightning worker rejects them. The secrets session ends before the lightning worker is terminated, so a lightning worker that a late call starts afterwards cannot decrypt the payload.
+- **Wallet deletion:** Deleting the active wallet terminates the lightning worker (after an in-flight payment settles), which drops that wallet's NWC connection strings and closes its NWC clients. Deleting another wallet tells the lightning worker to drop that wallet's connection strings and close its clients.
 
 ### 2.2 Storage and persistence
 

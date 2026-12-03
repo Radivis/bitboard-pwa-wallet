@@ -6,6 +6,7 @@ const mockExecuteNip47Request = vi.fn()
 const mockPayInvoice = vi.fn()
 const mockListTransactions = vi.fn()
 const mockGetInfo = vi.fn()
+const mockClose = vi.fn()
 
 vi.mock('@getalby/sdk', () => {
   return {
@@ -16,22 +17,22 @@ vi.mock('@getalby/sdk', () => {
       payInvoice = mockPayInvoice
       listTransactions = mockListTransactions
       getInfo = mockGetInfo
+      close = mockClose
     },
   }
 })
 
 import { MAX_SATS_MSAT_AMOUNT_NUMBER } from '@/lib/wallet/bitcoin-utils'
 import { MAX_NWC_CONNECTION_STRING_LENGTH } from '../lightning-input-limits'
+import { isValidNwcConnectionString } from '../lightning-backend-service'
 import {
   AMOUNTLESS_INVOICE_UNSUPPORTED_BY_WALLET_MESSAGE,
   createBackendService,
-  fetchNwcChainTipBlockHeight,
-  isValidNwcConnectionString,
-} from '../lightning-backend-service'
-import type { NwcConnectionConfig } from '../lightning-backend-service'
+  type NwcBackendConnection,
+} from '@/workers/lightning/nwc-client'
 import type { WireNwcTransaction } from '../lightning-wire-types'
 
-const TEST_CONFIG: NwcConnectionConfig = {
+const TEST_CONFIG: NwcBackendConnection = {
   type: 'nwc',
   connectionString:
     'nostr+walletconnect://abc123?relay=wss%3A%2F%2Frelay.example.com&secret=def456',
@@ -493,7 +494,7 @@ describe('NWC backend service', () => {
     })
   })
 
-  describe('fetchNwcChainTipBlockHeight', () => {
+  describe('getChainTipBlockHeight', () => {
     it('returns block_height from getInfo', async () => {
       mockGetInfo.mockResolvedValue({
         alias: 'x',
@@ -502,8 +503,8 @@ describe('NWC backend service', () => {
         methods: [],
       })
 
-      const height = await fetchNwcChainTipBlockHeight(TEST_CONFIG)
-      expect(height).toBe(12345)
+      const service = createBackendService(TEST_CONFIG)
+      expect(await service.getChainTipBlockHeight()).toBe(12345)
     })
   })
 })

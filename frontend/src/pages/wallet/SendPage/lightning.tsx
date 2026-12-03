@@ -89,7 +89,8 @@ export function useSendFlowLightning({
   const [signetFamilyInvoiceConfirmed, setSignetFamilyInvoiceConfirmed] = useState(false)
   const [pendingSignetFamilyInvoice, setPendingSignetFamilyInvoice] = useState<{
     bolt11: string
-    config: ConnectedLightningWallet['config']
+    walletId: number
+    connectionId: string
   } | null>(null)
 
   useEffect(() => {
@@ -101,7 +102,8 @@ export function useSendFlowLightning({
     if (!pendingSignetFamilyInvoice) return
     lightningPayMutation.mutate({
       bolt11: pendingSignetFamilyInvoice.bolt11,
-      config: pendingSignetFamilyInvoice.config,
+      walletId: pendingSignetFamilyInvoice.walletId,
+      connectionId: pendingSignetFamilyInvoice.connectionId,
     })
     setPendingSignetFamilyInvoice(null)
   }, [pendingSignetFamilyInvoice, lightningPayMutation])
@@ -202,13 +204,15 @@ export function useSendFlowLightning({
       if (invoiceNeedsSignetFamilyConfirmation(bolt11PaymentRequest, networkMode)) {
         setPendingSignetFamilyInvoice({
           bolt11: bolt11PaymentRequest,
-          config: selectedLightningWallet.config,
+          walletId: selectedLightningWallet.walletId,
+          connectionId: selectedLightningWallet.id,
         })
         return
       }
       lightningPayMutation.mutate({
         bolt11: bolt11PaymentRequest,
-        config: selectedLightningWallet.config,
+        walletId: selectedLightningWallet.walletId,
+        connectionId: selectedLightningWallet.id,
       })
     } catch (err) {
       toast.error(
@@ -242,13 +246,15 @@ export function useSendFlowLightning({
       if (invoiceNeedsSignetFamilyConfirmation(bolt11PaymentRequest, networkMode)) {
         setPendingSignetFamilyInvoice({
           bolt11: bolt11PaymentRequest,
-          config: selectedLightningWallet.config,
+          walletId: selectedLightningWallet.walletId,
+          connectionId: selectedLightningWallet.id,
         })
         return
       }
       lightningPayMutation.mutate({
         bolt11: bolt11PaymentRequest,
-        config: selectedLightningWallet.config,
+        walletId: selectedLightningWallet.walletId,
+        connectionId: selectedLightningWallet.id,
       })
     } catch (err) {
       if (err instanceof LnurlUnsupportedTagError) {
@@ -297,7 +303,8 @@ export function useSendFlowLightning({
 
     lightningPayMutation.mutate({
       bolt11: normalizedRecipient,
-      config: selectedLightningWallet.config,
+      walletId: selectedLightningWallet.walletId,
+      connectionId: selectedLightningWallet.id,
       ...(amountMsatsForAmountless != null
         ? { amountMsats: amountMsatsForAmountless }
         : {}),

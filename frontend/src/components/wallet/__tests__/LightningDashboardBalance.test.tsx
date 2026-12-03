@@ -70,7 +70,7 @@ const connectedWallet: ConnectedLightningWallet = {
   walletId: 7,
   label: 'Alby',
   networkMode: 'signet',
-  config: { type: 'nwc', connectionString: 'nostr+walletconnect://example' },
+  config: { type: 'nwc' },
   createdAt: '2026-01-01T00:00:00.000Z',
 }
 

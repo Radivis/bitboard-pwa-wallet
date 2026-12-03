@@ -157,6 +157,11 @@ export function createSaveLifecycleOrchestrator<
       setSnapshot(config.savingSnapshot(scope))
       try {
         await withWalletWriterLock(() => config.runSaveBody(params))
+        // A successful save must not stay available for retry. Lightning add
+        // commands carry the NWC URI. Leave params that a newer save already replaced.
+        if (lastSaveParams === params) {
+          lastSaveParams = null
+        }
         setSnapshot(config.notSavingSnapshot(scope))
       } catch (saveError) {
         console.error(config.saveFailureLogLabel, saveError)

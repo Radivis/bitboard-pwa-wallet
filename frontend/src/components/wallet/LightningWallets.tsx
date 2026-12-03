@@ -153,7 +153,6 @@ function WalletRow({
     connectionId: wallet.id,
     walletId: wallet.walletId,
     networkMode: wallet.networkMode,
-    config: wallet.config,
   })
   const plausibilityQuery = useLnWalletNetworkPlausibilityQuery(wallet)
   const showNetworkMismatch =
@@ -291,10 +290,7 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
 
   const handleTestConnection = useCallback(async () => {
     if (!canTest) return
-    await testMutation.mutateAsync({
-      type: 'nwc',
-      connectionString: connectionString.trim(),
-    })
+    await testMutation.mutateAsync(connectionString.trim())
   }, [canTest, connectionString, testMutation])
 
   const handleSave = useCallback(async () => {
@@ -305,10 +301,7 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
         walletId: activeWalletId,
         label: label.trim(),
         networkMode: testData.lightningNetworkMode,
-        config: {
-          type: 'nwc',
-          connectionString: connectionString.trim(),
-        },
+        connectionString: connectionString.trim(),
       })
       toast.success(`Lightning wallet "${savedLabel}" connected`)
       setLabel('')
