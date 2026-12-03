@@ -45,8 +45,8 @@ Mnemonic:
 - **Seed phrase entry on import** (inherent): The user types or pastes the phrase into the page. The main thread sends it to the crypto worker for validation and derivation, and to the encryption worker for the duplicate check.
 - **New-wallet backup step** (inherent): The generated mnemonic is shown so the user can write it down.
 - **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The phrase is shown to the user. It uses `loadWalletSecrets` / `loadWalletSecretsWithPassword`, which also decrypt the payload even though only the mnemonic is displayed (implementation-driven).
-- **Change app password and near-zero upgrade** (`reencryptAllWalletSecretsWithNewPassword`, implementation-driven): Every wallet’s mnemonic and payload is decrypted with the old password on the main thread and encrypted again with the new one. Moving the whole decrypt-and-re-encrypt step into the encryption worker would keep plaintext there.
-- **Password check before signed wallet export** (`useWalletBackupExport`, implementation-driven): To confirm the signing password matches the app password, the active wallet’s secrets are fully decrypted, including the mnemonic. Only the success or failure of the decrypt is needed.
+- **Change app password and near-zero upgrade** (`reencryptAllWalletSecretsWithNewPassword`): The encryption worker decrypts each wallet’s payload and mnemonic with the old password and encrypts the same plaintext with the new one. The main thread only reads and writes ciphertext. The passwords themselves still cross the main thread: the user types them, and near-zero mode unwraps its session secret there before passing it in as the old password.
+- **Password check before signed wallet export** (`useWalletBackupExport`): The encryption worker tries the typed password on the active wallet’s payload ciphertext and returns only whether it opened. The payload and the mnemonic use the same app password, so the mnemonic is not decrypted for this check.
 
 Wallet payload (descriptor wallets, Lightning NWC connections, Arkade metadata):
 

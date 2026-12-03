@@ -199,9 +199,6 @@ export default tseslint.config(
   allowMainThreadDecryptImports(['src/components/wallet/SeedPhraseBackup.tsx'], {
     persistence: ['loadWalletSecrets', 'loadWalletSecretsWithPassword'],
   }),
-  allowMainThreadDecryptImports(['src/components/settings/use-wallet-backup-export.ts'], {
-    persistence: ['loadWalletSecretsWithPassword'],
-  }),
   allowMainThreadDecryptImports(['src/components/ChangeAppPasswordModal.tsx'], {
     persistence: ['reencryptAllWalletSecretsWithNewPassword'],
   }),

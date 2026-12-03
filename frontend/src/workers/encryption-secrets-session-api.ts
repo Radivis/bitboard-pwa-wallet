@@ -3,7 +3,12 @@ import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type {
   EncryptedMnemonicForWallet,
   SameMnemonicSearchResult,
+  SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
+import {
+  passwordOpensCiphertext as ciphertextOpensWithPassword,
+  reencryptSplitSecrets as rewrapSplitSecrets,
+} from '@/workers/reencrypt-ciphertexts'
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import {
   beginSecretsSession,
@@ -110,6 +115,18 @@ export function createEncryptionServiceSessionApi(
 
     async decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string> {
       return doDecrypt(password, encrypted)
+    },
+
+    async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {
+      return ciphertextOpensWithPassword(password, encrypted, doDecrypt)
+    },
+
+    async reencryptSplitSecrets(
+      oldPassword: string,
+      newPassword: string,
+      rows: readonly SplitSecretsCiphertextRow[],
+    ): Promise<SplitSecretsCiphertextRow[]> {
+      return rewrapSplitSecrets(oldPassword, newPassword, rows, doDecrypt, doEncrypt)
     },
   }
 }

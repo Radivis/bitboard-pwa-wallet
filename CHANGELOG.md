@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the Favorites page in the Library, since it has become redundant through the new filter switch
 - Renamed favorites to bookmarks in the Library
 - Removing a NWC connected Lightning wallet now requires confirmation within a modal
+- Moved password check and re-encryption of wallet secrets after password change to encryption worker
 
 ### Fixed
 

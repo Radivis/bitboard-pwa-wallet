@@ -9,6 +9,13 @@ export type EncryptedMnemonicForWallet = {
   mnemonic: EncryptedBlob
 }
 
+/** Payload and mnemonic ciphertext for one wallet. Re-encryption returns the same shape. */
+export type SplitSecretsCiphertextRow = {
+  walletId: number
+  payload: EncryptedBlob
+  mnemonic: EncryptedBlob
+}
+
 /** Outcome of comparing a candidate phrase with stored mnemonics. Carries no plaintext. */
 export type SameMnemonicSearchResult =
   | { outcome: 'found'; walletId: number }
@@ -40,6 +47,20 @@ export interface EncryptionService {
   encryptDataWithPassword(password: string, plaintext: string): Promise<EncryptedBlob>
   /** One-shot decrypt without an active wallet session. */
   decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string>
+  /**
+   * Decrypts `encrypted` with `password` and returns whether that succeeded.
+   * The plaintext stays in the worker.
+   */
+  passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean>
+  /**
+   * Decrypts each payload and mnemonic with `oldPassword`, then encrypts the same
+   * plaintext with `newPassword`. A failed decrypt rejects before any new blob is produced.
+   */
+  reencryptSplitSecrets(
+    oldPassword: string,
+    newPassword: string,
+    rows: readonly SplitSecretsCiphertextRow[],
+  ): Promise<SplitSecretsCiphertextRow[]>
   /** ML-DSA-65 signed manifest JSON (pretty-printed). */
   signWalletBackupManifest(
     sqliteBytes: Uint8Array,

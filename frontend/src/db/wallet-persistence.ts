@@ -4,7 +4,7 @@ import {
   decryptData,
   decryptDataWithPassword,
   encryptData,
-  encryptDataWithPassword,
+  reencryptSplitSecrets,
 } from './encryption'
 import { trackWalletSecretsWrite } from '@/db/wallet-secrets-write-tracker'
 import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
@@ -702,40 +702,19 @@ async function reencryptAllWalletSecretsWithNewPasswordImpl(
     throw new Error('No wallet secrets to re-encrypt')
   }
 
-  const decrypted: { walletId: number; secrets: WalletSecrets }[] = []
+  const ciphertextRows = []
   for (const walletId of walletIds) {
-    const secrets = await loadWalletSecretsWithPassword(walletDb, oldPassword, walletId)
-    decrypted.push({ walletId, secrets })
-  }
-
-  const blobs: {
-    walletId: number
-    payload: EncryptedWalletSecretsBlob
-    mnemonic: EncryptedWalletSecretsBlob
-  }[] = []
-  for (const { walletId, secrets } of decrypted) {
-    const payload = walletSecretsPayloadFromSecrets(secrets)
-    const payloadEnc = await encryptDataWithPassword(newPassword, JSON.stringify(payload))
-    const mnemonicEnc = await encryptDataWithPassword(newPassword, secrets.mnemonic)
-    blobs.push({
+    const encrypted = await getWalletSecretsEncrypted(walletDb, walletId)
+    ciphertextRows.push({
       walletId,
-      payload: {
-        ciphertext: payloadEnc.ciphertext,
-        iv: payloadEnc.iv,
-        salt: payloadEnc.salt,
-        kdfPhc: payloadEnc.kdfPhc,
-      },
-      mnemonic: {
-        ciphertext: mnemonicEnc.ciphertext,
-        iv: mnemonicEnc.iv,
-        salt: mnemonicEnc.salt,
-        kdfPhc: mnemonicEnc.kdfPhc,
-      },
+      payload: encrypted.payload,
+      mnemonic: encrypted.mnemonic,
     })
   }
+  const rewrapped = await reencryptSplitSecrets(oldPassword, newPassword, ciphertextRows)
 
   await walletDb.transaction().execute(async (kyselyTransaction) => {
-    for (const { walletId, payload, mnemonic } of blobs) {
+    for (const { walletId, payload, mnemonic } of rewrapped) {
       await putSplitWalletSecretsEncrypted(kyselyTransaction, walletId, {
         payload,
         mnemonic,
