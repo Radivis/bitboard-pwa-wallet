@@ -14,11 +14,49 @@ vi.mock('@/workers/encryption-factory', async () => {
   }
 })
 
+const unlockEvents = vi.hoisted(() => [] as string[])
+const ensureSchemaAndDataMigratedMock = vi.hoisted(() => vi.fn(async () => undefined))
+const getDatabaseMock = vi.hoisted(() => vi.fn())
+const waitForCryptoWorkerHealthyMock = vi.hoisted(() => vi.fn(async () => undefined))
+const ensureSecretsChannelMock = vi.hoisted(() => vi.fn(async () => undefined))
+
 vi.mock('@/stores/cryptoStore', () => ({
   useCryptoStore: {
     getState: () => ({
-      toPublicDescriptor: async (descriptor: string) => descriptor,
+      migrateWalletSecretsPayload: async (params: unknown) => {
+        unlockEvents.push('migrate')
+        const { migrateWalletSecretsPayloadWithMockSession } = await import(
+          './migrate-wallet-secrets-payload-with-mock-session'
+        )
+        return migrateWalletSecretsPayloadWithMockSession(
+          async (descriptor: string) => descriptor,
+          params as Parameters<typeof migrateWalletSecretsPayloadWithMockSession>[1],
+        )
+      },
     }),
+  },
+}))
+
+vi.mock('@/db/database', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/db/database')>()
+  return {
+    ...actual,
+    ensureSchemaAndDataMigrated: () => ensureSchemaAndDataMigratedMock(),
+    getDatabase: () => getDatabaseMock(),
+  }
+})
+
+vi.mock('@/workers/crypto-factory', () => ({
+  waitForCryptoWorkerHealthy: () => {
+    unlockEvents.push('healthy')
+    return waitForCryptoWorkerHealthyMock()
+  },
+}))
+
+vi.mock('@/workers/secrets-channel', () => ({
+  ensureSecretsChannel: () => {
+    unlockEvents.push('channel')
+    return ensureSecretsChannelMock()
   },
 }))
 
@@ -37,9 +75,12 @@ import {
   MUTINYNET_ARKADE_OPERATOR_URL_REPAIR_DATA_MIGRATION_NAME,
   SIGNET_MUTINYNET_CHAIN_REPAIR_DATA_MIGRATION_NAME,
   SIGNET_NETWORK_SPLIT_DATA_MIGRATION_NAME,
+  WALLET_DATA_MIGRATION_ORDER,
 } from '@/db/data-migrations/data-migration-names'
-import { WALLET_DATA_MIGRATIONS } from '@/db/data-migrations/wallet-data-migration-registry'
-import { runPendingWalletDataMigrations } from '@/db/data-migrations/run-pending-wallet-data-migrations'
+import {
+  runPendingWalletDataMigrations,
+  runPendingWalletDataMigrationsForUnlock,
+} from '@/db/data-migrations/run-pending-wallet-data-migrations'
 import {
   recordAllWalletDataMigrationsApplied,
   recordWalletDataMigrationsApplied,
@@ -155,13 +196,22 @@ async function readRevision(walletDb: Kysely<Database>, walletId: number): Promi
   return (await getWalletSecretsEncryptedWithRevision(walletDb, walletId)).revision
 }
 
-const ALL_WALLET_MIGRATION_NAMES = WALLET_DATA_MIGRATIONS.map((migration) => migration.name).sort()
+const ALL_WALLET_MIGRATION_NAMES = [...WALLET_DATA_MIGRATION_ORDER].sort()
 
 describe('wallet data migrations', () => {
   let walletDb: Kysely<Database>
 
   beforeEach(async () => {
+    unlockEvents.length = 0
+    ensureSchemaAndDataMigratedMock.mockReset()
+    ensureSchemaAndDataMigratedMock.mockResolvedValue(undefined)
+    waitForCryptoWorkerHealthyMock.mockReset()
+    waitForCryptoWorkerHealthyMock.mockResolvedValue(undefined)
+    ensureSecretsChannelMock.mockReset()
+    ensureSecretsChannelMock.mockResolvedValue(undefined)
     walletDb = await createTestDatabase()
+    getDatabaseMock.mockReset()
+    getDatabaseMock.mockReturnValue(walletDb)
     await beginWalletSecretsSession(SESSION_PASSWORD)
   })
 
@@ -356,6 +406,17 @@ describe('wallet data migrations', () => {
       const payload = await loadWalletSecretsPayload(walletDb, walletId)
       expect(payload.arkadeAccounts[0].networkMode).toBe('signet')
       expect(await listMarkerNames(walletDb, walletId)).toEqual([])
+    })
+
+    it('waits for a healthy crypto worker and the secrets channel before migrating', async () => {
+      ensureSchemaAndDataMigratedMock.mockImplementation(async () => {
+        unlockEvents.push('schema')
+      })
+      await createWalletWithSecrets(walletDb, 'Signet wallet', createSignetWalletSecrets())
+
+      await runPendingWalletDataMigrationsForUnlock()
+
+      expect(unlockEvents).toEqual(['schema', 'healthy', 'channel', 'migrate'])
     })
   })
 

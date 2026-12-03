@@ -1,7 +1,8 @@
 /**
  * Main-thread setup for worker-to-worker secrets channels.
  * Call ensureSecretsChannel() before using resolveDescriptorWallet,
- * updateDescriptorWalletChangeset, or readLastSuccessfulEsploraSyncAtForDescriptorWallet
+ * updateDescriptorWalletChangeset, readLastSuccessfulEsploraSyncAtForDescriptorWallet,
+ * or migrateWalletSecretsPayload
  * so that the encryption and crypto workers can communicate without the main thread seeing secrets.
  *
  * Call ensureArkadeWorkerSecretsChannel() before Arkade openSession (or use getArkadeWorker after

@@ -24,7 +24,7 @@ import {
   mapWireWalletUtxoListToDomain,
   parseWasmJsonWire,
 } from './crypto-wire-mappers';
-import type { WalletUtxoRow } from './crypto-api';
+import type { MigrateWalletSecretsPayloadParams, WalletUtxoRow } from './crypto-api';
 import type {
   WireBalanceInfo,
   WireExternalReceiveGap,
@@ -54,6 +54,7 @@ import {
   toBumperSegwit0RowView,
 } from '@/workers/descriptor-wallet-payload-patch';
 import { sumMainnetOnChainBalanceFromEncryptedPayload as sumMainnetBalanceFromPayload } from '@/workers/mainnet-onchain-balance-from-payload';
+import { applyPendingWalletDataMigrationsEncrypted } from '@/workers/wallet-data-migration-payload';
 import { rethrowWasmCryptoErrorForComlink } from '@/lib/shared/wasm-crypto-error';
 import {
   type DecryptedSigningMaterial,
@@ -887,6 +888,21 @@ const cryptoService = {
       { decrypt: requestDecrypt, encrypt: requestEncrypt },
       params,
     );
+  },
+
+  async migrateWalletSecretsPayload(params: MigrateWalletSecretsPayloadParams) {
+    const encryptedPayload = await applyPendingWalletDataMigrationsEncrypted(
+      {
+        decrypt: requestDecrypt,
+        encrypt: requestEncrypt,
+        toPublicDescriptor: (descriptor) =>
+          invokeWasmCrypto((wasmModule) =>
+            wasmModule.public_descriptor_from_private(descriptor),
+          ),
+      },
+      params,
+    );
+    return encryptedBlobMessageToStoreFields(encryptedPayload);
   },
 
   async readLastSuccessfulEsploraSyncAtForDescriptorWallet(

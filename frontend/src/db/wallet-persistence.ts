@@ -102,6 +102,11 @@ export type UpdateWalletSecretsEncryptedPayloadWithRetryInput = {
     | null
     | Promise<EncryptedWalletSecretsBlob | null>
   maxRetries?: number
+  /**
+   * Runs in the same transaction as a successful CAS write. If it throws, the
+   * payload write rolls back too and the error propagates without a retry.
+   */
+  writeAlongsideInTransaction?: (transaction: Kysely<Database>) => Promise<void>
 }
 
 function rowToPayloadBlob(walletSecretsRow: {
@@ -387,18 +392,27 @@ async function updateWalletSecretsEncryptedPayloadWithRetryImpl({
   walletId,
   transform,
   maxRetries = WALLET_SECRETS_CAS_MAX_RETRIES,
+  writeAlongsideInTransaction,
 }: UpdateWalletSecretsEncryptedPayloadWithRetryInput): Promise<void> {
 
   for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
     const current = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
     const nextPayload = await transform(current.payload)
     if (nextPayload == null) return
-    const updated = await putSplitWalletSecretsEncryptedIfRevisionMatches(
-      walletDb,
-      walletId,
-      { payload: nextPayload },
-      current.revision,
-    )
+    const updated = writeAlongsideInTransaction
+      ? await putPayloadAndWriteAlongsideIfRevisionMatches({
+          walletDb,
+          walletId,
+          blobs: { payload: nextPayload },
+          expectedRevision: current.revision,
+          writeAlongsideInTransaction,
+        })
+      : await putSplitWalletSecretsEncryptedIfRevisionMatches(
+          walletDb,
+          walletId,
+          { payload: nextPayload },
+          current.revision,
+        )
     if (updated) return
     logWalletSecretsConflictRetry(attempt, maxRetries)
   }
