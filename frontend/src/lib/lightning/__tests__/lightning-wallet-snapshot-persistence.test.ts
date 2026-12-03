@@ -6,10 +6,7 @@ const applyNwcSnapshotPatches = vi.fn()
 
 vi.mock('@/workers/lightning/ready', () => ({
   ensureLightningWorkerReady: async () => undefined,
-}))
-
-vi.mock('@/workers/lightning/factory', () => ({
-  getLightningWorker: () => ({
+  getReadyLightningWorker: async () => ({
     applyNwcSnapshotPatches,
   }),
 }))

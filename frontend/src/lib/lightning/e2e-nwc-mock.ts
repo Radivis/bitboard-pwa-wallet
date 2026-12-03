@@ -113,6 +113,11 @@ function createE2eNwcMockBackendService(): LightningBackendService {
         lightningNetworkMode: 'signet',
       }
     },
+    async getChainTipBlockHeight() {
+      throwIfE2eNwcMockFailing()
+      return e2eNwcMockState.blockHeight
+    },
+    close() {},
   }
 }
 

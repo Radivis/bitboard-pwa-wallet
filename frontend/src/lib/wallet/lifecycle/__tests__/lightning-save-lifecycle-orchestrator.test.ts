@@ -68,6 +68,27 @@ describe('lightning-save-lifecycle-orchestrator', () => {
     expect(invalidateLightningSyncMetadataQueries).not.toHaveBeenCalled()
   })
 
+  it('successful connection save is not available to retry', async () => {
+    const connectionString =
+      'nostr+walletconnect://retry-secret?relay=wss%3A%2F%2Frelay.example.com&secret=retry-secret'
+    await orchestrateLightningSaveConnections({
+      ...railScope,
+      command: {
+        kind: 'add',
+        connection: {
+          id: 'conn-new',
+          label: 'Hub',
+          networkMode: 'signet',
+          connectionString,
+          createdAt: '2020-01-01T00:00:00.000Z',
+        },
+      },
+    })
+
+    await expect(orchestrateLightningRetrySave()).rejects.toThrow('No Lightning save to retry')
+    expect(applyLightningConnectionCommand).toHaveBeenCalledTimes(1)
+  })
+
   it('save connections list success', async () => {
     await orchestrateLightningSaveConnections({
       ...railScope,

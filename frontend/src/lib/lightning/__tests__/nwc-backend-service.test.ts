@@ -6,6 +6,7 @@ const mockExecuteNip47Request = vi.fn()
 const mockPayInvoice = vi.fn()
 const mockListTransactions = vi.fn()
 const mockGetInfo = vi.fn()
+const mockClose = vi.fn()
 
 vi.mock('@getalby/sdk', () => {
   return {
@@ -16,6 +17,7 @@ vi.mock('@getalby/sdk', () => {
       payInvoice = mockPayInvoice
       listTransactions = mockListTransactions
       getInfo = mockGetInfo
+      close = mockClose
     },
   }
 })
@@ -504,6 +506,7 @@ describe('NWC backend service', () => {
 
       const height = await fetchNwcChainTipBlockHeight(TEST_CONFIG)
       expect(height).toBe(12345)
+      expect(mockClose).toHaveBeenCalledTimes(1)
     })
   })
 })

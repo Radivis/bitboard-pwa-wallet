@@ -1,6 +1,5 @@
 import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
-import { ensureLightningWorkerReady } from '@/workers/lightning/ready'
-import { getLightningWorker } from '@/workers/lightning/factory'
+import { getReadyLightningWorker } from '@/workers/lightning/ready'
 import type { LightningConnectionDraft } from '@/workers/lightning/payload'
 
 export type { LightningConnectionDraft }
@@ -13,8 +12,8 @@ export type LightningConnectionCommand =
 export async function loadLightningConnectionsForWallet(params: {
   walletId: number
 }): Promise<ConnectedLightningWallet[]> {
-  await ensureLightningWorkerReady()
-  return getLightningWorker().loadLightningConnections(params.walletId)
+  const worker = await getReadyLightningWorker()
+  return worker.loadLightningConnections(params.walletId)
 }
 
 /**
@@ -25,8 +24,7 @@ export async function applyLightningConnectionCommand(params: {
   walletId: number
   command: LightningConnectionCommand
 }): Promise<ConnectedLightningWallet[]> {
-  await ensureLightningWorkerReady()
-  const worker = getLightningWorker()
+  const worker = await getReadyLightningWorker()
   switch (params.command.kind) {
     case 'add':
       return worker.addLightningConnection({

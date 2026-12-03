@@ -1,3 +1,6 @@
+import type { Remote } from 'comlink'
+import type { LightningService } from '@/workers/lightning/api'
+
 /**
  * Starts the lightning worker and connects it to the encryption worker and the
  * ciphertext DB host before any Lightning payload or NWC call.
@@ -13,4 +16,11 @@ export async function ensureLightningWorkerReady(): Promise<void> {
   await ensureLightningWorkerSecretsChannel()
   await ensureLightningEncryptedSecretsHost()
   await ensureLightningE2eMockHost()
+}
+
+/** Lightning worker after secrets, ciphertext, and the dev mock host are connected. */
+export async function getReadyLightningWorker(): Promise<Remote<LightningService>> {
+  await ensureLightningWorkerReady()
+  const { getLightningWorker } = await import('@/workers/lightning/factory')
+  return getLightningWorker()
 }

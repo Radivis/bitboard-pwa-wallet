@@ -44,6 +44,10 @@ export interface LightningBackendService {
   ): Promise<{ preimage: string }>
   listPayments(): Promise<LightningPayment[]>
   testConnection(): Promise<NwcTestConnectionResult>
+  /** NWC `get_info` block height, using this connection's client. */
+  getChainTipBlockHeight(): Promise<number>
+  /** Closes this connection's relay sockets. */
+  close(): void
 }
 
 /** Result of probing an NWC wallet; on success includes chain from `get_info.network`. */

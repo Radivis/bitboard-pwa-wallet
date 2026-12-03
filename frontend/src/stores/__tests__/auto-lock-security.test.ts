@@ -57,6 +57,12 @@ vi.mock('@/workers/arkade-factory', () => ({
   getArkadeWorkerIfExists: getArkadeWorkerIfExistsMock,
 }))
 
+const terminateLightningWorkerMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@/workers/lightning/factory', () => ({
+  terminateLightningWorker: (...args: unknown[]) => terminateLightningWorkerMock(...args),
+}))
+
 const purgeLightningConnectionsFromMemoryMock = vi.fn()
 
 const removeOnchainDashboardQueriesMock = vi.hoisted(() => vi.fn())
@@ -92,6 +98,7 @@ vi.mock('@/stores/walletStore', () => {
   }
 })
 
+import { trackLightningRpc, resetLightningRpcInFlightForTests } from '@/lib/lightning/lightning-rpc-inflight'
 import { useCryptoStore } from '../cryptoStore'
 import {
   bumpAutoLockTimer,
@@ -121,6 +128,7 @@ describe('auto-lock security purge', () => {
   })
 
   afterEach(() => {
+    resetLightningRpcInFlightForTests()
     clearAutoLockTimer()
     vi.useRealTimers()
   })
@@ -168,6 +176,28 @@ describe('auto-lock security purge', () => {
     await vi.advanceTimersByTimeAsync(15 * 60 * 1000)
 
     expect(endWalletSecretsSessionReliablyMock).not.toHaveBeenCalled()
+  })
+
+  it('lock waits for in-flight lightning RPC before terminate', async () => {
+    let releasePay: () => void = () => undefined
+    const pay = trackLightningRpc(
+      new Promise<void>((resolve) => {
+        releasePay = resolve
+      }),
+    )
+
+    const lockPromise = useCryptoStore.getState().lockAndPurgeSensitiveRuntimeState()
+    for (let step = 0; step < 30; step += 1) {
+      await Promise.resolve()
+    }
+
+    expect(terminateLightningWorkerMock).not.toHaveBeenCalled()
+
+    releasePay()
+    await pay
+    await lockPromise
+
+    expect(terminateLightningWorkerMock).toHaveBeenCalledTimes(1)
   })
 
   it('still locks and purges when Arkade flush throws', async () => {

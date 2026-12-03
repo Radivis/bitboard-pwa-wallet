@@ -20,16 +20,23 @@ export interface NwcBackendConnection {
   connectionString: string
 }
 
-/** NWC `get_info` chain tip — used to compare against Esplora for the same network. */
+/**
+ * NWC `get_info` chain tip on a short-lived client.
+ * Stored connections should use the session's cached backend instead, so polling
+ * does not open a second relay socket.
+ */
 export async function fetchNwcChainTipBlockHeight(
   config: NwcBackendConnection,
 ): Promise<number> {
   if (config.type !== 'nwc') {
     throw new Error('Unsupported Lightning wallet type')
   }
-  const client = createNwcClient(config.connectionString)
-  const info = await client.getInfo()
-  return mapWireNwcWalletInfoBlockHeight(info)
+  const backend = createBackendService(config)
+  try {
+    return await backend.getChainTipBlockHeight()
+  } finally {
+    backend.close()
+  }
 }
 
 function satsToMsatsForNwcInvoice(sats: number): number {
@@ -164,6 +171,15 @@ function createNwcBackendService(config: NwcBackendConnection): LightningBackend
         const message = error instanceof Error ? error.message : 'Unknown error'
         return { ok: false, error: message }
       }
+    },
+
+    async getChainTipBlockHeight() {
+      const info = await client.getInfo()
+      return mapWireNwcWalletInfoBlockHeight(info)
+    },
+
+    close() {
+      client.close()
     },
   }
 }

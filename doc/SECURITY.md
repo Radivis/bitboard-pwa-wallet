@@ -51,7 +51,7 @@ Mnemonic:
 
 Wallet payload (descriptor wallets, Lightning NWC connections, Arkade metadata):
 
-- **Lightning connect form** (`LightningWallets`, inherent): The user pastes a `nostr+walletconnect://` URI into the page. The page sends that string to the lightning worker for the connection test and to store it. The worker does not return it. After save, the form clears the field. Stored connection strings, snapshot edits, and NWC calls (`getBalance`, `listPayments`, `createInvoice`, `payInvoice`, `getInfo`) stay in the lightning worker. The page receives connection ids, labels, balances, and payment rows.
+- **Lightning connect form** (`LightningWallets`, inherent): The user pastes a `nostr+walletconnect://` URI into the page. The page sends that string to the lightning worker for the connection test and to store it. The worker does not return it. After a successful save, the form clears the field and the save retry state drops the URI. A failed save keeps the URI until retry succeeds or the wallet locks. Stored connection strings, snapshot edits, and NWC calls (`getBalance`, `listPayments`, `createInvoice`, `payInvoice`, `getInfo`) stay in the lightning worker. The page receives connection ids, labels, balances, and payment rows.
 - **Lightning invoices and preimages** (inherent): A bolt11 invoice and a payment preimage reach the page because the screen shows them or the user supplied the invoice. They are not the NWC connection secret.
 - **Bumper session open** (`resolveBumperHydrateForSessionOpen`): The crypto worker returns that one SegWit v0 row’s public descriptor, changeset, and full-scan flag. Hydrate restores from the changeset. The rest of the payload stays in the worker.
 

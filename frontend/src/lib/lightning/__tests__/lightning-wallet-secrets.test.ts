@@ -19,9 +19,13 @@ vi.mock('@/workers/encryption-factory', async () => {
   }
 })
 
-vi.mock('@/workers/lightning/ready', () => ({
-  ensureLightningWorkerReady: async () => undefined,
-}))
+vi.mock('@/workers/lightning/ready', async () => {
+  const { getLightningWorker } = await import('@/workers/lightning/factory')
+  return {
+    ensureLightningWorkerReady: async () => undefined,
+    getReadyLightningWorker: () => getLightningWorker(),
+  }
+})
 
 vi.mock('@/workers/lightning/factory', async () => {
   const { createLightningSessionService } = await import('@/workers/lightning/session')

@@ -4,7 +4,7 @@ import type { SecretsChannelService } from '@/workers/secrets-channel-types'
 import type { LightningService } from '@/workers/lightning/api'
 import type { LightningE2eNwcMockHost } from '@/workers/lightning/e2e-mock-host'
 import {
-  createLightningSessionService,
+  getLightningSessionService,
   type LightningSessionDeps,
 } from '@/workers/lightning/session'
 
@@ -25,7 +25,7 @@ function requireSessionDeps(): LightningSessionDeps {
 }
 
 function session() {
-  return createLightningSessionService(requireSessionDeps())
+  return getLightningSessionService(requireSessionDeps())
 }
 
 const lightningService: LightningService = {

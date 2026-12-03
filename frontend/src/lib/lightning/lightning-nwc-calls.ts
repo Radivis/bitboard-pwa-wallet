@@ -1,61 +1,63 @@
+import type { Remote } from 'comlink'
 import type { LightningPayment, NwcTestConnectionResult } from '@/lib/lightning/lightning-backend-service'
-import { ensureLightningWorkerReady } from '@/workers/lightning/ready'
-import { getLightningWorker } from '@/workers/lightning/factory'
+import { trackLightningRpc } from '@/lib/lightning/lightning-rpc-inflight'
+import type { LightningService } from '@/workers/lightning/api'
+import { getReadyLightningWorker } from '@/workers/lightning/ready'
 
-async function lightningWorker() {
-  await ensureLightningWorkerReady()
-  return getLightningWorker()
+function runLightningRpc<T>(
+  call: (worker: Remote<LightningService>) => Promise<T>,
+): Promise<T> {
+  return trackLightningRpc(
+    (async () => {
+      const worker = await getReadyLightningWorker()
+      return call(worker)
+    })(),
+  )
 }
 
-export async function getLightningConnectionBalance(params: {
+export function getLightningConnectionBalance(params: {
   walletId: number
   connectionId: string
 }): Promise<{ balanceSats: number }> {
-  const worker = await lightningWorker()
-  return worker.getBalance(params)
+  return runLightningRpc((worker) => worker.getBalance(params))
 }
 
-export async function listLightningConnectionPayments(params: {
+export function listLightningConnectionPayments(params: {
   walletId: number
   connectionId: string
 }): Promise<LightningPayment[]> {
-  const worker = await lightningWorker()
-  return worker.listPayments(params)
+  return runLightningRpc((worker) => worker.listPayments(params))
 }
 
-export async function createLightningInvoice(params: {
+export function createLightningInvoice(params: {
   walletId: number
   connectionId: string
   amountSats?: number
   memo?: string
   expiry?: number
 }): Promise<{ bolt11: string; paymentHash: string }> {
-  const worker = await lightningWorker()
-  return worker.createInvoice(params)
+  return runLightningRpc((worker) => worker.createInvoice(params))
 }
 
-export async function payLightningInvoice(params: {
+export function payLightningInvoice(params: {
   walletId: number
   connectionId: string
   bolt11: string
   amountMsats?: number
 }): Promise<{ preimage: string }> {
-  const worker = await lightningWorker()
-  return worker.payInvoice(params)
+  return runLightningRpc((worker) => worker.payInvoice(params))
 }
 
-export async function getLightningChainTipBlockHeight(params: {
+export function getLightningChainTipBlockHeight(params: {
   walletId: number
   connectionId: string
 }): Promise<number> {
-  const worker = await lightningWorker()
-  return worker.getChainTipBlockHeight(params)
+  return runLightningRpc((worker) => worker.getChainTipBlockHeight(params))
 }
 
 /** Tests a URI the user just pasted. The result does not include that URI. */
-export async function testLightningConnection(
+export function testLightningConnection(
   connectionString: string,
 ): Promise<NwcTestConnectionResult> {
-  const worker = await lightningWorker()
-  return worker.testConnection(connectionString)
+  return runLightningRpc((worker) => worker.testConnection(connectionString))
 }
