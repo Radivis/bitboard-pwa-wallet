@@ -411,8 +411,8 @@ export function PrivacyPolicyEn() {
         (extended public keys, with key origin and a checksum). They identify addresses and let the
         app watch the chain. Spending uses the <strong>recovery phrase</strong>, which is encrypted
         in its <strong>own</strong> blob, separate from the payload. The app decrypts that phrase
-        only for an operation that needs it, including each on-chain signature, and drops the
-        signing keys when that signature returns. Wallets that still stored private descriptors are
+        only for an operation that needs it, including each on-chain signature, and removes the
+        signing keys from the wallet when that signature returns. Wallets that still stored private descriptors are
         rewritten to this public form once, the next time that wallet is unlocked.
       </p>
       <p>

@@ -8,6 +8,7 @@ import {
 } from '@/db/wallet-persistence'
 import { parseHistoricalSignetOnchainChain } from '@/lib/wallet/historical-signet-onchain-chain'
 import type { WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
+import { useCryptoStore } from '@/stores/cryptoStore'
 import { SIGNET_NETWORK_SPLIT_DATA_MIGRATION_NAME } from './data-migration-names'
 import {
   readDeviceDataMigrationResult,
@@ -54,7 +55,10 @@ async function readWalletDataMigrationContext(
   if (historicalSignetOnchainChain == null) {
     throw new Error('Signet network split device migration has no valid result')
   }
-  return { historicalSignetOnchainChain }
+  return {
+    historicalSignetOnchainChain,
+    toPublicDescriptor: useCryptoStore.getState().toPublicDescriptor,
+  }
 }
 
 async function listPendingWalletDataMigrations(

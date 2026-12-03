@@ -13,7 +13,7 @@ Each entry in `WalletSecretsPayload.descriptorWallets` (`DescriptorWalletData`):
 | `network` | `bitcoin`, `testnet`, `signet`, or `regtest` |
 | `addressType` | `segwit` or `taproot` |
 | `accountId` | BIP44-style account index |
-| `externalDescriptor` / `internalDescriptor` | Public BDK descriptor strings (xpub with key origin and checksum). The loaded wallet is watch-only; a sign call installs keys from the mnemonic and clears them before returning |
+| `externalDescriptor` / `internalDescriptor` | Public BDK descriptor strings (xpub with key origin and checksum). The loaded wallet is watch-only; a sign call installs keys from the mnemonic and removes them from the wallet before returning |
 | `changeSet` | BDK `ChangeSet` JSON (UTXOs, tx graph, address index) |
 | `fullScanDone` | Whether a full Esplora scan has completed at least once |
 | `lastSuccessfulEsploraSyncAt` | ISO timestamp of last successful sync (non-lab) |

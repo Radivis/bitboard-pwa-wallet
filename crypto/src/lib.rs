@@ -656,26 +656,11 @@ pub fn sign_p2a_cpfp_child(
     address_type: &str,
     account_id: u32,
 ) -> Result<String, JsValue> {
-    let signed = with_wallet_mut(|wallet| {
-        signing_keys::with_signing_keys(
-            wallet,
-            mnemonic,
-            ACTIVE_WALLET_NETWORK
-                .with(Cell::get)
-                .ok_or_else(|| CryptoError::Wallet(MSG_NO_ACTIVE_WALLET.to_string()))?,
-            types::AddressType::try_from(address_type)?,
-            account_id,
-            |signing_wallet| {
-                p2a_cpfp::sign_p2a_cpfp_child(
-                    signing_wallet,
-                    parent_tx_hex,
-                    effective_fee_rate_sat_per_vb,
-                )
-            },
-        )
-    })?;
+    let signed = with_active_wallet_signing_keys(mnemonic, address_type, account_id, |wallet| {
+        p2a_cpfp::sign_p2a_cpfp_child(wallet, parent_tx_hex, effective_fee_rate_sat_per_vb)
+    });
     accumulate_staged_changes();
-    signed.map_err(JsValue::from)
+    signed
 }
 
 /// Sign a PSBT and extract the finalized transaction.

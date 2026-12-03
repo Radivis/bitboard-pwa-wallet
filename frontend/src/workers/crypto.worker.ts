@@ -45,6 +45,7 @@ import {
 } from '@/lib/wallet/wallet-domain-types';
 import { rethrowWasmCryptoErrorForComlink } from '@/lib/shared/wasm-crypto-error';
 import {
+  type DecryptedSigningMaterial,
   replaceActiveWalletEncryptedMnemonic,
   setActiveWalletSigningContext,
   withDecryptedSigningMnemonic,
@@ -138,20 +139,6 @@ function labSignWasm(wasmModule: BitboardCryptoModule): LabSignWasm {
   return wasmModule as unknown as LabSignWasm;
 }
 
-type PublicDescriptorWasm = {
-  public_descriptor_from_private(descriptor: string): string | Promise<string>;
-  sign_and_extract_transaction(
-    psbtBase64: string,
-    mnemonic: string,
-    addressType: string,
-    accountId: number,
-  ): Promise<string>;
-};
-
-function publicDescriptorWasm(wasmModule: BitboardCryptoModule): PublicDescriptorWasm {
-  return wasmModule as unknown as PublicDescriptorWasm;
-}
-
 async function initWasm() {
   try {
     cryptoWasmModule = await import('@/wasm-pkg/bitboard_crypto');
@@ -172,6 +159,18 @@ function requestDecrypt(encryptedBlob: EncryptedBlobMessage): Promise<string> {
 function requestEncrypt(plaintext: string): Promise<EncryptedBlobMessage> {
   if (!secretsProxy) return Promise.reject(new Error('Secrets port not set'));
   return secretsProxy.encrypt(plaintext);
+}
+
+/** One WASM sign call with the active wallet's mnemonic decrypted for that call. */
+function invokeWasmCryptoWithSigningMaterial<T>(
+  run: (
+    wasmModule: BitboardCryptoModule,
+    signingMaterial: DecryptedSigningMaterial,
+  ) => T | Promise<T>,
+): Promise<T> {
+  return withDecryptedSigningMnemonic(requestDecrypt, (signingMaterial) =>
+    invokeWasmCrypto((wasmModule) => run(wasmModule, signingMaterial)),
+  );
 }
 
 /** Shape stored in DB / returned to main (transferable fields only). */
@@ -491,22 +490,19 @@ const cryptoService = {
       changeAddress,
       applyChangeFreeBump = false,
     } = params;
-    const wasmLabSignResponse = await withDecryptedSigningMnemonic(
-      requestDecrypt,
-      ({ mnemonic, addressType, accountId }) =>
-        invokeWasmCrypto((wasmModule) =>
-          labSignWasm(wasmModule).build_and_sign_lab_transaction({
-            utxosJson,
-            toAddress,
-            amountSats: BigInt(amountSats),
-            feeRateSatPerVb,
-            changeAddress,
-            applyChangeFreeBump,
-            mnemonic,
-            addressType,
-            accountId,
-          }),
-        ),
+    const wasmLabSignResponse = await invokeWasmCryptoWithSigningMaterial(
+      (wasmModule, { mnemonic, addressType, accountId }) =>
+        labSignWasm(wasmModule).build_and_sign_lab_transaction({
+          utxosJson,
+          toAddress,
+          amountSats: BigInt(amountSats),
+          feeRateSatPerVb,
+          changeAddress,
+          applyChangeFreeBump,
+          mnemonic,
+          addressType,
+          accountId,
+        }),
     );
     return mapWireLabSignResultToDomain(
       parseWasmJsonWire<WireLabSignResult>(wasmLabSignResponse),
@@ -681,46 +677,29 @@ const cryptoService = {
   },
 
   async signAndExtractTransaction(psbtBase64: string): Promise<string> {
-    return withDecryptedSigningMnemonic(requestDecrypt, ({ mnemonic, addressType, accountId }) =>
-      invokeWasmCrypto((wasmModule) =>
-        publicDescriptorWasm(wasmModule).sign_and_extract_transaction(
-          psbtBase64,
-          mnemonic,
-          addressType,
-          accountId,
-        ),
-      ),
+    return invokeWasmCryptoWithSigningMaterial((wasmModule, { mnemonic, addressType, accountId }) =>
+      wasmModule.sign_and_extract_transaction(psbtBase64, mnemonic, addressType, accountId),
     );
   },
 
   async signP2aCpfpChild(
     params: import('./crypto-api').SignP2aCpfpChildParams,
   ): Promise<string> {
-    return withDecryptedSigningMnemonic(requestDecrypt, ({ mnemonic, addressType, accountId }) =>
-      invokeWasmCrypto((wasmModule) =>
-        p2aCpfpWasm(wasmModule).sign_p2a_cpfp_child(
-          params.parentTxHex,
-          params.effectiveFeeRateSatPerVb,
-          mnemonic,
-          addressType,
-          accountId,
-        ),
+    return invokeWasmCryptoWithSigningMaterial((wasmModule, { mnemonic, addressType, accountId }) =>
+      p2aCpfpWasm(wasmModule).sign_p2a_cpfp_child(
+        params.parentTxHex,
+        params.effectiveFeeRateSatPerVb,
+        mnemonic,
+        addressType,
+        accountId,
       ),
     );
   },
 
   async signFundingPsbt(psbtBase64: string): Promise<import('./crypto-api').SignedFundingPsbt> {
-    const signed = await withDecryptedSigningMnemonic(
-      requestDecrypt,
-      ({ mnemonic, addressType, accountId }) =>
-        invokeWasmCrypto((wasmModule) =>
-          fundingPsbtWasm(wasmModule).sign_funding_psbt(
-            psbtBase64,
-            mnemonic,
-            addressType,
-            accountId,
-          ),
-        ),
+    const signed = await invokeWasmCryptoWithSigningMaterial(
+      (wasmModule, { mnemonic, addressType, accountId }) =>
+        fundingPsbtWasm(wasmModule).sign_funding_psbt(psbtBase64, mnemonic, addressType, accountId),
     );
     return parseWasmJsonWire<import('./crypto-api').SignedFundingPsbt>(signed);
   },
@@ -830,16 +809,12 @@ const cryptoService = {
     const descriptorWallet = await readDescriptorWalletFromEncryptedPayload(params);
     if (!descriptorWallet) return undefined;
     return invokeWasmCrypto((wasmModule) =>
-      publicDescriptorWasm(wasmModule).public_descriptor_from_private(
-        descriptorWallet.externalDescriptor,
-      ),
+      wasmModule.public_descriptor_from_private(descriptorWallet.externalDescriptor),
     );
   },
 
   async toPublicDescriptor(descriptor: string): Promise<string> {
-    return invokeWasmCrypto((wasmModule) =>
-      publicDescriptorWasm(wasmModule).public_descriptor_from_private(descriptor),
-    );
+    return invokeWasmCrypto((wasmModule) => wasmModule.public_descriptor_from_private(descriptor));
   },
 
   async setActiveWalletEncryptedMnemonic(encryptedMnemonic: EncryptedBlobMessage): Promise<void> {

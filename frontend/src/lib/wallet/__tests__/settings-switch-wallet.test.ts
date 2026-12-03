@@ -7,35 +7,23 @@ import {
   updateDescriptorWalletChangeset,
 } from '@/lib/wallet/descriptor-wallet-manager'
 import { switchDescriptorWallet } from '@/lib/wallet/settings-switch-wallet'
+import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
 
 const mockSyncLoadedDescriptorWalletWithEsplora = vi.hoisted(() =>
   vi.fn().mockResolvedValue('completed' as const),
 )
 
-const signingLoad = vi.hoisted(() => ({
-  encryptedMnemonic: {
-    ciphertext: new Uint8Array([4]),
-    iv: new Uint8Array(12),
-    salt: new Uint8Array(16),
-    kdfPhc: 'kdf',
-  },
-}))
+vi.mock('@/db/database', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).databaseModuleWithStubConnection(
+    importOriginal,
+  ),
+)
 
-vi.mock('@/db/database', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/db/database')>()
-  return { ...actual, getDatabase: () => ({}) }
-})
-
-vi.mock('@/db/wallet-persistence', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/db/wallet-persistence')>()
-  return {
-    ...actual,
-    getWalletSecretsEncrypted: vi.fn(async () => ({
-      mnemonic: signingLoad.encryptedMnemonic,
-      payload: signingLoad.encryptedMnemonic,
-    })),
-  }
-})
+vi.mock('@/db/wallet-persistence', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).walletPersistenceModuleWithTestMnemonic(
+    importOriginal,
+  ),
+)
 
 vi.mock('sonner', () => ({
   toast: {
@@ -318,7 +306,7 @@ describe('switchDescriptorWallet', () => {
       network: 'signet',
       changesetJson: '{}',
       useEmptyChain: false,
-      encryptedMnemonic: signingLoad.encryptedMnemonic,
+      encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
       addressType: 'taproot',
       accountId: 0,
     })
@@ -328,7 +316,7 @@ describe('switchDescriptorWallet', () => {
       network: 'signet',
       changesetJson: '{}',
       useEmptyChain: true,
-      encryptedMnemonic: signingLoad.encryptedMnemonic,
+      encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
       addressType: 'taproot',
       accountId: 0,
     })

@@ -3,10 +3,12 @@
 mod common;
 
 use bitboard_crypto::transaction::{self, UX_DUST_FLOOR_SATS};
+use bitboard_crypto::types::AddressType;
 use bitcoin::{Network, OutPoint, Txid};
 use common::wallet_fixtures::{
     DEFAULT_ADDRESS_TYPE, DEFAULT_NETWORK, create_test_wallet, fund_test_wallet,
 };
+use rstest::rstest;
 use std::str::FromStr;
 
 const VALID_SIGNET_ADDRESS: &str = "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx";
@@ -389,11 +391,15 @@ fn wallet_has_no_signers(wallet: &bdk_wallet::Wallet) -> bool {
 }
 
 fn funded_watch_only_wallet() -> bdk_wallet::Wallet {
+    funded_watch_only_wallet_of_type(DEFAULT_ADDRESS_TYPE)
+}
+
+fn funded_watch_only_wallet_of_type(address_type: AddressType) -> bdk_wallet::Wallet {
     use bitboard_crypto::descriptors;
     use bitboard_crypto::wallet;
     use common::wallet_fixtures::descriptors_for_test;
 
-    let pair = descriptors_for_test(DEFAULT_NETWORK, DEFAULT_ADDRESS_TYPE);
+    let pair = descriptors_for_test(DEFAULT_NETWORK, address_type);
     let mut private_wallet = wallet::create_wallet(
         &pair.external_descriptor,
         &pair.internal_descriptor,
@@ -441,18 +447,20 @@ fn public_descriptor_wallet_does_not_finalize_a_psbt() {
     assert!(wallet_has_no_signers(&wallet));
 }
 
-#[test]
-fn signing_scope_finalizes_psbt_and_clears_signers() {
+#[rstest]
+#[case::taproot(AddressType::Taproot)]
+#[case::segwit(AddressType::Segwit)]
+fn signing_scope_finalizes_psbt_and_clears_signers(#[case] address_type: AddressType) {
     use bitboard_crypto::signing_keys;
     use common::wallet_fixtures::{DEFAULT_ACCOUNT_ID, TEST_MNEMONIC_12};
 
-    let mut wallet = funded_watch_only_wallet();
+    let mut wallet = funded_watch_only_wallet_of_type(address_type);
     let mut psbt = spendable_psbt(&mut wallet);
     let finalized = signing_keys::with_signing_keys(
         &mut wallet,
         TEST_MNEMONIC_12,
         DEFAULT_NETWORK,
-        DEFAULT_ADDRESS_TYPE,
+        address_type,
         DEFAULT_ACCOUNT_ID,
         |signing_wallet| transaction::sign_transaction(signing_wallet, &mut psbt),
     )

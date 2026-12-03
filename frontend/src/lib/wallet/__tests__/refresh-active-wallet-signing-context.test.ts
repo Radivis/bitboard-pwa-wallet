@@ -63,4 +63,28 @@ describe('refreshActiveWalletSigningContextAfterPasswordChange', () => {
     expect(replaceWalletSecretsSession).toHaveBeenCalledWith('new-password')
     expect(setActiveWalletEncryptedMnemonic).not.toHaveBeenCalled()
   })
+
+  it('resolves after the session swap when the worker refresh fails', async () => {
+    activeWalletId.value = 4
+    setActiveWalletEncryptedMnemonic.mockRejectedValueOnce(new Error('worker terminated'))
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+    await expect(
+      refreshActiveWalletSigningContextAfterPasswordChange('new-password'),
+    ).resolves.toBeUndefined()
+
+    expect(replaceWalletSecretsSession).toHaveBeenCalledWith('new-password')
+    expect(consoleWarn).toHaveBeenCalled()
+    consoleWarn.mockRestore()
+  })
+
+  it('still rejects when the session swap itself fails', async () => {
+    activeWalletId.value = 4
+    replaceWalletSecretsSession.mockRejectedValueOnce(new Error('session swap failed'))
+
+    await expect(
+      refreshActiveWalletSigningContextAfterPasswordChange('new-password'),
+    ).rejects.toThrow('session swap failed')
+    expect(setActiveWalletEncryptedMnemonic).not.toHaveBeenCalled()
+  })
 })

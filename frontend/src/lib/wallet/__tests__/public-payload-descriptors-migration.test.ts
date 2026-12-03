@@ -147,6 +147,20 @@ describe('public payload descriptor migration', () => {
     expect(toPublicDescriptor).toHaveBeenCalledWith(PUBLIC_INTERNAL)
   })
 
+  it('fails without writing its marker when a converted descriptor still holds a private key', async () => {
+    const walletId = await insertSecrets(payloadWithDescriptors(PRIVATE_EXTERNAL, PRIVATE_INTERNAL))
+    await recordWalletDataMigrationsApplied(walletDb, walletId, SHIPPED_MIGRATION_NAMES)
+    toPublicDescriptor.mockImplementation(async (descriptor: string) => descriptor)
+
+    await expect(runPendingWalletDataMigrations(walletDb)).rejects.toThrow(
+      `Migration "${PUBLIC_PAYLOAD_DESCRIPTORS_DATA_MIGRATION_NAME}" failed`,
+    )
+
+    const payload = await loadWalletSecretsPayload(walletDb, walletId)
+    expect(payload.descriptorWallets[0].externalDescriptor).toBe(PRIVATE_EXTERNAL)
+    expect(await markerNames(walletId)).toEqual([...SHIPPED_MIGRATION_NAMES].sort())
+  })
+
   it('does not record its marker when toPublicDescriptor throws', async () => {
     const walletId = await insertSecrets(payloadWithDescriptors(PRIVATE_EXTERNAL, PRIVATE_INTERNAL))
     await recordWalletDataMigrationsApplied(walletDb, walletId, SHIPPED_MIGRATION_NAMES)

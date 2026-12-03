@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddressType } from '@/lib/wallet/wallet-domain-types'
+import {
+  WASM_CRYPTO_ERROR_CODE_NO_SIGNING_CONTEXT,
+  wasmCryptoErrorCode,
+} from '@/lib/shared/wasm-crypto-error'
 import type { EncryptedBlobMessage } from '../secrets-channel-types'
 import {
   NO_SIGNING_CONTEXT_MESSAGE,
@@ -32,6 +36,13 @@ describe('active wallet signing context', () => {
       withDecryptedSigningMnemonic(decryptMnemonic, async () => 'signed'),
     ).rejects.toThrow(NO_SIGNING_CONTEXT_MESSAGE)
     expect(decryptMnemonic).not.toHaveBeenCalled()
+  })
+
+  it('carries the no-signing-context code across the Comlink boundary', async () => {
+    const signError = await withDecryptedSigningMnemonic(vi.fn(), async () => 'signed').catch(
+      (error: unknown) => error,
+    )
+    expect(wasmCryptoErrorCode(signError)).toBe(WASM_CRYPTO_ERROR_CODE_NO_SIGNING_CONTEXT)
   })
 
   it('decrypts the cached mnemonic once per sign call', async () => {

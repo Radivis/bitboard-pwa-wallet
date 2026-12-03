@@ -13,9 +13,11 @@ import {
   SIGNET_NETWORK_SPLIT_DATA_MIGRATION_NAME,
 } from './data-migration-names'
 
-/** Device-level facts that wallet migrations may depend on. */
+/** Device-level facts and services that wallet migrations may depend on. */
 export interface WalletDataMigrationContext {
   historicalSignetOnchainChain: HistoricalSignetOnchainChain
+  /** Crypto worker conversion. Injected so this registry does not import the store graph. */
+  toPublicDescriptor: (descriptor: string) => Promise<string>
 }
 
 export interface WalletDataMigration {
@@ -43,6 +45,7 @@ export const WALLET_DATA_MIGRATIONS: readonly WalletDataMigration[] = [
   },
   {
     name: PUBLIC_PAYLOAD_DESCRIPTORS_DATA_MIGRATION_NAME,
-    migrate: (payload) => publicizePayloadDescriptors(payload),
+    migrate: (payload, context) =>
+      publicizePayloadDescriptors(payload, context.toPublicDescriptor),
   },
 ]

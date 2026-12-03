@@ -450,8 +450,8 @@ export function PrivacyPolicyDe() {
         und Prüfsumme). Sie legen die Adressen fest und erlauben der App, die Chain zu beobachten.
         Ausgeben kann die <strong>Wiederherstellungsphrase</strong>, die in einem <strong>eigenen</strong>{' '}
         Blob verschlüsselt ist, getrennt von der Nutzlast. Die App entschlüsselt diese Phrase nur für
-        einen Vorgang, der sie braucht, einschließlich jeder On-Chain-Signatur, und verwirft die
-        Signaturschlüssel, sobald diese Signatur zurückkehrt. Wallets, die noch private Deskriptoren
+        einen Vorgang, der sie braucht, einschließlich jeder On-Chain-Signatur, und entfernt die
+        Signaturschlüssel aus der Wallet, sobald diese Signatur zurückkehrt. Wallets, die noch private Deskriptoren
         gespeichert haben, werden beim nächsten Entsperren einmalig in diese öffentliche Form
         umgeschrieben.
       </p>

@@ -1,30 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddressType } from '@/stores/walletStore'
+import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
 
-const signingLoad = vi.hoisted(() => ({
-  encryptedMnemonic: {
-    ciphertext: new Uint8Array([4]),
-    iv: new Uint8Array(12),
-    salt: new Uint8Array(16),
-    kdfPhc: 'kdf',
-  },
-}))
+vi.mock('@/db/database', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).databaseModuleWithStubConnection(
+    importOriginal,
+  ),
+)
 
-vi.mock('@/db/database', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/db/database')>()
-  return { ...actual, getDatabase: () => ({}) }
-})
-
-vi.mock('@/db/wallet-persistence', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/db/wallet-persistence')>()
-  return {
-    ...actual,
-    getWalletSecretsEncrypted: vi.fn(async () => ({
-      mnemonic: signingLoad.encryptedMnemonic,
-      payload: signingLoad.encryptedMnemonic,
-    })),
-  }
-})
+vi.mock('@/db/wallet-persistence', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).walletPersistenceModuleWithTestMnemonic(
+    importOriginal,
+  ),
+)
 
 const waitForCryptoWorkerHealthy = vi.fn()
 const resolveDescriptorWallet = vi.fn()
@@ -191,7 +179,7 @@ describe('onchain-load-lifecycle-orchestrator', () => {
       expect.objectContaining({
         externalDescriptor: 'ext',
         internalDescriptor: 'int',
-        encryptedMnemonic: signingLoad.encryptedMnemonic,
+        encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
         addressType: AddressType.Taproot,
         accountId: 0,
         useEmptyChain: false,

@@ -1,4 +1,8 @@
 import type { AddressType } from '@/lib/wallet/wallet-domain-types'
+import {
+  rethrowWasmCryptoErrorForComlink,
+  WASM_CRYPTO_ERROR_CODE_NO_SIGNING_CONTEXT,
+} from '@/lib/shared/wasm-crypto-error'
 import type { EncryptedBlobMessage } from './secrets-channel-types'
 
 export const NO_SIGNING_CONTEXT_MESSAGE = 'No signing context for the active wallet'
@@ -36,28 +40,22 @@ export function clearActiveWalletSigningContextForTests(): void {
   activeWalletSigningContext = null
 }
 
-/**
- * Decrypts the cached mnemonic for one sign call. The local mnemonic string is cleared
- * when the call finishes.
- */
+/** Decrypts the cached mnemonic for one sign call. */
 export async function withDecryptedSigningMnemonic<T>(
   decryptMnemonic: (encryptedMnemonic: EncryptedBlobMessage) => Promise<string>,
   run: (signingMaterial: DecryptedSigningMaterial) => Promise<T>,
 ): Promise<T> {
   const signingContext = activeWalletSigningContext
   if (signingContext == null) {
-    throw new Error(NO_SIGNING_CONTEXT_MESSAGE)
-  }
-  let mnemonic = await decryptMnemonic(signingContext.encryptedMnemonic)
-  try {
-    return await run({
-      mnemonic,
-      addressType: signingContext.addressType,
-      accountId: signingContext.accountId,
+    rethrowWasmCryptoErrorForComlink({
+      code: WASM_CRYPTO_ERROR_CODE_NO_SIGNING_CONTEXT,
+      message: NO_SIGNING_CONTEXT_MESSAGE,
     })
-  } finally {
-    mnemonic = ''
-    // The empty string is the last value of this binding, so the seed can be collected.
-    void mnemonic
   }
+  const mnemonic = await decryptMnemonic(signingContext.encryptedMnemonic)
+  return run({
+    mnemonic,
+    addressType: signingContext.addressType,
+    accountId: signingContext.accountId,
+  })
 }
