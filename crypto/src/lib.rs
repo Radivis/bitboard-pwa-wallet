@@ -730,19 +730,25 @@ pub fn get_transaction_list() -> Result<JsValue, JsValue> {
 // Lab build and sign (wallet-based, PSBT path)
 // ---------------------------------------------------------------------------
 
+/// Inputs for [`build_and_sign_lab_transaction`]. The WASM export receives this as one object.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BuildAndSignLabTransactionParams {
+    pub utxos_json: String,
+    pub to_address: String,
+    pub amount_sats: u64,
+    pub fee_rate_sat_per_vb: f64,
+    pub change_address: String,
+    pub apply_change_free_bump: bool,
+    pub mnemonic: String,
+    pub address_type: String,
+    pub account_id: u32,
+}
+
 /// Build and sign a lab transaction using BDK's add_foreign_utxo.
 /// Returns JSON including dust UX fields (see [`lab_psbt::LabPrepareSendOutcome`]).
-#[wasm_bindgen]
 pub fn build_and_sign_lab_transaction(
-    utxos_json: &str,
-    to_address: &str,
-    amount_sats: u64,
-    fee_rate_sat_per_vb: f64,
-    change_address: &str,
-    apply_change_free_bump: bool,
-    mnemonic: &str,
-    address_type: &str,
-    account_id: u32,
+    params: BuildAndSignLabTransactionParams,
 ) -> Result<JsValue, JsValue> {
     let external_descriptor =
         EXTERNAL_DESCRIPTOR_FOR_LAB.with(|descriptor_cell| descriptor_cell.borrow().clone());
@@ -755,19 +761,30 @@ pub fn build_and_sign_lab_transaction(
         ));
     }
 
-    let lab_prepare_outcome =
-        with_active_wallet_signing_keys(mnemonic, address_type, account_id, |wallet| {
+    let lab_prepare_outcome = with_active_wallet_signing_keys(
+        &params.mnemonic,
+        &params.address_type,
+        params.account_id,
+        |wallet| {
             lab_psbt::prepare_build_and_sign_lab_transaction(
                 wallet,
-                utxos_json,
-                to_address,
-                amount_sats,
-                fee_rate_sat_per_vb,
-                change_address,
-                apply_change_free_bump,
+                &params.utxos_json,
+                &params.to_address,
+                params.amount_sats,
+                params.fee_rate_sat_per_vb,
+                &params.change_address,
+                params.apply_change_free_bump,
             )
-        })?;
+        },
+    )?;
     serde_wasm_bindgen::to_value(&lab_prepare_outcome).map_display_err_to_js()
+}
+
+#[wasm_bindgen(js_name = build_and_sign_lab_transaction)]
+pub fn build_and_sign_lab_transaction_from_js(params: JsValue) -> Result<JsValue, JsValue> {
+    let params: BuildAndSignLabTransactionParams =
+        serde_wasm_bindgen::from_value(params).map_display_err_to_js()?;
+    build_and_sign_lab_transaction(params)
 }
 
 /// Unsigned lab PSBT draft for preview before signing (dust / change-free metadata only).

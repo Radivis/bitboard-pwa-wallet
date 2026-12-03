@@ -118,19 +118,21 @@ function p2aCpfpWasm(wasmModule: BitboardCryptoModule): P2aCpfpWasm {
   return wasmModule as unknown as P2aCpfpWasm;
 }
 
+type LabSignWasmParams = {
+  utxosJson: string
+  toAddress: string
+  amountSats: bigint
+  feeRateSatPerVb: number
+  changeAddress: string
+  applyChangeFreeBump: boolean
+  mnemonic: string
+  addressType: string
+  accountId: number
+}
+
 type LabSignWasm = {
-  build_and_sign_lab_transaction(
-    utxosJson: string,
-    toAddress: string,
-    amountSats: bigint,
-    feeRateSatPerVb: number,
-    changeAddress: string,
-    applyChangeFreeBump: boolean,
-    mnemonic: string,
-    addressType: string,
-    accountId: number,
-  ): Promise<unknown>;
-};
+  build_and_sign_lab_transaction(params: LabSignWasmParams): Promise<unknown>
+}
 
 function labSignWasm(wasmModule: BitboardCryptoModule): LabSignWasm {
   return wasmModule as unknown as LabSignWasm;
@@ -493,17 +495,17 @@ const cryptoService = {
       requestDecrypt,
       ({ mnemonic, addressType, accountId }) =>
         invokeWasmCrypto((wasmModule) =>
-          labSignWasm(wasmModule).build_and_sign_lab_transaction(
+          labSignWasm(wasmModule).build_and_sign_lab_transaction({
             utxosJson,
             toAddress,
-            BigInt(amountSats),
+            amountSats: BigInt(amountSats),
             feeRateSatPerVb,
             changeAddress,
             applyChangeFreeBump,
             mnemonic,
             addressType,
             accountId,
-          ),
+          }),
         ),
     );
     return mapWireLabSignResultToDomain(
