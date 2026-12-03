@@ -313,10 +313,17 @@ vi.mock('@/db/near-zero-security', () => ({
     mockTryLoadNearZeroSessionIntoMemory(...args),
 }))
 
-vi.mock('@/db/wallet-persistence', () => ({
-  loadWalletSecrets: vi.fn().mockRejectedValue(new Error('Wrong password')),
-  loadWalletSecretsPayload: mockLoadWalletSecretsPayload,
-}))
+vi.mock('@/db/wallet-persistence', async () => {
+  const { TEST_ENCRYPTED_MNEMONIC } = await import('@/test-utils/signing-load-mocks')
+  return {
+    loadWalletSecrets: vi.fn().mockRejectedValue(new Error('Wrong password')),
+    loadWalletSecretsPayload: mockLoadWalletSecretsPayload,
+    getWalletSecretsEncrypted: vi.fn(async () => ({
+      mnemonic: TEST_ENCRYPTED_MNEMONIC,
+      payload: TEST_ENCRYPTED_MNEMONIC,
+    })),
+  }
+})
 
 vi.mock('@/lib/wallet/bitcoin-utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/wallet/bitcoin-utils')>()

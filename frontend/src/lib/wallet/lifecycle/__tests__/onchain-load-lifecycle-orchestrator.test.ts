@@ -1,5 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddressType } from '@/stores/walletStore'
+import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
+
+vi.mock('@/db/database', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).databaseModuleWithStubConnection(
+    importOriginal,
+  ),
+)
+
+vi.mock('@/db/wallet-persistence', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).walletPersistenceModuleWithTestMnemonic(
+    importOriginal,
+  ),
+)
 
 const waitForCryptoWorkerHealthy = vi.fn()
 const resolveDescriptorWallet = vi.fn()
@@ -161,6 +174,17 @@ describe('onchain-load-lifecycle-orchestrator', () => {
   it('loaded implies commitLoadedDescriptorWallet and refreshWalletStoreFromLoadedBdk called', async () => {
     await orchestrateOnchainLoad(loadParams)
 
+    expect(withPersistedChainMismatchRetry).toHaveBeenCalledWith(
+      loadWallet,
+      expect.objectContaining({
+        externalDescriptor: 'ext',
+        internalDescriptor: 'int',
+        encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
+        addressType: AddressType.Taproot,
+        accountId: 0,
+        useEmptyChain: false,
+      }),
+    )
     expect(commitLoadedDescriptorWallet).toHaveBeenCalledWith({
       networkMode: 'testnet',
       addressType: AddressType.Taproot,

@@ -49,6 +49,10 @@ export interface LoadWalletParams {
   network: BitcoinNetwork;
   changesetJson: string;
   useEmptyChain: boolean;
+  /** Mnemonic ciphertext. The worker decrypts it only when a sign call needs the seed. */
+  encryptedMnemonic: EncryptedBlobForDb;
+  addressType: AddressType;
+  accountId: number;
 }
 
 export interface OpenWalletSessionParams {
@@ -359,12 +363,21 @@ export interface CryptoService {
 
   /**
    * Public external descriptor (xpub with key origin) for one descriptor wallet.
-   * The stored descriptor holds the root private key; decrypt and conversion happen in the
-   * worker, and only the public form (or undefined) is returned.
+   * Decrypt happens in the worker. Stored descriptors are public after the payload migration;
+   * the conversion is a no-op on a public input.
    */
   readExternalPublicDescriptorForDescriptorWallet(
     params: ReadExternalPublicDescriptorParams,
   ): Promise<string | undefined>;
+
+  /** Public form of one descriptor string. Does not use the secrets channel. */
+  toPublicDescriptor(descriptor: string): Promise<string>;
+
+  /**
+   * Replaces the cached mnemonic ciphertext after a password change.
+   * Address type and account id stay as they were at load.
+   */
+  setActiveWalletEncryptedMnemonic(encryptedMnemonic: EncryptedBlobForDb): Promise<void>;
 
   /**
    * Create wallet (generate mnemonic, create in WASM, encrypt secrets).

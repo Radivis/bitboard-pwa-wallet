@@ -64,7 +64,7 @@ flowchart LR
   rail -->|secrets channel| enc
 ```
 
-1. **Main-thread writers** (`updateWalletSecretsPayloadWithRetry`): Lightning, Esplora sync metadata, data migrations. `decryptData` returns the **whole payload plaintext to the main thread**, including NWC URIs, Arkade SDK JSON and Bark envelopes. The statement in the persistence overview that plaintext never crosses the main thread is true for the rail-worker paths, not for these.
+1. **Main-thread writers** (`updateWalletSecretsPayloadWithRetry`): Lightning, Esplora sync metadata, data migrations. `decryptData` returns the **whole payload plaintext to the main thread**, including NWC URIs, Arkade SDK JSON and Bark envelopes. Rail-worker paths decrypt over the secrets channel instead. The persistence overview points at [SECURITY.md](../../doc/SECURITY.md) for the main-thread list.
 2. **On-chain** (`updateDescriptorWalletChangeset`): the main thread runs the CAS loop, and the transform asks the crypto worker to turn old ciphertext into new ciphertext. The crypto worker decrypts and encrypts through the secrets channel.
 3. **Arkade and Bark** (`updateDecryptedWalletPayload`): the worker calls the main-thread host through Comlink and passes a proxied transform. The host runs the CAS loop and calls the transform back in the worker, which decrypts and encrypts through the secrets channel. One write therefore crosses worker → main → worker → encryption worker → worker → main → SQLite worker. If the worker is terminated or stuck during that time, the critical section is held by a promise that never settles.
 

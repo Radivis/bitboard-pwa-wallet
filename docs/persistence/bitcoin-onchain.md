@@ -13,7 +13,7 @@ Each entry in `WalletSecretsPayload.descriptorWallets` (`DescriptorWalletData`):
 | `network` | `bitcoin`, `testnet`, `signet`, or `regtest` |
 | `addressType` | `segwit` or `taproot` |
 | `accountId` | BIP44-style account index |
-| `externalDescriptor` / `internalDescriptor` | BDK descriptor strings |
+| `externalDescriptor` / `internalDescriptor` | Public BDK descriptor strings (xpub with key origin and checksum). The loaded wallet is watch-only; a sign call installs keys from the mnemonic and removes them from the wallet before returning |
 | `changeSet` | BDK `ChangeSet` JSON (UTXOs, tx graph, address index) |
 | `fullScanDone` | Whether a full Esplora scan has completed at least once |
 | `lastSuccessfulEsploraSyncAt` | ISO timestamp of last successful sync (non-lab) |
@@ -33,7 +33,7 @@ Custom Esplora base URLs are stored per network in the `settings` table as `cust
 | Export for persistence | `export_changeset()` |
 | Ephemeral sessions (no global active wallet) | `crypto/src/wallet_session.rs` |
 
-The crypto worker loads descriptors and changeset on unlock; the in-memory BDK wallet is the working copy until save.
+The crypto worker loads the public descriptors and changeset on unlock. The in-memory BDK wallet is watch-only until a sign call. It is the working copy until save. Signing decrypts the mnemonic in the crypto worker for that call only.
 
 ## Persistence flow
 

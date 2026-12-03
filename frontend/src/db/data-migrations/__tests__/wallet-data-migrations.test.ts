@@ -14,6 +14,14 @@ vi.mock('@/workers/encryption-factory', async () => {
   }
 })
 
+vi.mock('@/stores/cryptoStore', () => ({
+  useCryptoStore: {
+    getState: () => ({
+      toPublicDescriptor: async (descriptor: string) => descriptor,
+    }),
+  },
+}))
+
 import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
 import { ARGON2_KDF_PHC_CI } from '@/lib/shared/kdf-phc-constants'
 import {

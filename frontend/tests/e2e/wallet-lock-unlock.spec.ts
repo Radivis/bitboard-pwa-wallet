@@ -96,7 +96,7 @@ test.describe('Wallet Lock/Unlock', () => {
     await openSettingsMainTab(page)
     await expect(page.getByRole('button', { name: /^Network,/ })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Unlock wallet' }).click()
+    await page.getByRole('button', { name: 'Unlock wallet', exact: true }).click()
     await expectWalletUnlockDialog(page)
     await fillWalletUnlockDialog(page, TEST_PASSWORD)
 

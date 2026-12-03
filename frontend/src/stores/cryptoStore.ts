@@ -132,6 +132,10 @@ interface CryptoState {
     params: ReadExternalPublicDescriptorParams,
   ) => Promise<string | undefined>;
 
+  toPublicDescriptor: (descriptor: string) => Promise<string>;
+
+  setActiveWalletEncryptedMnemonic: (encryptedMnemonic: EncryptedBlobForDb) => Promise<void>;
+
   createWalletAndEncryptSecrets: (
     params: CreateWalletAndEncryptSecretsParams,
   ) => Promise<{
@@ -301,6 +305,12 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
       withErrorHandling((worker) =>
         worker.readExternalPublicDescriptorForDescriptorWallet(params),
       ),
+
+    toPublicDescriptor: (descriptor) =>
+      withErrorHandling((worker) => worker.toPublicDescriptor(descriptor)),
+
+    setActiveWalletEncryptedMnemonic: (encryptedMnemonic) =>
+      withErrorHandling((worker) => worker.setActiveWalletEncryptedMnemonic(encryptedMnemonic)),
 
     createWalletAndEncryptSecrets: (params) =>
       withErrorHandling((worker) => worker.createWalletAndEncryptSecrets(params)),

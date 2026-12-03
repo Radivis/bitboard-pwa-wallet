@@ -421,3 +421,15 @@ fn public_descriptor_derives_same_addresses_as_private_wallet() {
 fn public_descriptor_rejects_invalid_descriptor() {
     assert!(descriptors::public_descriptor_from_private("not a descriptor").is_err());
 }
+
+#[rstest]
+#[case(BitcoinNetwork::Signet, AddressType::Taproot)]
+#[case(BitcoinNetwork::Bitcoin, AddressType::Segwit)]
+fn public_descriptor_from_private_is_stable_on_a_public_input(
+    #[case] network: BitcoinNetwork,
+    #[case] address_type: AddressType,
+) {
+    let public_descriptor = external_public_descriptor(network, address_type);
+    let converted_again = descriptors::public_descriptor_from_private(&public_descriptor).unwrap();
+    assert_eq!(converted_again, public_descriptor);
+}

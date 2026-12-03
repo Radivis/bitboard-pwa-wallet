@@ -3,10 +3,12 @@
 mod common;
 
 use bitboard_crypto::transaction::{self, UX_DUST_FLOOR_SATS};
+use bitboard_crypto::types::AddressType;
 use bitcoin::{Network, OutPoint, Txid};
 use common::wallet_fixtures::{
     DEFAULT_ADDRESS_TYPE, DEFAULT_NETWORK, create_test_wallet, fund_test_wallet,
 };
+use rstest::rstest;
 use std::str::FromStr;
 
 const VALID_SIGNET_ADDRESS: &str = "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx";
@@ -374,6 +376,148 @@ fn wallet_lists_txid(wallet: &bdk_wallet::Wallet, txid: &str) -> bool {
     wallet
         .transactions()
         .any(|canonical_tx| canonical_tx.tx_node.txid.to_string() == txid)
+}
+
+fn wallet_has_no_signers(wallet: &bdk_wallet::Wallet) -> bool {
+    use bdk_wallet::KeychainKind;
+    wallet
+        .get_signers(KeychainKind::External)
+        .signers()
+        .is_empty()
+        && wallet
+            .get_signers(KeychainKind::Internal)
+            .signers()
+            .is_empty()
+}
+
+fn funded_watch_only_wallet() -> bdk_wallet::Wallet {
+    funded_watch_only_wallet_of_type(DEFAULT_ADDRESS_TYPE)
+}
+
+fn funded_watch_only_wallet_of_type(address_type: AddressType) -> bdk_wallet::Wallet {
+    use bitboard_crypto::descriptors;
+    use bitboard_crypto::wallet;
+    use common::wallet_fixtures::descriptors_for_test;
+
+    let pair = descriptors_for_test(DEFAULT_NETWORK, address_type);
+    let mut private_wallet = wallet::create_wallet(
+        &pair.external_descriptor,
+        &pair.internal_descriptor,
+        DEFAULT_NETWORK,
+    )
+    .expect("private wallet");
+    fund_test_wallet(&mut private_wallet, FUNDING_AMOUNT);
+    let changeset = private_wallet
+        .take_staged()
+        .expect("funded wallet stages a changeset");
+    let public_external =
+        descriptors::public_descriptor_from_private(&pair.external_descriptor).unwrap();
+    let public_internal =
+        descriptors::public_descriptor_from_private(&pair.internal_descriptor).unwrap();
+    wallet::load_wallet(
+        &public_external,
+        &public_internal,
+        DEFAULT_NETWORK,
+        changeset,
+    )
+    .expect("public descriptors load the private-descriptor changeset")
+}
+
+fn spendable_psbt(wallet: &mut bdk_wallet::Wallet) -> bitcoin::Psbt {
+    transaction::build_transaction(
+        wallet,
+        VALID_SIGNET_ADDRESS,
+        SEND_AMOUNT,
+        FEE_RATE,
+        Network::Testnet,
+    )
+    .expect("watch-only wallet can still build a PSBT")
+}
+
+#[test]
+fn public_descriptor_wallet_does_not_finalize_a_psbt() {
+    let mut wallet = funded_watch_only_wallet();
+    let mut psbt = spendable_psbt(&mut wallet);
+    let finalized =
+        transaction::sign_transaction(&wallet, &mut psbt).expect("sign returns a boolean");
+    assert!(
+        !finalized,
+        "a watch-only wallet must not finalize a PSBT on its own"
+    );
+    assert!(wallet_has_no_signers(&wallet));
+}
+
+#[rstest]
+#[case::taproot(AddressType::Taproot)]
+#[case::segwit(AddressType::Segwit)]
+fn signing_scope_finalizes_psbt_and_clears_signers(#[case] address_type: AddressType) {
+    use bitboard_crypto::signing_keys;
+    use common::wallet_fixtures::{DEFAULT_ACCOUNT_ID, TEST_MNEMONIC_12};
+
+    let mut wallet = funded_watch_only_wallet_of_type(address_type);
+    let mut psbt = spendable_psbt(&mut wallet);
+    let finalized = signing_keys::with_signing_keys(
+        &mut wallet,
+        TEST_MNEMONIC_12,
+        DEFAULT_NETWORK,
+        address_type,
+        DEFAULT_ACCOUNT_ID,
+        |signing_wallet| transaction::sign_transaction(signing_wallet, &mut psbt),
+    )
+    .expect("matching mnemonic installs keys");
+    assert!(finalized, "PSBT must be finalized inside the signing scope");
+    assert!(
+        wallet_has_no_signers(&wallet),
+        "signing keys must be gone after the scope returns"
+    );
+}
+
+#[test]
+fn signing_scope_clears_signers_when_the_operation_fails() {
+    use bitboard_crypto::error::CryptoError;
+    use bitboard_crypto::signing_keys;
+    use common::wallet_fixtures::DEFAULT_ACCOUNT_ID;
+    use common::wallet_fixtures::TEST_MNEMONIC_12;
+
+    let mut wallet = funded_watch_only_wallet();
+    let error = signing_keys::with_signing_keys(
+        &mut wallet,
+        TEST_MNEMONIC_12,
+        DEFAULT_NETWORK,
+        DEFAULT_ADDRESS_TYPE,
+        DEFAULT_ACCOUNT_ID,
+        |_signing_wallet| -> Result<(), CryptoError> {
+            Err(CryptoError::Transaction("sign failed".to_string()))
+        },
+    )
+    .expect_err("the operation error must surface");
+    assert_eq!(error.to_string(), "Transaction error: sign failed");
+    assert!(
+        wallet_has_no_signers(&wallet),
+        "signing keys must be cleared when the operation returns an error"
+    );
+}
+
+#[test]
+fn wrong_mnemonic_returns_signing_key_mismatch_and_installs_nothing() {
+    use bitboard_crypto::error::{CODE_SIGNING_KEY_MISMATCH, CryptoError};
+    use bitboard_crypto::signing_keys;
+    use common::wallet_fixtures::{DEFAULT_ACCOUNT_ID, TEST_MNEMONIC_24};
+
+    let mut wallet = funded_watch_only_wallet();
+    let error = signing_keys::with_signing_keys(
+        &mut wallet,
+        TEST_MNEMONIC_24,
+        DEFAULT_NETWORK,
+        DEFAULT_ADDRESS_TYPE,
+        DEFAULT_ACCOUNT_ID,
+        |_signing_wallet| -> Result<(), CryptoError> {
+            panic!("a mismatched mnemonic must not run the signing operation")
+        },
+    )
+    .expect_err("mismatched mnemonic");
+    assert_eq!(error.code(), CODE_SIGNING_KEY_MISMATCH);
+    assert!(wallet_has_no_signers(&wallet));
 }
 
 #[test]

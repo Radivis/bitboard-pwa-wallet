@@ -8,6 +8,7 @@ import {
   reencryptAllWalletSecretsWithNewPassword,
 } from './wallet-persistence'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
+import { refreshActiveWalletSigningContextAfterPasswordChange } from '@/lib/wallet/refresh-active-wallet-signing-context'
 import {
   beginWalletSecretsSession,
   endWalletSecretsSessionReliably,
@@ -328,7 +329,7 @@ export async function upgradeNearZeroToUserPassword(params: {
       walletDb,
       oldPassword: nearZeroSessionSecret,
       newPassword,
-      afterReencrypt: () => replaceWalletSecretsSession(newPassword),
+      afterReencrypt: () => refreshActiveWalletSigningContextAfterPasswordChange(newPassword),
     })
   } else {
     await replaceWalletSecretsSession(newPassword)

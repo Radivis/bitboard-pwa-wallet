@@ -39,9 +39,9 @@ Migration failure reports are written to OPFS as `wallet-schema-migration-failur
 | KDF | `bitboard-encryption` (WASM) | Argon2id |
 | Symmetric crypto | `frontend/src/db/encryption.ts` → encryption worker | AES-256-GCM |
 | Session password | `encryption.worker` memory | Cleared on lock |
-| Secrets channel | `frontend/src/workers/secrets-channel.ts` | Workers decrypt without main-thread plaintext |
+| Secrets channel | `frontend/src/workers/secrets-channel.ts` | Preferred path: workers decrypt over the channel. Some payload transforms still decrypt on the main thread ([SECURITY.md](../../doc/SECURITY.md)) |
 
-`wallet_secrets` uses **split storage**: mnemonic ciphertext in separate columns from the main payload (`mnemonic_encrypted_data` vs `encrypted_data` for `WalletSecretsPayload` JSON).
+`wallet_secrets` uses **split storage**: mnemonic ciphertext in separate columns from the main payload (`mnemonic_encrypted_data` vs `encrypted_data` for `WalletSecretsPayload` JSON). On-chain `externalDescriptor` / `internalDescriptor` strings in that payload are public. The `public-payload-descriptors` wallet data migration rewrites older private descriptor strings on the next unlock.
 
 API surface: `frontend/src/db/wallet-persistence.ts` — `loadWalletSecrets`, `updateWalletSecretsPayloadWithRetry`, `updateWalletSecretsEncryptedPayloadWithRetry`, etc.
 

@@ -119,6 +119,12 @@ vi.mock('@/lib/wallet/descriptor-wallet-manager', () => ({
   updateDescriptorWalletChangeset: vi.fn(),
 }))
 
+vi.mock('@/db/wallet-persistence', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).walletPersistenceModuleWithTestMnemonic(
+    importOriginal,
+  ),
+)
+
 vi.mock('@/lib/wallet/onchain-bdk-store-sync', () => ({
   refreshWalletStoreFromLoadedBdk: vi.fn().mockResolvedValue(undefined),
 }))

@@ -18,6 +18,8 @@ pub const CODE_ESPLORA_NETWORK_MISMATCH: &str = "esplora_network_mismatch";
 pub const CODE_ESPLORA_CHAIN_MISMATCH: &str = "esplora_chain_mismatch";
 /// Matched by `frontend/src/lib/shared/wasm-crypto-error.ts`.
 pub const CODE_SYNC_SUPERSEDED: &str = "sync_superseded";
+/// The mnemonic does not derive the descriptors loaded in the active wallet.
+pub const CODE_SIGNING_KEY_MISMATCH: &str = "signing_key_mismatch";
 
 pub const MSG_NO_ACTIVE_WALLET: &str = "No active wallet. Call create_wallet or load_wallet first.";
 pub const MSG_WALLET_ALREADY_BORROWED: &str =
@@ -80,6 +82,9 @@ pub enum CryptoError {
     /// An Esplora update arrived after `load_wallet` / `create_wallet` replaced the active wallet.
     #[error("{0}")]
     SyncSuperseded(String),
+    /// The mnemonic does not derive the descriptors loaded in the wallet.
+    #[error("Signing key mismatch: {0}")]
+    SigningKeyMismatch(String),
 }
 
 impl CryptoError {
@@ -94,6 +99,7 @@ impl CryptoError {
             CryptoError::EsploraNetworkMismatch(_) => CODE_ESPLORA_NETWORK_MISMATCH,
             CryptoError::EsploraChainMismatch(_) => CODE_ESPLORA_CHAIN_MISMATCH,
             CryptoError::SyncSuperseded(_) => CODE_SYNC_SUPERSEDED,
+            CryptoError::SigningKeyMismatch(_) => CODE_SIGNING_KEY_MISMATCH,
         }
     }
 

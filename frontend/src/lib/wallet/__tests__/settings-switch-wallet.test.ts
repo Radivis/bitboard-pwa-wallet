@@ -7,9 +7,22 @@ import {
   updateDescriptorWalletChangeset,
 } from '@/lib/wallet/descriptor-wallet-manager'
 import { switchDescriptorWallet } from '@/lib/wallet/settings-switch-wallet'
+import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
 
 const mockSyncLoadedDescriptorWalletWithEsplora = vi.hoisted(() =>
   vi.fn().mockResolvedValue('completed' as const),
+)
+
+vi.mock('@/db/database', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).databaseModuleWithStubConnection(
+    importOriginal,
+  ),
+)
+
+vi.mock('@/db/wallet-persistence', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).walletPersistenceModuleWithTestMnemonic(
+    importOriginal,
+  ),
 )
 
 vi.mock('sonner', () => ({
@@ -293,6 +306,9 @@ describe('switchDescriptorWallet', () => {
       network: 'signet',
       changesetJson: '{}',
       useEmptyChain: false,
+      encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
+      addressType: 'taproot',
+      accountId: 0,
     })
     expect(mockLoadWallet).toHaveBeenNthCalledWith(2, {
       externalDescriptor: 'ext',
@@ -300,6 +316,9 @@ describe('switchDescriptorWallet', () => {
       network: 'signet',
       changesetJson: '{}',
       useEmptyChain: true,
+      encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
+      addressType: 'taproot',
+      accountId: 0,
     })
     expect(mockSyncLoadedDescriptorWalletWithEsplora).toHaveBeenCalledWith(
       expect.objectContaining({ fullScanNeeded: true }),

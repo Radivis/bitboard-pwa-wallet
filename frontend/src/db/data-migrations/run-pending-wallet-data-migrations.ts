@@ -8,6 +8,7 @@ import {
 } from '@/db/wallet-persistence'
 import { parseHistoricalSignetOnchainChain } from '@/lib/wallet/historical-signet-onchain-chain'
 import type { WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
+import { useCryptoStore } from '@/stores/cryptoStore'
 import { SIGNET_NETWORK_SPLIT_DATA_MIGRATION_NAME } from './data-migration-names'
 import {
   readDeviceDataMigrationResult,
@@ -54,7 +55,10 @@ async function readWalletDataMigrationContext(
   if (historicalSignetOnchainChain == null) {
     throw new Error('Signet network split device migration has no valid result')
   }
-  return { historicalSignetOnchainChain }
+  return {
+    historicalSignetOnchainChain,
+    toPublicDescriptor: useCryptoStore.getState().toPublicDescriptor,
+  }
 }
 
 async function listPendingWalletDataMigrations(
@@ -86,22 +90,22 @@ async function migrateWalletIfPending(
     transform: async (payload) => {
       const pendingMigrations = await listPendingWalletDataMigrations(walletDb, walletId)
       appliedMigrationNames = pendingMigrations.map((migration) => migration.name)
-      return applyWalletDataMigrations(payload, pendingMigrations, context)
+      return await applyWalletDataMigrations(payload, pendingMigrations, context)
     },
     writeAlongsideInTransaction: (transaction) =>
       recordWalletDataMigrationsApplied(transaction, walletId, appliedMigrationNames),
   })
 }
 
-function applyWalletDataMigrations(
+async function applyWalletDataMigrations(
   payload: WalletSecretsPayload,
   migrations: readonly WalletDataMigration[],
   context: WalletDataMigrationContext,
-): WalletSecretsPayload {
+): Promise<WalletSecretsPayload> {
   let migratedPayload = payload
   for (const migration of migrations) {
     try {
-      migratedPayload = migration.migrate(migratedPayload, context)
+      migratedPayload = await migration.migrate(migratedPayload, context)
     } catch (migrationError) {
       throw new Error(`Migration "${migration.name}" failed`, { cause: migrationError })
     }

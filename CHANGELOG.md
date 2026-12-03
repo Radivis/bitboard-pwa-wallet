@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Renamed favorites to bookmarks in the Library
 - Removing a NWC connected Lightning wallet now requires confirmation within a modal
 - Moved password check and re-encryption of wallet secrets after password change to encryption worker
+- On-chain wallets store public descriptors. Signing decrypts the recovery phrase in the crypto worker for that signature only, then removes the keys from the wallet. Existing wallets are converted the next time they are unlocked
 
 ### Fixed
 
