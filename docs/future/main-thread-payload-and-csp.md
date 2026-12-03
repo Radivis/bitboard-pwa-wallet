@@ -1,6 +1,6 @@
 # Main-thread payload work and CSP exfiltration
 
-Planning note for the remaining security-architecture work after public payload descriptors, the worker-side password check and re-encryption, and the decrypt-import lint. Steps 1–3 below are implemented. Steps 4–7 and the CSP section are not. Each remaining step is meant to become its own implementation plan. Do not treat this file as that plan.
+Planning note for the remaining security-architecture work after public payload descriptors, the worker-side password check and re-encryption, and the decrypt-import lint. Steps 1–4 below are implemented. Steps 5–7 and the CSP section are not. Each remaining step is meant to become its own implementation plan. Do not treat this file as that plan.
 
 Related:
 
@@ -20,6 +20,7 @@ Related:
 - **Step 1 is done.** `revealStoredMnemonic` returns the phrase and refuses plaintext that is not a 12- or 24-word mnemonic. `SeedPhraseBackup` is the only production importer of `revealWalletMnemonic`.
 - **Step 2 is done.** `patchLastSuccessfulEsploraSyncAt` writes `lastSuccessfulEsploraSyncAt`. The main thread sends the wallet id, the descriptor triple, and the timestamp.
 - **Step 3 is done.** `ensureBumperSegwit0Row` returns that row's public descriptor, changeset, and full-scan flag. `persistBumperSegwit0Sidecar` returns only the next payload ciphertext, or null when the export is not newer. An existing row is read outside the wallet-secrets writer lock. The lock is taken only when a ciphertext will be stored, and the patch runs again against the current blob.
+- **Step 4 is done.** `sumMainnetOnChainBalanceFromEncryptedPayload` decrypts the payload in the crypto worker, opens ephemeral sessions for mainnet descriptor rows, and returns the satoshi total or an unverifiable flag.
 
 The allowlist is the inventory for the steps that are still open. `decryptData` itself stays exported, so a dynamic `import()` or `getEncryptionWorker().decryptData(...)` still bypasses the lint. `revealStoredMnemonic` has the same static-import tripwire, and it also refuses non-mnemonic plaintext.
 
@@ -49,7 +50,7 @@ Do them in this order. Each one removes a production file from the decrypt allow
 
 3. **Done. Bumper SegWit v0 row.** `ensureSegwit0DescriptorRow` calls `ensureBumperSegwit0Row`, which uses the same find-or-create path as other descriptor rows and returns the public descriptor, changeset, and full-scan flag. `persistBumperSegwit0SidecarIfAllowed` calls `persistBumperSegwit0Sidecar`, which returns ciphertext only. Both read outside the writer lock when there is nothing to store.
 
-4. **Mainnet balance probe.** `mainnet-onchain-balance-probe.ts` decrypts every payload to read mainnet descriptor wallets and open short WASM sessions. Descriptors are public, so the probe needs those strings and their changesets, not NWC secrets or Arkade persistence. The worker should open the sessions and return the balances.
+4. **Done. Mainnet balance probe.** `sumMainnetOnChainSatsForWallet` and `listWalletsWithPositiveMainnetOnChainBalance` call `sumMainnetOnChainBalanceFromEncryptedPayload`. The crypto worker opens the sessions and returns the satoshi total or an unverifiable flag. Descriptors and changesets stay in the worker.
 
 5. **Wallet data migrations.** `run-pending-wallet-data-migrations.ts` decrypts each payload and runs the TypeScript migrations on the main thread. Move the runner into a worker that already holds the decrypted payload. New migrations are written there. The shipped migrations stay as they are and keep running once per existing wallet.
 

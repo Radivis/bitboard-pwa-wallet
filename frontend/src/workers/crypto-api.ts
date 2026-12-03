@@ -70,6 +70,24 @@ export interface WalletSessionHandle {
   free(): void;
 }
 
+/** BDK total for mainnet descriptor rows. `unverifiable` means a persisted changeset was rejected. */
+export interface MainnetOnChainBalanceFromPayload {
+  totalSats: number;
+  unverifiable: boolean;
+}
+
+export interface SumMainnetOnChainBalanceFromEncryptedPayloadParams {
+  encryptedPayload: EncryptedBlobForDb;
+}
+
+export interface ChangesetWithSyntheticConfirmedReceiveParams {
+  externalDescriptor: string;
+  internalDescriptor: string;
+  network: BitcoinNetwork;
+  changesetJson: string;
+  amountSats: number;
+}
+
 export interface BuildAndSignLabTransactionParams {
   utxosJson: string;
   toAddress: string;
@@ -294,6 +312,23 @@ export interface CryptoService {
   loadWallet(params: LoadWalletParams): Promise<boolean>;
 
   openWalletSession(params: OpenWalletSessionParams): Promise<WalletSessionHandle>;
+
+  /**
+   * Sums BDK total sats for every mainnet descriptor wallet in the payload.
+   * Decrypt and session open stay in this worker. The page receives only the total,
+   * or `unverifiable` when a persisted changeset is rejected.
+   */
+  sumMainnetOnChainBalanceFromEncryptedPayload(
+    params: SumMainnetOnChainBalanceFromEncryptedPayloadParams,
+  ): Promise<MainnetOnChainBalanceFromPayload>;
+
+  /**
+   * Local confirmed credit on one descriptor wallet. Does not broadcast.
+   * Dev builds only. The returned changeset is what to persist.
+   */
+  changesetWithSyntheticConfirmedReceive(
+    params: ChangesetWithSyntheticConfirmedReceiveParams,
+  ): Promise<string>;
 
   getNewAddress(): Promise<string>;
   getCurrentAddress(): Promise<string>;

@@ -238,10 +238,7 @@ export default tseslint.config(
     encryption: RESTRICTED_ENCRYPTION_IMPORTS,
   }),
   allowMainThreadDecryptImports(
-    [
-      'src/lib/lightning/lightning-dashboard-sync.ts',
-      'src/lib/esplora/mainnet-onchain-balance-probe.ts',
-    ],
+    ['src/lib/lightning/lightning-dashboard-sync.ts'],
     { persistence: ['loadWalletSecretsPayload'] },
   ),
   allowMainThreadDecryptImports(

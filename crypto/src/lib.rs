@@ -39,6 +39,7 @@ pub mod mnemonic;
 pub mod p2a_cpfp;
 pub mod signing_keys;
 pub mod sync;
+pub mod synthetic_confirmed_receive;
 #[cfg(test)]
 mod tests;
 pub mod transaction;
@@ -1010,4 +1011,29 @@ impl WalletSession {
     pub fn export_changeset(&mut self) -> Result<String, JsValue> {
         self.session.export_changeset().map_err(JsValue::from)
     }
+}
+
+/// Local confirmed credit on a copy of the persisted wallet. Does not broadcast and does not
+/// replace `ACTIVE_WALLET`. Dev builds use this so end-to-end tests can show a known balance.
+#[wasm_bindgen]
+pub fn changeset_with_synthetic_confirmed_receive(
+    external_descriptor: &str,
+    internal_descriptor: &str,
+    network: &str,
+    changeset_json: &str,
+    amount_sats: u64,
+) -> Result<String, JsValue> {
+    let bitcoin_network = types::BitcoinNetwork::try_from(network).map_err(JsValue::from)?;
+    let mut session = wallet_session::WalletSession::open(
+        external_descriptor,
+        internal_descriptor,
+        bitcoin_network,
+        changeset_json,
+        false,
+    )
+    .map_err(JsValue::from)?;
+    session
+        .stage_synthetic_confirmed_receive(amount_sats)
+        .map_err(JsValue::from)?;
+    session.export_changeset().map_err(JsValue::from)
 }

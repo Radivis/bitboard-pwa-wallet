@@ -36,6 +36,9 @@ import type {
   ImportWalletAndEncryptSecretsParams,
   LoadWalletParams,
   OpenWalletSessionParams,
+  MainnetOnChainBalanceFromPayload,
+  SumMainnetOnChainBalanceFromEncryptedPayloadParams,
+  ChangesetWithSyntheticConfirmedReceiveParams,
   PrepareOnchainSendParams,
   PrepareOnchainSendResult,
   ResolveDescriptorWalletParams,
@@ -76,6 +79,14 @@ interface CryptoState {
   loadWallet: (params: LoadWalletParams) => Promise<boolean>;
 
   openWalletSession: (params: OpenWalletSessionParams) => Promise<WalletSessionHandle>;
+
+  sumMainnetOnChainBalanceFromEncryptedPayload: (
+    params: SumMainnetOnChainBalanceFromEncryptedPayloadParams,
+  ) => Promise<MainnetOnChainBalanceFromPayload>;
+
+  changesetWithSyntheticConfirmedReceive: (
+    params: ChangesetWithSyntheticConfirmedReceiveParams,
+  ) => Promise<string>;
 
   getNewAddress: () => Promise<string>;
   getCurrentAddress: () => Promise<string>;
@@ -244,6 +255,14 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
 
     openWalletSession: (params) =>
       withErrorHandling((worker) => worker.openWalletSession(params)),
+
+    sumMainnetOnChainBalanceFromEncryptedPayload: (params) =>
+      withErrorHandling((worker) =>
+        worker.sumMainnetOnChainBalanceFromEncryptedPayload(params),
+      ),
+
+    changesetWithSyntheticConfirmedReceive: (params) =>
+      withErrorHandling((worker) => worker.changesetWithSyntheticConfirmedReceive(params)),
 
     getNewAddress: () =>
       withErrorHandling((worker) => worker.getNewAddress()),
