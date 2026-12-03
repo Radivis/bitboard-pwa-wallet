@@ -393,17 +393,27 @@ export function PrivacyPolicyEn() {
       <h2>9. Encryption of sensitive app data</h2>
       <p>
         In short: unless you set an <strong>app password</strong>, sensitive material (recovery
-        phrase, keys, Lightning connection details, Arkade SDK persistence, Bark protocol state, etc.)
+        phrase, public on-chain descriptors, Lightning connection details, Arkade SDK persistence,
+        Bark protocol state, etc.)
         is <strong>not</strong> protected on your device by the strong “encryption at rest” described
         here. The operator <strong>recommends setting an app password</strong> before storing any seed,
         descriptor, NWC connection string, Arkade wallet state, or Bark wallet state in the app.
       </p>
       <p>
-        In more detail: recovery phrases (seeds), keys, descriptors, NWC connection strings, Arkade
-        SDK persistence and operator session state, Bark protocol state, and cached
+        In more detail: the recovery phrase (seed), public on-chain descriptors, NWC connection
+        strings, Arkade SDK persistence and operator session state, Bark protocol state, and cached
         balances/transactions in the wallet database are{' '}
         <strong>strongly encrypted at rest only after you set an app password</strong>.
         Until then, that strong encryption is not applied.
+      </p>
+      <p>
+        The on-chain descriptors in that encrypted payload are <strong>public descriptors</strong>{' '}
+        (extended public keys, with key origin and a checksum). They identify addresses and let the
+        app watch the chain. Spending uses the <strong>recovery phrase</strong>, which is encrypted
+        in its <strong>own</strong> blob, separate from the payload. The app decrypts that phrase
+        only for an operation that needs it, including each on-chain signature, and drops the
+        signing keys when that signature returns. Wallets that still stored private descriptors are
+        rewritten to this public form once, the next time that wallet is unlocked.
       </p>
       <p>
         Bitboard additionally offers a <strong>near-zero security mode</strong> in which sensitive
@@ -551,8 +561,8 @@ export function PrivacyPolicyEn() {
       <h2>13. Categories of data and storage periods</h2>
       <p>
         <strong>Categories</strong> may include in particular: technical connection/access data from
-        hosting (Vercel); language preference (locally in the browser); on-device wallet data (e.g. key
-        material, descriptors, transaction and balance information you create or fetch); optional
+        hosting (Vercel); language preference (locally in the browser); on-device wallet data (e.g. the
+        recovery phrase, public on-chain descriptors, transaction and balance information you create or fetch); optional
         Library article bookmarks and reading history (locally in the wallet database); NWC
         connection data and cached Lightning information locally; Arkade SDK persistence and cached
         Arkade balances/transactions locally; Bark protocol state (VTXOs, movement history, pending
@@ -667,7 +677,7 @@ export function PrivacyPolicyEn() {
 
       <h2>18. Version and changes to this privacy policy</h2>
       <p>
-        <strong>Version:</strong> October 2026.
+        <strong>Version:</strong> December 2026.
       </p>
       <p>
         The operator may update this privacy policy when technical or legal requirements change. The current
