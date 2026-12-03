@@ -6,10 +6,14 @@ use bdk_wallet::{ChangeSet, KeychainKind, Wallet};
 use bitcoin::Network as BdkNetwork;
 use bitcoin::Txid;
 
+use crate::descriptors;
 use crate::error::CryptoError;
 use crate::p2a_cpfp::is_pay_to_anchor_cpfp_child;
 use crate::transaction::WalletUtxoRow;
-use crate::types::{BalanceInfo, BitcoinNetwork, ExternalReceiveGap, TransactionDetails};
+use crate::types::{
+    AddressType, BalanceInfo, BitcoinNetwork, CreateWalletResult, ExternalReceiveGap,
+    TransactionDetails,
+};
 
 /// BDK network for our [`BitcoinNetwork::Testnet`] mode. Public Esplora defaults use
 /// Testnet4 (e.g. mempool.space/testnet4); BDK's `Network::Testnet` is Testnet3, which
@@ -21,6 +25,35 @@ pub(crate) fn bdk_network_for_app(network: BitcoinNetwork) -> BdkNetwork {
         BitcoinNetwork::Mutinynet => BdkNetwork::Signet,
         _ => network.into(),
     }
+}
+
+/// Derive a watch-only wallet from a mnemonic.
+///
+/// The returned descriptors are public (xpub, key origin, checksum). Signing keys are not
+/// stored on the wallet; a later sign call installs them from the mnemonic for that call only.
+pub fn create_wallet_from_mnemonic(
+    mnemonic: &str,
+    network: BitcoinNetwork,
+    address_type: AddressType,
+    account_id: u32,
+) -> Result<(CreateWalletResult, Wallet, ChangeSet), CryptoError> {
+    let private_descriptors =
+        descriptors::derive_descriptors(mnemonic, network, address_type, account_id)?;
+    let external_descriptor =
+        descriptors::public_descriptor_from_private(&private_descriptors.external_descriptor)?;
+    let internal_descriptor =
+        descriptors::public_descriptor_from_private(&private_descriptors.internal_descriptor)?;
+    let mut bdk_wallet = create_wallet(&external_descriptor, &internal_descriptor, network)?;
+    let first_address = get_new_address(&mut bdk_wallet);
+    let initial_changeset = bdk_wallet.take_staged().unwrap_or_default();
+    let changeset_json = serialize_changeset(&initial_changeset)?;
+    let create_wallet_result = CreateWalletResult {
+        external_descriptor,
+        internal_descriptor,
+        first_address,
+        changeset_json,
+    };
+    Ok((create_wallet_result, bdk_wallet, initial_changeset))
 }
 
 /// Create a new BDK wallet from external and internal descriptor strings.
@@ -55,8 +88,10 @@ pub fn create_wallet_with_bdk_network(
 
 /// Reload a previously persisted wallet from its descriptors and a `ChangeSet`.
 ///
-/// The descriptors must include private key material (xprv/tprv) for signing.
-/// The `ChangeSet` must be non-empty (BDK returns `None` for an empty changeset).
+/// Descriptors are public. The loaded wallet is watch-only; signing installs keys from the
+/// mnemonic for the duration of that call. The `ChangeSet` must be non-empty (BDK returns
+/// `None` for an empty changeset). A changeset written from the private form of the same
+/// descriptors still loads, because both forms share a descriptor id.
 ///
 /// For [`BitcoinNetwork::Testnet`], tries Testnet4 first (matches current Esplora defaults), then
 /// BDK's legacy Testnet3 so older persisted wallets still load.

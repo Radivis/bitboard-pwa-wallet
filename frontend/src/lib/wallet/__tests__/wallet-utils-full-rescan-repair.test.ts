@@ -13,6 +13,31 @@ vi.mock('sonner', () => ({
   },
 }))
 
+const signingLoad = vi.hoisted(() => ({
+  encryptedMnemonic: {
+    ciphertext: new Uint8Array([4]),
+    iv: new Uint8Array(12),
+    salt: new Uint8Array(16),
+    kdfPhc: 'kdf',
+  },
+}))
+
+vi.mock('@/db/database', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/db/database')>()
+  return { ...actual, getDatabase: () => ({}) }
+})
+
+vi.mock('@/db/wallet-persistence', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/db/wallet-persistence')>()
+  return {
+    ...actual,
+    getWalletSecretsEncrypted: vi.fn(async () => ({
+      mnemonic: signingLoad.encryptedMnemonic,
+      payload: signingLoad.encryptedMnemonic,
+    })),
+  }
+})
+
 const hoisted = vi.hoisted(() => {
   const fullScanAttempt = { n: 0 }
   const loadWalletMock = vi.fn().mockResolvedValue(true)
@@ -151,6 +176,9 @@ describe('runFullScanDashboardWalletSync repair path', () => {
       network: 'bitcoin',
       changesetJson: '{"x":1}',
       useEmptyChain: true,
+      encryptedMnemonic: signingLoad.encryptedMnemonic,
+      addressType: 'wpkh',
+      accountId: 0,
     })
     expect(hoisted.getCurrentAddressMock).toHaveBeenCalled()
   })
@@ -185,7 +213,12 @@ describe('runFullScanDashboardWalletSync repair path', () => {
     expect(orchestrateOnchainSyncThenSave).toHaveBeenCalledTimes(2)
     expect(hoisted.loadWalletMock).toHaveBeenCalledTimes(1)
     expect(hoisted.loadWalletMock).toHaveBeenCalledWith(
-      expect.objectContaining({ useEmptyChain: true }),
+      expect.objectContaining({
+        useEmptyChain: true,
+        encryptedMnemonic: signingLoad.encryptedMnemonic,
+        addressType: 'wpkh',
+        accountId: 0,
+      }),
     )
   })
 
@@ -233,7 +266,12 @@ describe('reloadActiveLoadedDescriptorWalletWithEmptyChain', () => {
     })
 
     expect(hoisted.loadWalletMock).toHaveBeenCalledWith(
-      expect.objectContaining({ useEmptyChain: true }),
+      expect.objectContaining({
+        useEmptyChain: true,
+        encryptedMnemonic: signingLoad.encryptedMnemonic,
+        addressType: 'wpkh',
+        accountId: 0,
+      }),
     )
   })
 })

@@ -1,6 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddressType } from '@/stores/walletStore'
 
+const signingLoad = vi.hoisted(() => ({
+  encryptedMnemonic: {
+    ciphertext: new Uint8Array([4]),
+    iv: new Uint8Array(12),
+    salt: new Uint8Array(16),
+    kdfPhc: 'kdf',
+  },
+}))
+
+vi.mock('@/db/database', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/db/database')>()
+  return { ...actual, getDatabase: () => ({}) }
+})
+
+vi.mock('@/db/wallet-persistence', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/db/wallet-persistence')>()
+  return {
+    ...actual,
+    getWalletSecretsEncrypted: vi.fn(async () => ({
+      mnemonic: signingLoad.encryptedMnemonic,
+      payload: signingLoad.encryptedMnemonic,
+    })),
+  }
+})
+
 const waitForCryptoWorkerHealthy = vi.fn()
 const resolveDescriptorWallet = vi.fn()
 const withPersistedChainMismatchRetry = vi.fn()
@@ -161,6 +186,17 @@ describe('onchain-load-lifecycle-orchestrator', () => {
   it('loaded implies commitLoadedDescriptorWallet and refreshWalletStoreFromLoadedBdk called', async () => {
     await orchestrateOnchainLoad(loadParams)
 
+    expect(withPersistedChainMismatchRetry).toHaveBeenCalledWith(
+      loadWallet,
+      expect.objectContaining({
+        externalDescriptor: 'ext',
+        internalDescriptor: 'int',
+        encryptedMnemonic: signingLoad.encryptedMnemonic,
+        addressType: AddressType.Taproot,
+        accountId: 0,
+        useEmptyChain: false,
+      }),
+    )
     expect(commitLoadedDescriptorWallet).toHaveBeenCalledWith({
       networkMode: 'testnet',
       addressType: AddressType.Taproot,

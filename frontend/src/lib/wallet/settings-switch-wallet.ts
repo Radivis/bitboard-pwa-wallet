@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import type { NetworkMode, AddressType } from '@/stores/walletStore'
 import { useWalletStore } from '@/stores/walletStore'
 import { useCryptoStore } from '@/stores/cryptoStore'
+import { signingContextForWalletLoad } from '@/lib/wallet/active-wallet-signing-load-params'
 import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
 import { errorMessage } from '@/lib/shared/utils'
 import { tryMapWalletSecretsError } from '@/lib/wallet/wallet-secrets-error-messages'
@@ -147,6 +148,11 @@ export async function switchDescriptorWallet(params: {
         targetAccountId,
       })
 
+      const signingContext = await signingContextForWalletLoad({
+        walletId: activeWalletId,
+        addressType: targetAddressType,
+        accountId: targetAccountId,
+      })
       const { usedEmptyChainFallback } =
         await loadWalletHandlingPersistedChainMismatch(loadWallet, {
           externalDescriptor: descriptorWallet.externalDescriptor,
@@ -154,6 +160,7 @@ export async function switchDescriptorWallet(params: {
           network: targetNetwork,
           changesetJson: descriptorWallet.changeSet,
           useEmptyChain: false,
+          ...signingContext,
         })
 
       const address = await getCurrentAddress()

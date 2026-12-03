@@ -15,6 +15,7 @@ import {
   validateEsploraUrl,
 } from '@/lib/wallet/bitcoin-utils'
 import { errorMessage, userFacingLifecycleErrorMessage } from '@/lib/shared/utils'
+import { signingContextForWalletLoad } from '@/lib/wallet/active-wallet-signing-load-params'
 import { withPersistedChainMismatchRetry } from '@/lib/wallet/persisted-chain-mismatch'
 import type { LoadWalletParams } from '@/workers/crypto-api'
 import type { AddressType, BitcoinNetwork } from '@/workers/crypto-types'
@@ -378,12 +379,14 @@ export async function reloadActiveLoadedDescriptorWalletWithEmptyChain(params: {
   })
   const { loadWallet, getCurrentAddress } = useCryptoStore.getState()
   const { setCurrentAddress } = useWalletStore.getState()
+  const signingContext = await signingContextForWalletLoad({ walletId, addressType, accountId })
   await loadWallet({
     externalDescriptor: descriptorWallet.externalDescriptor,
     internalDescriptor: descriptorWallet.internalDescriptor,
     network,
     changesetJson: descriptorWallet.changeSet,
     useEmptyChain: true,
+    ...signingContext,
   })
   const address = await getCurrentAddress()
   setCurrentAddress(address)

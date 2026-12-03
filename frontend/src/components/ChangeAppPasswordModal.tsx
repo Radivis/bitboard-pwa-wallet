@@ -16,7 +16,7 @@ import {
 import { AppPasswordFundsLossWarning } from '@/components/AppPasswordFundsLossWarning'
 import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
 import { reencryptAllWalletSecretsWithNewPassword } from '@/db/wallet-persistence'
-import { replaceWalletSecretsSession } from '@/lib/wallet/wallet-secrets-session'
+import { refreshActiveWalletSigningContextAfterPasswordChange } from '@/lib/wallet/refresh-active-wallet-signing-context'
 import { errorMessage } from '@/lib/shared/utils'
 import { DesignCardDescription } from '@/components/design/DesignCard'
 
@@ -65,7 +65,8 @@ export function ChangeAppPasswordModal({
         walletDb,
         oldPassword: params.current,
         newPassword: params.next,
-        afterReencrypt: () => replaceWalletSecretsSession(params.next),
+        afterReencrypt: () =>
+          refreshActiveWalletSigningContextAfterPasswordChange(params.next),
       })
     },
     onSuccess: () => {

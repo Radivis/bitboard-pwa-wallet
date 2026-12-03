@@ -86,22 +86,22 @@ async function migrateWalletIfPending(
     transform: async (payload) => {
       const pendingMigrations = await listPendingWalletDataMigrations(walletDb, walletId)
       appliedMigrationNames = pendingMigrations.map((migration) => migration.name)
-      return applyWalletDataMigrations(payload, pendingMigrations, context)
+      return await applyWalletDataMigrations(payload, pendingMigrations, context)
     },
     writeAlongsideInTransaction: (transaction) =>
       recordWalletDataMigrationsApplied(transaction, walletId, appliedMigrationNames),
   })
 }
 
-function applyWalletDataMigrations(
+async function applyWalletDataMigrations(
   payload: WalletSecretsPayload,
   migrations: readonly WalletDataMigration[],
   context: WalletDataMigrationContext,
-): WalletSecretsPayload {
+): Promise<WalletSecretsPayload> {
   let migratedPayload = payload
   for (const migration of migrations) {
     try {
-      migratedPayload = migration.migrate(migratedPayload, context)
+      migratedPayload = await migration.migrate(migratedPayload, context)
     } catch (migrationError) {
       throw new Error(`Migration "${migration.name}" failed`, { cause: migrationError })
     }

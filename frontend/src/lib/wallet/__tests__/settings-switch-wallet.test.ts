@@ -12,6 +12,31 @@ const mockSyncLoadedDescriptorWalletWithEsplora = vi.hoisted(() =>
   vi.fn().mockResolvedValue('completed' as const),
 )
 
+const signingLoad = vi.hoisted(() => ({
+  encryptedMnemonic: {
+    ciphertext: new Uint8Array([4]),
+    iv: new Uint8Array(12),
+    salt: new Uint8Array(16),
+    kdfPhc: 'kdf',
+  },
+}))
+
+vi.mock('@/db/database', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/db/database')>()
+  return { ...actual, getDatabase: () => ({}) }
+})
+
+vi.mock('@/db/wallet-persistence', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/db/wallet-persistence')>()
+  return {
+    ...actual,
+    getWalletSecretsEncrypted: vi.fn(async () => ({
+      mnemonic: signingLoad.encryptedMnemonic,
+      payload: signingLoad.encryptedMnemonic,
+    })),
+  }
+})
+
 vi.mock('sonner', () => ({
   toast: {
     info: vi.fn(),
@@ -293,6 +318,9 @@ describe('switchDescriptorWallet', () => {
       network: 'signet',
       changesetJson: '{}',
       useEmptyChain: false,
+      encryptedMnemonic: signingLoad.encryptedMnemonic,
+      addressType: 'taproot',
+      accountId: 0,
     })
     expect(mockLoadWallet).toHaveBeenNthCalledWith(2, {
       externalDescriptor: 'ext',
@@ -300,6 +328,9 @@ describe('switchDescriptorWallet', () => {
       network: 'signet',
       changesetJson: '{}',
       useEmptyChain: true,
+      encryptedMnemonic: signingLoad.encryptedMnemonic,
+      addressType: 'taproot',
+      accountId: 0,
     })
     expect(mockSyncLoadedDescriptorWalletWithEsplora).toHaveBeenCalledWith(
       expect.objectContaining({ fullScanNeeded: true }),

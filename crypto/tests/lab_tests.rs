@@ -70,6 +70,9 @@ fn build_and_sign_lab_transaction_returns_signed_tx() {
         FEE_RATE_SAT_PER_VB,
         &change_address,
         false,
+        &mnemonic,
+        "taproot",
+        0,
     )
     .expect("build and sign");
 
