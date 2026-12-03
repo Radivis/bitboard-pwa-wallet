@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { WALLET_DATA_MIGRATION_ORDER } from '@/db/data-migrations/data-migration-names'
+import {
+  PUBLIC_PAYLOAD_DESCRIPTORS_DATA_MIGRATION_NAME,
+  WALLET_DATA_MIGRATION_ORDER,
+} from '@/db/data-migrations/data-migration-names'
 import { WALLET_DATA_MIGRATIONS } from '@/db/data-migrations/wallet-data-migration-registry'
+import { extractMigrationNameFromErrorMessage } from '@/db/migrations/wallet-migration-failure-report'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import { AddressType, type WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
 import {
@@ -137,6 +141,36 @@ describe('applyPendingWalletDataMigrationsEncrypted', () => {
 
     expect(migrationDeps.decrypt).toHaveBeenCalledTimes(1)
     expect(migrationDeps.encrypt).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the migration failure reason on the error message', async () => {
+    const migrationDeps = depsReturning(
+      JSON.stringify(payload([descriptorWallet('testnet', '{}')])),
+    )
+    migrationDeps.toPublicDescriptor = async () => {
+      throw new Error('descriptor conversion failed')
+    }
+
+    let migrationError: unknown
+    try {
+      await applyPendingWalletDataMigrationsEncrypted(migrationDeps, {
+        encryptedPayload: payloadBlob,
+        historicalSignetOnchainChain: 'public-signet',
+        pendingMigrationNames: [...WALLET_DATA_MIGRATION_ORDER],
+      })
+    } catch (caught) {
+      migrationError = caught
+    }
+
+    expect(migrationError).toBeInstanceOf(Error)
+    const failedMigration = migrationError as Error
+    expect(failedMigration.message).toBe(
+      `Migration "${PUBLIC_PAYLOAD_DESCRIPTORS_DATA_MIGRATION_NAME}" failed: descriptor conversion failed`,
+    )
+    expect(extractMigrationNameFromErrorMessage(failedMigration.message)).toBe(
+      PUBLIC_PAYLOAD_DESCRIPTORS_DATA_MIGRATION_NAME,
+    )
+    expect((failedMigration.cause as Error).message).toBe('descriptor conversion failed')
   })
 
   it('lists migrations in WALLET_DATA_MIGRATION_ORDER', () => {

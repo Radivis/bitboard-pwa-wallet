@@ -29,7 +29,7 @@ const INTRODUCTION_GUIDE_ID = 'introduction'
 
 - A registered name in `data-migration-names.ts` never changes once shipped.
 - A registered `migrate` function keeps its behavior. Keep its logic in a module that exists only for that migration (like `signet-network-split-migration.ts`), not in a helper that other features keep editing.
-- Changed behavior is a new entry appended to `WALLET_DATA_MIGRATIONS`, never an edit to an existing one.
+- Changed wallet-migration behavior is a new migration, never an edit to an existing `migrate` function. Append the name to `WALLET_DATA_MIGRATION_ORDER` in `data-migration-names.ts` and add the matching `migrate` function in `wallet-data-migration-registry.ts`. The order list is what the main thread records as markers. The registry is what the crypto worker runs. `WALLET_DATA_MIGRATIONS` is derived from those two and is not edited by hand.
 
 ## Before shipping
 

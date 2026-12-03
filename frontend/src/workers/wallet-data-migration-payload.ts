@@ -65,6 +65,20 @@ async function applyOneWalletDataMigration(
   try {
     return await migration.migrate(payload, context)
   } catch (migrationError) {
-    throw new Error(`Migration "${migration.name}" failed`, { cause: migrationError })
+    throw walletDataMigrationFailedError(migration.name, migrationError)
   }
+}
+
+/**
+ * The reason is part of `message` because this error crosses Comlink, which
+ * keeps the message and can drop `cause`. The name prefix stays so the OPFS
+ * failure report can still parse it.
+ */
+function walletDataMigrationFailedError(migrationName: string, migrationError: unknown): Error {
+  const detail = migrationError instanceof Error ? migrationError.message : String(migrationError)
+  const message =
+    detail.length > 0
+      ? `Migration "${migrationName}" failed: ${detail}`
+      : `Migration "${migrationName}" failed`
+  return new Error(message, { cause: migrationError })
 }
