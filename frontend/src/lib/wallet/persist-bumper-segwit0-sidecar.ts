@@ -1,33 +1,12 @@
 import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
-import { loadWalletSecretsPayload } from '@/db/wallet-persistence'
 import {
-  findDescriptorWallet,
-  updateDescriptorWalletChangeset,
-} from '@/lib/wallet/descriptor-wallet-manager'
-import {
-  BUMPER_ACCOUNT_ID,
-  BUMPER_ADDRESS_TYPE,
-  bumperSidecarExportIsNewerThanRow,
-  shouldPersistBumperSegwit0Sidecar,
-} from '@/lib/wallet/bumper-segwit0-policy'
-import type {
-  BitcoinNetwork,
-  DescriptorWalletData,
-} from '@/lib/wallet/wallet-domain-types'
-
-async function loadExistingSegwit0DescriptorRow(params: {
-  walletId: number
-  network: BitcoinNetwork
-}): Promise<DescriptorWalletData | undefined> {
-  await ensureSchemaAndDataMigrated()
-  const secretsPayload = await loadWalletSecretsPayload(getDatabase(), params.walletId)
-  return findDescriptorWallet({
-    secretsPayload,
-    network: params.network,
-    addressType: BUMPER_ADDRESS_TYPE,
-    accountId: BUMPER_ACCOUNT_ID,
-  })
-}
+  getWalletSecretsEncrypted,
+  updateWalletSecretsEncryptedPayloadWithRetry,
+} from '@/db/wallet-persistence'
+import { shouldPersistBumperSegwit0Sidecar } from '@/lib/wallet/bumper-segwit0-policy'
+import type { BitcoinNetwork } from '@/lib/wallet/wallet-domain-types'
+import { ensureSecretsChannel } from '@/workers/secrets-channel'
+import { useCryptoStore } from '@/stores/cryptoStore'
 
 export async function persistBumperSegwit0SidecarIfAllowed(params: {
   walletId: number
@@ -47,30 +26,34 @@ export async function persistBumperSegwit0SidecarIfAllowed(params: {
     return false
   }
 
-  const existingRow = await loadExistingSegwit0DescriptorRow({
-    walletId: params.walletId,
-    network: params.network,
-  })
-  if (
-    existingRow != null &&
-    !bumperSidecarExportIsNewerThanRow({
-      exportSyncedAt: params.lastSuccessfulEsploraSyncAt,
-      exportChangesetJson: params.changesetJson,
-      rowLastSuccessfulEsploraSyncAt: existingRow.lastSuccessfulEsploraSyncAt,
-      rowChangesetJson: existingRow.changeSet,
+  await ensureSchemaAndDataMigrated()
+  await ensureSecretsChannel()
+  const walletDb = getDatabase()
+  const { payload } = await getWalletSecretsEncrypted(walletDb, params.walletId)
+  const { persistBumperSegwit0Sidecar } = useCryptoStore.getState()
+  const readNextPayload = (encryptedPayload: typeof payload) =>
+    persistBumperSegwit0Sidecar({
+      encryptedPayload,
+      network: params.network,
+      changesetJson: params.changesetJson,
+      markFullScanDone: params.markFullScanDone,
+      lastSuccessfulEsploraSyncAt: params.lastSuccessfulEsploraSyncAt,
     })
-  ) {
+
+  const preview = await readNextPayload(payload)
+  if (preview == null) {
     return false
   }
 
-  await updateDescriptorWalletChangeset({
+  let persisted = false
+  await updateWalletSecretsEncryptedPayloadWithRetry({
+    walletDb,
     walletId: params.walletId,
-    network: params.network,
-    addressType: BUMPER_ADDRESS_TYPE,
-    accountId: BUMPER_ACCOUNT_ID,
-    changesetJson: params.changesetJson,
-    markFullScanDone: params.markFullScanDone,
-    lastSuccessfulEsploraSyncAt: params.lastSuccessfulEsploraSyncAt,
+    transform: async (currentPayload) => {
+      const nextPayload = await readNextPayload(currentPayload)
+      persisted = nextPayload != null
+      return nextPayload
+    },
   })
-  return true
+  return persisted
 }

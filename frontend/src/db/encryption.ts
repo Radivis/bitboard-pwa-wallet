@@ -64,6 +64,17 @@ export async function decryptDataWithPassword(
   return getEncryptionWorker().decryptDataWithPassword(password, encrypted)
 }
 
+/**
+ * Decrypts a stored mnemonic ciphertext in the encryption worker.
+ * Returns the phrase only when it is a 12- or 24-word mnemonic.
+ */
+export async function revealStoredMnemonic(params: {
+  encryptedMnemonic: EncryptedBlob
+  password?: string
+}): Promise<string> {
+  return getEncryptionWorker().revealStoredMnemonic(params)
+}
+
 /** Whether `password` opens `encrypted`. The plaintext stays in the encryption worker. */
 export async function passwordOpensCiphertext(
   password: string,

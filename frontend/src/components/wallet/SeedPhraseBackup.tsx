@@ -6,10 +6,7 @@ import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
 import { getDatabase, ensureSchemaAndDataMigrated } from '@/db/database'
 import { useWalletNoMnemonicBackupFlag } from '@/db/hooks'
 import { clearWalletNoMnemonicBackupFlag } from '@/db/wallet-no-mnemonic-backup'
-import {
-  loadWalletSecrets,
-  loadWalletSecretsWithPassword,
-} from '@/db/wallet-persistence'
+import { revealWalletMnemonic } from '@/lib/wallet/reveal-wallet-mnemonic'
 import { invalidateWalletRelatedQueriesAndNotifyOtherTabs } from '@/lib/wallet/wallet-query-cache-sync'
 import { restoreNearZeroSecretsSessionForOperation } from '@/lib/wallet/restore-near-zero-secrets-session'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
@@ -95,8 +92,8 @@ export function SeedPhraseBackup() {
       const walletDb = getDatabase()
       const nearZeroReady = await restoreNearZeroSecretsSessionForOperation()
       if (nearZeroReady) {
-        const secrets = await loadWalletSecrets(walletDb, walletId)
-        revealMnemonicWords(secrets.mnemonic)
+        const mnemonic = await revealWalletMnemonic({ walletDb, walletId })
+        revealMnemonicWords(mnemonic)
         return
       }
       setShowPasswordPrompt(true)
@@ -105,12 +102,12 @@ export function SeedPhraseBackup() {
 
   const handleShowSeedPhrase = useCallback(async (password: string) => {
     await withSeedPhraseLoad(async (walletId) => {
-      const secrets = await loadWalletSecretsWithPassword(
-        getDatabase(),
-        password,
+      const mnemonic = await revealWalletMnemonic({
+        walletDb: getDatabase(),
         walletId,
-      )
-      revealMnemonicWords(secrets.mnemonic)
+        password,
+      })
+      revealMnemonicWords(mnemonic)
     }, 'Wrong password')
   }, [revealMnemonicWords, withSeedPhraseLoad])
 

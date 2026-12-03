@@ -523,6 +523,25 @@ describe('Wallet Persistence with Encryption', () => {
 
       expect(transformRuns).toBe(1)
     })
+
+    it('does not write when an encrypted payload transform returns null', async () => {
+      await saveWalletSecrets({
+        walletDb,
+        walletId,
+        secrets: sampleSecrets,
+      })
+      const before = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
+
+      await updateWalletSecretsEncryptedPayloadWithRetry({
+        walletDb,
+        walletId,
+        transform: async () => null,
+      })
+
+      const after = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
+      expect(after.revision).toBe(before.revision)
+      expect(after.payload).toEqual(before.payload)
+    })
   })
 })
 

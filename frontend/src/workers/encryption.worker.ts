@@ -106,6 +106,7 @@ const encryptionService: EncryptionService = {
   findFirstWalletIdWithSameMnemonic: sessionApi.findFirstWalletIdWithSameMnemonic,
   encryptDataWithPassword: sessionApi.encryptDataWithPassword,
   decryptDataWithPassword: sessionApi.decryptDataWithPassword,
+  revealStoredMnemonic: sessionApi.revealStoredMnemonic,
   passwordOpensCiphertext: sessionApi.passwordOpensCiphertext,
   reencryptSplitSecrets: sessionApi.reencryptSplitSecrets,
 

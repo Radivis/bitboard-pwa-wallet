@@ -46,14 +46,13 @@ Mnemonic:
 
 - **Seed phrase entry on import** (inherent): The user types or pastes the phrase into the page. The main thread sends it to the crypto worker for validation and derivation, and to the encryption worker for the duplicate check.
 - **New-wallet backup step** (inherent): The generated mnemonic is shown so the user can write it down.
-- **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The phrase is shown to the user. It uses `loadWalletSecrets` / `loadWalletSecretsWithPassword`, which also decrypt the payload even though only the mnemonic is displayed (implementation-driven).
+- **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The phrase is shown to the user. The encryption worker decrypts the mnemonic ciphertext and returns that string only when it is a 12- or 24-word mnemonic. Payload JSON is refused. The payload is not decrypted for this flow.
 
 Wallet payload (descriptor wallets, Lightning NWC connections, Arkade metadata):
 
 - **Lightning NWC connections** (`lightning-wallet-secrets`, `lightning-wallet-snapshot-persistence`, `lightning-dashboard-sync`): The NWC client runs on the main thread and needs the connection strings, which carry the NWC secret, to talk to the wallet service (inherent with the current NWC design). Reading and patching cached NWC snapshots also decrypts the whole payload (implementation-driven).
 - **Wallet data migrations** (`run-pending-wallet-data-migrations`, implementation-driven): Migrations transform the payload JSON in TypeScript inside the wallet-secrets CAS update. The `public-payload-descriptors` migration decrypts the old payload on the main thread once, the same way, and sends each descriptor string to the crypto worker to be rewritten in public form.
-- **On-chain sync timestamp** (`persistLastSuccessfulEsploraSyncAt`, implementation-driven): Writes `lastSuccessfulEsploraSyncAt` into the payload.
-- **Bumper SegWit v0 descriptor row** (`ensure-segwit0-descriptor-row`, `persist-bumper-segwit0-sidecar`, implementation-driven): Looks up the bumper descriptor wallet in the payload before creating or updating it.
+- **Bumper session open** (`resolveBumperHydrateForSessionOpen`): The crypto worker returns that one SegWit v0 row’s public descriptor, changeset, and full-scan flag. Hydrate restores from the changeset. The rest of the payload stays in the worker.
 - **Mainnet balance probe** (`mainnet-onchain-balance-probe`, implementation-driven): Reads every mainnet descriptor wallet to open short-lived WASM sessions for the balance check.
 
 Password-equivalent session secret:
@@ -64,7 +63,7 @@ Development only:
 
 - **E2E Bark fixture export** (`e2e-bark-regtest-control`): Returns the mnemonic to Playwright via `window`. Enabled only in dev builds with `VITE_E2E_BARK_REGTEST=true`.
 
-When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or a worker method that returns only the result the main thread needs (as the import duplicate check does). If the plaintext has to reach the main thread, add the flow to this list with its reason. A new production import of these decrypt helpers is rejected by `no-restricted-imports` in `frontend/eslint.config.js`; landing it means adding that file to the allowlist there and to this section. The rule is a tripwire for accidental static imports, not enforcement: it does not see dynamic `import()` or direct calls such as `getEncryptionWorker().decryptData(...)`.
+When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or a worker method that returns only the result the main thread needs (as the import duplicate check does). If the plaintext has to reach the main thread, add the flow to this list with its reason. A new production import of `decryptData`, `decryptDataWithPassword`, `revealStoredMnemonic`, `revealWalletMnemonic`, or the `loadWalletSecrets*` / `updateWalletSecretsPayloadWithRetry` helpers is rejected by `no-restricted-imports` in `frontend/eslint.config.js`; landing it means adding that file to the allowlist there and to this section. The rule is a tripwire for accidental static imports, not enforcement: it does not see dynamic `import()` or direct calls such as `getEncryptionWorker().decryptData(...)`. `revealStoredMnemonic` still refuses plaintext that is not a 12- or 24-word mnemonic. Moving the remaining implementation-driven payload readers off the main thread, and the content-security options that limit exfiltration if a script still obtains plaintext, are planned in [docs/future/main-thread-payload-and-csp.md](../docs/future/main-thread-payload-and-csp.md).
 
 **Storage**
 

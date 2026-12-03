@@ -32,6 +32,15 @@ const PERSISTENCE_IMPORT_GROUPS = [
 
 const RESTRICTED_ENCRYPTION_IMPORTS = ['decryptData', 'decryptDataWithPassword']
 
+const RESTRICTED_MNEMONIC_REVEAL_IMPORTS = ['revealStoredMnemonic']
+
+const REVEAL_WALLET_MNEMONIC_IMPORT_GROUPS = [
+  '@/lib/wallet/reveal-wallet-mnemonic',
+  '**/lib/wallet/reveal-wallet-mnemonic',
+]
+
+const RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS = ['revealWalletMnemonic']
+
 const RESTRICTED_PERSISTENCE_IMPORTS = [
   'loadWalletSecrets',
   'loadWalletSecretsPayload',
@@ -49,12 +58,34 @@ function namesExcept(allNames, allowedNames) {
 function mainThreadDecryptImportRestriction(allowed = {}) {
   const patterns = []
   const encryptionNames = namesExcept(RESTRICTED_ENCRYPTION_IMPORTS, allowed.encryption ?? [])
+  const mnemonicRevealNames = namesExcept(
+    RESTRICTED_MNEMONIC_REVEAL_IMPORTS,
+    allowed.mnemonicReveal ?? [],
+  )
+  const revealWalletMnemonicNames = namesExcept(
+    RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS,
+    allowed.revealWalletMnemonic ?? [],
+  )
   const persistenceNames = namesExcept(RESTRICTED_PERSISTENCE_IMPORTS, allowed.persistence ?? [])
 
   if (encryptionNames.length > 0) {
     patterns.push({
       group: ENCRYPTION_IMPORT_GROUPS,
       importNames: encryptionNames,
+      message: MAIN_THREAD_DECRYPT_MESSAGE,
+    })
+  }
+  if (mnemonicRevealNames.length > 0) {
+    patterns.push({
+      group: ENCRYPTION_IMPORT_GROUPS,
+      importNames: mnemonicRevealNames,
+      message: MAIN_THREAD_DECRYPT_MESSAGE,
+    })
+  }
+  if (revealWalletMnemonicNames.length > 0) {
+    patterns.push({
+      group: REVEAL_WALLET_MNEMONIC_IMPORT_GROUPS,
+      importNames: revealWalletMnemonicNames,
       message: MAIN_THREAD_DECRYPT_MESSAGE,
     })
   }
@@ -194,29 +225,27 @@ export default tseslint.config(
       'no-restricted-imports': mainThreadDecryptImportRestriction(),
     },
   },
+  allowMainThreadDecryptImports(['src/lib/wallet/reveal-wallet-mnemonic.ts'], {
+    mnemonicReveal: RESTRICTED_MNEMONIC_REVEAL_IMPORTS,
+  }),
+  allowMainThreadDecryptImports(['src/components/wallet/SeedPhraseBackup.tsx'], {
+    revealWalletMnemonic: RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS,
+  }),
   allowMainThreadDecryptImports(['src/db/wallet-persistence.ts'], {
     encryption: RESTRICTED_ENCRYPTION_IMPORTS,
   }),
   allowMainThreadDecryptImports(['src/db/near-zero-security.ts'], {
     encryption: RESTRICTED_ENCRYPTION_IMPORTS,
   }),
-  allowMainThreadDecryptImports(['src/components/wallet/SeedPhraseBackup.tsx'], {
-    persistence: ['loadWalletSecrets', 'loadWalletSecretsWithPassword'],
-  }),
   allowMainThreadDecryptImports(
     [
-      'src/lib/wallet/ensure-segwit0-descriptor-row.ts',
-      'src/lib/wallet/persist-bumper-segwit0-sidecar.ts',
       'src/lib/lightning/lightning-dashboard-sync.ts',
       'src/lib/esplora/mainnet-onchain-balance-probe.ts',
     ],
     { persistence: ['loadWalletSecretsPayload'] },
   ),
   allowMainThreadDecryptImports(
-    [
-      'src/lib/wallet/onchain-esplora-sync-metadata.ts',
-      'src/db/data-migrations/run-pending-wallet-data-migrations.ts',
-    ],
+    ['src/db/data-migrations/run-pending-wallet-data-migrations.ts'],
     { persistence: ['updateWalletSecretsPayloadWithRetry'] },
   ),
   allowMainThreadDecryptImports(

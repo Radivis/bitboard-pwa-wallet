@@ -19,6 +19,7 @@ import {
   requireSessionPassword,
   withSessionPassword,
 } from '@/workers/encryption-secrets-session'
+import { assertRevealableMnemonic } from '@/workers/revealable-mnemonic'
 
 export type SessionEncryptFn = (password: string, plaintext: string) => Promise<EncryptedBlob>
 export type SessionDecryptFn = (
@@ -103,6 +104,20 @@ export function createEncryptionServiceSessionApi(
 
     async decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string> {
       return doDecrypt(password, encrypted)
+    },
+
+    async revealStoredMnemonic(params: {
+      encryptedMnemonic: EncryptedBlob
+      password?: string
+    }): Promise<string> {
+      const { encryptedMnemonic, password } = params
+      const plaintext =
+        password != null
+          ? await doDecrypt(password, encryptedMnemonic)
+          : await withSessionPassword((sessionPassword) =>
+              doDecrypt(sessionPassword, encryptedMnemonic),
+            )
+      return assertRevealableMnemonic(plaintext)
     },
 
     async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {

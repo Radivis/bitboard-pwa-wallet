@@ -48,6 +48,15 @@ export interface EncryptionService {
   /** One-shot decrypt without an active wallet session. */
   decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string>
   /**
+   * Decrypts the mnemonic ciphertext and returns the phrase.
+   * With `password`, uses that one-shot password. Without it, uses the active secrets session.
+   * Plaintext that is not a 12- or 24-word mnemonic is rejected, so a payload blob cannot be read through this method.
+   */
+  revealStoredMnemonic(params: {
+    encryptedMnemonic: EncryptedBlob
+    password?: string
+  }): Promise<string>
+  /**
    * Decrypts `encrypted` with `password` and returns whether that succeeded.
    * The plaintext stays in the worker.
    */

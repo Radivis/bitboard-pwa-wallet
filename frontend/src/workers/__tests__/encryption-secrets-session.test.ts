@@ -12,7 +12,12 @@ import {
   createEncryptionServiceSessionApi,
   createSecretsSessionChannelApi,
 } from '@/workers/encryption-secrets-session-api'
+import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
+import { STORED_MNEMONIC_IS_NOT_A_PHRASE } from '@/workers/revealable-mnemonic'
+
+const TWELVE_WORD_MNEMONIC =
+  'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 
 function encryptedMnemonic(walletId: number, tag: number): EncryptedMnemonicForWallet {
   return {
@@ -160,5 +165,101 @@ describe('encryption-secrets-session', () => {
         encryptedMnemonic(20, 2),
       ]),
     ).resolves.toEqual({ outcome: 'undecryptable', walletId: 20 })
+  })
+
+  it('revealStoredMnemonic decrypts only the mnemonic blob with the session', async () => {
+    const mnemonicBlob: EncryptedBlob = {
+      ciphertext: new Uint8Array([4]),
+      iv: new Uint8Array([5]),
+      salt: new Uint8Array([6]),
+      kdfPhc: 'mnemonic-phc',
+    }
+    const decryptedBlobs: EncryptedBlob[] = []
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      async (_password, encrypted) => {
+        decryptedBlobs.push(encrypted)
+        return TWELVE_WORD_MNEMONIC
+      },
+    )
+
+    await api.beginSecretsSession('session-password')
+    await expect(api.revealStoredMnemonic({ encryptedMnemonic: mnemonicBlob })).resolves.toBe(
+      TWELVE_WORD_MNEMONIC,
+    )
+    expect(decryptedBlobs).toEqual([mnemonicBlob])
+  })
+
+  it('revealStoredMnemonic decrypts only the mnemonic blob with a one-shot password', async () => {
+    const mnemonicBlob: EncryptedBlob = {
+      ciphertext: new Uint8Array([7]),
+      iv: new Uint8Array([8]),
+      salt: new Uint8Array([9]),
+      kdfPhc: 'mnemonic-phc',
+    }
+    const decryptedBlobs: Array<{ password: string; encrypted: EncryptedBlob }> = []
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      async (password, encrypted) => {
+        decryptedBlobs.push({ password, encrypted })
+        return `  ${TWELVE_WORD_MNEMONIC}  `
+      },
+    )
+
+    await expect(
+      api.revealStoredMnemonic({
+        encryptedMnemonic: mnemonicBlob,
+        password: 'typed-password',
+      }),
+    ).resolves.toBe(TWELVE_WORD_MNEMONIC)
+    expect(decryptedBlobs).toEqual([{ password: 'typed-password', encrypted: mnemonicBlob }])
+    expect(isSecretsSessionActive()).toBe(false)
+  })
+
+  it('revealStoredMnemonic without a session or password throws', async () => {
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      async () => 'phrase',
+    )
+
+    await expect(
+      api.revealStoredMnemonic({
+        encryptedMnemonic: {
+          ciphertext: new Uint8Array([1]),
+          iv: new Uint8Array([2]),
+          salt: new Uint8Array([3]),
+          kdfPhc: 'phc',
+        },
+      }),
+    ).rejects.toThrow(MSG_SECRETS_SESSION_NOT_ACTIVE)
+  })
+
+  it('revealStoredMnemonic refuses payload JSON', async () => {
+    const payloadJson =
+      '{"lightningNwcConnections":[{"connectionString":"nostr+walletconnect://secret"}]}'
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      async () => payloadJson,
+    )
+
+    await expect(
+      api.revealStoredMnemonic({
+        encryptedMnemonic: {
+          ciphertext: new Uint8Array([1]),
+          iv: new Uint8Array([2]),
+          salt: new Uint8Array([3]),
+          kdfPhc: 'phc',
+        },
+        password: 'typed-password',
+      }),
+    ).rejects.toThrow(STORED_MNEMONIC_IS_NOT_A_PHRASE)
   })
 })
