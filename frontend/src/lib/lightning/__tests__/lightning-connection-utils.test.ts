@@ -12,7 +12,7 @@ function makeConn(
 ): ConnectedLightningWallet {
   return {
     label: 'L',
-    config: { type: 'nwc', connectionString: 'nostr+walletconnect://x' },
+    config: { type: 'nwc' },
     createdAt: '',
     ...partial,
   }

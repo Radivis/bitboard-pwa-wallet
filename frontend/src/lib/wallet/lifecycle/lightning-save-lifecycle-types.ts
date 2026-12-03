@@ -1,4 +1,5 @@
-import type { LightningConnectionsUpdate } from '@/lib/lightning/lightning-wallet-secrets'
+import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
+import type { LightningConnectionCommand } from '@/lib/lightning/lightning-wallet-secrets'
 import type { NwcSnapshotPatch } from '@/lib/lightning/lightning-wallet-snapshot-persistence'
 import type { NetworkMode } from '@/stores/walletStore'
 import type { SaveLifecyclePhase } from '@/lib/wallet/lifecycle/rail-lifecycle-types'
@@ -12,11 +13,18 @@ export type LightningSaveLifecycleSnapshot = {
   railScope: LightningRailScope | null
 }
 
+/** Filled with the public connection list the worker wrote. */
+export type WrittenLightningConnections = {
+  connections: ConnectedLightningWallet[]
+}
+
 export type LightningSaveConnectionsParams = {
   walletId: number
   networkMode: NetworkMode
-  /** Runs on the stored list inside the CAS. Must be idempotent: a retry runs it again. */
-  updateConnections: LightningConnectionsUpdate
+  /** Applied to the payload read under the wallet-secrets lock. A retry runs it again. */
+  command: LightningConnectionCommand
+  /** Receives the public list that was written, including rows another writer inserted. */
+  writtenConnections?: WrittenLightningConnections
 }
 
 export type LightningSaveSnapshotPatchesParams = {

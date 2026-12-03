@@ -29,6 +29,10 @@ vi.mock('../bark-factory', () => ({
   getBarkWorkerIfExists: () => null,
 }));
 
+vi.mock('../lightning/factory', () => ({
+  getLightningWorkerIfExists: () => null,
+}));
+
 describe('secrets-channel', () => {
   beforeEach(async () => {
     vi.clearAllMocks();

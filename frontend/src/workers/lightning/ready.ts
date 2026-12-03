@@ -1,0 +1,16 @@
+/**
+ * Starts the lightning worker and connects it to the encryption worker and the
+ * ciphertext DB host before any Lightning payload or NWC call.
+ */
+export async function ensureLightningWorkerReady(): Promise<void> {
+  const { getLightningWorker } = await import('@/workers/lightning/factory')
+  getLightningWorker()
+  const { ensureLightningWorkerSecretsChannel } = await import('@/workers/secrets-channel')
+  const { ensureLightningEncryptedSecretsHost } = await import(
+    '@/workers/lightning/persistence-channel'
+  )
+  const { ensureLightningE2eMockHost } = await import('@/workers/lightning/e2e-mock-channel')
+  await ensureLightningWorkerSecretsChannel()
+  await ensureLightningEncryptedSecretsHost()
+  await ensureLightningE2eMockHost()
+}

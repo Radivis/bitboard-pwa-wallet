@@ -6,18 +6,17 @@ import {
   getTxListDisplayAmountSats,
 } from '@/lib/wallet/bitcoin-utils'
 import { useWalletStore } from '@/stores/walletStore'
+import type { ConnectedLightningWallet, LightningPayment } from '@/lib/lightning/lightning-backend-service'
 import {
-  createBackendService,
-  type ConnectedLightningWallet,
-  type LightningPayment,
-} from '@/lib/lightning/lightning-backend-service'
+  getLightningConnectionBalance,
+  listLightningConnectionPayments,
+} from '@/lib/lightning/lightning-nwc-calls'
 import { getMatchingLightningConnectionsForDashboard } from '@/lib/lightning/lightning-connection-utils'
 import { runWithLightningConnectionSync } from '@/lib/wallet/lifecycle/lightning-sync-lifecycle-orchestrator'
 import { appQueryClient } from '@/lib/shared/app-query-client'
-import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
-import { loadWalletSecretsPayload } from '@/db/wallet-persistence'
+import { ensureSchemaAndDataMigrated } from '@/db/database'
 import {
-  snapshotMapFromPayload,
+  readNwcSnapshotMap,
   type NwcSnapshotPatch,
 } from '@/lib/lightning/lightning-wallet-snapshot-persistence'
 import type { NwcConnectionSnapshot } from '@/lib/wallet/wallet-domain-types'
@@ -93,14 +92,13 @@ function maxIsoTimestamp(a: string | undefined, b: string | undefined): string |
 }
 
 async function readSnapshotMapForActiveWallet(): Promise<
-  Map<string, NwcConnectionSnapshot | undefined>
+  Map<string, NwcConnectionSnapshot>
 > {
   const walletId = useWalletStore.getState().activeWalletId
   if (walletId == null) {
     return new Map()
   }
-  const payload = await loadWalletSecretsPayload(getDatabase(), walletId)
-  return snapshotMapFromPayload(payload)
+  return readNwcSnapshotMap(walletId)
 }
 
 /**
@@ -135,8 +133,10 @@ export async function fetchLightningPaymentsForActiveWallet(): Promise<
       const payments = await runWithLightningConnectionSync(
         lightningConnection.id,
         async () => {
-          const service = createBackendService(lightningConnection.config)
-          return service.listPayments()
+          return listLightningConnectionPayments({
+            walletId: lightningConnection.walletId,
+            connectionId: lightningConnection.id,
+          })
         },
       )
       const nowIso = new Date().toISOString()
@@ -224,8 +224,10 @@ export async function fetchLightningBalancesForDashboard(): Promise<LightningBal
   const settled = await Promise.allSettled(
     matches.map(async (lightningConnection) => {
       return runWithLightningConnectionSync(lightningConnection.id, async () => {
-        const service = createBackendService(lightningConnection.config)
-        const { balanceSats } = await service.getBalance()
+        const { balanceSats } = await getLightningConnectionBalance({
+          walletId: lightningConnection.walletId,
+          connectionId: lightningConnection.id,
+        })
         return {
           connectionId: lightningConnection.id,
           label: lightningConnection.label,

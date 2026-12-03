@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const updateLightningConnectionsForWallet = vi.fn()
+const applyLightningConnectionCommand = vi.fn()
 const batchApplyNwcSnapshotPatches = vi.fn()
 const invalidateLightningDashboardQueries = vi.fn()
 const invalidateLightningSyncMetadataQueries = vi.fn()
 
 vi.mock('@/lib/lightning/lightning-wallet-secrets', () => ({
-  updateLightningConnectionsForWallet: (...args: unknown[]) =>
-    updateLightningConnectionsForWallet(...args),
+  applyLightningConnectionCommand: (...args: unknown[]) =>
+    applyLightningConnectionCommand(...args),
 }))
 
 vi.mock('@/lib/lightning/lightning-wallet-snapshot-persistence', () => ({
@@ -41,7 +41,7 @@ describe('lightning-save-lifecycle-orchestrator', () => {
   beforeEach(() => {
     resetLightningSaveLifecycleStateForTests()
     vi.clearAllMocks()
-    updateLightningConnectionsForWallet.mockResolvedValue(undefined)
+    applyLightningConnectionCommand.mockResolvedValue([])
     batchApplyNwcSnapshotPatches.mockResolvedValue(undefined)
   })
 
@@ -71,11 +71,11 @@ describe('lightning-save-lifecycle-orchestrator', () => {
   it('save connections list success', async () => {
     await orchestrateLightningSaveConnections({
       ...railScope,
-      updateConnections: () => [],
+      command: { kind: 'remove', connectionId: 'conn-1' },
     })
 
     expect(getLightningSaveLifecycleSnapshot().savePhase).toBe('not-saving')
-    expect(updateLightningConnectionsForWallet).toHaveBeenCalled()
+    expect(applyLightningConnectionCommand).toHaveBeenCalled()
   })
 
   it('save failure sets save-error', async () => {

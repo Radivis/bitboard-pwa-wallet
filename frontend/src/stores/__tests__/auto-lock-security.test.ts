@@ -36,6 +36,7 @@ vi.mock('@/workers/secrets-channel', () => ({
   resetSecretsChannel: resetSecretsChannelMock,
   resetArkadeWorkerSecretsChannel: vi.fn(),
   resetBarkWorkerSecretsChannel: vi.fn(),
+  resetLightningWorkerSecretsChannel: vi.fn(),
 }))
 
 vi.mock('@/lib/wallet/wallet-secrets-session', () => ({

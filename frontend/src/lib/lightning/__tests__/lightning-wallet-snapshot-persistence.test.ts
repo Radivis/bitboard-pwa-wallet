@@ -1,26 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LightningPayment } from '@/lib/lightning/lightning-backend-service'
 import type { WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
-import {
-  updateWalletSecretsPayloadWithRetry,
-} from '@/db/wallet-persistence'
 
-vi.mock('@/db/database', () => ({
-  getDatabase: vi.fn(() => ({})),
+const applyNwcSnapshotPatches = vi.fn()
+
+vi.mock('@/workers/lightning/ready', () => ({
+  ensureLightningWorkerReady: async () => undefined,
 }))
 
-vi.mock('@/db/wallet-persistence', () => ({
-  loadWalletSecretsPayload: vi.fn(),
-  updateWalletSecretsPayloadWithRetry: vi.fn(),
-}))
-
-vi.mock('@/db/encryption', () => ({
-  encryptData: vi.fn(async (plaintext: string) => ({
-    ciphertext: new TextEncoder().encode(plaintext),
-    iv: new Uint8Array(12),
-    salt: new Uint8Array(16),
-    kdfPhc: '$argon2id$v=19$m=65536,t=3,p=4',
-  })),
+vi.mock('@/workers/lightning/factory', () => ({
+  getLightningWorker: () => ({
+    applyNwcSnapshotPatches,
+  }),
 }))
 
 import {
@@ -161,24 +152,28 @@ describe('applyNwcSnapshotPatchesToPayload', () => {
 describe('batchApplyNwcSnapshotPatches', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    applyNwcSnapshotPatches.mockResolvedValue(undefined)
   })
 
-  it('delegates to shared payload CAS helper', async () => {
-    vi.mocked(updateWalletSecretsPayloadWithRetry).mockResolvedValue(undefined)
+  it('sends patches to the lightning worker', async () => {
+    const patches = [
+      {
+        connectionId: 'c1',
+        balance: { balanceSats: 100, balanceUpdatedAt: '2020-01-03T00:00:00.000Z' },
+      },
+    ]
 
     await batchApplyNwcSnapshotPatches({
       walletId: 1,
-      patches: [
-        {
-          connectionId: 'c1',
-          balance: { balanceSats: 100, balanceUpdatedAt: '2020-01-03T00:00:00.000Z' },
-        },
-      ],
+      patches,
     })
 
-    expect(updateWalletSecretsPayloadWithRetry).toHaveBeenCalledTimes(1)
-    const retryArg = vi.mocked(updateWalletSecretsPayloadWithRetry).mock.calls[0][0]
-    expect(retryArg.walletId).toBe(1)
-    expect(typeof retryArg.transform).toBe('function')
+    expect(applyNwcSnapshotPatches).toHaveBeenCalledTimes(1)
+    expect(applyNwcSnapshotPatches).toHaveBeenCalledWith({ walletId: 1, patches })
+  })
+
+  it('does not call the worker when there are no patches', async () => {
+    await batchApplyNwcSnapshotPatches({ walletId: 1, patches: [] })
+    expect(applyNwcSnapshotPatches).not.toHaveBeenCalled()
   })
 })

@@ -1,4 +1,4 @@
-import { updateLightningConnectionsForWallet } from '@/lib/lightning/lightning-wallet-secrets'
+import { applyLightningConnectionCommand } from '@/lib/lightning/lightning-wallet-secrets'
 import { batchApplyNwcSnapshotPatches } from '@/lib/lightning/lightning-wallet-snapshot-persistence'
 import {
   invalidateLightningDashboardQueries,
@@ -41,10 +41,13 @@ function railScopeFromParams(
 
 async function runSaveBody(params: LightningSaveParams): Promise<void> {
   if (params.saveKind === 'connections') {
-    await updateLightningConnectionsForWallet({
+    const writtenConnections = await applyLightningConnectionCommand({
       walletId: params.walletId,
-      updateConnections: params.updateConnections,
+      command: params.command,
     })
+    if (params.writtenConnections != null) {
+      params.writtenConnections.connections = writtenConnections
+    }
     return
   }
 

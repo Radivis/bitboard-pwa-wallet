@@ -1,6 +1,6 @@
 # Main-thread payload work and CSP exfiltration
 
-Planning note for the remaining security-architecture work after public payload descriptors, the worker-side password check and re-encryption, and the decrypt-import lint. Steps 1–5 below are implemented. Steps 6–7 and the CSP section are not. Each remaining step is meant to become its own implementation plan. Do not treat this file as that plan.
+Planning note for the remaining security-architecture work after public payload descriptors, the worker-side password check and re-encryption, and the decrypt-import lint. Steps 1–6 below are implemented. Step 7 and the CSP section are not. Each remaining step is meant to become its own implementation plan. Do not treat this file as that plan.
 
 Related:
 
@@ -22,6 +22,7 @@ Related:
 - **Step 3 is done.** `ensureBumperSegwit0Row` returns that row's public descriptor, changeset, and full-scan flag. `persistBumperSegwit0Sidecar` returns only the next payload ciphertext, or null when the export is not newer. An existing row is read outside the wallet-secrets writer lock. The lock is taken only when a ciphertext will be stored, and the patch runs again against the current blob.
 - **Step 4 is done.** `sumMainnetOnChainBalanceFromEncryptedPayload` decrypts the payload in the crypto worker, opens ephemeral sessions for mainnet descriptor rows, and returns the satoshi total or an unverifiable flag.
 - **Step 5 is done.** `migrateWalletSecretsPayload` decrypts the payload in the crypto worker, runs the wallet data migrations, and returns ciphertext. The main thread sends the pending migration names and the historical Signet chain, then writes the ciphertext and markers with the CAS revision check.
+- **Step 6 is done.** Lightning connection-list edits, snapshot reads and writes, and NWC calls run in the lightning worker. The page receives connection ids, labels, balances, and payment rows. The connect form still holds a pasted URI until save.
 
 The allowlist is the inventory for the steps that are still open. `decryptData` itself stays exported, so a dynamic `import()` or `getEncryptionWorker().decryptData(...)` still bypasses the lint. `revealStoredMnemonic` has the same static-import tripwire, and it also refuses non-mnemonic plaintext.
 
@@ -55,7 +56,7 @@ Do them in this order. Each one removes a production file from the decrypt allow
 
 5. **Done. Wallet data migrations.** `runPendingWalletDataMigrations` calls `migrateWalletSecretsPayload`. The crypto worker decrypts the payload, runs the TypeScript migrations, and returns ciphertext. The main thread sends the pending migration names and the historical Signet chain, and writes the ciphertext and markers with the CAS revision check. Shipped migrations are unchanged. New migrations are added on the worker registry.
 
-6. **Lightning persistence, then the NWC client.** `lightning-wallet-secrets.ts` and `lightning-wallet-snapshot-persistence.ts` decrypt and write the payload so the main thread can store connection strings and snapshots. `lightning-dashboard-sync.ts` decrypts to read them. The connection string contains the NWC secret, and the NWC client runs on the main thread, so the secret has to reach that client until the client moves. Split the plan: first, snapshot and connection-list edits run in a worker and the main thread receives only what the current client call needs; second, move the NWC client into that worker so the secret never crosses back.
+6. **Done. Lightning persistence and the NWC client.** Snapshot and connection-list edits run in the lightning worker. The worker returns connection ids, labels, balances, and payment rows. Stored connection strings stay in the worker, and the NWC client runs there too. The connect form still holds a URI while the user is pasting it.
 
 7. **Drop main-thread decrypt.** When steps 1–6 are done, stop exporting `decryptData` and `decryptDataWithPassword` to the page, and delete `loadWalletSecrets*` / `updateWalletSecretsPayloadWithRetry` from the main-thread API. The allowlist should then be empty for production code. Near-zero and the dev-only Bark export stay documented exceptions only if they still need a narrow helper; they should not take the whole payload.
 

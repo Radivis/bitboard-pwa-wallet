@@ -237,17 +237,6 @@ export default tseslint.config(
   allowMainThreadDecryptImports(['src/db/near-zero-security.ts'], {
     encryption: RESTRICTED_ENCRYPTION_IMPORTS,
   }),
-  allowMainThreadDecryptImports(
-    ['src/lib/lightning/lightning-dashboard-sync.ts'],
-    { persistence: ['loadWalletSecretsPayload'] },
-  ),
-  allowMainThreadDecryptImports(
-    [
-      'src/lib/lightning/lightning-wallet-secrets.ts',
-      'src/lib/lightning/lightning-wallet-snapshot-persistence.ts',
-    ],
-    { persistence: ['loadWalletSecretsPayload', 'updateWalletSecretsPayloadWithRetry'] },
-  ),
   allowMainThreadDecryptImports(['src/lib/bark/e2e/e2e-bark-regtest-control.ts'], {
     persistence: ['loadWalletSecrets'],
   }),

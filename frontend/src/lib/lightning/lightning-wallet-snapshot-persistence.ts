@@ -1,8 +1,3 @@
-import { getDatabase } from '@/db/database'
-import {
-  loadWalletSecretsPayload,
-  updateWalletSecretsPayloadWithRetry,
-} from '@/db/wallet-persistence'
 import type { LightningPayment } from '@/lib/lightning/lightning-backend-service'
 import { capLightningPaymentsForSnapshot } from '@/lib/lightning/lightning-snapshot-payload'
 import type { NwcConnectionSnapshot, WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
@@ -79,8 +74,16 @@ export function applyNwcSnapshotPatchesToPayload(
   }
 }
 
+async function lightningWorker() {
+  const { ensureLightningWorkerReady } = await import('@/workers/lightning/ready')
+  const { getLightningWorker } = await import('@/workers/lightning/factory')
+  await ensureLightningWorkerReady()
+  return getLightningWorker()
+}
+
 /**
- * Applies snapshot patches in one decrypt + encrypt cycle.
+ * Applies snapshot patches in one decrypt + encrypt cycle inside the lightning worker.
+ * The page receives no payload and no connection strings.
  */
 export async function batchApplyNwcSnapshotPatches(params: {
   walletId: number
@@ -89,27 +92,26 @@ export async function batchApplyNwcSnapshotPatches(params: {
   const { walletId, patches } = params
   if (patches.length === 0) return
 
-  await updateWalletSecretsPayloadWithRetry({
-    walletDb: getDatabase(),
-    walletId,
-    transform: async (payload) =>
-      applyNwcSnapshotPatchesToPayload(payload, patches),
-  })
+  const worker = await lightningWorker()
+  await worker.applyNwcSnapshotPatches({ walletId, patches })
 }
 
 export async function loadNwcSnapshotForConnection(params: {
   walletId: number
   connectionId: string
 }): Promise<NwcConnectionSnapshot | undefined> {
-  const { walletId, connectionId } = params
-  const payload = await loadWalletSecretsPayload(
-    getDatabase(),
-    walletId,
-  )
-  const nwcConnection = payload.lightningNwcConnections.find(
-    (storedConnection) => storedConnection.id === connectionId,
-  )
-  return nwcConnection?.nwcSnapshot
+  const worker = await lightningWorker()
+  const snapshot = await worker.readNwcSnapshot(params)
+  return snapshot ?? undefined
+}
+
+/** Snapshot rows for one wallet, without connection strings. */
+export async function readNwcSnapshotMap(
+  walletId: number,
+): Promise<Map<string, NwcConnectionSnapshot>> {
+  const worker = await lightningWorker()
+  const snapshots = await worker.readNwcSnapshots(walletId)
+  return new Map(Object.entries(snapshots))
 }
 
 export function snapshotMapFromPayload(

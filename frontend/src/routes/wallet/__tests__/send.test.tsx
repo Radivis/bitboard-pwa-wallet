@@ -90,7 +90,7 @@ const mockConnections = [
     walletId: 1,
     label: 'Hub A',
     networkMode: 'signet' as const,
-    config: { type: 'nwc' as const, connectionString: 'nostr+walletconnect://a' },
+    config: { type: 'nwc' as const },
     createdAt: '',
   },
 ]
