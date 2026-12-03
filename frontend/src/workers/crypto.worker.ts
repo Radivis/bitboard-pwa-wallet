@@ -482,6 +482,34 @@ const cryptoService = {
     );
   },
 
+  async changesetWithSyntheticConfirmedReceive(params: {
+    externalDescriptor: string;
+    internalDescriptor: string;
+    network: BitcoinNetwork;
+    changesetJson: string;
+    amountSats: number;
+  }): Promise<string> {
+    if (!import.meta.env.DEV) {
+      throw new Error('Synthetic confirmed receive is only available in dev builds');
+    }
+    const {
+      externalDescriptor,
+      internalDescriptor,
+      network,
+      changesetJson,
+      amountSats,
+    } = params;
+    return invokeWasmCrypto((wasmModule) =>
+      wasmModule.changeset_with_synthetic_confirmed_receive(
+        externalDescriptor,
+        internalDescriptor,
+        network,
+        changesetJson,
+        BigInt(amountSats),
+      ),
+    );
+  },
+
   async getNewAddress(): Promise<string> {
     return invokeWasmCrypto((wasmModule) => wasmModule.get_new_address());
   },

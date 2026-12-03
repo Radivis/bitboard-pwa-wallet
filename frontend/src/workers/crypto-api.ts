@@ -80,6 +80,14 @@ export interface SumMainnetOnChainBalanceFromEncryptedPayloadParams {
   encryptedPayload: EncryptedBlobForDb;
 }
 
+export interface ChangesetWithSyntheticConfirmedReceiveParams {
+  externalDescriptor: string;
+  internalDescriptor: string;
+  network: BitcoinNetwork;
+  changesetJson: string;
+  amountSats: number;
+}
+
 export interface BuildAndSignLabTransactionParams {
   utxosJson: string;
   toAddress: string;
@@ -313,6 +321,14 @@ export interface CryptoService {
   sumMainnetOnChainBalanceFromEncryptedPayload(
     params: SumMainnetOnChainBalanceFromEncryptedPayloadParams,
   ): Promise<MainnetOnChainBalanceFromPayload>;
+
+  /**
+   * Local confirmed credit on one descriptor wallet. Does not broadcast.
+   * Dev builds only. The returned changeset is what to persist.
+   */
+  changesetWithSyntheticConfirmedReceive(
+    params: ChangesetWithSyntheticConfirmedReceiveParams,
+  ): Promise<string>;
 
   getNewAddress(): Promise<string>;
   getCurrentAddress(): Promise<string>;

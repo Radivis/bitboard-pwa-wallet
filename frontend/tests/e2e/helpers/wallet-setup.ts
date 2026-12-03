@@ -1,5 +1,6 @@
 import { type Page, expect } from '@playwright/test'
 import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
+import { goToWalletTab } from './wallet-nav'
 
 export const TEST_MNEMONIC = TEST_MNEMONIC_12
 
@@ -64,12 +65,7 @@ export async function dismissSetupUnlockIfPresent(page: Page, password: string) 
   await expect(heading).not.toBeVisible({ timeout: 60_000 })
 }
 
-export async function createWalletViaUI(page: Page) {
-  await page.goto('/setup')
-  await page.getByRole('button', { name: 'Create New Wallet' }).click()
-
-  await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
-
+export async function finishCreateWalletFromGenerateStep(page: Page): Promise<void> {
   await expect(page.getByText('Step 1 of 3')).toBeVisible()
   const generateButton = page.getByRole('button', { name: 'Generate & Continue' })
   await expect(generateButton).toBeEnabled()
@@ -103,6 +99,33 @@ export async function createWalletViaUI(page: Page) {
     timeout: 60_000,
   })
   await expectNoInitialWalletSyncErrorToast(page)
+}
+
+export async function createWalletViaUI(page: Page) {
+  await page.goto('/setup')
+  await page.getByRole('button', { name: 'Create New Wallet' }).click()
+
+  await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
+  await finishCreateWalletFromGenerateStep(page)
+}
+
+/** Adds a wallet while the app password session is already unlocked. */
+export async function createAdditionalWalletViaUI(page: Page): Promise<void> {
+  await goToWalletTab(page, 'Management')
+  await page.getByRole('button', { name: 'Add Wallet' }).click()
+  await page.getByRole('button', { name: 'Create New Wallet' }).click()
+  await dismissSetupUnlockIfPresent(page, TEST_PASSWORD)
+  await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
+  await finishCreateWalletFromGenerateStep(page)
+}
+
+export async function renameActiveWallet(page: Page, walletName: string): Promise<void> {
+  await goToWalletTab(page, 'Management')
+  const nameInput = page.getByLabel('Wallet name')
+  await expect(nameInput).toBeVisible()
+  await nameInput.fill(walletName)
+  await page.getByRole('button', { name: 'Save name' }).click()
+  await expect(page.getByText('Wallet name updated')).toBeVisible()
 }
 
 export async function importWalletViaUI(

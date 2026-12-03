@@ -83,4 +83,15 @@ impl WalletSession {
     pub fn reveal_next_external_address(&mut self) -> String {
         wallet::get_new_address(&mut self.wallet)
     }
+
+    /// Stage a local confirmed credit. Does not broadcast. Call [`Self::export_changeset`] after.
+    pub fn stage_synthetic_confirmed_receive(
+        &mut self,
+        amount_sats: u64,
+    ) -> Result<(), CryptoError> {
+        crate::synthetic_confirmed_receive::stage_synthetic_confirmed_receive(
+            &mut self.wallet,
+            amount_sats,
+        )
+    }
 }
