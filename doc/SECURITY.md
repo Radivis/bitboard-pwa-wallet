@@ -31,6 +31,8 @@ For **reporting vulnerabilities** in Bitcoin Codex, see the repository root [SEC
 - A **MessageChannel** connects the encryption worker and the crypto worker; the main thread creates the channel and passes one port to each worker (using Comlink `transfer()` so ports are transferred, not cloned). It never reads from that channel.
 - Decrypt/encrypt for “resolve descriptor wallet” and “update changeset” run via this channel: crypto worker requests decrypt/encrypt from the encryption worker over the port; plaintext secrets stay in the workers. On these paths the main thread only passes encrypted blobs between the crypto worker and the app’s DB layer. DB operations are initiated from the main thread via Kysely; the actual SQLite/OPFS access is performed by the WaSqlite worker (Kysely’s `WaSqliteWorkerDialect`), not the main thread.
 - The import duplicate check keeps stored mnemonics in the encryption worker: the main thread sends the pasted phrase plus each wallet id and its mnemonic ciphertext, and the worker returns only the first matching wallet id. The check does not count as an in-flight session operation, so locking can end the session while it runs; the next wallet's decrypt then fails and the import aborts.
+- **Change app password and near-zero upgrade** (`reencryptAllWalletSecretsWithNewPassword`) work the same way: the encryption worker decrypts each wallet’s payload and mnemonic with the old password and encrypts the same plaintext with the new one. The main thread only reads and writes ciphertext. The passwords themselves still cross the main thread: the user types them, and near-zero mode unwraps its session secret there before passing it in as the old password.
+- The **password check before signed wallet export** (`useWalletBackupExport`) tries the typed password on the active wallet’s payload ciphertext in the encryption worker and returns only whether it opened. The payload and the mnemonic use the same app password, so the mnemonic is not decrypted for this check.
 - The **receiving descriptor** on Receive is read the same way: the crypto worker decrypts the payload over the channel, strips the private key from the stored descriptor, and returns only the public form (extended public key with key origin and checksum).
 - The channel is established by `ensureSecretsChannel()` after `beginWalletSecretsSession(password)` on unlock. When the user manually locks the wallet, workers flush pending ciphertext writes, the crypto and arkade workers are terminated, `endWalletSecretsSession()` clears the password from the encryption worker, and `resetSecretsChannel()` is called so the next unlock re-establishes ports for new workers.
 
@@ -45,8 +47,6 @@ Mnemonic:
 - **Seed phrase entry on import** (inherent): The user types or pastes the phrase into the page. The main thread sends it to the crypto worker for validation and derivation, and to the encryption worker for the duplicate check.
 - **New-wallet backup step** (inherent): The generated mnemonic is shown so the user can write it down.
 - **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The phrase is shown to the user. It uses `loadWalletSecrets` / `loadWalletSecretsWithPassword`, which also decrypt the payload even though only the mnemonic is displayed (implementation-driven).
-- **Change app password and near-zero upgrade** (`reencryptAllWalletSecretsWithNewPassword`, implementation-driven): Every wallet’s mnemonic and payload is decrypted with the old password on the main thread and encrypted again with the new one. Moving the whole decrypt-and-re-encrypt step into the encryption worker would keep plaintext there.
-- **Password check before signed wallet export** (`useWalletBackupExport`, implementation-driven): To confirm the signing password matches the app password, the active wallet’s secrets are fully decrypted, including the mnemonic. Only the success or failure of the decrypt is needed.
 
 Wallet payload (descriptor wallets, Lightning NWC connections, Arkade metadata):
 
@@ -64,7 +64,7 @@ Development only:
 
 - **E2E Bark fixture export** (`e2e-bark-regtest-control`): Returns the mnemonic to Playwright via `window`. Enabled only in dev builds with `VITE_E2E_BARK_REGTEST=true`.
 
-When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or a worker method that returns only the result the main thread needs (as the import duplicate check does). If the plaintext has to reach the main thread, add the flow to this list with its reason.
+When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or a worker method that returns only the result the main thread needs (as the import duplicate check does). If the plaintext has to reach the main thread, add the flow to this list with its reason. A new production import of these decrypt helpers is rejected by `no-restricted-imports` in `frontend/eslint.config.js`; landing it means adding that file to the allowlist there and to this section. The rule is a tripwire for accidental static imports, not enforcement: it does not see dynamic `import()` or direct calls such as `getEncryptionWorker().decryptData(...)`.
 
 **Storage**
 

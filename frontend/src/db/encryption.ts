@@ -3,6 +3,7 @@ import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type {
   EncryptedMnemonicForWallet,
   SameMnemonicSearchResult,
+  SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
 
 /** Re-export so wallet-persistence and tests keep the same import shape. */
@@ -61,4 +62,24 @@ export async function decryptDataWithPassword(
   encrypted: EncryptedBlob,
 ): Promise<string> {
   return getEncryptionWorker().decryptDataWithPassword(password, encrypted)
+}
+
+/** Whether `password` opens `encrypted`. The plaintext stays in the encryption worker. */
+export async function passwordOpensCiphertext(
+  password: string,
+  encrypted: EncryptedBlob,
+): Promise<boolean> {
+  return getEncryptionWorker().passwordOpensCiphertext(password, encrypted)
+}
+
+/**
+ * Re-wraps each wallet's payload and mnemonic under `newPassword`.
+ * Plaintext stays in the encryption worker. The caller writes the returned blobs.
+ */
+export async function reencryptSplitSecrets(
+  oldPassword: string,
+  newPassword: string,
+  rows: readonly SplitSecretsCiphertextRow[],
+): Promise<SplitSecretsCiphertextRow[]> {
+  return getEncryptionWorker().reencryptSplitSecrets(oldPassword, newPassword, rows)
 }

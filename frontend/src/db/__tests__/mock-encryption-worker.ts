@@ -8,8 +8,13 @@ import { ARGON2_KDF_PHC_PRODUCTION } from '@/lib/shared/kdf-phc-constants'
 import type {
   EncryptedMnemonicForWallet,
   SameMnemonicSearchResult,
+  SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
-import { decryptOrNull } from '@/workers/encryption-secrets-session-api'
+import {
+  decryptOrNull,
+  passwordOpensCiphertext as ciphertextOpensWithPassword,
+  reencryptSplitSecrets as rewrapSplitSecrets,
+} from '@/workers/password-ciphertext-ops'
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import { MSG_SECRETS_SESSION_ALREADY_ACTIVE } from '@/workers/encryption-secrets-session'
 
@@ -22,8 +27,9 @@ let beforeNextEncryptWithPassword: (() => Promise<void>) | null = null
 const CONCURRENT_WRITE_HEAD_START_MS = 20
 
 /**
- * On the next `encryptDataWithPassword` (a password re-encrypt has read every wallet by then),
- * starts `concurrentWrite` and gives it a short head start before the re-encrypt continues.
+ * On the next password re-wrap, after every wallet has been decrypted, or the next
+ * `encryptDataWithPassword`: starts `concurrentWrite` and gives it a short head start
+ * before encryption continues.
  */
 export function interleaveBeforeNextEncryptWithPassword(concurrentWrite: () => Promise<void>): {
   awaitConcurrentWrite: () => Promise<void>
@@ -149,6 +155,25 @@ export function getMockEncryptionWorker() {
 
     async decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string> {
       return decryptWithPassword(password, encrypted)
+    },
+
+    async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {
+      return ciphertextOpensWithPassword(password, encrypted, decryptWithPassword)
+    },
+
+    async reencryptSplitSecrets(
+      oldPassword: string,
+      newPassword: string,
+      rows: readonly SplitSecretsCiphertextRow[],
+    ): Promise<SplitSecretsCiphertextRow[]> {
+      return rewrapSplitSecrets(
+        oldPassword,
+        newPassword,
+        rows,
+        decryptWithPassword,
+        encryptWithPassword,
+        runBeforeNextEncryptWithPasswordHook,
+      )
     },
   }
 }

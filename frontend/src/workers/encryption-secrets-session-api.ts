@@ -3,7 +3,13 @@ import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type {
   EncryptedMnemonicForWallet,
   SameMnemonicSearchResult,
+  SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
+import {
+  decryptOrNull,
+  passwordOpensCiphertext as ciphertextOpensWithPassword,
+  reencryptSplitSecrets as rewrapSplitSecrets,
+} from '@/workers/password-ciphertext-ops'
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import {
   beginSecretsSession,
@@ -19,19 +25,6 @@ export type SessionDecryptFn = (
   password: string,
   encrypted: EncryptedBlob,
 ) => Promise<string>
-
-/** Maps a failed decrypt to null. The password is resolved by the caller, so session errors still throw. */
-export async function decryptOrNull(
-  doDecrypt: SessionDecryptFn,
-  password: string,
-  encrypted: EncryptedBlob,
-): Promise<string | null> {
-  try {
-    return await doDecrypt(password, encrypted)
-  } catch {
-    return null
-  }
-}
 
 export function createSecretsSessionChannelApi(
   doEncrypt: SessionEncryptFn,
@@ -110,6 +103,18 @@ export function createEncryptionServiceSessionApi(
 
     async decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string> {
       return doDecrypt(password, encrypted)
+    },
+
+    async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {
+      return ciphertextOpensWithPassword(password, encrypted, doDecrypt)
+    },
+
+    async reencryptSplitSecrets(
+      oldPassword: string,
+      newPassword: string,
+      rows: readonly SplitSecretsCiphertextRow[],
+    ): Promise<SplitSecretsCiphertextRow[]> {
+      return rewrapSplitSecrets(oldPassword, newPassword, rows, doDecrypt, doEncrypt)
     },
   }
 }
