@@ -46,14 +46,13 @@ Mnemonic:
 
 - **Seed phrase entry on import** (inherent): The user types or pastes the phrase into the page. The main thread sends it to the crypto worker for validation and derivation, and to the encryption worker for the duplicate check.
 - **New-wallet backup step** (inherent): The generated mnemonic is shown so the user can write it down.
-- **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The phrase is shown to the user. It uses `loadWalletSecrets` / `loadWalletSecretsWithPassword`, which also decrypt the payload even though only the mnemonic is displayed (implementation-driven).
+- **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The phrase is shown to the user. The encryption worker decrypts only the mnemonic ciphertext and returns that string. The payload is not decrypted for this flow.
 
 Wallet payload (descriptor wallets, Lightning NWC connections, Arkade metadata):
 
 - **Lightning NWC connections** (`lightning-wallet-secrets`, `lightning-wallet-snapshot-persistence`, `lightning-dashboard-sync`): The NWC client runs on the main thread and needs the connection strings, which carry the NWC secret, to talk to the wallet service (inherent with the current NWC design). Reading and patching cached NWC snapshots also decrypts the whole payload (implementation-driven).
 - **Wallet data migrations** (`run-pending-wallet-data-migrations`, implementation-driven): Migrations transform the payload JSON in TypeScript inside the wallet-secrets CAS update. The `public-payload-descriptors` migration decrypts the old payload on the main thread once, the same way, and sends each descriptor string to the crypto worker to be rewritten in public form.
-- **On-chain sync timestamp** (`persistLastSuccessfulEsploraSyncAt`, implementation-driven): Writes `lastSuccessfulEsploraSyncAt` into the payload.
-- **Bumper SegWit v0 descriptor row** (`ensure-segwit0-descriptor-row`, `persist-bumper-segwit0-sidecar`, implementation-driven): Looks up the bumper descriptor wallet in the payload before creating or updating it.
+- **Bumper session open** (`resolveBumperHydrateForSessionOpen`): The crypto worker returns that one SegWit v0 row’s public descriptor, changeset, and full-scan flag. Hydrate restores from the changeset. The rest of the payload stays in the worker.
 - **Mainnet balance probe** (`mainnet-onchain-balance-probe`, implementation-driven): Reads every mainnet descriptor wallet to open short-lived WASM sessions for the balance check.
 
 Password-equivalent session secret:

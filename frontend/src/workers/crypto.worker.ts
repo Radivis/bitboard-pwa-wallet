@@ -39,10 +39,15 @@ import type {
 } from './crypto-wire-types';
 import type { EncryptedBlobMessage, SecretsChannelService } from './secrets-channel-types';
 import {
-  assertIso8601LastSuccessfulEsploraSyncAt,
   parseWalletPayloadJson,
   type WalletSecretsPayload,
 } from '@/lib/wallet/wallet-domain-types';
+import {
+  applyDescriptorWalletChangesetFields,
+  ensureBumperSegwit0RowEncrypted,
+  patchLastSuccessfulEsploraSyncAtEncrypted,
+  persistBumperSegwit0SidecarEncrypted,
+} from '@/workers/descriptor-wallet-payload-patch';
 import { rethrowWasmCryptoErrorForComlink } from '@/lib/shared/wasm-crypto-error';
 import {
   type DecryptedSigningMaterial,
@@ -783,17 +788,72 @@ const cryptoService = {
         `No descriptor wallet found for ${network}/${addressType}/${accountId}`
       );
     }
-    descriptorWallet.changeSet = changesetJson;
-    if (markFullScanDone) {
-      descriptorWallet.fullScanDone = true;
-    }
-    if (lastSuccessfulEsploraSyncAt != null) {
-      assertIso8601LastSuccessfulEsploraSyncAt(lastSuccessfulEsploraSyncAt);
-      descriptorWallet.lastSuccessfulEsploraSyncAt = lastSuccessfulEsploraSyncAt;
-    }
+    applyDescriptorWalletChangesetFields(descriptorWallet, {
+      changesetJson,
+      markFullScanDone,
+      lastSuccessfulEsploraSyncAt,
+    });
     const newPlaintext = JSON.stringify(payload);
     const newBlob = await requestEncrypt(newPlaintext);
     return encryptedBlobMessageToStoreFields(newBlob);
+  },
+
+  async patchLastSuccessfulEsploraSyncAt(params: {
+    encryptedPayload: EncryptedBlobMessage;
+    network: BitcoinNetwork;
+    addressType: AddressType;
+    accountId: number;
+    syncedAtIso: string;
+  }) {
+    return patchLastSuccessfulEsploraSyncAtEncrypted(
+      { decrypt: requestDecrypt, encrypt: requestEncrypt },
+      params,
+    );
+  },
+
+  async ensureBumperSegwit0Row(params: {
+    encryptedPayload: EncryptedBlobMessage;
+    encryptedMnemonic: EncryptedBlobMessage;
+    network: BitcoinNetwork;
+  }) {
+    return ensureBumperSegwit0RowEncrypted(
+      {
+        decrypt: requestDecrypt,
+        encrypt: requestEncrypt,
+        deriveDescriptorWalletRow: async ({ mnemonic, network, addressType, accountId }) => {
+          const walletResultWire = await invokeWasmCrypto((wasmModule) =>
+            wasmModule.create_wallet_without_activating(
+              mnemonic,
+              network,
+              addressType,
+              accountId,
+            ),
+          );
+          const walletResult = mapWireCreateWalletResultToDomain(
+            walletResultWire as WireCreateWalletResult,
+          );
+          return {
+            externalDescriptor: walletResult.externalDescriptor,
+            internalDescriptor: walletResult.internalDescriptor,
+            changesetJson: walletResult.changesetJson,
+          };
+        },
+      },
+      params,
+    );
+  },
+
+  async persistBumperSegwit0Sidecar(params: {
+    encryptedPayload: EncryptedBlobMessage;
+    network: BitcoinNetwork;
+    changesetJson: string;
+    markFullScanDone: boolean;
+    lastSuccessfulEsploraSyncAt?: string;
+  }) {
+    return persistBumperSegwit0SidecarEncrypted(
+      { decrypt: requestDecrypt, encrypt: requestEncrypt },
+      params,
+    );
   },
 
   async readLastSuccessfulEsploraSyncAtForDescriptorWallet(

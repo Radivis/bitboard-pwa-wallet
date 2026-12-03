@@ -217,6 +217,40 @@ export interface UpdateDescriptorWalletChangesetParams {
   lastSuccessfulEsploraSyncAt?: string;
 }
 
+/** Public bumper row fields that session hydrate needs. The rest of the payload stays in the worker. */
+export interface BumperSegwit0RowView {
+  externalDescriptor: string;
+  changeSet: string;
+  fullScanDone: boolean;
+}
+
+export interface PatchLastSuccessfulEsploraSyncAtParams {
+  encryptedPayload: EncryptedBlobForDb;
+  network: BitcoinNetwork;
+  addressType: AddressType;
+  accountId: number;
+  syncedAtIso: string;
+}
+
+export interface EnsureBumperSegwit0RowParams {
+  encryptedPayload: EncryptedBlobForDb;
+  encryptedMnemonic: EncryptedBlobForDb;
+  network: BitcoinNetwork;
+}
+
+export interface PersistBumperSegwit0SidecarParams {
+  encryptedPayload: EncryptedBlobForDb;
+  network: BitcoinNetwork;
+  changesetJson: string;
+  markFullScanDone: boolean;
+  lastSuccessfulEsploraSyncAt?: string;
+}
+
+export interface BumperSegwit0PatchResult {
+  encryptedPayloadToStore: EncryptedBlobForDb | null;
+  bumperRow: BumperSegwit0RowView;
+}
+
 /** Locates one descriptor wallet inside a WalletSecretsPayload ciphertext. */
 export interface EncryptedDescriptorWalletLookupParams {
   /** WalletSecretsPayload ciphertext only (after split migration). */
@@ -352,6 +386,32 @@ export interface CryptoService {
   updateDescriptorWalletChangeset(
     params: UpdateDescriptorWalletChangesetParams,
   ): Promise<EncryptedBlobForDb>;
+
+  /**
+   * Sets `lastSuccessfulEsploraSyncAt` on one descriptor wallet.
+   * Returns the new payload ciphertext. Throws when that row is missing.
+   */
+  patchLastSuccessfulEsploraSyncAt(
+    params: PatchLastSuccessfulEsploraSyncAtParams,
+  ): Promise<EncryptedBlobForDb>;
+
+  /**
+   * Finds or creates the SegWit v0 bumper row without replacing ACTIVE_WALLET.
+   * Returns the public descriptor plus the changeset and full-scan flag.
+   * `encryptedPayloadToStore` is null when the row already exists.
+   */
+  ensureBumperSegwit0Row(
+    params: EnsureBumperSegwit0RowParams,
+  ): Promise<BumperSegwit0PatchResult>;
+
+  /**
+   * Writes a newer SegWit v0 sidecar export inside the payload ciphertext.
+   * `encryptedPayloadToStore` is null when the export is not newer.
+   * Returns that row's public descriptor, changeset, and full-scan flag.
+   */
+  persistBumperSegwit0Sidecar(
+    params: PersistBumperSegwit0SidecarParams,
+  ): Promise<BumperSegwit0PatchResult>;
 
   /**
    * Read `lastSuccessfulEsploraSyncAt` for one descriptor wallet from encrypted payload.

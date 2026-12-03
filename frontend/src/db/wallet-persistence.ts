@@ -91,9 +91,16 @@ export type UpdateWalletSecretsPayloadWithRetryInput = {
 export type UpdateWalletSecretsEncryptedPayloadWithRetryInput = {
   walletDb: Kysely<Database>
   walletId: number
+  /**
+   * Maps the current payload ciphertext to the next one.
+   * `null` means this attempt does not write and does not bump `revision`.
+   */
   transform: (
     payload: EncryptedWalletSecretsBlob,
-  ) => EncryptedWalletSecretsBlob | Promise<EncryptedWalletSecretsBlob>
+  ) =>
+    | EncryptedWalletSecretsBlob
+    | null
+    | Promise<EncryptedWalletSecretsBlob | null>
   maxRetries?: number
 }
 
@@ -385,6 +392,7 @@ async function updateWalletSecretsEncryptedPayloadWithRetryImpl({
   for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
     const current = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
     const nextPayload = await transform(current.payload)
+    if (nextPayload == null) return
     const updated = await putSplitWalletSecretsEncryptedIfRevisionMatches(
       walletDb,
       walletId,

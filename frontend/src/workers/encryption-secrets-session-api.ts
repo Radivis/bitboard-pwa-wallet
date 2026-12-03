@@ -105,6 +105,17 @@ export function createEncryptionServiceSessionApi(
       return doDecrypt(password, encrypted)
     },
 
+    async revealStoredMnemonic(params: {
+      encryptedMnemonic: EncryptedBlob
+      password?: string
+    }): Promise<string> {
+      const { encryptedMnemonic, password } = params
+      if (password != null) {
+        return doDecrypt(password, encryptedMnemonic)
+      }
+      return withSessionPassword((sessionPassword) => doDecrypt(sessionPassword, encryptedMnemonic))
+    },
+
     async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {
       return ciphertextOpensWithPassword(password, encrypted, doDecrypt)
     },

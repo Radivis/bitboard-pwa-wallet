@@ -200,23 +200,15 @@ export default tseslint.config(
   allowMainThreadDecryptImports(['src/db/near-zero-security.ts'], {
     encryption: RESTRICTED_ENCRYPTION_IMPORTS,
   }),
-  allowMainThreadDecryptImports(['src/components/wallet/SeedPhraseBackup.tsx'], {
-    persistence: ['loadWalletSecrets', 'loadWalletSecretsWithPassword'],
-  }),
   allowMainThreadDecryptImports(
     [
-      'src/lib/wallet/ensure-segwit0-descriptor-row.ts',
-      'src/lib/wallet/persist-bumper-segwit0-sidecar.ts',
       'src/lib/lightning/lightning-dashboard-sync.ts',
       'src/lib/esplora/mainnet-onchain-balance-probe.ts',
     ],
     { persistence: ['loadWalletSecretsPayload'] },
   ),
   allowMainThreadDecryptImports(
-    [
-      'src/lib/wallet/onchain-esplora-sync-metadata.ts',
-      'src/db/data-migrations/run-pending-wallet-data-migrations.ts',
-    ],
+    ['src/db/data-migrations/run-pending-wallet-data-migrations.ts'],
     { persistence: ['updateWalletSecretsPayloadWithRetry'] },
   ),
   allowMainThreadDecryptImports(

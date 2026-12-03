@@ -157,6 +157,14 @@ export function getMockEncryptionWorker() {
       return decryptWithPassword(password, encrypted)
     },
 
+    async revealStoredMnemonic(params: {
+      encryptedMnemonic: EncryptedBlob
+      password?: string
+    }): Promise<string> {
+      const password = params.password ?? requireSessionPassword()
+      return decryptWithPassword(password, params.encryptedMnemonic)
+    },
+
     async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {
       return ciphertextOpensWithPassword(password, encrypted, decryptWithPassword)
     },

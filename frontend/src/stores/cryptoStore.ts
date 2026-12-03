@@ -43,6 +43,10 @@ import type {
   ReadLastSuccessfulEsploraSyncAtParams,
   ReadExternalPublicDescriptorParams,
   UpdateDescriptorWalletChangesetParams,
+  PatchLastSuccessfulEsploraSyncAtParams,
+  EnsureBumperSegwit0RowParams,
+  PersistBumperSegwit0SidecarParams,
+  BumperSegwit0PatchResult,
   WalletSessionHandle,
   WalletUtxoRow,
 } from '@/workers/crypto-api';
@@ -123,6 +127,18 @@ interface CryptoState {
   updateDescriptorWalletChangeset: (
     params: UpdateDescriptorWalletChangesetParams,
   ) => Promise<EncryptedBlobForDb>;
+
+  patchLastSuccessfulEsploraSyncAt: (
+    params: PatchLastSuccessfulEsploraSyncAtParams,
+  ) => Promise<EncryptedBlobForDb>;
+
+  ensureBumperSegwit0Row: (
+    params: EnsureBumperSegwit0RowParams,
+  ) => Promise<BumperSegwit0PatchResult>;
+
+  persistBumperSegwit0Sidecar: (
+    params: PersistBumperSegwit0SidecarParams,
+  ) => Promise<BumperSegwit0PatchResult>;
 
   readLastSuccessfulEsploraSyncAtForDescriptorWallet: (
     params: ReadLastSuccessfulEsploraSyncAtParams,
@@ -295,6 +311,15 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
 
     updateDescriptorWalletChangeset: (params) =>
       withErrorHandling((worker) => worker.updateDescriptorWalletChangeset(params)),
+
+    patchLastSuccessfulEsploraSyncAt: (params) =>
+      withErrorHandling((worker) => worker.patchLastSuccessfulEsploraSyncAt(params)),
+
+    ensureBumperSegwit0Row: (params) =>
+      withErrorHandling((worker) => worker.ensureBumperSegwit0Row(params)),
+
+    persistBumperSegwit0Sidecar: (params) =>
+      withErrorHandling((worker) => worker.persistBumperSegwit0Sidecar(params)),
 
     readLastSuccessfulEsploraSyncAtForDescriptorWallet: (params) =>
       withErrorHandling((worker) =>

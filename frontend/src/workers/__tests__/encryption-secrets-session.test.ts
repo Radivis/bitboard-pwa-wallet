@@ -12,6 +12,7 @@ import {
   createEncryptionServiceSessionApi,
   createSecretsSessionChannelApi,
 } from '@/workers/encryption-secrets-session-api'
+import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
 
 function encryptedMnemonic(walletId: number, tag: number): EncryptedMnemonicForWallet {
@@ -160,5 +161,78 @@ describe('encryption-secrets-session', () => {
         encryptedMnemonic(20, 2),
       ]),
     ).resolves.toEqual({ outcome: 'undecryptable', walletId: 20 })
+  })
+
+  it('revealStoredMnemonic decrypts only the mnemonic blob with the session', async () => {
+    const mnemonicBlob: EncryptedBlob = {
+      ciphertext: new Uint8Array([4]),
+      iv: new Uint8Array([5]),
+      salt: new Uint8Array([6]),
+      kdfPhc: 'mnemonic-phc',
+    }
+    const decryptedBlobs: EncryptedBlob[] = []
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      async (password, encrypted) => {
+        decryptedBlobs.push(encrypted)
+        return `${password}:abandon abandon abandon`
+      },
+    )
+
+    await api.beginSecretsSession('session-password')
+    await expect(api.revealStoredMnemonic({ encryptedMnemonic: mnemonicBlob })).resolves.toBe(
+      'session-password:abandon abandon abandon',
+    )
+    expect(decryptedBlobs).toEqual([mnemonicBlob])
+  })
+
+  it('revealStoredMnemonic decrypts only the mnemonic blob with a one-shot password', async () => {
+    const mnemonicBlob: EncryptedBlob = {
+      ciphertext: new Uint8Array([7]),
+      iv: new Uint8Array([8]),
+      salt: new Uint8Array([9]),
+      kdfPhc: 'mnemonic-phc',
+    }
+    const decryptedBlobs: Array<{ password: string; encrypted: EncryptedBlob }> = []
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      async (password, encrypted) => {
+        decryptedBlobs.push({ password, encrypted })
+        return 'abandon abandon abandon'
+      },
+    )
+
+    await expect(
+      api.revealStoredMnemonic({
+        encryptedMnemonic: mnemonicBlob,
+        password: 'typed-password',
+      }),
+    ).resolves.toBe('abandon abandon abandon')
+    expect(decryptedBlobs).toEqual([{ password: 'typed-password', encrypted: mnemonicBlob }])
+    expect(isSecretsSessionActive()).toBe(false)
+  })
+
+  it('revealStoredMnemonic without a session or password throws', async () => {
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      async () => 'phrase',
+    )
+
+    await expect(
+      api.revealStoredMnemonic({
+        encryptedMnemonic: {
+          ciphertext: new Uint8Array([1]),
+          iv: new Uint8Array([2]),
+          salt: new Uint8Array([3]),
+          kdfPhc: 'phc',
+        },
+      }),
+    ).rejects.toThrow(MSG_SECRETS_SESSION_NOT_ACTIVE)
   })
 })
