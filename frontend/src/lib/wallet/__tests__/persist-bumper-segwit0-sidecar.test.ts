@@ -13,7 +13,17 @@ vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(() => ({})),
 }))
 
+const currentPayloadBlob = {
+  ciphertext: new Uint8Array([9]),
+  iv: new Uint8Array([8]),
+  salt: new Uint8Array([7]),
+  kdfPhc: 'current-revision',
+}
+
 vi.mock('@/db/wallet-persistence', () => ({
+  getWalletSecretsEncrypted: vi.fn(async () => ({
+    payload: currentPayloadBlob,
+  })),
   updateWalletSecretsEncryptedPayloadWithRetry: (...args: unknown[]) =>
     mockUpdatePayload(...args),
 }))
@@ -27,19 +37,6 @@ vi.mock('@/stores/cryptoStore', () => ({
 }))
 
 import { persistBumperSegwit0SidecarIfAllowed } from '@/lib/wallet/persist-bumper-segwit0-sidecar'
-
-const currentPayloadBlob = {
-  ciphertext: new Uint8Array([9]),
-  iv: new Uint8Array([8]),
-  salt: new Uint8Array([7]),
-  kdfPhc: 'current-revision',
-}
-
-const bumperRow = {
-  externalDescriptor: 'wpkh(bumper)',
-  changeSet: '{"local":{"sidecar":true}}',
-  fullScanDone: true,
-}
 
 describe('LIFE-ARK-BUMP-03 persistBumperSegwit0SidecarIfAllowed', () => {
   beforeEach(() => {
@@ -73,10 +70,7 @@ describe('LIFE-ARK-BUMP-03 persistBumperSegwit0SidecarIfAllowed', () => {
       salt: new Uint8Array([3]),
       kdfPhc: 'next',
     }
-    mockPersistBumperSegwit0Sidecar.mockResolvedValue({
-      encryptedPayloadToStore: nextBlob,
-      bumperRow,
-    })
+    mockPersistBumperSegwit0Sidecar.mockResolvedValue(nextBlob)
 
     const persisted = await persistBumperSegwit0SidecarIfAllowed({
       walletId: 3,
@@ -89,6 +83,7 @@ describe('LIFE-ARK-BUMP-03 persistBumperSegwit0SidecarIfAllowed', () => {
     })
 
     expect(persisted).toBe(true)
+    expect(mockPersistBumperSegwit0Sidecar).toHaveBeenCalledTimes(2)
     expect(mockPersistBumperSegwit0Sidecar).toHaveBeenCalledWith({
       encryptedPayload: currentPayloadBlob,
       network: 'signet',
@@ -103,14 +98,7 @@ describe('LIFE-ARK-BUMP-03 persistBumperSegwit0SidecarIfAllowed', () => {
   })
 
   it('persistBumperSegwit0SidecarIfAllowed_skips_stale_export', async () => {
-    mockPersistBumperSegwit0Sidecar.mockResolvedValue({
-      encryptedPayloadToStore: null,
-      bumperRow: {
-        externalDescriptor: 'wpkh(bumper)',
-        changeSet: '{"local":{"row":true}}',
-        fullScanDone: true,
-      },
-    })
+    mockPersistBumperSegwit0Sidecar.mockResolvedValue(null)
 
     const persisted = await persistBumperSegwit0SidecarIfAllowed({
       walletId: 3,
@@ -123,9 +111,7 @@ describe('LIFE-ARK-BUMP-03 persistBumperSegwit0SidecarIfAllowed', () => {
     })
 
     expect(persisted).toBe(false)
-    const transform = mockUpdatePayload.mock.calls[0][0].transform as (
-      payload: unknown,
-    ) => Promise<unknown>
-    await expect(transform(currentPayloadBlob)).resolves.toBeNull()
+    expect(mockPersistBumperSegwit0Sidecar).toHaveBeenCalledTimes(1)
+    expect(mockUpdatePayload).not.toHaveBeenCalled()
   })
 })

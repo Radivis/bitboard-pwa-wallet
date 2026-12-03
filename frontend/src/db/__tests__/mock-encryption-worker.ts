@@ -17,6 +17,7 @@ import {
 } from '@/workers/password-ciphertext-ops'
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import { MSG_SECRETS_SESSION_ALREADY_ACTIVE } from '@/workers/encryption-secrets-session'
+import { assertRevealableMnemonic } from '@/workers/revealable-mnemonic'
 
 const SALT_LENGTH_BYTES = 16
 const IV_LENGTH_BYTES = 12
@@ -162,7 +163,8 @@ export function getMockEncryptionWorker() {
       password?: string
     }): Promise<string> {
       const password = params.password ?? requireSessionPassword()
-      return decryptWithPassword(password, params.encryptedMnemonic)
+      const plaintext = await decryptWithPassword(password, params.encryptedMnemonic)
+      return assertRevealableMnemonic(plaintext)
     },
 
     async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {

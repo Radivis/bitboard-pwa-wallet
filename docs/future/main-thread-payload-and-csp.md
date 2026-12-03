@@ -1,6 +1,6 @@
 # Main-thread payload work and CSP exfiltration
 
-Planning note. Nothing here is implemented. It is the overview for the remaining security-architecture work after public payload descriptors, the worker-side password check and re-encryption, and the decrypt-import lint. Each numbered step below is meant to become its own implementation plan. Do not treat this file as that plan.
+Planning note for the remaining security-architecture work after public payload descriptors, the worker-side password check and re-encryption, and the decrypt-import lint. Steps 1–3 below are implemented. Steps 4–7 and the CSP section are not. Each remaining step is meant to become its own implementation plan. Do not treat this file as that plan.
 
 Related:
 
@@ -16,9 +16,12 @@ Related:
 - Stored on-chain descriptors are public. The mnemonic is a separate ciphertext. Signing decrypts it in the crypto worker for that call and clears the keys afterwards. Load, sync, switch, and draft do not decrypt it.
 - Change-password re-encryption and the export password check run in the encryption worker. The main thread sees ciphertext and a boolean.
 - The import duplicate check returns a wallet id, not the stored phrase.
-- `no-restricted-imports` rejects a new production import of `decryptData`, `decryptDataWithPassword`, and the `loadWalletSecrets*` / `updateWalletSecretsPayloadWithRetry` helpers unless the file is on the allowlist.
+- `no-restricted-imports` rejects a new production import of `decryptData`, `decryptDataWithPassword`, `revealStoredMnemonic`, `revealWalletMnemonic`, and the `loadWalletSecrets*` / `updateWalletSecretsPayloadWithRetry` helpers unless the file is on the allowlist.
+- **Step 1 is done.** `revealStoredMnemonic` returns the phrase and refuses plaintext that is not a 12- or 24-word mnemonic. `SeedPhraseBackup` is the only production importer of `revealWalletMnemonic`.
+- **Step 2 is done.** `patchLastSuccessfulEsploraSyncAt` writes `lastSuccessfulEsploraSyncAt`. The main thread sends the wallet id, the descriptor triple, and the timestamp.
+- **Step 3 is done.** `ensureBumperSegwit0Row` returns that row's public descriptor, changeset, and full-scan flag. `persistBumperSegwit0Sidecar` returns only the next payload ciphertext, or null when the export is not newer. An existing row is read outside the wallet-secrets writer lock. The lock is taken only when a ciphertext will be stored, and the patch runs again against the current blob.
 
-The allowlist is the inventory for the steps below. `decryptData` itself stays exported, so a dynamic `import()` or `getEncryptionWorker().decryptData(...)` still bypasses the lint.
+The allowlist is the inventory for the steps that are still open. `decryptData` itself stays exported, so a dynamic `import()` or `getEncryptionWorker().decryptData(...)` still bypasses the lint. `revealStoredMnemonic` has the same static-import tripwire, and it also refuses non-mnemonic plaintext.
 
 ## Goal
 
@@ -40,11 +43,11 @@ Shipped wallet data migrations keep their names and their behavior. A step that 
 
 Do them in this order. Each one removes a production file from the decrypt allowlist. Update [doc/SECURITY.md](../../doc/SECURITY.md) in the same change. Stop a step when the main thread still needs the plaintext for a reason recorded there.
 
-1. **Seed phrase reveal returns only the phrase.** `SeedPhraseBackup` calls `loadWalletSecrets` / `loadWalletSecretsWithPassword`, which also decrypt the payload. The screen shows the phrase. A worker method should return the mnemonic and leave the payload in the worker. The phrase still reaches the DOM.
+1. **Done. Seed phrase reveal returns only the phrase.** `SeedPhraseBackup` calls `revealWalletMnemonic`. The encryption worker returns the mnemonic and refuses anything that is not a 12- or 24-word phrase. The phrase still reaches the DOM.
 
-2. **Esplora sync timestamp.** `onchain-esplora-sync-metadata.ts` decrypts the payload to write `lastSuccessfulEsploraSyncAt`. Replace that with a worker patch of that one field. The main thread sends the wallet id, the descriptor-wallet key, and the timestamp.
+2. **Done. Esplora sync timestamp.** `persistLastSuccessfulEsploraSyncAt` calls `patchLastSuccessfulEsploraSyncAt`. The main thread sends the wallet id, the descriptor triple, and the timestamp.
 
-3. **Bumper SegWit v0 row.** `ensure-segwit0-descriptor-row.ts` and `persist-bumper-segwit0-sidecar.ts` decrypt the payload to find or write the public bumper descriptor. The same worker patch path as step 2 can create or update that row and return the public descriptor string.
+3. **Done. Bumper SegWit v0 row.** `ensureSegwit0DescriptorRow` calls `ensureBumperSegwit0Row`, which uses the same find-or-create path as other descriptor rows and returns the public descriptor, changeset, and full-scan flag. `persistBumperSegwit0SidecarIfAllowed` calls `persistBumperSegwit0Sidecar`, which returns ciphertext only. Both read outside the writer lock when there is nothing to store.
 
 4. **Mainnet balance probe.** `mainnet-onchain-balance-probe.ts` decrypts every payload to read mainnet descriptor wallets and open short WASM sessions. Descriptors are public, so the probe needs those strings and their changesets, not NWC secrets or Arkade persistence. The worker should open the sessions and return the balances.
 

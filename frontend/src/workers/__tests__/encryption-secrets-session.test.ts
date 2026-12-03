@@ -14,6 +14,10 @@ import {
 } from '@/workers/encryption-secrets-session-api'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
+import { STORED_MNEMONIC_IS_NOT_A_PHRASE } from '@/workers/revealable-mnemonic'
+
+const TWELVE_WORD_MNEMONIC =
+  'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 
 function encryptedMnemonic(walletId: number, tag: number): EncryptedMnemonicForWallet {
   return {
@@ -175,15 +179,15 @@ describe('encryption-secrets-session', () => {
       async () => {
         throw new Error('encrypt is not used by mnemonic reveal')
       },
-      async (password, encrypted) => {
+      async (_password, encrypted) => {
         decryptedBlobs.push(encrypted)
-        return `${password}:abandon abandon abandon`
+        return TWELVE_WORD_MNEMONIC
       },
     )
 
     await api.beginSecretsSession('session-password')
     await expect(api.revealStoredMnemonic({ encryptedMnemonic: mnemonicBlob })).resolves.toBe(
-      'session-password:abandon abandon abandon',
+      TWELVE_WORD_MNEMONIC,
     )
     expect(decryptedBlobs).toEqual([mnemonicBlob])
   })
@@ -202,7 +206,7 @@ describe('encryption-secrets-session', () => {
       },
       async (password, encrypted) => {
         decryptedBlobs.push({ password, encrypted })
-        return 'abandon abandon abandon'
+        return `  ${TWELVE_WORD_MNEMONIC}  `
       },
     )
 
@@ -211,7 +215,7 @@ describe('encryption-secrets-session', () => {
         encryptedMnemonic: mnemonicBlob,
         password: 'typed-password',
       }),
-    ).resolves.toBe('abandon abandon abandon')
+    ).resolves.toBe(TWELVE_WORD_MNEMONIC)
     expect(decryptedBlobs).toEqual([{ password: 'typed-password', encrypted: mnemonicBlob }])
     expect(isSecretsSessionActive()).toBe(false)
   })
@@ -234,5 +238,28 @@ describe('encryption-secrets-session', () => {
         },
       }),
     ).rejects.toThrow(MSG_SECRETS_SESSION_NOT_ACTIVE)
+  })
+
+  it('revealStoredMnemonic refuses payload JSON', async () => {
+    const payloadJson =
+      '{"lightningNwcConnections":[{"connectionString":"nostr+walletconnect://secret"}]}'
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      async () => payloadJson,
+    )
+
+    await expect(
+      api.revealStoredMnemonic({
+        encryptedMnemonic: {
+          ciphertext: new Uint8Array([1]),
+          iv: new Uint8Array([2]),
+          salt: new Uint8Array([3]),
+          kdfPhc: 'phc',
+        },
+        password: 'typed-password',
+      }),
+    ).rejects.toThrow(STORED_MNEMONIC_IS_NOT_A_PHRASE)
   })
 })

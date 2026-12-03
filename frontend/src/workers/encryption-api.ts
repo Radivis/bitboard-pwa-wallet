@@ -50,7 +50,7 @@ export interface EncryptionService {
   /**
    * Decrypts the mnemonic ciphertext and returns the phrase.
    * With `password`, uses that one-shot password. Without it, uses the active secrets session.
-   * The payload ciphertext is not an input and is not decrypted.
+   * Plaintext that is not a 12- or 24-word mnemonic is rejected, so a payload blob cannot be read through this method.
    */
   revealStoredMnemonic(params: {
     encryptedMnemonic: EncryptedBlob

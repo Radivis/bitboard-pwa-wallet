@@ -406,12 +406,12 @@ export interface CryptoService {
 
   /**
    * Writes a newer SegWit v0 sidecar export inside the payload ciphertext.
-   * `encryptedPayloadToStore` is null when the export is not newer.
-   * Returns that row's public descriptor, changeset, and full-scan flag.
+   * Returns the next payload ciphertext, or null when the export is not newer.
+   * The row stays in the worker.
    */
   persistBumperSegwit0Sidecar(
     params: PersistBumperSegwit0SidecarParams,
-  ): Promise<BumperSegwit0PatchResult>;
+  ): Promise<EncryptedBlobForDb | null>;
 
   /**
    * Read `lastSuccessfulEsploraSyncAt` for one descriptor wallet from encrypted payload.

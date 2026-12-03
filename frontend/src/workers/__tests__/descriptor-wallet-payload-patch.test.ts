@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import { AddressType, parseWalletPayloadJson } from '@/lib/wallet/wallet-domain-types'
 import {
-  ensureBumperSegwit0RowEncrypted,
+  findOrCreateDescriptorWalletRowEncrypted,
   patchLastSuccessfulEsploraSyncAtEncrypted,
   persistBumperSegwit0SidecarEncrypted,
+  toBumperSegwit0RowView,
   type DescriptorWalletPayloadPatchDeps,
 } from '@/workers/descriptor-wallet-payload-patch'
 
@@ -141,28 +142,31 @@ describe('descriptor-wallet-payload-patch', () => {
     expect(encryptCalls).toBe(0)
   })
 
-  it('returns the existing bumper row without a new ciphertext', async () => {
+  it('returns the existing descriptor row without a new ciphertext', async () => {
     const deriveDescriptorWalletRow = vi.fn()
-    const patched = await ensureBumperSegwit0RowEncrypted(
+    const patched = await findOrCreateDescriptorWalletRowEncrypted(
       { ...deps, deriveDescriptorWalletRow },
       {
         encryptedPayload: payloadBlob,
         encryptedMnemonic: mnemonicBlob,
         network: 'signet',
+        addressType: AddressType.SegWit,
+        accountId: 0,
       },
     )
 
     expect(patched.encryptedPayloadToStore).toBeNull()
-    expect(patched.bumperRow).toEqual({
+    expect(toBumperSegwit0RowView(patched.descriptorWalletData)).toEqual({
       externalDescriptor: 'wpkh(public-bumper)',
       changeSet: '{"local":{"row":true}}',
       fullScanDone: true,
     })
+    expect(patched.descriptorWalletData.internalDescriptor).toBe('wpkh(public-bumper-int)')
     expect(deriveDescriptorWalletRow).not.toHaveBeenCalled()
     expect(encryptCalls).toBe(0)
   })
 
-  it('derives a missing bumper row and keeps the other payload fields', async () => {
+  it('derives a missing descriptor row and keeps the other payload fields', async () => {
     payloadJson = JSON.stringify({
       ...JSON.parse(payloadWithSecrets()),
       descriptorWallets: JSON.parse(payloadWithSecrets()).descriptorWallets.slice(1),
@@ -173,12 +177,14 @@ describe('descriptor-wallet-payload-patch', () => {
       changesetJson: '{"local":{"derived":true}}',
     }))
 
-    const patched = await ensureBumperSegwit0RowEncrypted(
+    const patched = await findOrCreateDescriptorWalletRowEncrypted(
       { ...deps, deriveDescriptorWalletRow },
       {
         encryptedPayload: payloadBlob,
         encryptedMnemonic: mnemonicBlob,
         network: 'testnet',
+        addressType: AddressType.SegWit,
+        accountId: 0,
       },
     )
 
@@ -188,7 +194,7 @@ describe('descriptor-wallet-payload-patch', () => {
       addressType: AddressType.SegWit,
       accountId: 0,
     })
-    expect(patched.bumperRow).toEqual({
+    expect(toBumperSegwit0RowView(patched.descriptorWalletData)).toEqual({
       externalDescriptor: 'wpkh(derived)',
       changeSet: '{"local":{"derived":true}}',
       fullScanDone: false,
@@ -219,12 +225,11 @@ describe('descriptor-wallet-payload-patch', () => {
       lastSuccessfulEsploraSyncAt: '2025-01-01T00:00:00.000Z',
     })
 
-    expect(patched.encryptedPayloadToStore).toBeNull()
-    expect(patched.bumperRow.externalDescriptor).toBe('wpkh(public-bumper)')
+    expect(patched).toBeNull()
     expect(encryptCalls).toBe(0)
   })
 
-  it('writes a newer bumper sidecar and returns the public descriptor', async () => {
+  it('writes a newer bumper sidecar and leaves the other payload fields', async () => {
     const patched = await persistBumperSegwit0SidecarEncrypted(deps, {
       encryptedPayload: payloadBlob,
       network: 'signet',
@@ -233,12 +238,7 @@ describe('descriptor-wallet-payload-patch', () => {
       lastSuccessfulEsploraSyncAt: '2026-09-01T00:00:00.000Z',
     })
 
-    expect(patched.encryptedPayloadToStore).toEqual(blob(9))
-    expect(patched.bumperRow).toEqual({
-      externalDescriptor: 'wpkh(public-bumper)',
-      changeSet: '{"local":{"newer":true}}',
-      fullScanDone: true,
-    })
+    expect(patched).toEqual(blob(9))
     const written = parseWalletPayloadJson(encryptedPlaintext ?? '')
     expect(written.descriptorWallets[0].lastSuccessfulEsploraSyncAt).toBe(
       '2026-09-01T00:00:00.000Z',

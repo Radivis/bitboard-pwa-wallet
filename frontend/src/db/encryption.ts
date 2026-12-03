@@ -66,7 +66,7 @@ export async function decryptDataWithPassword(
 
 /**
  * Decrypts a stored mnemonic ciphertext in the encryption worker.
- * Returns only the phrase. The payload ciphertext is not decrypted.
+ * Returns the phrase only when it is a 12- or 24-word mnemonic.
  */
 export async function revealStoredMnemonic(params: {
   encryptedMnemonic: EncryptedBlob

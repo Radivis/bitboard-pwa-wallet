@@ -19,16 +19,24 @@ export async function ensureSegwit0DescriptorRow(params: {
   const walletDb = getDatabase()
   const encryptedBlobs = await getWalletSecretsEncrypted(walletDb, walletId)
   const { ensureBumperSegwit0Row } = useCryptoStore.getState()
+  const readBumperRow = (encryptedPayload: typeof encryptedBlobs.payload) =>
+    ensureBumperSegwit0Row({
+      encryptedPayload,
+      encryptedMnemonic: encryptedBlobs.mnemonic,
+      network,
+    })
+
+  const preview = await readBumperRow(encryptedBlobs.payload)
+  if (preview.encryptedPayloadToStore == null) {
+    return preview.bumperRow
+  }
+
   let rowView: BumperSegwit0RowView | null = null
   await updateWalletSecretsEncryptedPayloadWithRetry({
     walletDb,
     walletId,
     transform: async (currentPayload) => {
-      const patched = await ensureBumperSegwit0Row({
-        encryptedPayload: currentPayload,
-        encryptedMnemonic: encryptedBlobs.mnemonic,
-        network,
-      })
+      const patched = await readBumperRow(currentPayload)
       rowView = patched.bumperRow
       return patched.encryptedPayloadToStore
     },

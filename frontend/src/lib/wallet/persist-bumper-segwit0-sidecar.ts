@@ -1,5 +1,8 @@
 import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
-import { updateWalletSecretsEncryptedPayloadWithRetry } from '@/db/wallet-persistence'
+import {
+  getWalletSecretsEncrypted,
+  updateWalletSecretsEncryptedPayloadWithRetry,
+} from '@/db/wallet-persistence'
 import { shouldPersistBumperSegwit0Sidecar } from '@/lib/wallet/bumper-segwit0-policy'
 import type { BitcoinNetwork } from '@/lib/wallet/wallet-domain-types'
 import { ensureSecretsChannel } from '@/workers/secrets-channel'
@@ -25,21 +28,31 @@ export async function persistBumperSegwit0SidecarIfAllowed(params: {
 
   await ensureSchemaAndDataMigrated()
   await ensureSecretsChannel()
+  const walletDb = getDatabase()
+  const { payload } = await getWalletSecretsEncrypted(walletDb, params.walletId)
   const { persistBumperSegwit0Sidecar } = useCryptoStore.getState()
+  const readNextPayload = (encryptedPayload: typeof payload) =>
+    persistBumperSegwit0Sidecar({
+      encryptedPayload,
+      network: params.network,
+      changesetJson: params.changesetJson,
+      markFullScanDone: params.markFullScanDone,
+      lastSuccessfulEsploraSyncAt: params.lastSuccessfulEsploraSyncAt,
+    })
+
+  const preview = await readNextPayload(payload)
+  if (preview == null) {
+    return false
+  }
+
   let persisted = false
   await updateWalletSecretsEncryptedPayloadWithRetry({
-    walletDb: getDatabase(),
+    walletDb,
     walletId: params.walletId,
     transform: async (currentPayload) => {
-      const patched = await persistBumperSegwit0Sidecar({
-        encryptedPayload: currentPayload,
-        network: params.network,
-        changesetJson: params.changesetJson,
-        markFullScanDone: params.markFullScanDone,
-        lastSuccessfulEsploraSyncAt: params.lastSuccessfulEsploraSyncAt,
-      })
-      persisted = patched.encryptedPayloadToStore != null
-      return patched.encryptedPayloadToStore
+      const nextPayload = await readNextPayload(currentPayload)
+      persisted = nextPayload != null
+      return nextPayload
     },
   })
   return persisted

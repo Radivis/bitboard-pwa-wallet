@@ -73,15 +73,13 @@ describe('LIFE-ARK-BUMP-02 ensureSegwit0DescriptorRow', () => {
     })
 
     expect(row).toEqual(existingRow)
+    expect(mockEnsureBumperSegwit0Row).toHaveBeenCalledTimes(1)
     expect(mockEnsureBumperSegwit0Row).toHaveBeenCalledWith({
       encryptedPayload: currentPayloadBlob,
       encryptedMnemonic: mnemonicBlob,
       network: 'signet',
     })
-    const transform = mockUpdatePayload.mock.calls[0][0].transform as (
-      payload: unknown,
-    ) => Promise<unknown>
-    await expect(transform(currentPayloadBlob)).resolves.toBeNull()
+    expect(mockUpdatePayload).not.toHaveBeenCalled()
   })
 
   it('creates a missing row and returns the public descriptor plus hydrate fields', async () => {
@@ -107,6 +105,7 @@ describe('LIFE-ARK-BUMP-02 ensureSegwit0DescriptorRow', () => {
     })
 
     expect(row).toEqual(createdRow)
+    expect(mockEnsureBumperSegwit0Row).toHaveBeenCalledTimes(2)
     const transform = mockUpdatePayload.mock.calls[0][0].transform as (
       payload: unknown,
     ) => Promise<unknown>
@@ -114,20 +113,51 @@ describe('LIFE-ARK-BUMP-02 ensureSegwit0DescriptorRow', () => {
   })
 
   it('CAS transform re-applies the ensure against the current payload blob', async () => {
-    mockEnsureBumperSegwit0Row.mockResolvedValue({
-      encryptedPayloadToStore: null,
-      bumperRow: existingRow,
-    })
+    const casPayloadBlob = {
+      ciphertext: new Uint8Array([1]),
+      iv: new Uint8Array([1]),
+      salt: new Uint8Array([1]),
+      kdfPhc: 'cas-revision',
+    }
+    mockUpdatePayload.mockImplementation(
+      async ({ transform }: { transform: (payload: unknown) => Promise<unknown> }) => {
+        await transform(casPayloadBlob)
+      },
+    )
+    mockEnsureBumperSegwit0Row.mockImplementation(
+      async ({ encryptedPayload }: { encryptedPayload: typeof currentPayloadBlob }) => {
+        if (encryptedPayload === casPayloadBlob) {
+          return { encryptedPayloadToStore: null, bumperRow: existingRow }
+        }
+        return {
+          encryptedPayloadToStore: {
+            ciphertext: new Uint8Array([3]),
+            iv: new Uint8Array([3]),
+            salt: new Uint8Array([3]),
+            kdfPhc: 'preview',
+          },
+          bumperRow: {
+            externalDescriptor: 'wpkh(preview)',
+            changeSet: '{"local":{"preview":true}}',
+            fullScanDone: false,
+          },
+        }
+      },
+    )
 
-    await ensureSegwit0DescriptorRow({
+    const row = await ensureSegwit0DescriptorRow({
       walletId: 1,
       network: 'signet',
     })
 
-    expect(mockEnsureBumperSegwit0Row).toHaveBeenCalledWith(
-      expect.objectContaining({
-        encryptedPayload: currentPayloadBlob,
-      }),
+    expect(row).toEqual(existingRow)
+    expect(mockEnsureBumperSegwit0Row).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ encryptedPayload: currentPayloadBlob }),
+    )
+    expect(mockEnsureBumperSegwit0Row).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ encryptedPayload: casPayloadBlob }),
     )
   })
 })

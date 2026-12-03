@@ -138,7 +138,7 @@ interface CryptoState {
 
   persistBumperSegwit0Sidecar: (
     params: PersistBumperSegwit0SidecarParams,
-  ) => Promise<BumperSegwit0PatchResult>;
+  ) => Promise<EncryptedBlobForDb | null>;
 
   readLastSuccessfulEsploraSyncAtForDescriptorWallet: (
     params: ReadLastSuccessfulEsploraSyncAtParams,

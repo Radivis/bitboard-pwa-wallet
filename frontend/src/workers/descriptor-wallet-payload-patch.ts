@@ -14,9 +14,7 @@ import {
   type WalletSecretsPayload,
 } from '@/lib/wallet/wallet-domain-types'
 import type {
-  BumperSegwit0PatchResult,
   BumperSegwit0RowView,
-  EnsureBumperSegwit0RowParams,
   PatchLastSuccessfulEsploraSyncAtParams,
   PersistBumperSegwit0SidecarParams,
 } from '@/workers/crypto-api'
@@ -26,7 +24,7 @@ export type DescriptorWalletPayloadPatchDeps = {
   encrypt: (plaintext: string) => Promise<EncryptedBlob>
 }
 
-/** Same WASM export as `findOrCreateDescriptorWalletRow` with `create_wallet_without_activating`. */
+/** WASM `create_wallet` or `create_wallet_without_activating`, chosen by the caller. */
 export type DeriveDescriptorWalletRow = (params: {
   mnemonic: string
   network: BitcoinNetwork
@@ -61,12 +59,27 @@ function missingDescriptorWalletError(
   return new Error(`No descriptor wallet found for ${network}/${addressType}/${accountId}`)
 }
 
-function bumperRowView(descriptorWallet: DescriptorWalletData): BumperSegwit0RowView {
+export function toBumperSegwit0RowView(
+  descriptorWallet: DescriptorWalletData,
+): BumperSegwit0RowView {
   return {
     externalDescriptor: descriptorWallet.externalDescriptor,
     changeSet: descriptorWallet.changeSet,
     fullScanDone: descriptorWallet.fullScanDone,
   }
+}
+
+export type FindOrCreateDescriptorWalletRowParams = {
+  encryptedPayload: EncryptedBlob
+  encryptedMnemonic: EncryptedBlob
+  network: BitcoinNetwork
+  addressType: AddressType
+  accountId: number
+}
+
+export type FindOrCreateDescriptorWalletRowResult = {
+  descriptorWalletData: DescriptorWalletData
+  encryptedPayloadToStore: EncryptedBlob | null
 }
 
 /** Changeset, full-scan flag, and optional sync timestamp for one already-found row. */
@@ -117,32 +130,32 @@ export async function patchLastSuccessfulEsploraSyncAtEncrypted(
 }
 
 /**
- * Finds the SegWit v0 bumper row, or derives it without replacing ACTIVE_WALLET.
- * An existing row returns no new ciphertext.
+ * Finds one descriptor-wallet row, or derives it and appends it.
+ * An existing row returns no new ciphertext. The mnemonic binding ends before the payload is encrypted.
  */
-export async function ensureBumperSegwit0RowEncrypted(
+export async function findOrCreateDescriptorWalletRowEncrypted(
   deps: DescriptorWalletPayloadPatchDeps & {
     deriveDescriptorWalletRow: DeriveDescriptorWalletRow
   },
-  params: EnsureBumperSegwit0RowParams,
-): Promise<BumperSegwit0PatchResult> {
+  params: FindOrCreateDescriptorWalletRowParams,
+): Promise<FindOrCreateDescriptorWalletRowResult> {
   const plaintext = await deps.decrypt(params.encryptedPayload)
   const payload = parseWalletPayloadJson(plaintext)
   const existing = findDescriptorWallet({
     payload,
     network: params.network,
-    addressType: BUMPER_ADDRESS_TYPE,
-    accountId: BUMPER_ACCOUNT_ID,
+    addressType: params.addressType,
+    accountId: params.accountId,
   })
   if (existing) {
-    return { encryptedPayloadToStore: null, bumperRow: bumperRowView(existing) }
+    return { encryptedPayloadToStore: null, descriptorWalletData: existing }
   }
 
-  const derived = await deriveMissingBumperRow(deps, params.encryptedMnemonic, params.network)
+  const derived = await deriveMissingDescriptorWalletRow(deps, params)
   const descriptorWallet: DescriptorWalletData = {
     network: params.network,
-    addressType: BUMPER_ADDRESS_TYPE,
-    accountId: BUMPER_ACCOUNT_ID,
+    addressType: params.addressType,
+    accountId: params.accountId,
     externalDescriptor: derived.externalDescriptor,
     internalDescriptor: derived.internalDescriptor,
     changeSet: derived.changesetJson,
@@ -151,38 +164,38 @@ export async function ensureBumperSegwit0RowEncrypted(
   payload.descriptorWallets.push(descriptorWallet)
   return {
     encryptedPayloadToStore: await deps.encrypt(JSON.stringify(payload)),
-    bumperRow: bumperRowView(descriptorWallet),
+    descriptorWalletData: descriptorWallet,
   }
 }
 
-async function deriveMissingBumperRow(
+async function deriveMissingDescriptorWalletRow(
   deps: DescriptorWalletPayloadPatchDeps & {
     deriveDescriptorWalletRow: DeriveDescriptorWalletRow
   },
-  encryptedMnemonic: EncryptedBlob,
-  network: BitcoinNetwork,
+  params: FindOrCreateDescriptorWalletRowParams,
 ): Promise<{
   externalDescriptor: string
   internalDescriptor: string
   changesetJson: string
 }> {
-  const mnemonicPlaintext = await deps.decrypt(encryptedMnemonic)
+  const mnemonicPlaintext = await deps.decrypt(params.encryptedMnemonic)
   return deps.deriveDescriptorWalletRow({
     mnemonic: mnemonicPlaintext,
-    network,
-    addressType: BUMPER_ADDRESS_TYPE,
-    accountId: BUMPER_ACCOUNT_ID,
+    network: params.network,
+    addressType: params.addressType,
+    accountId: params.accountId,
   })
 }
 
 /**
- * Writes a newer SegWit v0 sidecar export. A row that is already current returns no ciphertext.
- * A missing row throws, matching the changeset writer.
+ * Writes a newer SegWit v0 sidecar export.
+ * Returns null when the export is not newer. A missing row throws, matching the changeset writer.
+ * The row itself stays in the worker.
  */
 export async function persistBumperSegwit0SidecarEncrypted(
   deps: DescriptorWalletPayloadPatchDeps,
   params: PersistBumperSegwit0SidecarParams,
-): Promise<BumperSegwit0PatchResult> {
+): Promise<EncryptedBlob | null> {
   const plaintext = await deps.decrypt(params.encryptedPayload)
   const payload = parseWalletPayloadJson(plaintext)
   const descriptorWallet = findDescriptorWallet({
@@ -202,15 +215,12 @@ export async function persistBumperSegwit0SidecarEncrypted(
       rowChangesetJson: descriptorWallet.changeSet,
     })
   ) {
-    return { encryptedPayloadToStore: null, bumperRow: bumperRowView(descriptorWallet) }
+    return null
   }
   applyDescriptorWalletChangesetFields(descriptorWallet, {
     changesetJson: params.changesetJson,
     markFullScanDone: params.markFullScanDone,
     lastSuccessfulEsploraSyncAt: params.lastSuccessfulEsploraSyncAt,
   })
-  return {
-    encryptedPayloadToStore: await deps.encrypt(JSON.stringify(payload)),
-    bumperRow: bumperRowView(descriptorWallet),
-  }
+  return deps.encrypt(JSON.stringify(payload))
 }
