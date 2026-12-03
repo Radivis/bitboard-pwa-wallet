@@ -17,9 +17,8 @@ const sampleWallet: ConnectedLightningWallet = {
   walletId: 1,
   label: 'NWC Wallet',
   networkMode: 'mutinynet',
-  config: {
-    connectionUri: 'nostr+walletconnect://...',
-  },
+  config: { type: 'nwc' },
+  createdAt: '2020-01-01T00:00:00.000Z',
 }
 
 vi.mock('@/hooks/useSendLightningBalances', () => ({
@@ -107,7 +106,8 @@ describe('useSendFlowLightning resolved invoice modal', () => {
 
     expect(mockLightningPayMutate).toHaveBeenCalledWith({
       bolt11: 'lntbs10u1presolvedsignetinvoicestring',
-      config: sampleWallet.config,
+      walletId: sampleWallet.walletId,
+      connectionId: sampleWallet.id,
     })
     expect(screen.queryByText('Confirm invoice network')).not.toBeInTheDocument()
   })
@@ -155,7 +155,8 @@ describe('useSendFlowLightning resolved invoice modal', () => {
 
     expect(mockLightningPayMutate).toHaveBeenCalledWith({
       bolt11: 'lntbs10u1plnurlresolvedinvoice',
-      config: sampleWallet.config,
+      walletId: sampleWallet.walletId,
+      connectionId: sampleWallet.id,
     })
   })
 
@@ -174,7 +175,8 @@ describe('useSendFlowLightning resolved invoice modal', () => {
     expect(screen.queryByText('Confirm invoice network')).not.toBeInTheDocument()
     expect(mockLightningPayMutate).toHaveBeenCalledWith({
       bolt11: 'lnbc10u1pmainnetinvoice',
-      config: sampleWallet.config,
+      walletId: sampleWallet.walletId,
+      connectionId: sampleWallet.id,
     })
   })
 })

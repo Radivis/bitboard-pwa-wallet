@@ -28,7 +28,6 @@ import { isValidNwcConnectionString } from '../lightning-backend-service'
 import {
   AMOUNTLESS_INVOICE_UNSUPPORTED_BY_WALLET_MESSAGE,
   createBackendService,
-  fetchNwcChainTipBlockHeight,
   type NwcBackendConnection,
 } from '@/workers/lightning/nwc-client'
 import type { WireNwcTransaction } from '../lightning-wire-types'
@@ -495,7 +494,7 @@ describe('NWC backend service', () => {
     })
   })
 
-  describe('fetchNwcChainTipBlockHeight', () => {
+  describe('getChainTipBlockHeight', () => {
     it('returns block_height from getInfo', async () => {
       mockGetInfo.mockResolvedValue({
         alias: 'x',
@@ -504,9 +503,8 @@ describe('NWC backend service', () => {
         methods: [],
       })
 
-      const height = await fetchNwcChainTipBlockHeight(TEST_CONFIG)
-      expect(height).toBe(12345)
-      expect(mockClose).toHaveBeenCalledTimes(1)
+      const service = createBackendService(TEST_CONFIG)
+      expect(await service.getChainTipBlockHeight()).toBe(12345)
     })
   })
 })

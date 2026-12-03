@@ -1,5 +1,5 @@
 import type { LightningPayment } from '@/lib/lightning/lightning-backend-service'
-import { getReadyLightningWorker } from '@/workers/lightning/ready'
+import { callReadyLightningWorker } from '@/workers/lightning/ready'
 import { capLightningPaymentsForSnapshot } from '@/lib/lightning/lightning-snapshot-payload'
 import type { NwcConnectionSnapshot, WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
 
@@ -86,16 +86,16 @@ export async function batchApplyNwcSnapshotPatches(params: {
   const { walletId, patches } = params
   if (patches.length === 0) return
 
-  const worker = await getReadyLightningWorker()
-  await worker.applyNwcSnapshotPatches({ walletId, patches })
+  await callReadyLightningWorker((worker) =>
+    worker.applyNwcSnapshotPatches({ walletId, patches }),
+  )
 }
 
 export async function loadNwcSnapshotForConnection(params: {
   walletId: number
   connectionId: string
 }): Promise<NwcConnectionSnapshot | undefined> {
-  const worker = await getReadyLightningWorker()
-  const snapshot = await worker.readNwcSnapshot(params)
+  const snapshot = await callReadyLightningWorker((worker) => worker.readNwcSnapshot(params))
   return snapshot ?? undefined
 }
 
@@ -103,8 +103,7 @@ export async function loadNwcSnapshotForConnection(params: {
 export async function readNwcSnapshotMap(
   walletId: number,
 ): Promise<Map<string, NwcConnectionSnapshot>> {
-  const worker = await getReadyLightningWorker()
-  const snapshots = await worker.readNwcSnapshots(walletId)
+  const snapshots = await callReadyLightningWorker((worker) => worker.readNwcSnapshots(walletId))
   return new Map(Object.entries(snapshots))
 }
 

@@ -20,25 +20,6 @@ export interface NwcBackendConnection {
   connectionString: string
 }
 
-/**
- * NWC `get_info` chain tip on a short-lived client.
- * Stored connections should use the session's cached backend instead, so polling
- * does not open a second relay socket.
- */
-export async function fetchNwcChainTipBlockHeight(
-  config: NwcBackendConnection,
-): Promise<number> {
-  if (config.type !== 'nwc') {
-    throw new Error('Unsupported Lightning wallet type')
-  }
-  const backend = createBackendService(config)
-  try {
-    return await backend.getChainTipBlockHeight()
-  } finally {
-    backend.close()
-  }
-}
-
 function satsToMsatsForNwcInvoice(sats: number): number {
   return msatsAmountNumberFromSatsExact(sats)
 }

@@ -1,4 +1,5 @@
 import type { Remote } from 'comlink'
+import { rejectPendingLightningWorkerCalls } from '@/lib/lightning/lightning-rpc-inflight'
 import type { LightningService } from '@/workers/lightning/api'
 import { resetLightningE2eMockHost } from '@/workers/lightning/e2e-mock-channel'
 import { resetLightningPersistenceChannel } from '@/workers/lightning/persistence-channel'
@@ -11,6 +12,7 @@ const lightningWorker = createRailWorkerController<LightningService>({
   createWorker: () =>
     new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
   onTerminate: () => {
+    rejectPendingLightningWorkerCalls()
     resetLightningPersistenceChannel()
     resetLightningE2eMockHost()
     resetLightningWorkerSecretsChannel()

@@ -33,7 +33,22 @@ vi.mock('@/stores/cryptoStore', () => ({
   },
 }))
 
+const terminateLightningWorker = vi.hoisted(() => vi.fn())
+const forgetLightningWallet = vi.hoisted(() => vi.fn())
+const lightningWorkerIfExists = vi.hoisted(() => ({
+  current: null as { forgetLightningWallet: typeof forgetLightningWallet } | null,
+}))
+
+vi.mock('@/workers/lightning/factory', () => ({
+  terminateLightningWorker,
+  getLightningWorkerIfExists: () => lightningWorkerIfExists.current,
+}))
+
 import { finalizeWalletDeletion } from '@/lib/wallet/wallet-delete-finalize'
+import {
+  resetLightningRpcInFlightForTests,
+  trackLightningPayment,
+} from '@/lib/lightning/lightning-rpc-inflight'
 
 describe('finalizeWalletDeletion', () => {
   beforeEach(() => {
@@ -41,8 +56,47 @@ describe('finalizeWalletDeletion', () => {
     discardArkadeSessionForWalletDeletion.mockResolvedValue(undefined)
     closeArkadeSession.mockReset()
     terminateWorker.mockReset()
+    terminateLightningWorker.mockReset()
+    forgetLightningWallet.mockReset()
+    forgetLightningWallet.mockResolvedValue(undefined)
+    lightningWorkerIfExists.current = { forgetLightningWallet }
+    resetLightningRpcInFlightForTests()
     useWalletStore.getState().resetWallet()
     useWalletStore.getState().setActiveWallet(2)
+  })
+
+  it('deleting the active wallet waits for Lightning payments, then terminates the lightning worker', async () => {
+    let releasePayment: () => void = () => undefined
+    const payment = trackLightningPayment(
+      new Promise<void>((resolve) => {
+        releasePayment = resolve
+      }),
+    )
+
+    const finalizing = finalizeWalletDeletion({
+      deletedWalletId: 2,
+      wasActiveWallet: true,
+      nextActiveWalletId: 1,
+    })
+    await vi.waitFor(() => expect(terminateWorker).toHaveBeenCalledTimes(1))
+    expect(terminateLightningWorker).not.toHaveBeenCalled()
+
+    releasePayment()
+    await payment
+    await finalizing
+
+    expect(terminateLightningWorker).toHaveBeenCalledTimes(1)
+  })
+
+  it('deleting another wallet forgets it in the lightning worker', async () => {
+    await finalizeWalletDeletion({
+      deletedWalletId: 3,
+      wasActiveWallet: false,
+      nextActiveWalletId: 2,
+    })
+
+    expect(forgetLightningWallet).toHaveBeenCalledWith(3)
+    expect(terminateLightningWorker).not.toHaveBeenCalled()
   })
 
   it('tears down the crypto worker without discarding Arkade again', async () => {

@@ -1,5 +1,5 @@
 import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
-import { getReadyLightningWorker } from '@/workers/lightning/ready'
+import { callReadyLightningWorker } from '@/workers/lightning/ready'
 import type { LightningConnectionDraft } from '@/workers/lightning/payload'
 
 export type { LightningConnectionDraft }
@@ -12,8 +12,7 @@ export type LightningConnectionCommand =
 export async function loadLightningConnectionsForWallet(params: {
   walletId: number
 }): Promise<ConnectedLightningWallet[]> {
-  const worker = await getReadyLightningWorker()
-  return worker.loadLightningConnections(params.walletId)
+  return callReadyLightningWorker((worker) => worker.loadLightningConnections(params.walletId))
 }
 
 /**
@@ -24,23 +23,19 @@ export async function applyLightningConnectionCommand(params: {
   walletId: number
   command: LightningConnectionCommand
 }): Promise<ConnectedLightningWallet[]> {
-  const worker = await getReadyLightningWorker()
-  switch (params.command.kind) {
-    case 'add':
-      return worker.addLightningConnection({
-        walletId: params.walletId,
-        connection: params.command.connection,
-      })
-    case 'remove':
-      return worker.removeLightningConnection({
-        walletId: params.walletId,
-        connectionId: params.command.connectionId,
-      })
-    case 'rename':
-      return worker.renameLightningConnection({
-        walletId: params.walletId,
-        connectionId: params.command.connectionId,
-        label: params.command.label,
-      })
-  }
+  const { walletId, command } = params
+  return callReadyLightningWorker((worker) => {
+    switch (command.kind) {
+      case 'add':
+        return worker.addLightningConnection({ walletId, connection: command.connection })
+      case 'remove':
+        return worker.removeLightningConnection({ walletId, connectionId: command.connectionId })
+      case 'rename':
+        return worker.renameLightningConnection({
+          walletId,
+          connectionId: command.connectionId,
+          label: command.label,
+        })
+    }
+  })
 }

@@ -1,4 +1,5 @@
 import { applyLightningConnectionCommand } from '@/lib/lightning/lightning-wallet-secrets'
+import { useLightningStore } from '@/stores/lightningStore'
 import { batchApplyNwcSnapshotPatches } from '@/lib/lightning/lightning-wallet-snapshot-persistence'
 import {
   invalidateLightningDashboardQueries,
@@ -39,15 +40,22 @@ function railScopeFromParams(
   }
 }
 
+let nextConnectionSaveSequence = 0
+
+function saveKeyFromParams(params: LightningSaveParams): string {
+  const railSaveKey = `${lightningRailScopeKey(params)}:${params.saveKind}`
+  return params.saveKind === 'connections'
+    ? `${railSaveKey}:${params.connectionSaveSequence}`
+    : railSaveKey
+}
+
 async function runSaveBody(params: LightningSaveParams): Promise<void> {
   if (params.saveKind === 'connections') {
     const writtenConnections = await applyLightningConnectionCommand({
       walletId: params.walletId,
       command: params.command,
     })
-    if (params.writtenConnections != null) {
-      params.writtenConnections.connections = writtenConnections
-    }
+    useLightningStore.getState().replaceConnectionsForWallet(params.walletId, writtenConnections)
     return
   }
 
@@ -72,7 +80,7 @@ const lightningSaveLifecycle = createSaveLifecycleOrchestrator<
   LightningRailScope
 >({
   blockingLockErrorClass: LightningSaveBlockingLockError,
-  saveKey: (params) => `${lightningRailScopeKey(params)}:${params.saveKind}`,
+  saveKey: saveKeyFromParams,
   scopeFromParams: railScopeFromParams,
   runSaveBody,
   notConfiguredSnapshot: {
@@ -105,20 +113,53 @@ export const subscribeLightningSaveLifecycle = lightningSaveLifecycle.subscribeS
 export const isLightningSaveBlockingLock = lightningSaveLifecycle.isSaveBlockingLock
 export const acknowledgeLightningSaveErrorForForcedLock =
   lightningSaveLifecycle.acknowledgeSaveErrorForForcedLock
-export const awaitLightningSaveQuiescence = lightningSaveLifecycle.awaitSaveQuiescence
 export const configureLightningSaveForLoadedRail =
   lightningSaveLifecycle.configureSaveForLoadedRail
 export const syncLightningSaveLifecycleWithLockPhase =
   lightningSaveLifecycle.syncSaveLifecycleWithLockPhase
 export const orchestrateLightningSave = lightningSaveLifecycle.orchestrateSave
-export const orchestrateLightningRetrySave = lightningSaveLifecycle.orchestrateRetrySave
-export const resetLightningSaveLifecycleStateForTests =
-  lightningSaveLifecycle.resetSaveLifecycleStateForTests
 
-export async function orchestrateLightningSaveConnections(
+/**
+ * The lifecycle tracker holds only the latest save. Connection commands have their own
+ * keys and can overlap, so each one is also kept here until it settles.
+ */
+const inFlightConnectionSaves = new Set<Promise<void>>()
+
+function trackConnectionSave(save: Promise<void>): Promise<void> {
+  inFlightConnectionSaves.add(save)
+  void save
+    .catch(() => undefined)
+    .finally(() => {
+      inFlightConnectionSaves.delete(save)
+    })
+  return save
+}
+
+export async function awaitLightningSaveQuiescence(): Promise<void> {
+  await Promise.allSettled([...inFlightConnectionSaves])
+  await lightningSaveLifecycle.awaitSaveQuiescence()
+}
+
+export function orchestrateLightningRetrySave(): Promise<void> {
+  return trackConnectionSave(lightningSaveLifecycle.orchestrateRetrySave())
+}
+
+export function resetLightningSaveLifecycleStateForTests(): void {
+  inFlightConnectionSaves.clear()
+  lightningSaveLifecycle.resetSaveLifecycleStateForTests()
+}
+
+export function orchestrateLightningSaveConnections(
   params: LightningSaveConnectionsParams,
 ): Promise<void> {
-  return orchestrateLightningSave({ ...params, saveKind: 'connections' })
+  nextConnectionSaveSequence += 1
+  return trackConnectionSave(
+    orchestrateLightningSave({
+      ...params,
+      saveKind: 'connections',
+      connectionSaveSequence: nextConnectionSaveSequence,
+    }),
+  )
 }
 
 export async function orchestrateLightningSaveSnapshotPatches(

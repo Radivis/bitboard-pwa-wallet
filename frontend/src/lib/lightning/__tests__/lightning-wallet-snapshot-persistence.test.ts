@@ -5,10 +5,9 @@ import type { WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
 const applyNwcSnapshotPatches = vi.fn()
 
 vi.mock('@/workers/lightning/ready', () => ({
-  ensureLightningWorkerReady: async () => undefined,
-  getReadyLightningWorker: async () => ({
-    applyNwcSnapshotPatches,
-  }),
+  callReadyLightningWorker: <T>(
+    call: (worker: { applyNwcSnapshotPatches: typeof applyNwcSnapshotPatches }) => Promise<T>,
+  ) => call({ applyNwcSnapshotPatches }),
 }))
 
 import {

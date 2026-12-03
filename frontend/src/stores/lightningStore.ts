@@ -209,7 +209,7 @@ function activeConnectionIdsAfterRemoval(params: {
 
 /**
  * Shows the optimistic list right away, then persists `command` against the payload
- * read under the wallet-secrets lock and adopts the public list that was written.
+ * read under the wallet-secrets lock. The save replaces the list with the one written.
  */
 async function commitLightningConnectionCommand(params: {
   store: LightningStoreAccess
@@ -233,14 +233,7 @@ async function commitLightningConnectionCommand(params: {
       : {}),
   })
 
-  const written = { connections: optimisticForWallet }
-  await orchestrateLightningSaveConnections({
-    walletId,
-    networkMode,
-    command,
-    writtenConnections: written,
-  })
-  store.get().replaceConnectionsForWallet(walletId, written.connections)
+  await orchestrateLightningSaveConnections({ walletId, networkMode, command })
 }
 
 export const useLightningStore = create<LightningState>()(

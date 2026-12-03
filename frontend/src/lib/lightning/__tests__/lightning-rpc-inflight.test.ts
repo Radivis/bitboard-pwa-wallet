@@ -1,28 +1,45 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
-  awaitLightningRpcQuiescence,
-  trackLightningRpc,
+  awaitLightningPaymentQuiescence,
+  LightningWorkerTerminatedError,
+  rejectOnLightningWorkerTermination,
+  rejectPendingLightningWorkerCalls,
+  resetLightningRpcInFlightForTests,
+  trackLightningPayment,
 } from '@/lib/lightning/lightning-rpc-inflight'
 
+afterEach(() => {
+  resetLightningRpcInFlightForTests()
+})
+
 describe('lightning RPC in flight', () => {
-  it('awaitLightningRpcQuiescence waits for the tracked call', async () => {
-    let releaseCall: () => void = () => undefined
-    const trackedCall = trackLightningRpc(
+  it('awaitLightningPaymentQuiescence waits for the tracked payment', async () => {
+    let releasePayment: () => void = () => undefined
+    const trackedPayment = trackLightningPayment(
       new Promise<void>((resolve) => {
-        releaseCall = resolve
+        releasePayment = resolve
       }),
     )
     let settled = false
-    const waiting = awaitLightningRpcQuiescence().then(() => {
+    const waiting = awaitLightningPaymentQuiescence().then(() => {
       settled = true
     })
 
     await Promise.resolve()
     expect(settled).toBe(false)
 
-    releaseCall()
-    await trackedCall
+    releasePayment()
+    await trackedPayment
     await waiting
     expect(settled).toBe(true)
+  })
+
+  it('worker termination rejects calls still waiting on the lightning worker', async () => {
+    const neverSettlingWorkerCall = new Promise<never>(() => undefined)
+    const pendingCall = rejectOnLightningWorkerTermination(neverSettlingWorkerCall)
+
+    rejectPendingLightningWorkerCalls()
+
+    await expect(pendingCall).rejects.toBeInstanceOf(LightningWorkerTerminatedError)
   })
 })

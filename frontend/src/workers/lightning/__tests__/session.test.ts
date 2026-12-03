@@ -51,7 +51,11 @@ const encryptedBlob: EncryptedBlob = {
   kdfPhc: 'test',
 }
 
-function memorySession(initial: WalletSecretsPayload) {
+type MemorySessionOptions = {
+  payInvoice?: () => Promise<{ preimage: string }>
+}
+
+function memorySession(initial: WalletSecretsPayload, options: MemorySessionOptions = {}) {
   let current = initial
   const decrypt = vi.fn(async () => JSON.stringify(current))
   const encrypt = vi.fn(async (plaintext: string) => {
@@ -88,7 +92,7 @@ function memorySession(initial: WalletSecretsPayload) {
           return { bolt11: 'lnbc1invoice', paymentHash: 'hash' }
         },
         async payInvoice() {
-          return { preimage: 'preimage' }
+          return options.payInvoice != null ? options.payInvoice() : { preimage: 'preimage' }
         },
         async testConnection() {
           return { ok: true as const, walletName: 'Hub', lightningNetworkMode: 'signet' as const }
@@ -101,7 +105,6 @@ function memorySession(initial: WalletSecretsPayload) {
         },
       }
     },
-    fetchChainTipBlockHeight: async () => 100,
   }
   return {
     service: createLightningSessionService(deps),
@@ -110,6 +113,9 @@ function memorySession(initial: WalletSecretsPayload) {
     seenConnectionStrings,
     closedConnectionStrings,
     current: () => current,
+    replaceStoredPayload: (next: WalletSecretsPayload) => {
+      current = next
+    },
   }
 }
 
@@ -317,5 +323,89 @@ describe('lightning session payload', () => {
 
     expect(session.decrypt).toHaveBeenCalledTimes(decryptsAfterRemove)
     expect(session.seenConnectionStrings).toEqual([NWC_SECRET])
+  })
+
+  it('readNwcSnapshot works without the service as this', async () => {
+    const session = memorySession(
+      payloadFixture([
+        storedConnection('conn-1', {
+          nwcSnapshot: {
+            balanceSats: 12,
+            balanceUpdatedAt: '2020-01-02T00:00:00.000Z',
+            payments: [],
+            paymentsUpdatedAt: '2020-01-02T00:00:00.000Z',
+          },
+        }),
+      ]),
+    )
+    const { readNwcSnapshot } = session.service
+
+    const snapshot = await readNwcSnapshot({ walletId: 1, connectionId: 'conn-1' })
+
+    expect(snapshot?.balanceSats).toBe(12)
+  })
+
+  it("a removed connection's client closes only after its in-flight call settles", async () => {
+    let releasePayment: () => void = () => undefined
+    const session = memorySession(payloadFixture([storedConnection('conn-1')]), {
+      payInvoice: () =>
+        new Promise((resolve) => {
+          releasePayment = () => resolve({ preimage: 'preimage' })
+        }),
+    })
+    const params = { walletId: 1, connectionId: 'conn-1' }
+
+    const payment = session.service.payInvoice({ ...params, bolt11: 'lnbc1pay' })
+    await vi.waitFor(() => expect(session.seenConnectionStrings).toEqual([NWC_SECRET]))
+    await session.service.removeLightningConnection(params)
+
+    expect(session.closedConnectionStrings).toEqual([])
+
+    releasePayment()
+    await expect(payment).resolves.toEqual({ preimage: 'preimage' })
+    expect(session.closedConnectionStrings).toEqual([NWC_SECRET])
+  })
+
+  it("reading another wallet closes the previous wallet's idle clients", async () => {
+    const session = memorySession(payloadFixture([storedConnection('conn-1')]))
+
+    await session.service.getBalance({ walletId: 1, connectionId: 'conn-1' })
+    await session.service.getBalance({ walletId: 2, connectionId: 'conn-1' })
+
+    expect(session.seenConnectionStrings).toEqual([NWC_SECRET, NWC_SECRET])
+    expect(session.closedConnectionStrings).toEqual([NWC_SECRET])
+  })
+
+  it("forgetLightningWallet closes the wallet's clients and drops its connection strings", async () => {
+    const session = memorySession(payloadFixture([storedConnection('conn-1')]))
+    const params = { walletId: 1, connectionId: 'conn-1' }
+    await session.service.getBalance(params)
+
+    await session.service.forgetLightningWallet(1)
+
+    expect(session.closedConnectionStrings).toEqual([NWC_SECRET])
+    await session.service.getBalance(params)
+    expect(session.decrypt).toHaveBeenCalledTimes(2)
+  })
+
+  it('a connection id missing from the cache re-reads the payload once', async () => {
+    const session = memorySession(payloadFixture([storedConnection('conn-1')]))
+    await session.service.getBalance({ walletId: 1, connectionId: 'conn-1' })
+    session.replaceStoredPayload(
+      payloadFixture([
+        storedConnection('conn-1'),
+        storedConnection('conn-2', { connectionString: `${NWC_SECRET}-2` }),
+      ]),
+    )
+
+    await expect(
+      session.service.getBalance({ walletId: 1, connectionId: 'conn-2' }),
+    ).resolves.toEqual({ balanceSats: 10 })
+    expect(session.decrypt).toHaveBeenCalledTimes(2)
+
+    await expect(
+      session.service.getBalance({ walletId: 1, connectionId: 'conn-3' }),
+    ).rejects.toThrow('Lightning connection not found')
+    expect(session.decrypt).toHaveBeenCalledTimes(3)
   })
 })

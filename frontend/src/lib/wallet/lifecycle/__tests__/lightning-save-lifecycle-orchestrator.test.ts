@@ -22,8 +22,18 @@ vi.mock('@/lib/lightning/lightning-dashboard-sync', () => ({
     invalidateLightningSyncMetadataQueries(...args),
 }))
 
+const replaceConnectionsForWallet = vi.fn()
+
+vi.mock('@/stores/lightningStore', () => ({
+  useLightningStore: {
+    getState: () => ({ replaceConnectionsForWallet }),
+  },
+}))
+
+import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
 import {
   acknowledgeLightningSaveErrorForForcedLock,
+  awaitLightningSaveQuiescence,
   getLightningSaveLifecycleSnapshot,
   isLightningSaveBlockingLock,
   orchestrateLightningRetrySave,
@@ -35,6 +45,17 @@ import {
 const railScope = {
   walletId: 1,
   networkMode: 'signet' as const,
+}
+
+function connectedWalletFixture(id: string): ConnectedLightningWallet {
+  return {
+    id,
+    walletId: railScope.walletId,
+    label: id,
+    networkMode: 'signet',
+    config: { type: 'nwc' },
+    createdAt: '2020-01-01T00:00:00.000Z',
+  }
 }
 
 describe('lightning-save-lifecycle-orchestrator', () => {
@@ -87,6 +108,105 @@ describe('lightning-save-lifecycle-orchestrator', () => {
 
     await expect(orchestrateLightningRetrySave()).rejects.toThrow('No Lightning save to retry')
     expect(applyLightningConnectionCommand).toHaveBeenCalledTimes(1)
+  })
+
+  it('a second connection command while one is saving is still stored', async () => {
+    let releaseFirstSave: () => void = () => undefined
+    applyLightningConnectionCommand.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseFirstSave = () => resolve([])
+        }),
+    )
+
+    const firstSave = orchestrateLightningSaveConnections({
+      ...railScope,
+      command: { kind: 'remove', connectionId: 'conn-1' },
+    })
+    await vi.waitFor(() => expect(applyLightningConnectionCommand).toHaveBeenCalledTimes(1))
+    const secondSave = orchestrateLightningSaveConnections({
+      ...railScope,
+      command: { kind: 'remove', connectionId: 'conn-2' },
+    })
+    releaseFirstSave()
+    await Promise.all([firstSave, secondSave])
+
+    expect(applyLightningConnectionCommand).toHaveBeenCalledTimes(2)
+    expect(applyLightningConnectionCommand).toHaveBeenLastCalledWith({
+      walletId: railScope.walletId,
+      command: { kind: 'remove', connectionId: 'conn-2' },
+    })
+  })
+
+  it('save quiescence waits for an earlier connection save that is still running', async () => {
+    let releaseFirstSave: () => void = () => undefined
+    applyLightningConnectionCommand
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseFirstSave = () => resolve([])
+          }),
+      )
+      .mockResolvedValueOnce([])
+
+    const firstSave = orchestrateLightningSaveConnections({
+      ...railScope,
+      command: { kind: 'remove', connectionId: 'conn-1' },
+    })
+    await vi.waitFor(() => expect(applyLightningConnectionCommand).toHaveBeenCalledTimes(1))
+    await orchestrateLightningSaveConnections({
+      ...railScope,
+      command: { kind: 'remove', connectionId: 'conn-2' },
+    })
+
+    let quiet = false
+    const quiescence = awaitLightningSaveQuiescence().then(() => {
+      quiet = true
+    })
+    for (let step = 0; step < 10; step += 1) {
+      await Promise.resolve()
+    }
+    expect(quiet).toBe(false)
+
+    releaseFirstSave()
+    await firstSave
+    await quiescence
+    expect(quiet).toBe(true)
+  })
+
+  it('a successful connection save adopts the written list into the lightning store', async () => {
+    const writtenConnections = [connectedWalletFixture('conn-1')]
+    applyLightningConnectionCommand.mockResolvedValueOnce(writtenConnections)
+
+    await orchestrateLightningSaveConnections({
+      ...railScope,
+      command: { kind: 'rename', connectionId: 'conn-1', label: 'Renamed' },
+    })
+
+    expect(replaceConnectionsForWallet).toHaveBeenCalledWith(
+      railScope.walletId,
+      writtenConnections,
+    )
+  })
+
+  it('retrying a failed connection save adopts the written list', async () => {
+    const writtenConnections = [connectedWalletFixture('conn-1')]
+    applyLightningConnectionCommand
+      .mockRejectedValueOnce(new Error('disk full'))
+      .mockResolvedValueOnce(writtenConnections)
+    await expect(
+      orchestrateLightningSaveConnections({
+        ...railScope,
+        command: { kind: 'rename', connectionId: 'conn-1', label: 'Renamed' },
+      }),
+    ).rejects.toThrow('disk full')
+
+    await orchestrateLightningRetrySave()
+
+    expect(replaceConnectionsForWallet).toHaveBeenCalledWith(
+      railScope.walletId,
+      writtenConnections,
+    )
   })
 
   it('save connections list success', async () => {

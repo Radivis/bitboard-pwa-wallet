@@ -1,4 +1,5 @@
 import type { Remote } from 'comlink'
+import { rejectOnLightningWorkerTermination } from '@/lib/lightning/lightning-rpc-inflight'
 import type { LightningService } from '@/workers/lightning/api'
 
 /**
@@ -23,4 +24,19 @@ export async function getReadyLightningWorker(): Promise<Remote<LightningService
   await ensureLightningWorkerReady()
   const { getLightningWorker } = await import('@/workers/lightning/factory')
   return getLightningWorker()
+}
+
+/**
+ * Runs `call` on the ready lightning worker. Rejects with
+ * `LightningWorkerTerminatedError` if the worker is terminated first.
+ */
+export function callReadyLightningWorker<T>(
+  call: (worker: Remote<LightningService>) => Promise<T>,
+): Promise<T> {
+  return rejectOnLightningWorkerTermination(
+    (async () => {
+      const worker = await getReadyLightningWorker()
+      return call(worker)
+    })(),
+  )
 }

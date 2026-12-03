@@ -10,10 +10,8 @@ import type { LightningE2eNwcMockHost } from '@/workers/lightning/e2e-mock-host'
 import type { EncryptedWalletSecretsHost } from '@/lib/wallet/encrypted-wallet-secrets-host'
 import type { RailWorkerService } from '@/workers/rail-worker-controller'
 
-export interface LightningService extends RailWorkerService {
-  setSecretsPort(port: MessagePort): Promise<void>
-  setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void>
-  setE2eNwcMockHost(host: LightningE2eNwcMockHost): Promise<void>
+/** Lightning payload and NWC calls the page makes once the worker's ports are connected. */
+export interface LightningSessionService {
   loadLightningConnections(walletId: number): Promise<ConnectedLightningWallet[]>
   addLightningConnection(params: {
     walletId: number
@@ -54,4 +52,12 @@ export interface LightningService extends RailWorkerService {
   }): Promise<{ preimage: string }>
   getChainTipBlockHeight(params: { walletId: number; connectionId: string }): Promise<number>
   testConnection(connectionString: string): Promise<NwcTestConnectionResult>
+  /** Drops a deleted wallet's connection strings and closes its NWC clients. */
+  forgetLightningWallet(walletId: number): Promise<void>
+}
+
+export interface LightningService extends RailWorkerService, LightningSessionService {
+  setSecretsPort(port: MessagePort): Promise<void>
+  setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void>
+  setE2eNwcMockHost(host: LightningE2eNwcMockHost): Promise<void>
 }
