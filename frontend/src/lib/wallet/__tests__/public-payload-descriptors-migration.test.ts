@@ -11,7 +11,17 @@ const toPublicDescriptor = vi.hoisted(() => vi.fn(async (descriptor: string) => 
 
 vi.mock('@/stores/cryptoStore', () => ({
   useCryptoStore: {
-    getState: () => ({ toPublicDescriptor }),
+    getState: () => ({
+      migrateWalletSecretsPayload: async (params: unknown) => {
+        const { migrateWalletSecretsPayloadWithMockSession } = await import(
+          '@/db/data-migrations/__tests__/migrate-wallet-secrets-payload-with-mock-session'
+        )
+        return migrateWalletSecretsPayloadWithMockSession(
+          toPublicDescriptor,
+          params as Parameters<typeof migrateWalletSecretsPayloadWithMockSession>[1],
+        )
+      },
+    }),
   },
 }))
 

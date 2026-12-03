@@ -242,10 +242,6 @@ export default tseslint.config(
     { persistence: ['loadWalletSecretsPayload'] },
   ),
   allowMainThreadDecryptImports(
-    ['src/db/data-migrations/run-pending-wallet-data-migrations.ts'],
-    { persistence: ['updateWalletSecretsPayloadWithRetry'] },
-  ),
-  allowMainThreadDecryptImports(
     [
       'src/lib/lightning/lightning-wallet-secrets.ts',
       'src/lib/lightning/lightning-wallet-snapshot-persistence.ts',

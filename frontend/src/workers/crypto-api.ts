@@ -1,4 +1,5 @@
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types';
+import type { HistoricalSignetOnchainChain } from '@/lib/wallet/historical-signet-onchain-chain';
 import type {
   AddressType,
   BitcoinNetwork,
@@ -264,6 +265,13 @@ export interface PersistBumperSegwit0SidecarParams {
   lastSuccessfulEsploraSyncAt?: string;
 }
 
+/** Ciphertext plus the facts the crypto worker needs to migrate one payload. */
+export interface MigrateWalletSecretsPayloadParams {
+  encryptedPayload: EncryptedBlobForDb;
+  historicalSignetOnchainChain: HistoricalSignetOnchainChain;
+  pendingMigrationNames: readonly string[];
+}
+
 export interface BumperSegwit0PatchResult {
   encryptedPayloadToStore: EncryptedBlobForDb | null;
   bumperRow: BumperSegwit0RowView;
@@ -447,6 +455,15 @@ export interface CryptoService {
   persistBumperSegwit0Sidecar(
     params: PersistBumperSegwit0SidecarParams,
   ): Promise<EncryptedBlobForDb | null>;
+
+  /**
+   * Decrypts the payload, runs the named wallet data migrations in registry order,
+   * and returns the next ciphertext. The payload JSON stays in this worker.
+   * Re-encrypts even when the JSON is unchanged.
+   */
+  migrateWalletSecretsPayload(
+    params: MigrateWalletSecretsPayloadParams,
+  ): Promise<EncryptedBlobForDb>;
 
   /**
    * Read `lastSuccessfulEsploraSyncAt` for one descriptor wallet from encrypted payload.

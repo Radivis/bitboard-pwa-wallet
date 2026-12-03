@@ -1,6 +1,6 @@
 import type { Kysely } from 'kysely'
 import type { Database } from '@/db/schema'
-import { WALLET_DATA_MIGRATIONS } from './wallet-data-migration-registry'
+import { WALLET_DATA_MIGRATION_ORDER } from './data-migration-names'
 
 export async function listAppliedWalletDataMigrationNames(
   walletDb: Kysely<Database>,
@@ -38,11 +38,7 @@ export async function recordAllWalletDataMigrationsApplied(
   walletDb: Kysely<Database>,
   walletId: number,
 ): Promise<void> {
-  await recordWalletDataMigrationsApplied(
-    walletDb,
-    walletId,
-    WALLET_DATA_MIGRATIONS.map((migration) => migration.name),
-  )
+  await recordWalletDataMigrationsApplied(walletDb, walletId, WALLET_DATA_MIGRATION_ORDER)
 }
 
 export async function deleteWalletDataMigrationMarkers(

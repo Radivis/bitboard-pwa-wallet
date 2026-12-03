@@ -49,6 +49,7 @@ import type {
   PatchLastSuccessfulEsploraSyncAtParams,
   EnsureBumperSegwit0RowParams,
   PersistBumperSegwit0SidecarParams,
+  MigrateWalletSecretsPayloadParams,
   BumperSegwit0PatchResult,
   WalletSessionHandle,
   WalletUtxoRow,
@@ -150,6 +151,10 @@ interface CryptoState {
   persistBumperSegwit0Sidecar: (
     params: PersistBumperSegwit0SidecarParams,
   ) => Promise<EncryptedBlobForDb | null>;
+
+  migrateWalletSecretsPayload: (
+    params: MigrateWalletSecretsPayloadParams,
+  ) => Promise<EncryptedBlobForDb>;
 
   readLastSuccessfulEsploraSyncAtForDescriptorWallet: (
     params: ReadLastSuccessfulEsploraSyncAtParams,
@@ -339,6 +344,9 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
 
     persistBumperSegwit0Sidecar: (params) =>
       withErrorHandling((worker) => worker.persistBumperSegwit0Sidecar(params)),
+
+    migrateWalletSecretsPayload: (params) =>
+      withErrorHandling((worker) => worker.migrateWalletSecretsPayload(params)),
 
     readLastSuccessfulEsploraSyncAtForDescriptorWallet: (params) =>
       withErrorHandling((worker) =>
