@@ -27,18 +27,17 @@ function sanitizeWorkboxCacheIdSegment(version: string): string {
 
 const workboxCacheId = `bitboard-wallet-${sanitizeWorkboxCacheIdSegment(readBitboardWalletVersion())}`
 
-/** Same directive string Vercel sends. Dev and e2e send it report-only. */
+/** Same directive string Vercel sends. Only the dev server sends it report-only. */
 function walletContentSecurityPolicy(): string {
   const vercelConfig = JSON.parse(
     fs.readFileSync(path.join(projectRoot, 'vercel.json'), 'utf8'),
   ) as {
-    headers?: { headers?: { key: string; value: string }[] }[]
+    headers?: { source: string; headers?: { key: string; value: string }[] }[]
   }
-  for (const rule of vercelConfig.headers ?? []) {
-    const policy = rule.headers?.find((header) => header.key === 'Content-Security-Policy')
-    if (policy != null) return policy.value
-  }
-  throw new Error('frontend/vercel.json is missing Content-Security-Policy')
+  const globalHeaders = vercelConfig.headers?.find((rule) => rule.source === '/(.*)')?.headers
+  const policy = globalHeaders?.find((header) => header.key === 'Content-Security-Policy')
+  if (policy != null) return policy.value
+  throw new Error('frontend/vercel.json is missing a global Content-Security-Policy')
 }
 
 const ARKADE_SDK_VENDOR_NODE_MODULES = path.join(
@@ -340,6 +339,11 @@ export default defineConfig({
       ...esploraDevProxy,
       ...fiatRatesDevProxy,
       ...faucetDevProxy,
+    },
+  },
+  preview: {
+    headers: {
+      'Content-Security-Policy': walletContentSecurityPolicy(),
     },
   },
   optimizeDeps: {

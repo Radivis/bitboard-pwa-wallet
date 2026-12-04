@@ -233,6 +233,8 @@ An enforcing header breaks the dev server. A local load reports an inline module
 
 There is no `report-uri`. Violations are the browser `securitypolicyviolation` event. `frontend/tests/e2e/content-security-policy.spec.ts` checks the report-only header and that the app shell and the exchange-guide comic do not violate `img-src`.
 
+Vite preview applies the same policy with the enforcing header to the production bundle. The [production Playwright suite](../TESTING.md#production-worker-and-csp-checks) verifies that same-origin app images and wallet workers load, while a cross-origin image and script are blocked before reaching a local fixture server. This verifies the configured policy in Chromium, not Vercel's edge routing.
+
 ### Optional: enforce CSP in two phases
 
 To reduce risk when changing the policy, you can deploy the same directive value as **`Content-Security-Policy-Report-Only`** first (optionally with a **`report-to`** or **`report-uri`** endpoint), watch reports, then switch to enforcing **`Content-Security-Policy`** only. The repository ships with an **enforcing** policy by default. The dev server stays report-only for the reason above.
