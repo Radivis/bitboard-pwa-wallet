@@ -211,6 +211,10 @@ export default defineConfig({
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(readBitboardWalletVersion()),
   },
   plugins: [
+    // vite-plugin-wasm embeds WASM as a data URL only when a plugin named
+    // "vitest" is present. Vitest 5 no longer registers that name, so jsdom
+    // fetch() receives a root-relative .wasm path and throws ERR_INVALID_URL.
+    ...(process.env.VITEST ? [{ name: 'vitest' }] : []),
     rejectArgon2CiInProductionBuild(),
     lnurlViteDevProxyPlugin(),
     barkServerNoticeVitePlugin(),
@@ -348,11 +352,26 @@ export default defineConfig({
   },
   optimizeDeps: {
     exclude: ['kysely-wasqlite-worker'],
+    // Workers are created after the page is open. Discovering their packages then
+    // reloads the dev server and drops in-progress E2E dialogs and forms.
+    entries: [
+      'index.html',
+      'src/workers/encryption.worker.ts',
+      'src/workers/crypto.worker.ts',
+      'src/workers/arkade.worker.ts',
+      'src/workers/bark.worker.ts',
+      'src/workers/lightning/worker.ts',
+      'src/workers/lab.worker.ts',
+    ],
+    include: ['@getalby/sdk', '@getalby/lightning-tools'],
   },
   worker: {
     format: 'es',
     // Vite 8 (Rolldown) bundles workers separately; wasm imports need the plugin here too.
-    plugins: () => [wasm()],
+    plugins: () => [
+      ...(process.env.VITEST ? [{ name: 'vitest' }] : []),
+      wasm(),
+    ],
   },
   build: {
     // Default Rollup output uses content-hashed filenames under `assets/`; those pair with long Cache-Control on Vercel.
