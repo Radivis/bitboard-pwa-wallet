@@ -1,4 +1,5 @@
-import { expose, proxy, wrap, type Remote } from 'comlink';
+import { proxy, wrap, type Remote } from 'comlink';
+import { bindPeerPageEndpoint, pageServiceWithoutSecretsPort } from '@/workers/peer-page-endpoint';
 import { serializeSelectedOutpointsForWasm } from '@/lib/wallet/manual-utxo-selection';
 import type {
   AddressType,
@@ -382,11 +383,11 @@ async function openLocalWalletSession(params: {
   });
 }
 
-const cryptoService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    secretsProxy = wrap<SecretsChannelService>(port);
-  },
+function installCryptoSecretsPort(port: MessagePort): void {
+  secretsProxy = wrap<SecretsChannelService>(port);
+}
 
+const cryptoService = {
   async ping(): Promise<boolean> {
     await getWasm();
     return true;
@@ -1013,4 +1014,7 @@ const cryptoService = {
   },
 };
 
-expose(cryptoService);
+bindPeerPageEndpoint({
+  pageService: pageServiceWithoutSecretsPort(cryptoService),
+  installSecretsPort: installCryptoSecretsPort,
+});

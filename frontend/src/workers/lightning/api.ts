@@ -57,7 +57,6 @@ export interface LightningSessionService {
 }
 
 export interface LightningService extends RailWorkerService, LightningSessionService {
-  setSecretsPort(port: MessagePort): Promise<void>
   setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void>
   setE2eNwcMockHost(host: LightningE2eNwcMockHost): Promise<void>
 }

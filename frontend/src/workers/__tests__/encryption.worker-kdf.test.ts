@@ -132,5 +132,6 @@ describe('encryption.worker KDF PHC handling', () => {
     expect(exposedNames).not.toContain('decryptData')
     expect(exposedNames).not.toContain('decryptDataWithPassword')
     expect(exposedNames).not.toContain('deriveKeyBytes')
+    expect(exposedNames).not.toContain('setSecretsPort')
   })
 })

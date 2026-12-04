@@ -1,5 +1,6 @@
 import type { Remote } from 'comlink'
 import type { ArkadeService } from '@/workers/arkade-api'
+import { createHostedPeerConnection } from '@/workers/hosted-peer-connection'
 import { resetArkadePersistenceChannel } from '@/workers/arkade-persistence-channel'
 import { resetArkadeWorkerSecretsChannel } from '@/workers/secrets-channel'
 import {
@@ -12,8 +13,7 @@ export type ArkadeWorkerHealthStatus = RailWorkerHealthStatus
 const arkadeWorker = createRailWorkerController<ArkadeService>({
   logPrefix: 'arkade-factory',
   workerName: 'Arkade',
-  createWorker: () =>
-    new Worker(new URL('./arkade.worker.ts', import.meta.url), { type: 'module' }),
+  createConnection: () => createHostedPeerConnection<ArkadeService>('arkade'),
   onTerminate: () => {
     resetArkadePersistenceChannel()
     resetArkadeWorkerSecretsChannel()
@@ -22,6 +22,10 @@ const arkadeWorker = createRailWorkerController<ArkadeService>({
 
 export function waitForArkadeWorkerHealthy(): Promise<void> {
   return arkadeWorker.waitUntilHealthy()
+}
+
+export function whenArkadeWorkerReady(): Promise<void> {
+  return arkadeWorker.whenReady()
 }
 
 export function getArkadeWorkerIfExists(): Remote<ArkadeService> | null {

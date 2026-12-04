@@ -176,6 +176,8 @@ test.describe('Crypto Worker Integration', () => {
   test('encryption worker does not expose payload decrypt or raw key bytes', async ({ page }) => {
     // Comlink looks the name up on the exposed object and calls it with `.apply`.
     // A missing method throws this, and the name is not in the message.
+    // setSecretsPort is called with no port: a MessagePort cannot be cloned unless it is
+    // transferred, so the browser would reject the call before the worker could answer.
     const comlinkMissingMethod = "Cannot read properties of undefined (reading 'apply')"
     const result = await page.evaluate(async () => {
       const { getEncryptionWorker } = await import('/src/workers/encryption-factory')
@@ -203,6 +205,7 @@ test.describe('Crypto Worker Integration', () => {
         deriveKeyBytes: await rejectionOf(() =>
           worker.deriveKeyBytes('testpassword', salt, blob.kdfPhc),
         ),
+        setSecretsPort: await rejectionOf(() => worker.setSecretsPort()),
         decryptData: await rejectionOf(() => worker.decryptData(blob)),
         decryptDataWithPassword: await rejectionOf(() =>
           worker.decryptDataWithPassword('testpassword', blob),
@@ -212,6 +215,7 @@ test.describe('Crypto Worker Integration', () => {
 
     expect(result.sessionProbe).toBe('')
     expect(result.deriveKeyBytes).toBe(comlinkMissingMethod)
+    expect(result.setSecretsPort).toBe(comlinkMissingMethod)
     expect(result.decryptData).toBe(comlinkMissingMethod)
     expect(result.decryptDataWithPassword).toBe(comlinkMissingMethod)
   })

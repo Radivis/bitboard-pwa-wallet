@@ -228,7 +228,6 @@ export type BarkExitGraph = {
 }
 
 export interface BarkService {
-  setSecretsPort(port: MessagePort): Promise<void>
   setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void>
   /**
    * Stored regtest record envelope for the dev e2e fixture.

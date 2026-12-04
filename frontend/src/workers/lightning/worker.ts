@@ -1,4 +1,5 @@
-import { expose, wrap, type Remote } from 'comlink'
+import { wrap, type Remote } from 'comlink'
+import { bindPeerPageEndpoint, pageServiceWithoutSecretsPort } from '@/workers/peer-page-endpoint'
 import type { EncryptedWalletSecretsHost } from '@/lib/wallet/encrypted-wallet-secrets-host'
 import type { SecretsChannelService } from '@/workers/secrets-channel-types'
 import type { LightningService } from '@/workers/lightning/api'
@@ -38,11 +39,11 @@ const liveSessionDeps: LightningSessionDeps = {
 /** One session per worker lifetime. Lock terminates the worker, which drops its cache. */
 const lightningSession = createLightningSessionService(liveSessionDeps)
 
-const lightningService: LightningService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    secretsProxy = wrap<SecretsChannelService>(port)
-  },
+export function installLightningSecretsPort(port: MessagePort): void {
+  secretsProxy = wrap<SecretsChannelService>(port)
+}
 
+const lightningService: LightningService = {
   async setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void> {
     encryptedWalletSecretsHost = host
   },
@@ -58,4 +59,7 @@ const lightningService: LightningService = {
   ...lightningSession,
 }
 
-expose(lightningService)
+bindPeerPageEndpoint({
+  pageService: pageServiceWithoutSecretsPort(lightningService),
+  installSecretsPort: installLightningSecretsPort,
+})

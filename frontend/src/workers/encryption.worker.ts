@@ -1,4 +1,8 @@
 import { expose } from 'comlink'
+import type { HostedPeerSession } from '@/workers/connect-hosted-peer'
+import { openHostedPeer } from '@/workers/connect-hosted-peer'
+import { hostedPeerLabel, isHostedPeerKind, type HostedPeerKind } from '@/workers/hosted-peer-kind'
+import { spawnHostedPeer } from '@/workers/hosted-peer-spawn'
 import type { EncryptionService } from './encryption-api'
 import {
   createEncryptionServiceSessionApi,
@@ -91,11 +95,60 @@ async function doDecrypt(password: string, encrypted: EncryptedBlob): Promise<st
 
 const sessionApi = createEncryptionServiceSessionApi(doEncrypt, doDecrypt)
 const secretsChannelService = createSecretsSessionChannelApi(doEncrypt, doDecrypt)
+const hostedPeers = new Map<HostedPeerKind, HostedPeerSession>()
+
+function requireHostedPeerKind(peer: string): HostedPeerKind {
+  if (!isHostedPeerKind(peer)) {
+    throw new Error(`Unknown peer worker ${peer}`)
+  }
+  return peer
+}
+
+function spawnPeer(peer: HostedPeerKind) {
+  const worker = spawnHostedPeer(peer)
+  worker.addEventListener('error', (event) => {
+    console.error(`[encryption-worker] ${hostedPeerLabel(peer)} worker error:`, event.message, {
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    })
+  })
+  return worker
+}
+
+function peerSession(peer: HostedPeerKind): HostedPeerSession {
+  const session = hostedPeers.get(peer)
+  if (session == null) {
+    throw new Error(`${hostedPeerLabel(peer)} worker has no page port to reattach`)
+  }
+  return session
+}
 
 const encryptionService: EncryptionService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    expose(secretsChannelService, port)
-    port.start()
+  async attachPeerWorker(peer: HostedPeerKind, pagePort: MessagePort): Promise<void> {
+    const hostedPeer = requireHostedPeerKind(peer)
+    hostedPeers.get(hostedPeer)?.terminate()
+    const session = openHostedPeer({
+      peer: hostedPeer,
+      pagePort,
+      spawn: () => spawnPeer(hostedPeer),
+      exposeSecrets: (port) => {
+        expose(secretsChannelService, port)
+      },
+    })
+    hostedPeers.set(hostedPeer, session)
+    await session.ready
+  },
+
+  async reattachPeerWorker(peer: HostedPeerKind): Promise<void> {
+    const hostedPeer = requireHostedPeerKind(peer)
+    await peerSession(hostedPeer).reattach()
+  },
+
+  async terminatePeerWorker(peer: HostedPeerKind): Promise<void> {
+    const hostedPeer = requireHostedPeerKind(peer)
+    hostedPeers.get(hostedPeer)?.terminate()
+    hostedPeers.delete(hostedPeer)
   },
 
   beginSecretsSession: sessionApi.beginSecretsSession,

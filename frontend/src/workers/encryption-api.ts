@@ -1,4 +1,5 @@
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
+import type { HostedPeerKind } from '@/workers/hosted-peer-kind'
 
 export type { EncryptedBlob }
 
@@ -22,7 +23,14 @@ export type SameMnemonicSearchResult =
   | { outcome: 'undecryptable'; walletId: number }
 
 export interface EncryptionService {
-  setSecretsPort(port: MessagePort): Promise<void>
+  /**
+   * Spawns `peer` and keeps the secrets port inside this worker.
+   * `pagePort` is the public API only. The page keeps the other end of that channel.
+   */
+  attachPeerWorker(peer: HostedPeerKind, pagePort: MessagePort): Promise<void>
+  /** Spawns `peer` again on the page port from the last attach. */
+  reattachPeerWorker(peer: HostedPeerKind): Promise<void>
+  terminatePeerWorker(peer: HostedPeerKind): Promise<void>
   beginSecretsSession(password: string): Promise<void>
   endSecretsSession(): Promise<void>
   isSecretsSessionActive(): Promise<boolean>

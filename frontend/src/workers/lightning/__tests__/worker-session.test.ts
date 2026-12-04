@@ -43,7 +43,7 @@ vi.mock('@/workers/lightning/nwc-client', () => ({
   },
 }))
 
-import '@/workers/lightning/worker'
+import { installLightningSecretsPort } from '@/workers/lightning/worker'
 
 const NWC_SECRET =
   'nostr+walletconnect://probe-secret?relay=wss%3A%2F%2Frelay.example.com&secret=probe-secret'
@@ -100,7 +100,7 @@ async function connectWorkerPorts(
   service: LightningService,
   decrypt: () => Promise<string>,
 ): Promise<void> {
-  await service.setSecretsPort(secretsPortWithDecrypt(decrypt))
+  installLightningSecretsPort(secretsPortWithDecrypt(decrypt))
   await service.setEncryptedWalletSecretsHost({
     readEncryptedPayload: async () => ({
       ciphertext: new Uint8Array([1]),
@@ -133,7 +133,7 @@ describe('lightning worker session', () => {
     const openedBeforeNewPort = openedBackendCount.value
 
     const decryptOnNewPort = vi.fn(async () => payloadJson())
-    await service.setSecretsPort(secretsPortWithDecrypt(decryptOnNewPort))
+    installLightningSecretsPort(secretsPortWithDecrypt(decryptOnNewPort))
     await service.getBalance(params)
 
     expect(decryptOnNewPort).not.toHaveBeenCalled()

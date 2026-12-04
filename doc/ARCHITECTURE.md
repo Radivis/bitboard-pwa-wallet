@@ -38,11 +38,11 @@ Regtest / Signet / Testnet mode: Built-in via BDK configs
 
 ### Wallet flow
 
-UI (React routes) → Zustand stores (`cryptoStore`, `walletStore`) → `getCryptoWorker()` (Comlink proxy) → `crypto.worker.ts` → WASM `bitboard_crypto` (thread-local wallet state). Sync and broadcast hit Esplora from inside WASM via `EsploraClient` and `WasmSleeper`.
+UI (React routes) → Zustand stores (`cryptoStore`, `walletStore`) → `getCryptoWorker()` (Comlink proxy on a page `MessagePort`) → pipe inside the encryption worker → `crypto.worker.ts` → WASM `bitboard_crypto` (thread-local wallet state). The encryption worker keeps the secrets port. Sync and broadcast hit Esplora from inside WASM via `EsploraClient` and `WasmSleeper`. See [Workers and channels](#workers-and-channels).
 
 ### Persistence flow
 
-UI / stores → `@/db` (hooks, `wallet-persistence`, `database`, `lab-database`) → SQLite (OPFS) via Kysely. Key derivation and AES-GCM run in the **encryption worker**. `encryption.ts` delegates `encryptData` and `decryptData` to `getEncryptionWorker()`. The preferred path keeps plaintext in that worker or on the secrets channel. `decryptData` is still callable from the main thread, and the payload transforms listed in [SECURITY.md](SECURITY.md) use it. The db layer depends only on the encryption worker for encryption (not the crypto worker).
+UI / stores → `@/db` (hooks, `wallet-persistence`, `database`, `lab-database`) → SQLite (OPFS) via Kysely. Key derivation and AES-GCM run in the **encryption worker**. `encryption.ts` calls `getEncryptionWorker()` for the page-facing methods on `EncryptionService` (`encryptData`, session checks, near-zero unwrap, mnemonic reveal, and re-encryption). Those methods do not return arbitrary payload plaintext. Crypto, Arkade, Bark, and Lightning decrypt over the secrets channel. See [Workers and channels](#workers-and-channels) and [SECURITY.md](SECURITY.md). The db layer depends only on the encryption worker for encryption (not the crypto worker).
 
 ### Lab flow
 
@@ -54,42 +54,122 @@ For **mainnet**, **testnet**, and **signet**, default and [whitelisted](frontend
 
 ### Component diagram
 
+The page owns the encryption worker and the lab worker. The encryption worker owns the four rail workers. Each rail worker has a public API port (the page’s Comlink proxy) and a secrets port (plaintext decrypt and encrypt). Lab has neither secrets port nor rail parent.
+
 ```mermaid
 flowchart TB
-  subgraph ui [UI Layer]
-    Routes[React Routes]
-    Stores[Zustand Stores]
-  end
-  subgraph workers [Workers]
-    CryptoWorker[crypto.worker]
-    LabWorker[lab.worker]
-    EncryptionWorker[encryption.worker]
-  end
-  subgraph rust [Rust WASM]
-    WasmPkg[bitboard_crypto]
-    EncryptionWasm[bitboard_encryption]
-    LightningWasm[bitboard_lightning]
-  end
-  subgraph persistence [Persistence]
+  subgraph page [Page]
+    Routes[React routes and stores]
     Db[frontend/src/db]
-    SQLite[(SQLite OPFS)]
   end
-  subgraph external [External]
-    Esplora[Esplora API]
-  end
-  Routes --> Stores
-  Stores --> CryptoWorker
-  Stores --> LabWorker
-  CryptoWorker --> WasmPkg
-  CryptoWorker --> LightningWasm
-  LabWorker --> WasmPkg
-  EncryptionWorker --> EncryptionWasm
-  Db --> SQLite
-  Db -->|"encrypt/decrypt"| EncryptionWorker
-  Stores --> Db
-  LabWorker -->|"state load/save via main"| Db
-  WasmPkg -->|"sync broadcast"| Esplora
+  Enc[encryption worker]
+  Lab[lab worker]
+  Crypto[crypto worker]
+  Arkade[arkade worker]
+  Bark[bark worker]
+  Lightning[lightning worker]
+  Routes -->|"Comlink on the worker global"| Enc
+  Routes -->|"Comlink on the worker global"| Lab
+  Routes -->|"public API port"| Crypto
+  Routes -->|"public API port"| Arkade
+  Routes -->|"public API port"| Bark
+  Routes -->|"public API port"| Lightning
+  Enc -->|"spawns, secrets port"| Crypto
+  Enc -->|"spawns, secrets port"| Arkade
+  Enc -->|"spawns, secrets port"| Bark
+  Enc -->|"spawns, secrets port"| Lightning
+  Db -->|"page API: encrypt, checks, unwrap"| Enc
+  Crypto -->|"ciphertext blobs"| Db
+  Arkade -->|"ciphertext host"| Db
+  Bark -->|"ciphertext host"| Db
+  Lightning -->|"ciphertext host"| Db
+  Lab -->|"state load and save via main"| Db
 ```
+
+---
+
+## Workers and channels
+
+### Two ownership kinds
+
+**Page-owned workers.** The page constructs the `Worker` and Comlink talks to `expose()` on that worker’s global scope.
+
+- **Encryption worker** (`frontend/src/workers/encryption.worker.ts`). `main.tsx` imports `encryption-worker-bootstrap.ts`, which registers the constructor. `getEncryptionWorker()` in `encryption-factory.ts` calls that constructor and wraps the worker. The page-facing API is `EncryptionService`: session start and end, `encryptData`, ciphertext checks, near-zero unwrap, mnemonic reveal, split-secret re-encryption, backup-manifest sign and verify, and `attachPeerWorker` / `reattachPeerWorker` / `terminatePeerWorker`. It does not include `decrypt`, `decryptData`, `decryptDataWithPassword`, `deriveKeyBytes`, or `setSecretsPort`.
+- **Lab worker** (`frontend/src/workers/lab.worker.ts`), spawned by `lab-factory.ts`. It has no secrets channel. Lab state is loaded and saved on the main thread.
+
+**Hosted rail workers.** Crypto, Arkade, Bark, and Lightning (`HOSTED_PEER_KINDS` in `hosted-peer-kind.ts`). The page never receives their `Worker` object and never receives the secrets port.
+
+### Attaching a rail worker
+
+`createHostedPeerConnection` runs on the page:
+
+1. It creates a `MessageChannel`.
+2. It wraps port 2 as the Comlink proxy. Rail factories and `cryptoStore` keep that proxy.
+3. It transfers port 1 to `encryptionWorker.attachPeerWorker(peer, pagePort)`.
+
+The encryption worker (`openHostedPeer` in `connect-hosted-peer.ts`) then:
+
+1. Spawns the child from a static `new Worker(new URL(...))` in `hosted-peer-spawn.ts`. The peer name is checked against `HOSTED_PEER_KINDS` before that switch runs.
+2. Creates the **secrets** `MessageChannel`. It exposes `SecretsChannelService` on port 1 and transfers port 2 to the child. `decrypt` and `encrypt` on that service return plaintext. The service also has `beginSession`, `endSession`, and `isSessionActive`.
+3. Creates the **API** `MessageChannel`. It transfers port 2 to the child and keeps port 1.
+4. Posts `{ kind: 'peer-init', secretsPort, apiPort }` with both ports in the transfer list.
+5. Waits for `{ kind: 'peer-ready' }` (30 seconds, or the child’s `error` event).
+6. Pipes the page port to the API channel’s port 1 (`pipeMessagePorts`). The pipe forwards each message to the opposite end and transfers `ArrayBuffer`s and `MessagePort`s again, because Comlink has already detached them. Stopping the pipe closes the child side only, so the page proxy stays usable.
+
+The child (`bindPeerPageEndpoint`) does not call `expose()` on `self`. The parent delivers `peer-init` on that global. On `peer-init` the child installs the secrets port as a Comlink client, exposes the public service on the API port with `setSecretsPort` removed, then posts `peer-ready`.
+
+After `peer-ready`, a page call travels page proxy → page port → pipe → API port → child. A decrypt travels child secrets client → secrets port → encryption worker. The plaintext from `decrypt` stays on that path.
+
+```mermaid
+flowchart LR
+  Proxy[Page Comlink proxy]
+  PagePort[page port]
+  Pipe[pipe in encryption worker]
+  Api[child API port]
+  Child[rail worker]
+  SecretsClient[secrets client]
+  SecretsServer[secrets server port]
+  Enc[encryption worker]
+  Proxy --- PagePort
+  PagePort --- Pipe
+  Pipe --- Api
+  Api --- Child
+  Child --- SecretsClient
+  SecretsClient --- SecretsServer
+  SecretsServer --- Enc
+```
+
+### Why the page is not a secrets peer
+
+A `MessagePort` the page creates and passes in can always be the page’s client. The encryption worker therefore creates the secrets channel itself and transfers the client end only through `Worker.postMessage` to a child it spawned. The page’s port is a different channel, and the pipe connects it only to the public API.
+
+### Reattach, ready, and lock
+
+The page proxy is created once. If attach fails, the next `whenReady()` calls `reattachPeerWorker`, which spawns a new child and pipes it to the same page port. A health-poll failure marks the worker `crashed` and does not respawn it. Attach failure does not start the health poll. `terminatePeerWorker` closes the page port.
+
+`ensureSecretsChannel()` does not create ports. It waits until the crypto worker is ready, then waits for Arkade, Bark, and Lightning only when those workers already exist.
+
+Manual lock closes the Arkade and Bark sessions, which flush and then terminate those workers. It then terminates the crypto worker, ends the secrets session, terminates the Lightning worker, and clears the secrets-channel ready flags (`resetSecretsChannel`). The encryption worker keeps running. The next `get()` of a terminated rail worker attaches a new child and a new secrets port.
+
+### Ciphertext host
+
+Arkade, Bark, and Lightning also receive a main-thread DB callback, `setEncryptedWalletSecretsHost` (`encrypted-secrets-host-channel.ts`). That host reads ciphertext and compare-and-swaps the next ciphertext. It has no decrypt method. Crypto does not use this host: the page passes ciphertext blobs into crypto worker calls and writes the blobs the worker returns. SQLite itself runs in Kysely’s wa-sqlite worker.
+
+### Vite constraint
+
+The encryption worker’s module graph contains the four rail-worker URLs. The Arkade and Lightning bundles reach `encryption-factory.ts` through lifecycle and database imports. A `new Worker` of `encryption.worker.ts` in that factory is a cycle, and Vite rejects circular worker imports. The constructor stays in `encryption-worker-bootstrap.ts`, which only `main.tsx` imports. It is stored on the page under `Symbol.for('bitboard.encryptionWorkerConstructor')` because the dev server can load `encryption-factory` and `encryption-factory.ts` as two module instances. Both have to see the same constructor.
+
+### Where the code lives
+
+| Piece | File |
+| --- | --- |
+| Page constructor registration | `frontend/src/workers/encryption-worker-bootstrap.ts`, `encryption-factory.ts` |
+| Page proxy and transfer of the public port | `frontend/src/workers/hosted-peer-connection.ts` |
+| Spawn, secrets port, pipe, reattach | `frontend/src/workers/connect-hosted-peer.ts`, `hosted-peer-spawn.ts`, `pipe-message-port.ts` |
+| Child init | `frontend/src/workers/peer-page-endpoint.ts` |
+| Secrets API | `frontend/src/workers/secrets-channel-types.ts`, `encryption-secrets-session-api.ts` |
+| Wait until the secrets port is installed | `frontend/src/workers/secrets-channel.ts` |
+| Ciphertext host | `frontend/src/workers/encrypted-secrets-host-channel.ts` |
 
 ---
 
@@ -157,16 +237,18 @@ Wallet state lives in **thread-local** `ACTIVE_WALLET` and related `RefCell`s in
 
 ### Workers
 
+Spawn, ports, and the secrets channel are described in [Workers and channels](#workers-and-channels). This section is what each worker runs.
+
 - **crypto-api** (`frontend/src/workers/crypto-api.ts`): Type-only; defines the `CryptoService` interface. Implementation is in `crypto.worker.ts`, which loads the WASM once and forwards every method to the WASM module. State lives **inside WASM** (thread-locals).
 - **lab.worker** (`frontend/src/workers/lab.worker.ts`): Own in-memory `LabState` (blocks, utxos, addresses, mempool, etc.). Loads the **same** WASM (`@/wasm-pkg/bitboard_crypto`) for `lab_*` functions (mine block, build/sign tx, block effects, keypair). It does **not** call the crypto worker; the **main thread** calls both workers when doing “wallet send in lab” (see `useSendMutations.ts` and lab-api’s `prepareLabWalletTransaction` / `addSignedTransactionToMempool`).
 
-So: **two workers each load the same wallet WASM** (crypto and lab; two instances). The **encryption worker** loads only the WASM in `wasm-pkg/bitboard_encryption/` (Argon2id KDF) and performs AES-GCM encrypt/decrypt using Web Crypto in the worker. Derived encryption keys live in that worker. It has no wallet or Bitcoin code. Wallet-backed lab sends rely on the **crypto** worker’s loaded wallet. That wallet is loaded from **public** descriptors and is watch-only until a sign call installs keys from the mnemonic and removes them from the wallet before returning. Comlink passes only serializable data; lab state is sent in/out via `loadState` / `getStateSnapshot`; persistence is done on the main thread via `lab-factory.ts` and `getLabDatabase()`.
+**Crypto and lab each load their own copy of the wallet WASM.** The **encryption worker** loads only the WASM in `wasm-pkg/bitboard_encryption/` (Argon2id KDF) and performs AES-GCM encrypt/decrypt using Web Crypto in the worker. Derived encryption keys live in that worker. It has no wallet or Bitcoin code. Wallet-backed lab sends rely on the **crypto** worker’s loaded wallet. That wallet is loaded from **public** descriptors and is watch-only until a sign call installs keys from the mnemonic and removes them from the wallet before returning. Comlink passes only serializable data; lab state is sent in/out via `loadState` / `getStateSnapshot`; persistence is done on the main thread via `lab-factory.ts` and `getLabDatabase()`. Arkade and Bark load `bitboard_arkade` and `bitboard_bark`. The crypto worker also loads `bitboard_lightning`. The Lightning rail worker runs NWC from that worker and does not load that crate.
 
 ### Persistence
 
 - **DB:** `frontend/src/db`: `database.ts` / `lab-database.ts`, schema, Kysely, storage adapter (OPFS). The app uses **two** SQLite files in OPFS (`bitboard-wallet` and `bitboard-lab`), each opened via `kysely-wasqlite-worker`. Wallet metadata is in the `wallets` table; sensitive payload in `wallet_secrets` (encrypted).
 - **SQLite migrations:** All schema changes must go through **Kysely’s `Migrator`** (`frontend/src/db/migrations/`). Each database file has its own migration history in `schema_migrations` and a lock table `schema_migrations_lock` (required by Kysely). Add new migration modules under `frontend/src/db/migrations/wallet/` or `frontend/src/db/migrations/lab/` with an **ISO 8601 date-time prefix** in the filename (lexicographic order defines run order), register them in `wallet-migration-provider.ts` or `lab-migration-provider.ts`, and run them via `runWalletMigrations` / `runLabMigrations`. Do **not** ship ad-hoc DDL in `database.ts` or `lab-database.ts`. Do **not** edit migration files that have already been released; add a new forward migration instead. Wallet migrations typically omit `down` when rollback would be unsafe. **Wallet** migrations are retried a few times with a short delay (intermittent OPFS/worker errors); if they still fail, a JSON diagnostic is written to OPFS as `wallet-schema-migration-failure.json` (best effort) before the error propagates. **Lab** migrations use the same retry pattern but do not write that report (lab state can be reset).
-- **Encryption:** `encryption.ts` delegates to `getEncryptionWorker()` for `encryptData` and `decryptData`; the worker performs Argon2id KDF (WASM in `wasm-pkg/bitboard_encryption/`) and AES-GCM via Web Crypto. **Persistence depends only on the encryption worker** for key derivation and symmetric encrypt/decrypt. The main thread can still call `decryptData`; the flows that do are listed in [SECURITY.md](SECURITY.md).
+- **Encryption:** `encryption.ts` calls `getEncryptionWorker()` for the page-facing `EncryptionService` methods. The worker performs Argon2id KDF (WASM in `wasm-pkg/bitboard_encryption/`) and AES-GCM via Web Crypto. **Persistence depends only on the encryption worker** for key derivation and symmetric encrypt/decrypt. Payload decrypt for the rail workers uses the secrets channel. The flows that still bring plaintext to the main thread are listed in [SECURITY.md](SECURITY.md).
 - **Sensitive data:** The mnemonic and the wallet payload live in `WalletSecrets`, in separate ciphertexts, encrypted at rest in `wallet_secrets`. After the `public-payload-descriptors` migration, descriptor strings in the payload are public (xpub with key origin and checksum). The mnemonic is what spends. Loading, syncing, switching, and drafting do not decrypt it. On-chain signing decrypts it in the crypto worker for that call and removes the keys from the wallet afterwards. Lab DB stores WIFs in `lab_addresses` (lab-only, not production keys). Secrets are not logged.
 
 ---
@@ -178,11 +260,11 @@ So: **two workers each load the same wallet WASM** (crypto and lab; two instance
 - **UI / routes** → stores, db (hooks, persistence), workers (via stores).
 - **Stores** → worker factories (`getCryptoWorker`, `getLabWorker`), db (e.g. `sqliteStorage`, `walletStore`).
 - **db** → `getEncryptionWorker()` from `encryption.ts` (encrypt, session-open checks, near-zero unwrap). The page worker API does not return arbitrary plaintext or raw key bytes. `lab-factory` (main thread) → `getLabDatabase`, `ensureLabMigrated`.
-- **Workers** → WASM only; no worker imports from `@/db` or from the other worker.
+- **Workers** → WASM and, for hosted peers, the secrets port. The encryption worker spawns crypto, Arkade, Bark, and Lightning by URL and keeps the secrets port. The page receives only each rail worker’s public API port. See [Workers and channels](#workers-and-channels).
 
 ### Circular dependencies
 
-There is **no** strict cycle: db → encryption worker (for encrypt/decrypt and KDF); workers do not import db or each other. Lab state is loaded/saved from the **main thread** in lab-factory, not from inside the lab worker.
+There is **no** module import from the encryption worker to a rail worker module. It spawns them by URL. Rail-worker bundles do still reach `encryption-factory.ts` through lifecycle and database imports, so that file must not construct `encryption.worker.ts`. The constructor lives in `encryption-worker-bootstrap.ts`. Lab state is loaded and saved from the **main thread** in lab-factory.
 
 ### Notable coupling
 
@@ -193,4 +275,4 @@ There is **no** strict cycle: db → encryption worker (for encrypt/decrypt and 
 ### Who may import whom
 
 - **db** may import the encryption worker factory for encryption (`encryption.ts`: encryptData, sessionOpensCiphertext, unwrapNearZeroSessionSecret). It must not import a generic decrypt that returns payload plaintext.
-- **Workers** must not import db or app stores.
+- **New worker code** must not import app stores. Arkade and Lightning bundles already reach `encryption-factory.ts` through lifecycle and database modules. Because of that, `encryption-factory.ts` must not construct the encryption worker, and the encryption worker must not statically import a rail worker module. Spawn stays a `new Worker(new URL(...))` in `hosted-peer-spawn.ts`.

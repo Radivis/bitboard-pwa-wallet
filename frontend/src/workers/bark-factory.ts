@@ -2,6 +2,7 @@ import type { Remote } from 'comlink'
 import { resetBarkPersistenceChannel } from '@/workers/bark-persistence-channel'
 import { resetBarkWorkerSecretsChannel } from '@/workers/secrets-channel'
 import type { BarkService } from '@/workers/bark-api'
+import { createHostedPeerConnection } from '@/workers/hosted-peer-connection'
 import {
   createRailWorkerController,
   type RailWorkerHealthStatus,
@@ -12,8 +13,7 @@ export type BarkWorkerHealthStatus = RailWorkerHealthStatus
 const barkWorker = createRailWorkerController<BarkService>({
   logPrefix: 'bark-factory',
   workerName: 'Bark',
-  createWorker: () =>
-    new Worker(new URL('./bark.worker.ts', import.meta.url), { type: 'module' }),
+  createConnection: () => createHostedPeerConnection<BarkService>('bark'),
   onTerminate: () => {
     resetBarkPersistenceChannel()
     resetBarkWorkerSecretsChannel()
@@ -22,6 +22,10 @@ const barkWorker = createRailWorkerController<BarkService>({
 
 export function waitForBarkWorkerHealthy(): Promise<void> {
   return barkWorker.waitUntilHealthy()
+}
+
+export function whenBarkWorkerReady(): Promise<void> {
+  return barkWorker.whenReady()
 }
 
 export function getBarkWorkerIfExists(): Remote<BarkService> | null {

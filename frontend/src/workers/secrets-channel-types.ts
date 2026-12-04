@@ -1,6 +1,7 @@
 /**
  * Types for the worker-to-worker secrets channel (encryption worker ↔ crypto / arkade workers).
- * Communication uses Comlink RPC over a MessagePort; main thread never reads this channel.
+ * The encryption worker creates the port and passes the client end to a rail worker it spawned.
+ * The page is not a peer of this channel.
  */
 
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
