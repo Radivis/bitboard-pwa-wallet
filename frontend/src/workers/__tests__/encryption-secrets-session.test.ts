@@ -15,6 +15,11 @@ import {
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
 import { STORED_MNEMONIC_IS_NOT_A_PHRASE } from '@/workers/revealable-mnemonic'
+import {
+  encodeNearZeroSessionSecret,
+  NEAR_ZERO_SESSION_SECRET_IS_NOT_A_SECRET,
+  NEAR_ZERO_WRAPPER_PASSWORD,
+} from '@/workers/near-zero-session-secret'
 
 const TWELVE_WORD_MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -261,5 +266,76 @@ describe('encryption-secrets-session', () => {
         password: 'typed-password',
       }),
     ).rejects.toThrow(STORED_MNEMONIC_IS_NOT_A_PHRASE)
+  })
+
+  it('sessionOpensCiphertext returns a boolean and discards the plaintext', async () => {
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by the open check')
+      },
+      async (_password, encrypted) => {
+        if (encrypted.ciphertext[0] === 2) {
+          throw new Error('Decryption failed: incorrect password or corrupted data')
+        }
+        return '{"lightningNwcConnections":[{"connectionString":"nostr+walletconnect://secret"}]}'
+      },
+    )
+    const blob = (tag: number): EncryptedBlob => ({
+      ciphertext: new Uint8Array([tag]),
+      iv: new Uint8Array([2]),
+      salt: new Uint8Array([3]),
+      kdfPhc: 'phc',
+    })
+
+    await api.beginSecretsSession('pw')
+    await expect(api.sessionOpensCiphertext(blob(1))).resolves.toBe(true)
+    await expect(api.sessionOpensCiphertext(blob(2))).resolves.toBe(false)
+  })
+
+  it('unwrapNearZeroSessionSecret uses the wrapper password and refuses payload JSON', async () => {
+    const seenPasswords: string[] = []
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by near-zero unwrap')
+      },
+      async (password) => {
+        seenPasswords.push(password)
+        return '{"descriptorWallets":[]}'
+      },
+    )
+
+    await expect(
+      api.unwrapNearZeroSessionSecret({
+        ciphertext: new Uint8Array([1]),
+        iv: new Uint8Array([2]),
+        salt: new Uint8Array([3]),
+        kdfPhc: 'phc',
+      }),
+    ).rejects.toThrow(NEAR_ZERO_SESSION_SECRET_IS_NOT_A_SECRET)
+    expect(seenPasswords).toEqual([NEAR_ZERO_WRAPPER_PASSWORD])
+  })
+
+  it('unwrapNearZeroSessionSecret returns a canonical session secret', async () => {
+    const secret = encodeNearZeroSessionSecret(new Uint8Array(32).fill(7))
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by near-zero unwrap')
+      },
+      async (password) => {
+        if (password !== NEAR_ZERO_WRAPPER_PASSWORD) {
+          throw new Error('wrong password')
+        }
+        return secret
+      },
+    )
+
+    await expect(
+      api.unwrapNearZeroSessionSecret({
+        ciphertext: new Uint8Array([1]),
+        iv: new Uint8Array([2]),
+        salt: new Uint8Array([3]),
+        kdfPhc: 'phc',
+      }),
+    ).resolves.toBe(secret)
   })
 })

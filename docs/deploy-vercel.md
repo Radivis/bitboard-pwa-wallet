@@ -204,7 +204,7 @@ Both the wallet ([`frontend/vercel.json`](../frontend/vercel.json)) and the land
 
 In addition to caching, [`frontend/vercel.json`](../frontend/vercel.json) sets:
 
-- **`Content-Security-Policy`** — Tight baseline with allowances required by the stack: bundled scripts and WASM (`script-src` includes `'wasm-unsafe-eval'`), Vite **blob** workers and `@subframe7536/sqlite-wasm` module-worker detection (`worker-src` includes `blob:` and `data:`), React **inline** `style={{…}}` (`style-src` includes `'unsafe-inline'`), fonts **self-hosted** from the build (no third-party font CDNs; `font-src` is `'self'` and `data:`), **`connect-src`** including `https:` and `wss:` for configurable Esplora endpoints and NWC relays, and **`img-src`** including `https:` for flexibility. **`upgrade-insecure-requests`** matches the product rule that non–**regtest** Esplora URLs must use HTTPS (see `validateEsploraUrl` in the app); fetching plain **HTTP** from the deployed **HTTPS** origin is already blocked as active mixed content for remote hosts. Local **regtest** URLs are partially covered via `http://127.0.0.1:*` and `http://localhost:*` in `connect-src` where browsers apply CSP port wildcards.
+- **`Content-Security-Policy`** — Tight baseline with allowances required by the stack: bundled scripts and WASM (`script-src` includes `'wasm-unsafe-eval'`), Vite **blob** workers and `@subframe7536/sqlite-wasm` module-worker detection (`worker-src` includes `blob:` and `data:`), React **inline** `style={{…}}` (`style-src` includes `'unsafe-inline'`), fonts **self-hosted** from the build (no third-party font CDNs; `font-src` is `'self'` and `data:`), **`connect-src`** including `https:` and `wss:` for configurable Esplora endpoints and NWC relays, and **`img-src`** limited to `'self' data: blob:` (app images are same-origin files or a `data:` PNG in the receive QR). **`upgrade-insecure-requests`** matches the product rule that non–**regtest** Esplora URLs must use HTTPS (see `validateEsploraUrl` in the app); fetching plain **HTTP** from the deployed **HTTPS** origin is already blocked as active mixed content for remote hosts. Local **regtest** URLs are partially covered via `http://127.0.0.1:*` and `http://localhost:*` in `connect-src` where browsers apply CSP port wildcards.
 - **`Strict-Transport-Security`** — `max-age=31536000; includeSubDomains; preload`. Remove `preload` from the header value until you intend to submit the apex domain to the preload list and are sure **all** subdomains will stay HTTPS-only.
 - **`X-Content-Type-Options: nosniff`**, **`X-Frame-Options: DENY`**, **`Referrer-Policy: strict-origin-when-cross-origin`**
 - **`Permissions-Policy`** — Disables unused features; **`camera=(self)`** keeps QR scanning (`getUserMedia`) working on the app origin.
@@ -225,9 +225,17 @@ curl -sI "https://YOUR_WALLET_HOST/wallet/receive" | grep -iE 'content-security|
 
 Repeat with the landing host. In the browser, open DevTools → Console and filter for **Content Security Policy** while exercising unlock, Lab, WASM paths, Esplora-backed screens, NWC, and QR scan.
 
+### Dev and e2e servers
+
+`npm run dev` and the Playwright Vite server send the wallet policy from [`frontend/vercel.json`](../frontend/vercel.json) as **`Content-Security-Policy-Report-Only`**, not as an enforcing header. Vite reads that file when the config loads, so the directive string is not copied into a second source.
+
+An enforcing header breaks the dev server. A local load reports an inline module script (`script-src-elem`, blocked URI `inline`) — the React refresh preamble Vite injects only in development. The browser also ignores `upgrade-insecure-requests` when the policy is report-only. The deployed `connect-src` allows `wss:` and `http://127.0.0.1:*` / `http://localhost:*`, and does not allow `ws:`. Do not add `ws:` or `'unsafe-inline'` to the deployed policy to make the dev server enforcing. Production builds do not inject that preamble.
+
+There is no `report-uri`. Violations are the browser `securitypolicyviolation` event. `frontend/tests/e2e/content-security-policy.spec.ts` checks the report-only header and that the app shell and the exchange-guide comic do not violate `img-src`.
+
 ### Optional: enforce CSP in two phases
 
-To reduce risk when changing the policy, you can deploy the same directive value as **`Content-Security-Policy-Report-Only`** first (optionally with a **`report-to`** or **`report-uri`** endpoint), watch reports, then switch to enforcing **`Content-Security-Policy`** only. The repository ships with an **enforcing** policy by default.
+To reduce risk when changing the policy, you can deploy the same directive value as **`Content-Security-Policy-Report-Only`** first (optionally with a **`report-to`** or **`report-uri`** endpoint), watch reports, then switch to enforcing **`Content-Security-Policy`** only. The repository ships with an **enforcing** policy by default. The dev server stays report-only for the reason above.
 
 ---
 

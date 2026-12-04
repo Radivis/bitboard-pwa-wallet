@@ -21,15 +21,15 @@ vi.mock('@/stores/cryptoStore', () => ({
 
 vi.mock('@/db/wallet-persistence', () => ({
   getWalletSecretsEncrypted: vi.fn(),
-  loadWalletSecretsPayload: vi.fn(),
 }))
 
 vi.mock('@/db/encryption', () => ({
-  decryptData: vi.fn(),
+  sessionOpensCiphertext: vi.fn(),
+  unwrapNearZeroSessionSecret: vi.fn(),
 }))
 
-import { decryptData } from '@/db/encryption'
-import { getWalletSecretsEncrypted, loadWalletSecretsPayload } from '@/db/wallet-persistence'
+import { sessionOpensCiphertext, unwrapNearZeroSessionSecret } from '@/db/encryption'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import { loadExternalPublicDescriptorForDescriptorWallet } from '@/lib/wallet/external-public-descriptor'
 
 const encryptedPayloadBlob = {
@@ -74,7 +74,7 @@ describe('loadExternalPublicDescriptorForDescriptorWallet', () => {
   it('does not decrypt on the main thread', async () => {
     await loadExternalPublicDescriptorForDescriptorWallet(descriptorWalletKey)
 
-    expect(decryptData).not.toHaveBeenCalled()
-    expect(loadWalletSecretsPayload).not.toHaveBeenCalled()
+    expect(sessionOpensCiphertext).not.toHaveBeenCalled()
+    expect(unwrapNearZeroSessionSecret).not.toHaveBeenCalled()
   })
 })

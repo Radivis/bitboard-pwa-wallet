@@ -29,9 +29,6 @@ import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
 import { interleaveBeforeNextEncryptWithPassword } from './mock-encryption-worker'
 import {
   saveWalletSecrets,
-  loadWalletSecrets,
-  loadWalletSecretsWithPassword,
-  loadWalletSecretsPayload,
   deleteWalletSecrets,
   reencryptAllWalletSecretsWithNewPassword,
   listWalletIdsWithSecrets,
@@ -39,9 +36,14 @@ import {
   getWalletSecretsEncryptedWithRevision,
   putSplitWalletSecretsEncrypted,
   putSplitWalletSecretsEncryptedIfRevisionMatches,
-  updateWalletSecretsPayloadWithRetry,
   updateWalletSecretsEncryptedPayloadWithRetry,
 } from '../wallet-persistence'
+import {
+  loadWalletSecrets,
+  loadWalletSecretsPayload,
+  loadWalletSecretsWithPassword,
+  updateWalletSecretsPayloadWithRetry,
+} from './wallet-secrets-plaintext'
 
 describe('Wallet Persistence with Encryption', () => {
   let walletDb: Kysely<Database>

@@ -177,7 +177,7 @@ So: **two workers each load the same wallet WASM** (crypto and lab; two instance
 
 - **UI / routes** → stores, db (hooks, persistence), workers (via stores).
 - **Stores** → worker factories (`getCryptoWorker`, `getLabWorker`), db (e.g. `sqliteStorage`, `walletStore`).
-- **db** → `getEncryptionWorker()` from `encryption.ts` (encrypt/decrypt) and `kdf.ts` (deriveKeyBytes); `lab-factory` (main thread) → `getLabDatabase`, `ensureLabMigrated`.
+- **db** → `getEncryptionWorker()` from `encryption.ts` (encrypt, session-open checks, near-zero unwrap). The page worker API does not return arbitrary plaintext or raw key bytes. `lab-factory` (main thread) → `getLabDatabase`, `ensureLabMigrated`.
 - **Workers** → WASM only; no worker imports from `@/db` or from the other worker.
 
 ### Circular dependencies
@@ -186,11 +186,11 @@ There is **no** strict cycle: db → encryption worker (for encrypt/decrypt and 
 
 ### Notable coupling
 
-- **Persistence → encryption worker:** The db layer uses `getEncryptionWorker()` from `encryption.ts` (encryptData/decryptData) and `kdf.ts` (deriveKeyBytes). Key derivation and AES-GCM encrypt/decrypt run in the encryption worker (WASM Argon2 in `wasm-pkg/bitboard_encryption/` plus Web Crypto in the worker); it has no wallet or Bitcoin code.
+- **Persistence → encryption worker:** The db layer uses `getEncryptionWorker()` from `encryption.ts` (`encryptData`, `sessionOpensCiphertext`, `unwrapNearZeroSessionSecret`). Key derivation and AES-GCM encrypt/decrypt run in the encryption worker (WASM Argon2 in `wasm-pkg/bitboard_encryption/` plus Web Crypto in the worker); it has no wallet or Bitcoin code. Generic `decryptData` is not on the page-facing worker API.
 - **Duplicate WASM load:** Two workers (crypto and lab) each instantiate `@/wasm-pkg/bitboard_crypto`. This is acceptable (separate processes, no shared mutable state) but should be kept in mind—there is no single shared WASM instance.
 - **Lab vs wallet types:** `lab-api` and `crypto-types` are separate; `TransactionDetails` (crypto) and lab’s tx details are different types. No circular type dependency; wallet and lab have separate type surfaces.
 
 ### Who may import whom
 
-- **db** may import the encryption worker factory for encryption (`encryption.ts`: encryptData/decryptData; `kdf.ts`: deriveKeyBytes).
+- **db** may import the encryption worker factory for encryption (`encryption.ts`: encryptData, sessionOpensCiphertext, unwrapNearZeroSessionSecret). It must not import a generic decrypt that returns payload plaintext.
 - **Workers** must not import db or app stores.

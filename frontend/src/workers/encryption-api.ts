@@ -1,5 +1,4 @@
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
-import { ARGON2_KDF_PHC_PRODUCTION } from '@/lib/shared/kdf-phc-constants'
 
 export type { EncryptedBlob }
 
@@ -27,13 +26,12 @@ export interface EncryptionService {
   beginSecretsSession(password: string): Promise<void>
   endSecretsSession(): Promise<void>
   isSecretsSessionActive(): Promise<boolean>
-  deriveKeyBytes(
-    password: string,
-    salt: Uint8Array,
-    kdfPhc: string,
-  ): Promise<Uint8Array>
   encryptData(plaintext: string): Promise<EncryptedBlob>
-  decryptData(encrypted: EncryptedBlob): Promise<string>
+  /**
+   * Decrypts `encrypted` with the active secrets session and returns whether that succeeded.
+   * The plaintext stays in the worker.
+   */
+  sessionOpensCiphertext(encrypted: EncryptedBlob): Promise<boolean>
   /**
    * Decrypts stored mnemonics inside the worker and reports the first wallet whose phrase
    * matches `candidateMnemonic`, or the first wallet whose mnemonic cannot be decrypted.
@@ -45,8 +43,12 @@ export interface EncryptionService {
   ): Promise<SameMnemonicSearchResult>
   /** One-shot encrypt without an active wallet session (near-zero wrapper, tests). */
   encryptDataWithPassword(password: string, plaintext: string): Promise<EncryptedBlob>
-  /** One-shot decrypt without an active wallet session. */
-  decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string>
+  /**
+   * Decrypts a near-zero wrapped session secret with the public wrapper password.
+   * Returns the secret only when it is the canonical base64 of 32 bytes.
+   * A payload blob is rejected. The caller cannot pass a different password.
+   */
+  unwrapNearZeroSessionSecret(encrypted: EncryptedBlob): Promise<string>
   /**
    * Decrypts the mnemonic ciphertext and returns the phrase.
    * With `password`, uses that one-shot password. Without it, uses the active secrets session.
@@ -85,5 +87,3 @@ export interface EncryptionService {
   ): Promise<void>
 }
 
-/** Default KDF PHC when callers omit it (production Argon2id profile). */
-export const DEFAULT_KDF_PHC_FOR_DERIVE = ARGON2_KDF_PHC_PRODUCTION

@@ -1,11 +1,6 @@
 import { sql, type Kysely } from 'kysely'
 import type { Database } from './schema'
-import {
-  decryptData,
-  decryptDataWithPassword,
-  encryptData,
-  reencryptSplitSecrets,
-} from './encryption'
+import { encryptData, reencryptSplitSecrets } from './encryption'
 import { trackWalletSecretsWrite } from '@/db/wallet-secrets-write-tracker'
 import type {
   EncryptedMnemonicForWallet,
@@ -21,12 +16,9 @@ import {
 } from '@/lib/shared/opfs-writer-lock'
 import { createSerialTaskQueue } from '@/lib/shared/serial-task-queue'
 import {
-  assembleWalletSecrets,
-  parseWalletPayloadJson,
   walletSecretsPayloadFromSecrets,
   type DescriptorWalletData,
   type WalletSecrets,
-  type WalletSecretsPayload,
 } from '@/lib/wallet/wallet-domain-types'
 export type { DescriptorWalletData, WalletSecrets }
 export type { WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
@@ -46,7 +38,7 @@ async function withWalletSecretsWriterLock<T>(work: () => Promise<T>): Promise<T
 const runWalletSecretsCriticalSection = createSerialTaskQueue()
 
 /** Tracked from queue entry so lock/switch flows also wait for writes still queued here. */
-function withWalletSecretsCriticalSection<T>(work: () => Promise<T>): Promise<T> {
+export function withWalletSecretsCriticalSection<T>(work: () => Promise<T>): Promise<T> {
   return withWalletSecretsWriterLock(() =>
     trackWalletSecretsWrite(runWalletSecretsCriticalSection(work)),
   )
@@ -73,20 +65,6 @@ export interface SplitWalletSecretsEncryptedWithRevision
 }
 
 export const WALLET_SECRETS_CAS_MAX_RETRIES = 8
-
-export type UpdateWalletSecretsPayloadWithRetryInput = {
-  walletDb: Kysely<Database>
-  walletId: number
-  transform: (
-    payload: WalletSecretsPayload,
-  ) => WalletSecretsPayload | Promise<WalletSecretsPayload>
-  maxRetries?: number
-  /**
-   * Runs in the same transaction as a successful CAS write. If it throws, the
-   * payload write rolls back too and the error propagates without a retry.
-   */
-  writeAlongsideInTransaction?: (transaction: Kysely<Database>) => Promise<void>
-}
 
 export type UpdateWalletSecretsEncryptedPayloadWithRetryInput = {
   walletDb: Kysely<Database>
@@ -317,48 +295,6 @@ function walletSecretsConflictError(maxRetries: number): Error {
   )
 }
 
-async function updateWalletSecretsPayloadWithRetryImpl({
-  walletDb,
-  walletId,
-  transform,
-  maxRetries = WALLET_SECRETS_CAS_MAX_RETRIES,
-  writeAlongsideInTransaction,
-}: UpdateWalletSecretsPayloadWithRetryInput): Promise<void> {
-
-  for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
-    const current = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
-    const payloadPlaintext = await decryptData(current.payload)
-    const payload = parseWalletPayloadJson(payloadPlaintext)
-    const nextPayload = await transform(payload)
-    const encryptedPayload = await encryptData(JSON.stringify(nextPayload))
-    const blobs: PutSplitWalletSecretsEncryptedInput = {
-      payload: {
-        ciphertext: encryptedPayload.ciphertext,
-        iv: encryptedPayload.iv,
-        salt: encryptedPayload.salt,
-        kdfPhc: encryptedPayload.kdfPhc,
-      },
-    }
-    const updated = writeAlongsideInTransaction
-      ? await putPayloadAndWriteAlongsideIfRevisionMatches({
-          walletDb,
-          walletId,
-          blobs,
-          expectedRevision: current.revision,
-          writeAlongsideInTransaction,
-        })
-      : await putSplitWalletSecretsEncryptedIfRevisionMatches(
-          walletDb,
-          walletId,
-          blobs,
-          current.revision,
-        )
-    if (updated) return
-    logWalletSecretsConflictRetry(attempt, maxRetries)
-  }
-  throw walletSecretsConflictError(maxRetries)
-}
-
 function putPayloadAndWriteAlongsideIfRevisionMatches(params: {
   walletDb: Kysely<Database>
   walletId: number
@@ -379,12 +315,6 @@ function putPayloadAndWriteAlongsideIfRevisionMatches(params: {
     }
     return updated
   })
-}
-
-export function updateWalletSecretsPayloadWithRetry(
-  input: UpdateWalletSecretsPayloadWithRetryInput,
-): Promise<void> {
-  return withWalletSecretsCriticalSection(() => updateWalletSecretsPayloadWithRetryImpl(input))
 }
 
 async function updateWalletSecretsEncryptedPayloadWithRetryImpl({
@@ -497,140 +427,6 @@ export async function saveWalletSecrets(params: {
       },
     })
   })
-}
-
-/**
- * Loads and decrypts wallet payload only (no mnemonic). Requires split-format row.
- */
-export async function loadWalletSecretsPayload(
-  walletDb: Kysely<Database>,
-  walletId: number,
-): Promise<WalletSecretsPayload> {
-  const walletSecretsRow = await walletDb
-    .selectFrom('wallet_secrets')
-    .select([
-      'wallet_id',
-      'encrypted_data',
-      'iv',
-      'salt',
-      'kdf_phc',
-      'mnemonic_encrypted_data',
-      'mnemonic_iv',
-      'mnemonic_salt',
-      'mnemonic_kdf_phc',
-    ])
-    .where('wallet_id', '=', walletId)
-    .executeTakeFirst()
-
-  if (!walletSecretsRow) {
-    throw new Error(`Wallet secrets for wallet ${walletId} not found`)
-  }
-  rowToMnemonicBlob(walletSecretsRow)
-
-  const plaintext = await decryptData({
-    ciphertext: walletSecretsRow.encrypted_data,
-    iv: walletSecretsRow.iv,
-    salt: walletSecretsRow.salt,
-    kdfPhc: walletSecretsRow.kdf_phc,
-  })
-  return parseWalletPayloadJson(plaintext)
-}
-
-/**
- * Loads and decrypts wallet secrets from the `wallet_secrets` table.
- */
-export async function loadWalletSecrets(
-  walletDb: Kysely<Database>,
-  walletId: number,
-): Promise<WalletSecrets> {
-  const walletSecretsRow = await walletDb
-    .selectFrom('wallet_secrets')
-    .select([
-      'encrypted_data',
-      'iv',
-      'salt',
-      'kdf_phc',
-      'mnemonic_encrypted_data',
-      'mnemonic_iv',
-      'mnemonic_salt',
-      'mnemonic_kdf_phc',
-    ])
-    .where('wallet_id', '=', walletId)
-    .executeTakeFirst()
-
-  if (!walletSecretsRow) {
-    throw new Error(`Wallet secrets for wallet ${walletId} not found`)
-  }
-  const mnemonicBlob = rowToMnemonicBlob({
-    wallet_id: walletId,
-    mnemonic_encrypted_data: walletSecretsRow.mnemonic_encrypted_data,
-    mnemonic_iv: walletSecretsRow.mnemonic_iv,
-    mnemonic_salt: walletSecretsRow.mnemonic_salt,
-    mnemonic_kdf_phc: walletSecretsRow.mnemonic_kdf_phc,
-  })
-
-  const payloadPlaintext = await decryptData({
-    ciphertext: walletSecretsRow.encrypted_data,
-    iv: walletSecretsRow.iv,
-    salt: walletSecretsRow.salt,
-    kdfPhc: walletSecretsRow.kdf_phc,
-  })
-  const mnemonicPlaintext = await decryptData({
-    ciphertext: mnemonicBlob.ciphertext,
-    iv: mnemonicBlob.iv,
-    salt: mnemonicBlob.salt,
-    kdfPhc: mnemonicBlob.kdfPhc,
-  })
-  const payload = parseWalletPayloadJson(payloadPlaintext)
-  return assembleWalletSecrets(mnemonicPlaintext, payload)
-}
-
-/** One-shot decrypt for change-password when no active wallet secrets session. */
-export async function loadWalletSecretsWithPassword(
-  walletDb: Kysely<Database>,
-  password: string,
-  walletId: number,
-): Promise<WalletSecrets> {
-  const walletSecretsRow = await walletDb
-    .selectFrom('wallet_secrets')
-    .select([
-      'encrypted_data',
-      'iv',
-      'salt',
-      'kdf_phc',
-      'mnemonic_encrypted_data',
-      'mnemonic_iv',
-      'mnemonic_salt',
-      'mnemonic_kdf_phc',
-    ])
-    .where('wallet_id', '=', walletId)
-    .executeTakeFirst()
-
-  if (!walletSecretsRow) {
-    throw new Error(`Wallet secrets for wallet ${walletId} not found`)
-  }
-  const mnemonicBlob = rowToMnemonicBlob({
-    wallet_id: walletId,
-    mnemonic_encrypted_data: walletSecretsRow.mnemonic_encrypted_data,
-    mnemonic_iv: walletSecretsRow.mnemonic_iv,
-    mnemonic_salt: walletSecretsRow.mnemonic_salt,
-    mnemonic_kdf_phc: walletSecretsRow.mnemonic_kdf_phc,
-  })
-
-  const payloadPlaintext = await decryptDataWithPassword(password, {
-    ciphertext: walletSecretsRow.encrypted_data,
-    iv: walletSecretsRow.iv,
-    salt: walletSecretsRow.salt,
-    kdfPhc: walletSecretsRow.kdf_phc,
-  })
-  const mnemonicPlaintext = await decryptDataWithPassword(password, {
-    ciphertext: mnemonicBlob.ciphertext,
-    iv: mnemonicBlob.iv,
-    salt: mnemonicBlob.salt,
-    kdfPhc: mnemonicBlob.kdfPhc,
-  })
-  const payload = parseWalletPayloadJson(payloadPlaintext)
-  return assembleWalletSecrets(mnemonicPlaintext, payload)
 }
 
 /**

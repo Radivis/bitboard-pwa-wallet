@@ -23,15 +23,10 @@ export async function encryptData(plaintext: string): Promise<EncryptedBlob> {
 }
 
 /**
- * Decrypts data encrypted with {@link encryptData} via the active wallet secrets session.
- *
- * @param encrypted - Encrypted blob from encryptData()
- * @returns Decrypted plaintext string
- *
- * @throws {Error} If password is incorrect or data is corrupted
+ * Whether the active secrets session opens `encrypted`. The plaintext stays in the worker.
  */
-export async function decryptData(encrypted: EncryptedBlob): Promise<string> {
-  return getEncryptionWorker().decryptData(encrypted)
+export async function sessionOpensCiphertext(encrypted: EncryptedBlob): Promise<boolean> {
+  return getEncryptionWorker().sessionOpensCiphertext(encrypted)
 }
 
 /**
@@ -56,12 +51,14 @@ export async function encryptDataWithPassword(
   return getEncryptionWorker().encryptDataWithPassword(password, plaintext)
 }
 
-/** One-shot decrypt with an explicit password. */
-export async function decryptDataWithPassword(
-  password: string,
+/**
+ * Unwraps a near-zero session secret. The worker uses the public wrapper password
+ * and returns the secret only when it is the canonical 32-byte value.
+ */
+export async function unwrapNearZeroSessionSecret(
   encrypted: EncryptedBlob,
 ): Promise<string> {
-  return getEncryptionWorker().decryptDataWithPassword(password, encrypted)
+  return getEncryptionWorker().unwrapNearZeroSessionSecret(encrypted)
 }
 
 /**

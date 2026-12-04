@@ -1,6 +1,6 @@
 # Main-thread payload work and CSP exfiltration
 
-Planning note for the remaining security-architecture work after public payload descriptors, the worker-side password check and re-encryption, and the decrypt-import lint. Steps 1–6 below are implemented. Step 7 and the CSP section are not. Each remaining step is meant to become its own implementation plan. Do not treat this file as that plan.
+Planning note for the security-architecture work after public payload descriptors, the worker-side password check and re-encryption, and the decrypt-import lint. Steps 1–7 and CSP items 1–3 are implemented. Trusted Types, `form-action`, and `navigate-to` are still later work. Do not treat this file as an implementation plan.
 
 Related:
 
@@ -17,14 +17,14 @@ Related:
 - Change-password re-encryption and the export password check run in the encryption worker. The main thread sees ciphertext and a boolean.
 - The import duplicate check returns a wallet id, not the stored phrase.
 - `no-restricted-imports` rejects a new production import of `decryptData`, `decryptDataWithPassword`, `revealStoredMnemonic`, `revealWalletMnemonic`, and the `loadWalletSecrets*` / `updateWalletSecretsPayloadWithRetry` helpers unless the file is on the allowlist.
-- **Step 1 is done.** `revealStoredMnemonic` returns the phrase and refuses plaintext that is not a 12- or 24-word mnemonic. `SeedPhraseBackup` is the only production importer of `revealWalletMnemonic`.
+- **Step 1 is done.** `revealStoredMnemonic` returns the phrase and refuses plaintext that is not a 12- or 24-word mnemonic. Production importers of `revealWalletMnemonic` are `SeedPhraseBackup` and the dev-only Bark fixture.
 - **Step 2 is done.** `patchLastSuccessfulEsploraSyncAt` writes `lastSuccessfulEsploraSyncAt`. The main thread sends the wallet id, the descriptor triple, and the timestamp.
 - **Step 3 is done.** `ensureBumperSegwit0Row` returns that row's public descriptor, changeset, and full-scan flag. `persistBumperSegwit0Sidecar` returns only the next payload ciphertext, or null when the export is not newer. An existing row is read outside the wallet-secrets writer lock. The lock is taken only when a ciphertext will be stored, and the patch runs again against the current blob.
 - **Step 4 is done.** `sumMainnetOnChainBalanceFromEncryptedPayload` decrypts the payload in the crypto worker, opens ephemeral sessions for mainnet descriptor rows, and returns the satoshi total or an unverifiable flag.
 - **Step 5 is done.** `migrateWalletSecretsPayload` decrypts the payload in the crypto worker, runs the wallet data migrations, and returns ciphertext. The main thread sends the pending migration names and the historical Signet chain, then writes the ciphertext and markers with the CAS revision check.
 - **Step 6 is done.** Lightning connection-list edits, snapshot reads and writes, and NWC calls run in the lightning worker. The page receives connection ids, labels, balances, and payment rows. The connect form still holds a pasted URI until save.
 
-The allowlist is the inventory for the steps that are still open. `decryptData` itself stays exported, so a dynamic `import()` or `getEncryptionWorker().decryptData(...)` still bypasses the lint. `revealStoredMnemonic` has the same static-import tripwire, and it also refuses non-mnemonic plaintext.
+The payload-decrypt allowlist is empty. `decryptData`, `decryptDataWithPassword`, and `deriveKeyBytes` are not on the page-facing worker. `revealStoredMnemonic` still refuses non-mnemonic plaintext. `unwrapNearZeroSessionSecret` refuses anything that is not a canonical 32-byte session secret.
 
 ## Goal
 
@@ -58,7 +58,7 @@ Do them in this order. Each one removes a production file from the decrypt allow
 
 6. **Done. Lightning persistence and the NWC client.** Snapshot and connection-list edits run in the lightning worker. The worker returns connection ids, labels, balances, and payment rows. Stored connection strings stay in the worker, and the NWC client runs there too. The connect form still holds a URI while the user is pasting it.
 
-7. **Drop main-thread decrypt.** When steps 1–6 are done, stop exporting `decryptData` and `decryptDataWithPassword` to the page, and delete `loadWalletSecrets*` / `updateWalletSecretsPayloadWithRetry` from the main-thread API. The allowlist should then be empty for production code. Near-zero and the dev-only Bark export stay documented exceptions only if they still need a narrow helper; they should not take the whole payload.
+7. **Done. Drop main-thread decrypt.** The page-facing encryption worker no longer exposes `decryptData`, `decryptDataWithPassword`, or `deriveKeyBytes`. `loadWalletSecrets`, `loadWalletSecretsPayload`, `loadWalletSecretsWithPassword`, and `updateWalletSecretsPayloadWithRetry` are gone from the main-thread API. The payload-decrypt allowlist is empty. Near-zero unwraps only a canonical 32-byte session secret (`unwrapNearZeroSessionSecret`) and checks payloads with a boolean. The dev-only Bark fixture returns the phrase and the regtest record envelope, not the whole payload.
 
 Arkade and Bark already decrypt inside their workers and hand the main thread ciphertext for the CAS write. Leave those paths in place. Step 5 and step 6 must keep using the same revision check so they do not reintroduce a lost concurrent write.
 
@@ -69,22 +69,20 @@ Arkade and Bark already decrypt inside their workers and hand the main thread ci
 The wallet policy in `frontend/vercel.json` is enforcing and is attached to every path. The wide directives are:
 
 - `connect-src 'self' https: wss: http://127.0.0.1:* http://localhost:*`
-- `img-src 'self' data: blob: https:`
+- `img-src 'self' data: blob:`
 
-`https:` and `wss:` exist so a user-configured Esplora URL or NWC relay still works. They also let page script `fetch` or open a WebSocket to any host. `img-src https:` lets the same script set an image URL that carries the secret in the query string. A search of the app sources shows no remote `https:` image; a later plan has to confirm that with the running app before dropping it, because QR and wallet icons might still be drawn from blobs.
-
-The policy is sent by Vercel only. `npm run dev` and the e2e Vite server do not send it, so the policy is not what local runs enforce. The landing site (`landing-page/vercel.json`) is already `connect-src 'self'` and has no `https:` in `img-src`. Leave it.
+`https:` and `wss:` exist so a user-configured Esplora URL or NWC relay still works. They also let page script `fetch` or open a WebSocket to any host. `img-src` no longer includes `https:`. The dev and e2e Vite servers send this same string as `Content-Security-Policy-Report-Only`. The landing site (`landing-page/vercel.json`) is already `connect-src 'self'` and has no `https:` in `img-src`. Leave it.
 
 `worker-src` includes `blob:` and `data:` because Vite and the SQLite WASM worker need them. Tightening that is a worker-loading change, not an exfiltration fix.
 
 Later plans, in this order:
 
-1. **Serve the same policy from the dev and e2e servers**, in report-only first if the enforcing header breaks Vite. [docs/deploy-vercel.md](../deploy-vercel.md) already describes report-only before a tighter enforcing policy. Use that for every change below.
+1. **Done. Serve the same policy from the dev and e2e servers**, report-only. An enforcing header breaks Vite: the dev server injects an inline module script, and the browser ignores `upgrade-insecure-requests` in a report-only policy. The deployed policy stays enforcing and does not add `'unsafe-inline'` or `ws:`. [docs/deploy-vercel.md](../deploy-vercel.md) records that.
 
-2. **Drop `https:` from `img-src`** if report-only stays quiet. That closes the image-URL leak without touching custom Esplora or NWC.
+2. **Done. Drop `https:` from `img-src`.** Report-only on the app shell and the exchange-guide comic stayed quiet for `img-src`. The enforcing policy is now `'self' data: blob:`.
 
-3. **Decide `connect-src` explicitly.** A static host list breaks custom Esplora URLs and user-chosen NWC relays. Proxying every outbound call through `/api` only helps if the proxy refuses arbitrary destinations; an open forwarder is the same leak. The honest outcome, if custom endpoints stay, is to record in [doc/SECURITY.md](../../doc/SECURITY.md) that this CSP blocks unexpected script and does not block exfiltration of data the page already holds. The payload steps above are what shrink that data.
+3. **Done. Decide `connect-src` explicitly.** Custom Esplora URLs and user-chosen NWC relays stay, so `https:` and `wss:` stay. [doc/SECURITY.md](../../doc/SECURITY.md) records that this CSP blocks unexpected script and does not block exfiltration of data the page already holds. The payload steps above are what shrink that data.
 
-4. **Trusted Types** (`require-trusted-types-for 'script'`) only as a later XSS-sink plan. It does not stop a dependency that already runs as script, and React needs a real pass before it is enforcing.
+4. **Trusted Types** (`require-trusted-types-for 'script'`) remains a later XSS-sink plan. It does not stop a dependency that already runs as script, and React needs a real pass before it is enforcing.
 
 `form-action` and `navigate-to` are optional follow-ups once `connect-src` has a decision. They are not a substitute for it.

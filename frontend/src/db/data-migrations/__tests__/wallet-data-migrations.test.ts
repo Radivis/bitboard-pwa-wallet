@@ -65,12 +65,14 @@ import { ARGON2_KDF_PHC_CI } from '@/lib/shared/kdf-phc-constants'
 import {
   deleteWalletCompletely,
   getWalletSecretsEncryptedWithRevision,
-  loadWalletSecretsPayload,
   persistNewWalletWithSecrets,
   saveWalletSecrets,
-  updateWalletSecretsPayloadWithRetry,
   type WalletSecrets,
 } from '@/db/wallet-persistence'
+import {
+  loadWalletSecretsPayload,
+  updateWalletSecretsPayloadWithRetry,
+} from '@/db/__tests__/wallet-secrets-plaintext'
 import {
   MUTINYNET_ARKADE_OPERATOR_URL_REPAIR_DATA_MIGRATION_NAME,
   SIGNET_MUTINYNET_CHAIN_REPAIR_DATA_MIGRATION_NAME,

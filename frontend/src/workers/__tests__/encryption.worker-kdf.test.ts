@@ -68,14 +68,14 @@ describe('encryption.worker KDF PHC handling', () => {
       iv,
     )
 
-    const decrypted = await exposedEncryptionService!.decryptData({
+    const opens = await exposedEncryptionService!.sessionOpensCiphertext({
       ciphertext,
       iv,
       salt: new Uint8Array(16),
       kdfPhc: ARGON2_KDF_PHC_CI,
     })
 
-    expect(decrypted).toBe(plaintext)
+    expect(opens).toBe(true)
     expect(deriveArgon2KeyFromPhcMock).toHaveBeenCalledWith(
       'pw',
       expect.any(Uint8Array),
@@ -93,14 +93,14 @@ describe('encryption.worker KDF PHC handling', () => {
       iv,
     )
 
-    const decrypted = await exposedEncryptionService!.decryptData({
+    const opens = await exposedEncryptionService!.sessionOpensCiphertext({
       ciphertext,
       iv,
       salt: new Uint8Array(16),
       kdfPhc: ARGON2_KDF_PHC_PRODUCTION,
     })
 
-    expect(decrypted).toBe(plaintext)
+    expect(opens).toBe(true)
     expect(deriveArgon2KeyFromPhcMock).toHaveBeenCalledWith(
       'pw',
       expect.any(Uint8Array),
@@ -117,13 +117,20 @@ describe('encryption.worker KDF PHC handling', () => {
       iv,
     )
 
-    await expect(
-      exposedEncryptionService!.decryptData({
-        ciphertext,
-        iv,
-        salt: new Uint8Array(16),
-        kdfPhc: ARGON2_KDF_PHC_PRODUCTION,
-      }),
-    ).rejects.toThrow('Decryption failed: incorrect password or corrupted data')
+    const opens = await exposedEncryptionService!.sessionOpensCiphertext({
+      ciphertext,
+      iv,
+      salt: new Uint8Array(16),
+      kdfPhc: ARGON2_KDF_PHC_PRODUCTION,
+    })
+
+    expect(opens).toBe(false)
+  })
+
+  it('does not expose generic decrypt or raw key derivation', () => {
+    const exposedNames = Object.keys(exposedEncryptionService!)
+    expect(exposedNames).not.toContain('decryptData')
+    expect(exposedNames).not.toContain('decryptDataWithPassword')
+    expect(exposedNames).not.toContain('deriveKeyBytes')
   })
 })

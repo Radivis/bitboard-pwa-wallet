@@ -102,21 +102,13 @@ const encryptionService: EncryptionService = {
   endSecretsSession: sessionApi.endSecretsSession,
   isSecretsSessionActive: sessionApi.isSecretsSessionActive,
   encryptData: sessionApi.encryptData,
-  decryptData: sessionApi.decryptData,
+  sessionOpensCiphertext: sessionApi.sessionOpensCiphertext,
   findFirstWalletIdWithSameMnemonic: sessionApi.findFirstWalletIdWithSameMnemonic,
   encryptDataWithPassword: sessionApi.encryptDataWithPassword,
-  decryptDataWithPassword: sessionApi.decryptDataWithPassword,
+  unwrapNearZeroSessionSecret: sessionApi.unwrapNearZeroSessionSecret,
   revealStoredMnemonic: sessionApi.revealStoredMnemonic,
   passwordOpensCiphertext: sessionApi.passwordOpensCiphertext,
   reencryptSplitSecrets: sessionApi.reencryptSplitSecrets,
-
-  async deriveKeyBytes(
-    password: string,
-    salt: Uint8Array,
-    kdfPhc: string,
-  ): Promise<Uint8Array> {
-    return deriveKeyBytes(password, salt, kdfPhc)
-  },
 
   async signWalletBackupManifest(
     sqliteBytes: Uint8Array,

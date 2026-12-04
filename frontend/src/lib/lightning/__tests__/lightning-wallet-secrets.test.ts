@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Kysely } from 'kysely'
 import type { Database } from '@/db/schema'
 import { createTestDatabase } from '@/db/test-helpers'
-import { saveWalletSecrets, loadWalletSecretsPayload } from '@/db/wallet-persistence'
+import { saveWalletSecrets } from '@/db/wallet-persistence'
+import {
+  loadWalletSecretsPayload,
+  updateWalletSecretsPayloadWithRetry,
+} from '@/db/__tests__/wallet-secrets-plaintext'
 import { beginWalletSecretsSession, endWalletSecretsSession } from '@/lib/wallet/wallet-secrets-session'
 import {
   applyLightningConnectionCommand,
@@ -178,7 +182,6 @@ describe('lightning-wallet-secrets persistence', () => {
     const readBeforeOtherWriter = await loadLightningConnectionsForWallet({ walletId })
     expect(readBeforeOtherWriter.map((connection) => connection.id)).toEqual(['conn-1'])
     expect(JSON.stringify(readBeforeOtherWriter)).not.toContain(CONNECTION_SECRET)
-    const { updateWalletSecretsPayloadWithRetry } = await import('@/db/wallet-persistence')
     await updateWalletSecretsPayloadWithRetry({
       walletDb: testDb,
       walletId,

@@ -231,13 +231,7 @@ export default tseslint.config(
   allowMainThreadDecryptImports(['src/components/wallet/SeedPhraseBackup.tsx'], {
     revealWalletMnemonic: RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS,
   }),
-  allowMainThreadDecryptImports(['src/db/wallet-persistence.ts'], {
-    encryption: RESTRICTED_ENCRYPTION_IMPORTS,
-  }),
-  allowMainThreadDecryptImports(['src/db/near-zero-security.ts'], {
-    encryption: RESTRICTED_ENCRYPTION_IMPORTS,
-  }),
   allowMainThreadDecryptImports(['src/lib/bark/e2e/e2e-bark-regtest-control.ts'], {
-    persistence: ['loadWalletSecrets'],
+    revealWalletMnemonic: RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS,
   }),
 )

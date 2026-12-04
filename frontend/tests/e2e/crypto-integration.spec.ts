@@ -173,29 +173,46 @@ test.describe('Crypto Worker Integration', () => {
     }
   })
 
-  test('encryption worker key derivation', async ({ page }) => {
+  test('encryption worker does not expose payload decrypt or raw key bytes', async ({ page }) => {
+    // Comlink looks the name up on the exposed object and calls it with `.apply`.
+    // A missing method throws this, and the name is not in the message.
+    const comlinkMissingMethod = "Cannot read properties of undefined (reading 'apply')"
     const result = await page.evaluate(async () => {
-      try {
-        const { getEncryptionWorker } = await import(
-          '/src/workers/encryption-factory'
-        )
-        const worker = getEncryptionWorker()
-        const salt = new Uint8Array(16).fill(42)
-        const kdfPhc = '$argon2id$v=19$m=65536,t=3,p=4'
-        const key = await worker.deriveKeyBytes('testpassword', salt, kdfPhc)
-        const key2 = await worker.deriveKeyBytes('testpassword', salt, kdfPhc)
-        return {
-          keyLength: key.length,
-          deterministic: JSON.stringify(key) === JSON.stringify(key2),
+      const { getEncryptionWorker } = await import('/src/workers/encryption-factory')
+      const worker = getEncryptionWorker() as unknown as Record<
+        string,
+        (...args: unknown[]) => Promise<unknown>
+      >
+      const salt = new Uint8Array(16).fill(42)
+      const blob = {
+        ciphertext: new Uint8Array([1]),
+        iv: new Uint8Array(12),
+        salt,
+        kdfPhc: '$argon2id$v=19$m=65536,t=3,p=4',
+      }
+      async function rejectionOf(call: () => Promise<unknown>): Promise<string> {
+        try {
+          await call()
+          return ''
+        } catch (error) {
+          return error instanceof Error ? error.message : String(error)
         }
-      } catch {
-        return null
+      }
+      return {
+        sessionProbe: await rejectionOf(() => worker.isSecretsSessionActive()),
+        deriveKeyBytes: await rejectionOf(() =>
+          worker.deriveKeyBytes('testpassword', salt, blob.kdfPhc),
+        ),
+        decryptData: await rejectionOf(() => worker.decryptData(blob)),
+        decryptDataWithPassword: await rejectionOf(() =>
+          worker.decryptDataWithPassword('testpassword', blob),
+        ),
       }
     })
 
-    if (result) {
-      expect(result.keyLength).toBe(32)
-      expect(result.deterministic).toBe(true)
-    }
+    expect(result.sessionProbe).toBe('')
+    expect(result.deriveKeyBytes).toBe(comlinkMissingMethod)
+    expect(result.decryptData).toBe(comlinkMissingMethod)
+    expect(result.decryptDataWithPassword).toBe(comlinkMissingMethod)
   })
 })

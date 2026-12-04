@@ -1,7 +1,17 @@
 import type { Kysely } from 'kysely'
 import type { Database } from './schema'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
-import { encryptDataWithPassword, decryptDataWithPassword, decryptData } from './encryption'
+import {
+  encryptDataWithPassword,
+  passwordOpensCiphertext,
+  sessionOpensCiphertext,
+  unwrapNearZeroSessionSecret,
+} from './encryption'
+import {
+  encodeNearZeroSessionSecret,
+  NEAR_ZERO_SESSION_SECRET_BYTES,
+  NEAR_ZERO_WRAPPER_PASSWORD,
+} from '@/workers/near-zero-session-secret'
 import {
   getWalletSecretsEncrypted,
   listWalletIdsWithSecrets,
@@ -16,17 +26,10 @@ import {
   replaceWalletSecretsSession,
 } from '@/lib/wallet/wallet-secrets-session'
 
-/**
- * Public, fixed passphrase used only to wrap the random session secret in SQLite.
- * Documented as offering no meaningful security (see Near-zero security mode).
- */
-export const NEAR_ZERO_WRAPPER_PASSWORD = '!Near 0 Security!'
+export { NEAR_ZERO_WRAPPER_PASSWORD } from '@/workers/near-zero-session-secret'
 
 export const NEAR_ZERO_SETTINGS_KEY_ACTIVE = 'near_zero_security_active'
 export const NEAR_ZERO_SETTINGS_KEY_WRAPPED = 'near_zero_wrapped_session_secret'
-
-/** Random session secret length (bytes) before encoding. */
-const NEAR_ZERO_SESSION_SECRET_BYTES = 32
 
 function uint8ToBase64(bytes: Uint8Array): string {
   let binary = ''
@@ -74,7 +77,7 @@ export function deserializeEncryptedBlobFromSettings(json: string): EncryptedBlo
 function generateRandomSessionSecret(): string {
   const bytes = new Uint8Array(NEAR_ZERO_SESSION_SECRET_BYTES)
   crypto.getRandomValues(bytes)
-  return uint8ToBase64(bytes)
+  return encodeNearZeroSessionSecret(bytes)
 }
 
 async function upsertSetting(
@@ -126,33 +129,30 @@ async function firstWalletSecretsPayloadBlob(
   }
 }
 
-async function firstWalletSecretsPayloadDecryptsWith(
+async function firstWalletSecretsPayloadOpensWith(
   walletDb: Kysely<Database>,
-  decryptPayload: (payloadBlob: EncryptedBlob) => Promise<string>,
+  opensPayload: (payloadBlob: EncryptedBlob) => Promise<boolean>,
 ): Promise<boolean> {
   const payloadBlob = await firstWalletSecretsPayloadBlob(walletDb)
   if (payloadBlob == null) return true
-  try {
-    await decryptPayload(payloadBlob)
-    return true
-  } catch {
-    return false
-  }
+  return opensPayload(payloadBlob)
 }
 
 async function passwordDecryptsFirstWalletSecretsPayload(
   walletDb: Kysely<Database>,
   password: string,
 ): Promise<boolean> {
-  return firstWalletSecretsPayloadDecryptsWith(walletDb, (payloadBlob) =>
-    decryptDataWithPassword(password, payloadBlob),
+  return firstWalletSecretsPayloadOpensWith(walletDb, (payloadBlob) =>
+    passwordOpensCiphertext(password, payloadBlob),
   )
 }
 
 async function activeSessionDecryptsFirstWalletSecretsPayload(
   walletDb: Kysely<Database>,
 ): Promise<boolean> {
-  return firstWalletSecretsPayloadDecryptsWith(walletDb, decryptData)
+  return firstWalletSecretsPayloadOpensWith(walletDb, (payloadBlob) =>
+    sessionOpensCiphertext(payloadBlob),
+  )
 }
 
 async function wrappedSecretOpensExistingWalletSecrets(
@@ -161,10 +161,7 @@ async function wrappedSecretOpensExistingWalletSecrets(
 ): Promise<boolean> {
   try {
     const blob = deserializeEncryptedBlobFromSettings(wrappedSettingsJson)
-    const nearZeroSessionSecret = await decryptDataWithPassword(
-      NEAR_ZERO_WRAPPER_PASSWORD,
-      blob,
-    )
+    const nearZeroSessionSecret = await unwrapNearZeroSessionSecret(blob)
     return passwordDecryptsFirstWalletSecretsPayload(walletDb, nearZeroSessionSecret)
   } catch {
     return false
@@ -249,10 +246,7 @@ export async function tryLoadNearZeroSessionIntoMemory(
 
   try {
     const blob = deserializeEncryptedBlobFromSettings(wrappedRow.value)
-    const decryptedSessionSecret = await decryptDataWithPassword(
-      NEAR_ZERO_WRAPPER_PASSWORD,
-      blob,
-    )
+    const decryptedSessionSecret = await unwrapNearZeroSessionSecret(blob)
     if (!(await passwordDecryptsFirstWalletSecretsPayload(walletDb, decryptedSessionSecret))) {
       await endSecretsSessionAfterNearZeroMismatch()
       useNearZeroSecurityStore.getState().setNearZeroSecurityActive(false)
@@ -321,10 +315,7 @@ export async function upgradeNearZeroToUserPassword(params: {
       throw new Error('Near-zero wrapped session secret is missing')
     }
     const wrappedBlob = deserializeEncryptedBlobFromSettings(wrappedRow.value)
-    const nearZeroSessionSecret = await decryptDataWithPassword(
-      NEAR_ZERO_WRAPPER_PASSWORD,
-      wrappedBlob,
-    )
+    const nearZeroSessionSecret = await unwrapNearZeroSessionSecret(wrappedBlob)
     await reencryptAllWalletSecretsWithNewPassword({
       walletDb,
       oldPassword: nearZeroSessionSecret,

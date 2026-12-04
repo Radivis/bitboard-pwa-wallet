@@ -20,6 +20,10 @@ import {
   withSessionPassword,
 } from '@/workers/encryption-secrets-session'
 import { assertRevealableMnemonic } from '@/workers/revealable-mnemonic'
+import {
+  assertNearZeroSessionSecret,
+  NEAR_ZERO_WRAPPER_PASSWORD,
+} from '@/workers/near-zero-session-secret'
 
 export type SessionEncryptFn = (password: string, plaintext: string) => Promise<EncryptedBlob>
 export type SessionDecryptFn = (
@@ -83,8 +87,10 @@ export function createEncryptionServiceSessionApi(
       return withSessionPassword((password) => doEncrypt(password, plaintext))
     },
 
-    async decryptData(encrypted: EncryptedBlob): Promise<string> {
-      return withSessionPassword((password) => doDecrypt(password, encrypted))
+    async sessionOpensCiphertext(encrypted: EncryptedBlob): Promise<boolean> {
+      return withSessionPassword((password) =>
+        ciphertextOpensWithPassword(password, encrypted, doDecrypt),
+      )
     },
 
     async findFirstWalletIdWithSameMnemonic(
@@ -102,8 +108,9 @@ export function createEncryptionServiceSessionApi(
       return doEncrypt(password, plaintext)
     },
 
-    async decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string> {
-      return doDecrypt(password, encrypted)
+    async unwrapNearZeroSessionSecret(encrypted: EncryptedBlob): Promise<string> {
+      const plaintext = await doDecrypt(NEAR_ZERO_WRAPPER_PASSWORD, encrypted)
+      return assertNearZeroSessionSecret(plaintext)
     },
 
     async revealStoredMnemonic(params: {

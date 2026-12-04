@@ -18,6 +18,10 @@ import {
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import { MSG_SECRETS_SESSION_ALREADY_ACTIVE } from '@/workers/encryption-secrets-session'
 import { assertRevealableMnemonic } from '@/workers/revealable-mnemonic'
+import {
+  assertNearZeroSessionSecret,
+  NEAR_ZERO_WRAPPER_PASSWORD,
+} from '@/workers/near-zero-session-secret'
 
 const SALT_LENGTH_BYTES = 16
 const IV_LENGTH_BYTES = 12
@@ -140,6 +144,14 @@ export function getMockEncryptionWorker() {
       return decryptWithPassword(requireSessionPassword(), encrypted)
     },
 
+    async sessionOpensCiphertext(encrypted: EncryptedBlob): Promise<boolean> {
+      return ciphertextOpensWithPassword(
+        requireSessionPassword(),
+        encrypted,
+        decryptWithPassword,
+      )
+    },
+
     async findFirstWalletIdWithSameMnemonic(
       candidateMnemonic: string,
       encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
@@ -156,6 +168,11 @@ export function getMockEncryptionWorker() {
 
     async decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string> {
       return decryptWithPassword(password, encrypted)
+    },
+
+    async unwrapNearZeroSessionSecret(encrypted: EncryptedBlob): Promise<string> {
+      const plaintext = await decryptWithPassword(NEAR_ZERO_WRAPPER_PASSWORD, encrypted)
+      return assertNearZeroSessionSecret(plaintext)
     },
 
     async revealStoredMnemonic(params: {
