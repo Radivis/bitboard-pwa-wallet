@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const revealWalletMnemonic = vi.hoisted(() => vi.fn())
 const readRegtestRecordEnvelopeForE2e = vi.hoisted(() => vi.fn())
@@ -39,6 +39,11 @@ describe('exportBoardedBarkFixtureForE2e', () => {
     readRegtestRecordEnvelopeForE2e.mockReset()
     walletState.activeWalletId = 7
     walletState.networkMode = 'regtest'
+    vi.stubEnv('VITE_E2E_BARK_REGTEST', 'true')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('returns the phrase and the regtest envelope', async () => {
@@ -61,6 +66,16 @@ describe('exportBoardedBarkFixtureForE2e', () => {
     await expect(exportBoardedBarkFixtureForE2e()).rejects.toThrow(
       'Wallet must be unlocked on regtest to export a Bark fixture',
     )
+    expect(revealWalletMnemonic).not.toHaveBeenCalled()
+    expect(readRegtestRecordEnvelopeForE2e).not.toHaveBeenCalled()
+  })
+
+  it('refuses before decrypting when the e2e flag is off', async () => {
+    vi.stubEnv('VITE_E2E_BARK_REGTEST', 'false')
+    revealWalletMnemonic.mockResolvedValue(MNEMONIC)
+    readRegtestRecordEnvelopeForE2e.mockResolvedValue('regtest-envelope')
+
+    await expect(exportBoardedBarkFixtureForE2e()).rejects.toThrow('Bark regtest is not enabled')
     expect(revealWalletMnemonic).not.toHaveBeenCalled()
     expect(readRegtestRecordEnvelopeForE2e).not.toHaveBeenCalled()
   })

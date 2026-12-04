@@ -18,9 +18,13 @@ export type BarkBoardedFixture = {
 /**
  * Mnemonic and Bark record envelope after a board flush.
  * Rust phase 1 does not load this file; the export proves the record envelope round-trip.
- * Mnemonic reveal returns the phrase. The bark worker returns only the regtest envelope.
+ * The dev flag is checked before the mnemonic is revealed. The bark worker returns only the regtest envelope.
  */
 export async function exportBoardedBarkFixtureForE2e(): Promise<BarkBoardedFixture> {
+  if (!isE2eBarkRegtestControlEnabled()) {
+    throw new Error('Bark regtest is not enabled')
+  }
+
   const walletId = useWalletStore.getState().activeWalletId
   const networkMode = useWalletStore.getState().networkMode
   if (walletId == null || networkMode !== 'regtest') {

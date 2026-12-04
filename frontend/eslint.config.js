@@ -30,6 +30,15 @@ const PERSISTENCE_IMPORT_GROUPS = [
   '**/db/wallet-persistence',
 ]
 
+/** Test helper that decrypts wallet secrets with the mock worker. */
+const PLAINTEXT_TEST_IMPORT_GROUPS = [
+  '@/db/__tests__/wallet-secrets-plaintext',
+  './wallet-secrets-plaintext',
+  '../wallet-secrets-plaintext',
+  '../__tests__/wallet-secrets-plaintext',
+  '**/wallet-secrets-plaintext',
+]
+
 const RESTRICTED_ENCRYPTION_IMPORTS = ['decryptData', 'decryptDataWithPassword']
 
 const RESTRICTED_MNEMONIC_REVEAL_IMPORTS = ['revealStoredMnemonic']
@@ -47,6 +56,13 @@ const RESTRICTED_PERSISTENCE_IMPORTS = [
   'loadWalletSecretsWithPassword',
   'updateWalletSecretsPayloadWithRetry',
   'saveWalletSecrets',
+]
+
+const RESTRICTED_PLAINTEXT_TEST_IMPORTS = [
+  'loadWalletSecrets',
+  'loadWalletSecretsPayload',
+  'loadWalletSecretsWithPassword',
+  'updateWalletSecretsPayloadWithRetry',
 ]
 
 function namesExcept(allNames, allowedNames) {
@@ -67,6 +83,10 @@ function mainThreadDecryptImportRestriction(allowed = {}) {
     allowed.revealWalletMnemonic ?? [],
   )
   const persistenceNames = namesExcept(RESTRICTED_PERSISTENCE_IMPORTS, allowed.persistence ?? [])
+  const plaintextTestNames = namesExcept(
+    RESTRICTED_PLAINTEXT_TEST_IMPORTS,
+    allowed.plaintextTest ?? [],
+  )
 
   if (encryptionNames.length > 0) {
     patterns.push({
@@ -93,6 +113,13 @@ function mainThreadDecryptImportRestriction(allowed = {}) {
     patterns.push({
       group: PERSISTENCE_IMPORT_GROUPS,
       importNames: persistenceNames,
+      message: MAIN_THREAD_DECRYPT_MESSAGE,
+    })
+  }
+  if (plaintextTestNames.length > 0) {
+    patterns.push({
+      group: PLAINTEXT_TEST_IMPORT_GROUPS,
+      importNames: plaintextTestNames,
       message: MAIN_THREAD_DECRYPT_MESSAGE,
     })
   }
