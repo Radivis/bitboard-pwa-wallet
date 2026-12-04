@@ -18,9 +18,10 @@ export type BarkBoardedFixture = {
 /**
  * Mnemonic and Bark record envelope after a board flush.
  * Rust phase 1 does not load this file; the export proves the record envelope round-trip.
- * The dev flag is checked before the mnemonic is revealed. The bark worker returns only the regtest envelope.
+ * The dev flag is checked before the supplied test password is used to reveal the mnemonic.
+ * The bark worker returns only the regtest envelope.
  */
-export async function exportBoardedBarkFixtureForE2e(): Promise<BarkBoardedFixture> {
+export async function exportBoardedBarkFixtureForE2e(password: string): Promise<BarkBoardedFixture> {
   if (!isE2eBarkRegtestControlEnabled()) {
     throw new Error('Bark regtest is not enabled')
   }
@@ -31,7 +32,7 @@ export async function exportBoardedBarkFixtureForE2e(): Promise<BarkBoardedFixtu
     throw new Error('Wallet must be unlocked on regtest to export a Bark fixture')
   }
 
-  const mnemonic = await revealWalletMnemonic({ walletDb: getDatabase(), walletId })
+  const mnemonic = await revealWalletMnemonic({ walletDb: getDatabase(), walletId, password })
   const recordEnvelope = await getBarkWorker().readRegtestRecordEnvelopeForE2e(walletId)
   return { mnemonic, recordEnvelope }
 }

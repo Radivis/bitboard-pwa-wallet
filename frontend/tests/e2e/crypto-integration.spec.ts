@@ -203,4 +203,47 @@ test.describe('Crypto Worker Integration', () => {
       expect(result[name], name).toBe('missing')
     }
   })
+
+  test('the live encryption worker requires the current ciphertext password even with an active session', async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      const { getEncryptionWorker } = await import('/src/workers/encryption-factory')
+      const worker = getEncryptionWorker()
+      const fixtureMnemonic =
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+      const fixturePassword = 'seed-backup-fixture-password'
+      await worker.beginSecretsSession(fixturePassword)
+      try {
+        const encryptedMnemonic = await worker.encryptData(fixtureMnemonic)
+        const sessionOpens = await worker.sessionOpensCiphertext(encryptedMnemonic)
+        const omittedCredential = await Reflect.apply(worker.revealStoredMnemonic, worker, [
+          { encryptedMnemonic },
+        ]).then(() => 'accepted', (error: Error) => error.message)
+        const wrongPasswordRejected = await worker.revealStoredMnemonic({
+          encryptedMnemonic,
+          password: 'wrong-fixture-password',
+        }).then(() => false, () => true)
+        const revealedMnemonic = await worker.revealStoredMnemonic({
+          encryptedMnemonic,
+          password: fixturePassword,
+        })
+        return {
+          sessionOpens,
+          omittedCredential,
+          wrongPasswordRejected,
+          correctPasswordAccepted: revealedMnemonic === fixtureMnemonic,
+        }
+      } finally {
+        await worker.endSecretsSession()
+      }
+    })
+
+    expect(result).toEqual({
+      sessionOpens: true,
+      omittedCredential: 'Mnemonic reveal requires an explicit credential',
+      wrongPasswordRejected: true,
+      correctPasswordAccepted: true,
+    })
+  })
 })

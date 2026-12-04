@@ -2,6 +2,7 @@ import { getEncryptionWorker } from '@/workers/encryption-factory'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type {
   EncryptedMnemonicForWallet,
+  RevealStoredMnemonicParams,
   SameMnemonicSearchResult,
   SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
@@ -62,13 +63,10 @@ export async function unwrapNearZeroSessionSecret(
 }
 
 /**
- * Decrypts a stored mnemonic ciphertext in the encryption worker.
+ * Decrypts a stored mnemonic ciphertext in the encryption worker using an explicit credential.
  * Returns the phrase only when it is a 12- or 24-word mnemonic.
  */
-export async function revealStoredMnemonic(params: {
-  encryptedMnemonic: EncryptedBlob
-  password?: string
-}): Promise<string> {
+export async function revealStoredMnemonic(params: RevealStoredMnemonicParams): Promise<string> {
   return getEncryptionWorker().revealStoredMnemonic(params)
 }
 

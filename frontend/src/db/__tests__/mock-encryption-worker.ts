@@ -7,6 +7,7 @@ import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import { ARGON2_KDF_PHC_PRODUCTION } from '@/lib/shared/kdf-phc-constants'
 import type {
   EncryptedMnemonicForWallet,
+  RevealStoredMnemonicParams,
   SameMnemonicSearchResult,
   SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
@@ -17,7 +18,7 @@ import {
 } from '@/workers/password-ciphertext-ops'
 import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import { MSG_SECRETS_SESSION_ALREADY_ACTIVE } from '@/workers/encryption-secrets-session'
-import { assertRevealableMnemonic } from '@/workers/revealable-mnemonic'
+import { revealMnemonicWithCredential } from '@/workers/encryption-secrets-session-api'
 import {
   assertNearZeroSessionSecret,
   NEAR_ZERO_WRAPPER_PASSWORD,
@@ -176,13 +177,8 @@ export function getMockEncryptionWorker() {
       return assertNearZeroSessionSecret(plaintext)
     },
 
-    async revealStoredMnemonic(params: {
-      encryptedMnemonic: EncryptedBlob
-      password?: string
-    }): Promise<string> {
-      const password = params.password ?? requireSessionPassword()
-      const plaintext = await decryptWithPassword(password, params.encryptedMnemonic)
-      return assertRevealableMnemonic(plaintext)
+    async revealStoredMnemonic(params: RevealStoredMnemonicParams): Promise<string> {
+      return revealMnemonicWithCredential(params, decryptWithPassword)
     },
 
     async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {

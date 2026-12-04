@@ -46,7 +46,7 @@ Shipped wallet data migrations keep their names and their behavior. A step that 
 
 Do them in this order. Each one removes a production file from the decrypt allowlist. Update [doc/SECURITY.md](../../doc/SECURITY.md) in the same change. Stop a step when the main thread still needs the plaintext for a reason recorded there.
 
-1. **Done. Seed phrase reveal returns only the phrase.** `SeedPhraseBackup` calls `revealWalletMnemonic`. The encryption worker returns the mnemonic and refuses anything that is not a 12- or 24-word phrase. The phrase still reaches the DOM.
+1. **Done. Seed phrase reveal returns only the phrase.** `SeedPhraseBackup` calls `revealWalletMnemonic` with the freshly entered app password or the stored near-zero wrapper. The encryption worker does not use the active session for reveal. It returns the mnemonic only if the supplied credential opens the ciphertext and the result is a 12- or 24-word phrase. The phrase still reaches the DOM.
 
 2. **Done. Esplora sync timestamp.** `persistLastSuccessfulEsploraSyncAt` calls `patchLastSuccessfulEsploraSyncAt`. The main thread sends the wallet id, the descriptor triple, and the timestamp.
 

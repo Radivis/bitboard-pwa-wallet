@@ -22,6 +22,14 @@ export type SameMnemonicSearchResult =
   | { outcome: 'notFound' }
   | { outcome: 'undecryptable'; walletId: number }
 
+export type MnemonicRevealCredential =
+  | { password: string; wrappedNearZeroSecret?: never }
+  | { password?: never; wrappedNearZeroSecret: EncryptedBlob }
+
+export type RevealStoredMnemonicParams = MnemonicRevealCredential & {
+  encryptedMnemonic: EncryptedBlob
+}
+
 export interface EncryptionService {
   /**
    * Spawns `peer` and keeps the secrets port inside this worker.
@@ -57,14 +65,11 @@ export interface EncryptionService {
    */
   unwrapNearZeroSessionSecret(encrypted: EncryptedBlob): Promise<string>
   /**
-   * Decrypts the mnemonic ciphertext and returns the phrase.
-   * With `password`, uses that one-shot password. Without it, uses the active secrets session.
+   * Decrypts the mnemonic ciphertext with the supplied password or the secret in the supplied
+   * near-zero wrapper. The active secrets session is never used to authorize reveal.
    * Plaintext that is not a 12- or 24-word mnemonic is rejected, so a payload blob cannot be read through this method.
    */
-  revealStoredMnemonic(params: {
-    encryptedMnemonic: EncryptedBlob
-    password?: string
-  }): Promise<string>
+  revealStoredMnemonic(params: RevealStoredMnemonicParams): Promise<string>
   /**
    * Decrypts `encrypted` with `password` and returns whether that succeeded.
    * The plaintext stays in the worker.

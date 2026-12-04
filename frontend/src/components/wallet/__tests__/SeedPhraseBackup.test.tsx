@@ -8,8 +8,16 @@ import { useInfomodeStore } from '@/stores/infomodeStore'
 
 const dbMocks = vi.hoisted(() => ({
   tryLoadNearZeroSessionIntoMemory: vi.fn(),
+  readNearZeroWrappedSessionSecret: vi.fn(),
   revealWalletMnemonic: vi.fn(),
 }))
+
+const WRAPPED_NEAR_ZERO_SECRET = {
+  ciphertext: new Uint8Array([1]),
+  iv: new Uint8Array([2]),
+  salt: new Uint8Array([3]),
+  kdfPhc: 'fixture-phc',
+}
 
 vi.mock('@/db/storage-adapter', () => ({
   sqliteStorage: {
@@ -31,6 +39,8 @@ vi.mock('@/db/hooks', () => ({
 vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
     dbMocks.tryLoadNearZeroSessionIntoMemory(...args),
+  readNearZeroWrappedSessionSecret: (...args: unknown[]) =>
+    dbMocks.readNearZeroWrappedSessionSecret(...args),
 }))
 
 vi.mock('@/db/wallet-no-mnemonic-backup', () => ({
@@ -50,6 +60,7 @@ describe('SeedPhraseBackup', () => {
     useInfomodeStore.setState({ isActive: false, lightbulbSuppressionCue: 0 })
     useWalletStore.setState({ activeWalletId: 1 })
     dbMocks.tryLoadNearZeroSessionIntoMemory.mockResolvedValue(false)
+    dbMocks.readNearZeroWrappedSessionSecret.mockResolvedValue(null)
     dbMocks.revealWalletMnemonic.mockResolvedValue(TEST_MNEMONIC_12)
   })
 
@@ -57,8 +68,9 @@ describe('SeedPhraseBackup', () => {
     useInfomodeStore.setState({ isActive: false, lightbulbSuppressionCue: 0 })
   })
 
-  it('reveals the mnemonic without a password prompt when near-zero is configured in the database', async () => {
+  it('passes the stored wrapper to mnemonic reveal without a password prompt in near-zero mode', async () => {
     dbMocks.tryLoadNearZeroSessionIntoMemory.mockResolvedValue(true)
+    dbMocks.readNearZeroWrappedSessionSecret.mockResolvedValue(WRAPPED_NEAR_ZERO_SECRET)
     const user = userEvent.setup()
     renderWithProviders(<SeedPhraseBackup />)
 
@@ -74,8 +86,20 @@ describe('SeedPhraseBackup', () => {
     expect(dbMocks.revealWalletMnemonic).toHaveBeenCalledWith({
       walletDb: {},
       walletId: 1,
+      wrappedNearZeroSecret: WRAPPED_NEAR_ZERO_SECRET,
     })
     expect(screen.getAllByText('abandon').length).toBeGreaterThan(0)
+  })
+
+  it('falls back to the password prompt if the near-zero wrapper disappears', async () => {
+    dbMocks.tryLoadNearZeroSessionIntoMemory.mockResolvedValue(true)
+    const user = userEvent.setup()
+    renderWithProviders(<SeedPhraseBackup />)
+
+    await user.click(screen.getByRole('button', { name: 'Show Seed Phrase' }))
+
+    expect(await screen.findByRole('heading', { name: 'Enter Bitboard app password' })).toBeVisible()
+    expect(dbMocks.revealWalletMnemonic).not.toHaveBeenCalled()
   })
 
   it('still prompts for a password when near-zero is not configured', async () => {

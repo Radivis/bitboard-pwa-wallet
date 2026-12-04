@@ -80,6 +80,25 @@ async function deleteSetting(walletDb: Kysely<Database>, key: string): Promise<v
   await walletDb.deleteFrom('settings').where('key', '=', key).execute()
 }
 
+async function readNearZeroWrappedSessionSetting(
+  walletDb: Kysely<Database>,
+): Promise<string | null> {
+  const row = await walletDb
+    .selectFrom('settings')
+    .select('value')
+    .where('key', '=', NEAR_ZERO_SETTINGS_KEY_WRAPPED)
+    .executeTakeFirst()
+  return row?.value || null
+}
+
+/** Returns the stored wrapper ciphertext, without reading the session secret. */
+export async function readNearZeroWrappedSessionSecret(
+  walletDb: Kysely<Database>,
+): Promise<EncryptedBlob | null> {
+  const wrapped = await readNearZeroWrappedSessionSetting(walletDb)
+  return wrapped == null ? null : deserializeEncryptedBlobFromSettings(wrapped)
+}
+
 /**
  * Creates a random session secret, wraps it with {@link NEAR_ZERO_WRAPPER_PASSWORD},
  * persists to settings, loads it into the session store, and marks near-zero mode active.
@@ -185,13 +204,8 @@ export async function tryLoadNearZeroSessionIntoMemory(
     return false
   }
 
-  const wrappedRow = await walletDb
-    .selectFrom('settings')
-    .select('value')
-    .where('key', '=', NEAR_ZERO_SETTINGS_KEY_WRAPPED)
-    .executeTakeFirst()
-
-  if (!wrappedRow?.value) {
+  const wrappedSettingsJson = await readNearZeroWrappedSessionSetting(walletDb)
+  if (wrappedSettingsJson == null) {
     useNearZeroSecurityStore.getState().setNearZeroSecurityActive(false)
     return false
   }
@@ -217,7 +231,7 @@ export async function tryLoadNearZeroSessionIntoMemory(
       // Reuse the live session only when it is the near-zero wrap secret.
       // A user-password session that still opens wallets while leftover
       // near-zero rows exist must not skip the seed-phrase password prompt.
-      if (await wrappedSecretOpensExistingWalletSecrets(walletDb, wrappedRow.value)) {
+      if (await wrappedSecretOpensExistingWalletSecrets(walletDb, wrappedSettingsJson)) {
         useNearZeroSecurityStore.getState().setNearZeroSecurityActive(true)
         return true
       }
@@ -229,7 +243,7 @@ export async function tryLoadNearZeroSessionIntoMemory(
   }
 
   try {
-    const blob = deserializeEncryptedBlobFromSettings(wrappedRow.value)
+    const blob = deserializeEncryptedBlobFromSettings(wrappedSettingsJson)
     const decryptedSessionSecret = await unwrapNearZeroSessionSecret(blob)
     if (!(await passwordDecryptsFirstWalletSecretsPayload(walletDb, decryptedSessionSecret))) {
       await endSecretsSessionAfterNearZeroMismatch()
@@ -290,15 +304,10 @@ export async function upgradeNearZeroToUserPassword(params: {
   const { walletDb, newPassword } = params
   const ids = await listWalletIdsWithSecrets(walletDb)
   if (ids.length > 0) {
-    const wrappedRow = await walletDb
-      .selectFrom('settings')
-      .select('value')
-      .where('key', '=', NEAR_ZERO_SETTINGS_KEY_WRAPPED)
-      .executeTakeFirst()
-    if (!wrappedRow?.value) {
+    const wrappedBlob = await readNearZeroWrappedSessionSecret(walletDb)
+    if (wrappedBlob == null) {
       throw new Error('Near-zero wrapped session secret is missing')
     }
-    const wrappedBlob = deserializeEncryptedBlobFromSettings(wrappedRow.value)
     const nearZeroSessionSecret = await unwrapNearZeroSessionSecret(wrappedBlob)
     await reencryptAllWalletSecretsWithNewPassword({
       walletDb,

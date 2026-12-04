@@ -2,6 +2,7 @@ import type { EncryptedBlobMessage } from '@/workers/secrets-channel-types'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type {
   EncryptedMnemonicForWallet,
+  RevealStoredMnemonicParams,
   SameMnemonicSearchResult,
   SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
@@ -30,6 +31,28 @@ export type SessionDecryptFn = (
   password: string,
   encrypted: EncryptedBlob,
 ) => Promise<string>
+
+async function decryptWrappedNearZeroSessionSecret(
+  encrypted: EncryptedBlob,
+  doDecrypt: SessionDecryptFn,
+): Promise<string> {
+  const plaintext = await doDecrypt(NEAR_ZERO_WRAPPER_PASSWORD, encrypted)
+  return assertNearZeroSessionSecret(plaintext)
+}
+
+export async function revealMnemonicWithCredential(
+  { encryptedMnemonic, password, wrappedNearZeroSecret }: RevealStoredMnemonicParams,
+  doDecrypt: SessionDecryptFn,
+): Promise<string> {
+  if (typeof password === 'string' && password.length > 0 && wrappedNearZeroSecret == null) {
+    return assertRevealableMnemonic(await doDecrypt(password, encryptedMnemonic))
+  }
+  if (password === undefined && wrappedNearZeroSecret != null) {
+    const nearZeroSecret = await decryptWrappedNearZeroSessionSecret(wrappedNearZeroSecret, doDecrypt)
+    return assertRevealableMnemonic(await doDecrypt(nearZeroSecret, encryptedMnemonic))
+  }
+  throw new Error('Mnemonic reveal requires an explicit credential')
+}
 
 export function createSecretsSessionChannelApi(
   doEncrypt: SessionEncryptFn,
@@ -109,22 +132,11 @@ export function createEncryptionServiceSessionApi(
     },
 
     async unwrapNearZeroSessionSecret(encrypted: EncryptedBlob): Promise<string> {
-      const plaintext = await doDecrypt(NEAR_ZERO_WRAPPER_PASSWORD, encrypted)
-      return assertNearZeroSessionSecret(plaintext)
+      return decryptWrappedNearZeroSessionSecret(encrypted, doDecrypt)
     },
 
-    async revealStoredMnemonic(params: {
-      encryptedMnemonic: EncryptedBlob
-      password?: string
-    }): Promise<string> {
-      const { encryptedMnemonic, password } = params
-      const plaintext =
-        password != null
-          ? await doDecrypt(password, encryptedMnemonic)
-          : await withSessionPassword((sessionPassword) =>
-              doDecrypt(sessionPassword, encryptedMnemonic),
-            )
-      return assertRevealableMnemonic(plaintext)
+    async revealStoredMnemonic(params: RevealStoredMnemonicParams): Promise<string> {
+      return revealMnemonicWithCredential(params, doDecrypt)
     },
 
     async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {

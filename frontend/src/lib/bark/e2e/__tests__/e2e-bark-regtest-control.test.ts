@@ -32,6 +32,7 @@ import { exportBoardedBarkFixtureForE2e } from '@/lib/bark/e2e/e2e-bark-regtest-
 
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+const FIXTURE_PASSWORD = 'bark-regtest-app-password'
 
 describe('exportBoardedBarkFixtureForE2e', () => {
   beforeEach(() => {
@@ -46,24 +47,25 @@ describe('exportBoardedBarkFixtureForE2e', () => {
     vi.unstubAllEnvs()
   })
 
-  it('returns the phrase and the regtest envelope', async () => {
+  it('forwards the supplied test password and returns the phrase and regtest envelope', async () => {
     revealWalletMnemonic.mockResolvedValue(MNEMONIC)
     readRegtestRecordEnvelopeForE2e.mockResolvedValue('regtest-envelope')
 
-    await expect(exportBoardedBarkFixtureForE2e()).resolves.toEqual({
+    await expect(exportBoardedBarkFixtureForE2e(FIXTURE_PASSWORD)).resolves.toEqual({
       mnemonic: MNEMONIC,
       recordEnvelope: 'regtest-envelope',
     })
     expect(revealWalletMnemonic).toHaveBeenCalledWith({
       walletDb: { name: 'test-db' },
       walletId: 7,
+      password: FIXTURE_PASSWORD,
     })
     expect(readRegtestRecordEnvelopeForE2e).toHaveBeenCalledWith(7)
   })
 
   it('refuses when the wallet is not on regtest', async () => {
     walletState.networkMode = 'signet'
-    await expect(exportBoardedBarkFixtureForE2e()).rejects.toThrow(
+    await expect(exportBoardedBarkFixtureForE2e(FIXTURE_PASSWORD)).rejects.toThrow(
       'Wallet must be unlocked on regtest to export a Bark fixture',
     )
     expect(revealWalletMnemonic).not.toHaveBeenCalled()
@@ -75,7 +77,9 @@ describe('exportBoardedBarkFixtureForE2e', () => {
     revealWalletMnemonic.mockResolvedValue(MNEMONIC)
     readRegtestRecordEnvelopeForE2e.mockResolvedValue('regtest-envelope')
 
-    await expect(exportBoardedBarkFixtureForE2e()).rejects.toThrow('Bark regtest is not enabled')
+    await expect(exportBoardedBarkFixtureForE2e(FIXTURE_PASSWORD)).rejects.toThrow(
+      'Bark regtest is not enabled',
+    )
     expect(revealWalletMnemonic).not.toHaveBeenCalled()
     expect(readRegtestRecordEnvelopeForE2e).not.toHaveBeenCalled()
   })

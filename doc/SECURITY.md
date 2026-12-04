@@ -47,7 +47,7 @@ Mnemonic:
 
 - **Seed phrase entry on import** (inherent): The user types or pastes the phrase into the page. The main thread sends it to the crypto worker for validation and derivation, and to the encryption worker for the duplicate check.
 - **New-wallet backup step** (inherent): The generated mnemonic is shown so the user can write it down.
-- **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The phrase is shown to the user. The encryption worker decrypts the mnemonic ciphertext and returns that string only when it is a 12- or 24-word mnemonic. Payload JSON is refused. The payload is not decrypted for this flow.
+- **Seed phrase reveal** (`SeedPhraseBackup`, inherent): The encryption worker requires a credential on every reveal. For a password-protected wallet, the freshly entered app password must decrypt the mnemonic ciphertext; being unlocked is not sufficient. In near-zero mode the UI can supply the stored wrapper instead. The worker unwraps it and uses that secret only if it opens the mnemonic ciphertext, so an old wrapper cannot authorize reveal after a password upgrade. Only a 12- or 24-word phrase is returned to the page; the payload is not decrypted. This does not protect a password or phrase while the user is entering or viewing it on a compromised page.
 
 Wallet payload (descriptor wallets, Lightning NWC connections, Arkade metadata):
 
@@ -61,7 +61,7 @@ Password-equivalent session secret:
 
 Development only:
 
-- **E2E Bark fixture export** (`e2e-bark-regtest-control`): Returns the mnemonic and the regtest record envelope to Playwright via `window`. The export checks `VITE_E2E_BARK_REGTEST` in a dev build before `revealWalletMnemonic` or the envelope read. The envelope comes from the bark worker (`readRegtestRecordEnvelopeForE2e`), which checks the same flag and does not return the rest of the payload. `window.__e2eExportBoardedBarkFixture` is installed only when that flag is on.
+- **E2E Bark fixture export** (`e2e-bark-regtest-control`): Returns the mnemonic and the regtest record envelope to Playwright via `window`. The export checks `VITE_E2E_BARK_REGTEST` in a dev build before using the supplied test password for `revealWalletMnemonic` or reading the envelope. The envelope comes from the bark worker (`readRegtestRecordEnvelopeForE2e`), which checks the same flag and does not return the rest of the payload. `window.__e2eExportBoardedBarkFixture` is installed only when that flag is on.
 
 When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or a worker method that returns only the result the main thread needs (as the import duplicate check does). If the plaintext has to reach the main thread, add the flow to this list with its reason. A new production import of `decryptData`, `decryptDataWithPassword`, `revealStoredMnemonic`, `revealWalletMnemonic`, `unwrapNearZeroSessionSecret`, or the `loadWalletSecrets*` / `updateWalletSecretsPayloadWithRetry` helpers is rejected by `no-restricted-imports` in `frontend/eslint.config.js`. That includes those helpers from `db/__tests__/wallet-secrets-plaintext.ts`. Those decrypt and payload-load names are not exported to the page. The mnemonic-reveal allowlist is `reveal-wallet-mnemonic.ts`, `SeedPhraseBackup.tsx`, and the dev-only Bark fixture (phrase only). The only allowed importer of `unwrapNearZeroSessionSecret` is `near-zero-security.ts`. `revealStoredMnemonic` still refuses plaintext that is not a 12- or 24-word mnemonic. `unwrapNearZeroSessionSecret` refuses anything that is not a near-zero session secret. The page-facing worker also omits `deriveKeyBytes` and `setSecretsPort`. The secrets channel’s `decrypt` end stays inside the encryption worker and the rail worker it spawned, so page script cannot open that channel and decrypt a blob it read from SQLite.
 
@@ -148,7 +148,7 @@ While near-zero is configured:
 - A secrets session is required only for **operations** that decrypt `wallet_secrets` or load WASM from those secrets. Those operations unwrap the stored session secret instead of asking for an app password (`restoreNearZeroSecretsSessionForOperation`):
   - **Wallet UI** (`WalletRouteSecretsGate` on `/wallet/*`): restore while the route is gated (`hydrateNearZeroSessionForWalletRoute`).
   - **Action-gated unlock** on Settings and Lab (`ensureWalletUnlockedForAction` / `useRequireUnlockedWallet`): descriptor reveal, network or address-type switch, mine-to-wallet, and similar.
-  - **Seed phrase reveal** (`SeedPhraseBackup`): restore or reuse the session; skip the password prompt only when that live session is the near-zero wrap. If leftover near-zero settings remain while the live session is a user-chosen password, reveal still asks for that password.
+  - **Seed phrase reveal** (`SeedPhraseBackup`): restore or reuse the near-zero session to determine whether to skip the prompt, then send the stored wrapper ciphertext as the credential. The worker does not use the live session for reveal. If leftover near-zero settings no longer open the wallet, reveal still asks for the app password.
 
 **Recovery**
 
