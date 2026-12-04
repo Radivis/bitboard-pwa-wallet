@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ensureSchemaAndDataMigrated, getDatabase, loadWalletSecretsPayload } from '@/db'
-import { findDescriptorWallet } from '@/lib/wallet/descriptor-wallet-manager'
 import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
+import { loadExternalPublicDescriptorForDescriptorWallet } from '@/lib/wallet/external-public-descriptor'
 import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
 import {
   selectCommittedAccountId,
@@ -15,8 +14,8 @@ export const COMMITTED_EXTERNAL_DESCRIPTOR_QUERY_KEY =
   'committed-external-descriptor' as const
 
 /**
- * Loads the external (receiving) output descriptor for the committed descriptor wallet
- * from encrypted payload when the session password is available.
+ * Loads the public external (receiving) output descriptor for the committed descriptor wallet
+ * when the session password is available. The crypto worker strips the private key.
  */
 export function useCommittedExternalDescriptor() {
   const activeWalletId = useWalletStore((walletState) => walletState.activeWalletId)
@@ -48,16 +47,13 @@ export function useCommittedExternalDescriptor() {
         return null
       }
 
-      await ensureSchemaAndDataMigrated()
-      const walletDb = getDatabase()
-      const payload = await loadWalletSecretsPayload(walletDb, walletId)
-      const found = findDescriptorWallet({
-        secretsPayload: payload,
+      const publicDescriptor = await loadExternalPublicDescriptorForDescriptorWallet({
+        walletId,
         network: toBitcoinNetwork(networkMode),
         addressType,
         accountId,
       })
-      return found?.externalDescriptor ?? null
+      return publicDescriptor ?? null
     },
   })
 }

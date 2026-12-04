@@ -37,7 +37,7 @@ Most exports call `with_wallet` / `with_wallet_mut` and assume one loaded wallet
 **Frontend**
 
 - `cryptoStore.openWalletSession(params)` → handle with `getBalance`, `exportChangeset`, `free`
-- [`mainnet-onchain-balance-probe.ts`](../../frontend/src/lib/esplora/mainnet-onchain-balance-probe.ts) uses sessions in the descriptor loop; restore of the active descriptor wallet still uses global `loadWallet`.
+- The mainnet balance probe opens those sessions inside the crypto worker (`sumMainnetOnChainBalanceFromEncryptedPayload`) and the page receives only the satoshi total. Restore of the active descriptor wallet still uses global `loadWallet`.
 
 ## Remaining global consumers (by priority)
 

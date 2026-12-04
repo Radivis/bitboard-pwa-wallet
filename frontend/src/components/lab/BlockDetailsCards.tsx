@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { LabOwnerDisplayWithAddressType } from '@/components/lab/LabOwnerDisplayWithAddressType'
-import { LabTxCard } from '@/components/lab/LabTxCard'
+import { DesignLabTransactionCard } from '@/components/design/DesignLabTransactionCard'
+import { CardGrid, cardGridCellClassName } from '@/components/lab/CardGrid'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import type { LabBlockDetails } from '@/workers/lab-api'
 import {
@@ -29,8 +30,8 @@ import { useWalletStore } from '@/stores/walletStore'
 function HeaderField({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-1">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="font-mono text-sm break-all">{value}</p>
+      <p className="design-type-metadata uppercase text-muted-foreground">{label}</p>
+      <p className="design-type-addresses break-all">{value}</p>
     </div>
   )
 }
@@ -42,12 +43,12 @@ export function LabBlockHeaderCard({ block }: { block: LabBlockDetails }) {
       infoComponent={LabBlockHeaderInfomodeContent}
       className="rounded-xl"
     >
-      <Card>
-        <CardHeader>
-          <CardTitle>Block Header</CardTitle>
-          <CardDescription>Core header fields for this block</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
+      <DesignCard>
+        <DesignCardHeader>
+          <DesignCardTitle>Block Header</DesignCardTitle>
+          <DesignCardDescription>Core header fields for this block</DesignCardDescription>
+        </DesignCardHeader>
+        <DesignCardContent className="grid gap-4">
           <InfomodeWrapper
             infoId="lab-block-field-version"
             infoTitle="Version"
@@ -102,8 +103,8 @@ export function LabBlockHeaderCard({ block }: { block: LabBlockDetails }) {
           >
             <HeaderField label="Block header hash" value={block.header.blockHeaderHash} />
           </InfomodeWrapper>
-        </CardContent>
-      </Card>
+        </DesignCardContent>
+      </DesignCard>
     </InfomodeWrapper>
   )
 }
@@ -135,19 +136,19 @@ export function LabBlockMetadataCard({
       infoText="Where this block sits in the chain, when it was mined, who received the subsidy, how many transactions it contains, the fees from non-coinbase transactions, net moved BTC (sum of non-change outputs from non-coinbase transactions only; coinbase excluded), and (when recorded) the non-coinbase weight used versus the lab limit at mining time."
       className="rounded-xl"
     >
-      <Card>
-        <CardHeader>
-          <CardTitle>Contextual data</CardTitle>
-          <CardDescription>Block summary and mining context</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 text-sm">
-          <p><span className="text-muted-foreground">Height:</span> {block.metadata.height}</p>
-          <p>
-            <span className="text-muted-foreground">Mined on:</span>{' '}
+      <DesignCard>
+        <DesignCardHeader>
+          <DesignCardTitle>Contextual data</DesignCardTitle>
+          <DesignCardDescription>Block summary and mining context</DesignCardDescription>
+        </DesignCardHeader>
+        <DesignCardContent className="design-type-regular grid gap-3">
+          <div><DesignCardDescription className="inline">Height:</DesignCardDescription> {block.metadata.height}</div>
+          <div>
+            <DesignCardDescription className="inline">Mined on:</DesignCardDescription>{' '}
             {new Date(block.metadata.minedOn * 1000).toLocaleString()}
-          </p>
-          <p className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground">Mined by:</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <DesignCardDescription className="inline">Mined by:</DesignCardDescription>
             {block.metadata.minedBy ? (
               <LabOwnerDisplayWithAddressType
                 owner={block.metadata.minedBy}
@@ -157,39 +158,32 @@ export function LabBlockMetadataCard({
             ) : (
               'unknown'
             )}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Number of transactions:</span>{' '}
+          </div>
+          <div>
+            <DesignCardDescription className="inline">Number of transactions:</DesignCardDescription>{' '}
             {block.metadata.numberOfTransactions}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Total fees:</span>{' '}
+          </div>
+          <div>
+            <DesignCardDescription className="inline">Total fees:</DesignCardDescription>{' '}
             <BitcoinAmountDisplay amountSats={block.metadata.totalFeesSats} size="sm" />
-          </p>
-          <p>
-            <span className="text-muted-foreground">Net moved:</span>{' '}
+          </div>
+          <div>
+            <DesignCardDescription className="inline">Net moved:</DesignCardDescription>{' '}
             <BitcoinAmountDisplay amountSats={netMovedSats} size="sm" />
-          </p>
+          </div>
           {weightAtMiningRecorded && mineOperation != null ? (
-            <p>
-              <span className="text-muted-foreground">Non-coinbase weight (at mining):</span>{' '}
-              <span className="font-mono tabular-nums">
+            <div>
+              <DesignCardDescription className="inline">Non-coinbase weight (at mining):</DesignCardDescription>{' '}
+              <span className="design-type-addresses tabular-nums">
                 {mineOperation.nonCoinbaseWeightUsedWu} / {mineOperation.blockWeightLimitWu} WU
               </span>
-            </p>
+            </div>
           ) : null}
-        </CardContent>
-      </Card>
+        </DesignCardContent>
+      </DesignCard>
     </InfomodeWrapper>
   )
 }
-
-/** Bordered cell matching lab Previous blocks grid cards; inner content stays pointer-events-none when overlay link is used. */
-const labBlockTxCellClassName = 'min-w-0 rounded-lg border border-border p-2'
-const labBlockTxRowInnerClassName = 'pointer-events-none relative z-10 min-w-0'
-/** Full-row hit target behind content; avoids nested <button>/<select> inside <a>. */
-const labBlockTxRowLinkOverlayClassName =
-  'absolute inset-0 z-0 rounded-lg outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring'
 
 function labBlockTxList(
   txs: LabBlockDetails['transactions'],
@@ -202,13 +196,12 @@ function labBlockTxList(
   isTemplate: boolean,
 ) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
+    <CardGrid>
       {txs.map((tx) => {
         const coinbaseNoTxPageYet = isTemplate && isCoinbase(tx)
         const isCoinbaseTx = isCoinbase(tx)
         const transactionCard = (
-          <LabTxCard
-            txid={tx.txid}
+          <DesignLabTransactionCard
             sender={tx.sender}
             receiver={tx.receiver}
             amountSats={tx.amountSats}
@@ -216,25 +209,26 @@ function labBlockTxList(
             wallets={wallets}
             entities={entities}
             variant={isCoinbaseTx ? 'coinbase' : 'transfer'}
+            className="h-full w-full"
           />
         )
         return coinbaseNoTxPageYet ? (
-          <div key={tx.txid} className={labBlockTxCellClassName}>
+          <div key={tx.txid} className={cardGridCellClassName}>
             {transactionCard}
           </div>
         ) : (
-          <div key={tx.txid} className={`relative ${labBlockTxCellClassName}`}>
-            <Link
-              to="/lab/tx/$txid"
-              params={{ txid: tx.txid }}
-              className={labBlockTxRowLinkOverlayClassName}
-              aria-label={`Open transaction ${truncateAddress(tx.txid)}`}
-            />
-            <div className={labBlockTxRowInnerClassName}>{transactionCard}</div>
-          </div>
+          <Link
+            key={tx.txid}
+            to="/lab/tx/$txid"
+            params={{ txid: tx.txid }}
+            className={cardGridCellClassName}
+            aria-label={`Open transaction ${truncateAddress(tx.txid)}`}
+          >
+            {transactionCard}
+          </Link>
         )
       })}
-    </div>
+    </CardGrid>
   )
 }
 
@@ -280,18 +274,18 @@ export function LabBlockTransactionsCard({
       infoText="All transactions included in this block. Open a transaction to inspect inputs and outputs in detail."
       className="rounded-xl"
     >
-      <Card>
-        <CardHeader>
-          <CardTitle>Transactions</CardTitle>
-          <CardDescription>Transactions included in this block</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <DesignCard>
+        <DesignCardHeader>
+          <DesignCardTitle>Transactions</DesignCardTitle>
+          <DesignCardDescription>Transactions included in this block</DesignCardDescription>
+        </DesignCardHeader>
+        <DesignCardContent>
           {totalCount === 0 ? (
-            <p className="text-sm text-muted-foreground">No transactions in this block.</p>
+            <DesignCardDescription>No transactions in this block.</DesignCardDescription>
           ) : showLoading ? (
-            <p className="text-sm text-muted-foreground">Loading transactions…</p>
+            <DesignCardDescription>Loading transactions…</DesignCardDescription>
           ) : minedQuery.isError && !isTemplate ? (
-            <p className="text-sm text-destructive">Could not load transactions.</p>
+            <p className="design-type-regular text-destructive">Could not load transactions.</p>
           ) : (
             <CardPagination
               pageSize={LAB_CARD_PAGE_SIZE}
@@ -303,8 +297,8 @@ export function LabBlockTransactionsCard({
               {labBlockTxList(txsForPage, wallets, entities, isTemplate)}
             </CardPagination>
           )}
-        </CardContent>
-      </Card>
+        </DesignCardContent>
+      </DesignCard>
     </InfomodeWrapper>
   )
 }

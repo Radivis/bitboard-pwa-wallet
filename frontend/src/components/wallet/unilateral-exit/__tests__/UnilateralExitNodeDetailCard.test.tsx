@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { UnilateralExitNodeDetailCard } from '@/components/wallet/unilateral-exit/UnilateralExitNodeDetailCard'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { vtxoExitChildId, vtxoExitOutpointKey } from '@/lib/wallet/lifecycle/unilateral-exit/vtxo-exit-machine-types'
@@ -121,5 +122,68 @@ describe('UnilateralExitNodeDetailCard', () => {
     )
 
     expect(screen.queryByTestId('unilateral-exit-vtxo-expiry')).not.toBeInTheDocument()
+  })
+
+  it('node_detail_shows_abbreviated_vtxo_id_and_yes_no_selection', async () => {
+    const user = userEvent.setup()
+    const txid = 'deadbeef'.repeat(8)
+    const spendTxid = `0eeeaa0a${'ab'.repeat(25)}6c0f5b`
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    renderWithProviders(
+      <UnilateralExitNodeDetailCard
+        topology={{
+          nodes: [{ txid, txType: 'ark', spends: [spendTxid] }],
+          leafOutpoints: [{ txid, vout: 0 }],
+          hostOutpoints: [
+            {
+              txid,
+              vout: 0,
+              amountSats: 25_000,
+              isUnrolled: false,
+              expiresAt: 2_000_000_000,
+            },
+          ],
+          exitBranchTxids: [txid],
+          commitmentTxids: [],
+        }}
+        focusedNodeId={txid}
+        nodeStatuses={[{ txid, confirmations: 0, status: 'pending' }]}
+        selectedLeafOutpoints={[]}
+        onToggleLeafTxGroup={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('deadbeef...deadbeef')).toBeInTheDocument()
+    expect(screen.getByText('deadbeef...deadbeef:0')).toBeInTheDocument()
+    expect(screen.getByTestId('unilateral-exit-node-detail')).not.toHaveTextContent(txid)
+    expect(screen.queryByText(/Short id:/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'No' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Yes' })).toBeInTheDocument()
+
+    const outpointCard = screen.getByTestId('unilateral-exit-vtxo-outpoint')
+    expect(outpointCard).toHaveAttribute('data-slot', 'design-card')
+    expect(outpointCard).toHaveAttribute('data-corner-size', 'small')
+    expect(outpointCard).toHaveAttribute('data-elevation', '1')
+    expect(outpointCard.className).toContain('rounded-[20px]')
+    expect(outpointCard.className).toContain('bg-[var(--design-elevation-2)]')
+    expect(outpointCard.className).toContain('shadow-[var(--design-card-shadow)]')
+
+    const leafSelect = screen.getByTestId('unilateral-exit-leaf-select')
+    expect(leafSelect.className).toContain('justify-center')
+    expect(leafSelect.className).toContain('gap-4')
+    expect(leafSelect.className).not.toContain('border')
+
+    expect(screen.getByText('0eeeaa0a…6c0f5b')).toBeInTheDocument()
+    expect(screen.getByTestId('unilateral-exit-node-detail')).not.toHaveTextContent(spendTxid)
+
+    await user.click(screen.getByRole('button', { name: `Copy VTXO id ${txid}:0` }))
+    expect(writeText).toHaveBeenCalledWith(`${txid}:0`)
+    await user.click(screen.getByRole('button', { name: `Copy transaction id ${spendTxid}` }))
+    expect(writeText).toHaveBeenCalledWith(spendTxid)
   })
 })

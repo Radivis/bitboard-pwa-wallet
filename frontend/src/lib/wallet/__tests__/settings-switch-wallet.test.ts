@@ -7,9 +7,22 @@ import {
   updateDescriptorWalletChangeset,
 } from '@/lib/wallet/descriptor-wallet-manager'
 import { switchDescriptorWallet } from '@/lib/wallet/settings-switch-wallet'
+import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
 
 const mockSyncLoadedDescriptorWalletWithEsplora = vi.hoisted(() =>
   vi.fn().mockResolvedValue('completed' as const),
+)
+
+vi.mock('@/db/database', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).databaseModuleWithStubConnection(
+    importOriginal,
+  ),
+)
+
+vi.mock('@/db/wallet-persistence', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).walletPersistenceModuleWithTestMnemonic(
+    importOriginal,
+  ),
 )
 
 vi.mock('sonner', () => ({
@@ -25,7 +38,7 @@ vi.mock('@/stores/walletStore', () => ({
     getState: vi.fn(),
   },
   NETWORK_LABELS: {
-    lab: 'Lab',
+    lab: 'Labnet',
     regtest: 'Regtest',
     signet: 'Signet',
     mutinynet: 'Mutinynet',
@@ -74,6 +87,15 @@ const mockShouldSkipOutgoingDescriptorSaveOnSyncError = vi.hoisted(() =>
   vi.fn().mockReturnValue(false),
 )
 
+const mockDiscardInFlightOnchainScan = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(false),
+)
+
+vi.mock('@/lib/wallet/lifecycle/discard-in-flight-onchain-scan', () => ({
+  discardInFlightOnchainScanBeforeDescriptorSwitch: (...args: unknown[]) =>
+    mockDiscardInFlightOnchainScan(...args),
+}))
+
 vi.mock('@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard', () => ({
   awaitOnchainQuiescenceBeforeDescriptorMutation: vi.fn().mockResolvedValue(undefined),
   exportChangesetForPersistence: (...args: unknown[]) => mockExportChangeset(...args),
@@ -110,6 +132,7 @@ describe('switchDescriptorWallet', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockShouldSkipOutgoingDescriptorSaveOnSyncError.mockReturnValue(false)
+    mockDiscardInFlightOnchainScan.mockResolvedValue(false)
     mockExportChangeset.mockResolvedValue('{}')
     mockLoadWallet.mockResolvedValue(undefined)
     mockGetCurrentAddress.mockResolvedValue('bc1qtest')
@@ -175,6 +198,23 @@ describe('switchDescriptorWallet', () => {
     ).rejects.toThrow('resolve failed')
 
     expect(toast.error).toHaveBeenCalled()
+  })
+
+  it('skips the changeset export when an Esplora scan still occupies the crypto worker', async () => {
+    mockDiscardInFlightOnchainScan.mockResolvedValueOnce(true)
+
+    await switchDescriptorWallet({
+      targetNetworkMode: 'signet',
+      targetAddressType: 'taproot',
+      targetAccountId: 0,
+      currentNetworkMode: 'testnet',
+      currentAddressType: 'taproot',
+      currentAccountId: 0,
+    })
+
+    expect(mockExportChangeset).not.toHaveBeenCalled()
+    expect(updateDescriptorWalletChangeset).not.toHaveBeenCalled()
+    expect(mockLoadWallet).toHaveBeenCalled()
   })
 
   it('resolves when load and sync succeed (non-lab)', async () => {
@@ -293,6 +333,9 @@ describe('switchDescriptorWallet', () => {
       network: 'signet',
       changesetJson: '{}',
       useEmptyChain: false,
+      encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
+      addressType: 'taproot',
+      accountId: 0,
     })
     expect(mockLoadWallet).toHaveBeenNthCalledWith(2, {
       externalDescriptor: 'ext',
@@ -300,6 +343,9 @@ describe('switchDescriptorWallet', () => {
       network: 'signet',
       changesetJson: '{}',
       useEmptyChain: true,
+      encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
+      addressType: 'taproot',
+      accountId: 0,
     })
     expect(mockSyncLoadedDescriptorWalletWithEsplora).toHaveBeenCalledWith(
       expect.objectContaining({ fullScanNeeded: true }),

@@ -114,21 +114,6 @@ export const mockWalletsState: {
   data: [],
 }
 
-export const mockLoadWalletSecretsPayload = vi.fn().mockResolvedValue({
-  descriptorWallets: [
-    {
-      network: 'signet',
-      addressType: 'taproot',
-      accountId: 0,
-      externalDescriptor: 'tr([mock]/0/*)',
-      internalDescriptor: 'tr([mock]/1/*)',
-      changeSet: '{}',
-      fullScanDone: true,
-    },
-  ],
-  lightningNwcConnections: [],
-})
-
 export const mockLoadDescriptorWalletAndSync = vi.fn().mockResolvedValue(undefined)
 export const mockLoadDescriptorWalletWithoutSync = vi.fn().mockResolvedValue(undefined)
 
@@ -218,7 +203,7 @@ vi.mock('@/stores/walletStore', async () => {
       { getState: () => walletStoreState },
     ),
     NETWORK_LABELS: {
-      lab: 'Lab',
+      lab: 'Labnet',
       regtest: 'Regtest',
       signet: 'Signet',
       mutinynet: 'Mutinynet',
@@ -289,17 +274,39 @@ vi.mock('@/stores/themeStore', () => ({
     selector({ themeMode: 'system', setThemeMode: mockSetThemeMode }),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(),
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   isWalletDatabaseTeardownBlockedError: (error: unknown) =>
     error instanceof Error && error.message === 'Wallet database access blocked during teardown',
-  loadWalletSecrets: vi.fn().mockRejectedValue(new Error('Wrong password')),
-  loadWalletSecretsPayload: mockLoadWalletSecretsPayload,
-  tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
-    mockTryLoadNearZeroSessionIntoMemory(...args),
+}))
+
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: mockWalletsState.data }),
 }))
+
+vi.mock('@/db/near-zero-security', () => ({
+  tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
+    mockTryLoadNearZeroSessionIntoMemory(...args),
+}))
+
+vi.mock('@/db/wallet-persistence', async () => {
+  const { TEST_ENCRYPTED_MNEMONIC } = await import('@/test-utils/signing-load-mocks')
+  return {
+    getWalletSecretsEncrypted: vi.fn(async () => ({
+      mnemonic: TEST_ENCRYPTED_MNEMONIC,
+      payload: TEST_ENCRYPTED_MNEMONIC,
+    })),
+  }
+})
 
 vi.mock('@/lib/wallet/bitcoin-utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/wallet/bitcoin-utils')>()
@@ -456,20 +463,6 @@ export function resetSettingsPageTestState(): void {
   mockExportChangeset.mockRejectedValue(
     new Error('No active wallet. Call create_wallet or load_wallet first.'),
   )
-  mockLoadWalletSecretsPayload.mockResolvedValue({
-    descriptorWallets: [
-      {
-        network: 'signet',
-        addressType: 'taproot',
-        accountId: 0,
-        externalDescriptor: 'tr([mock]/0/*)',
-        internalDescriptor: 'tr([mock]/1/*)',
-        changeSet: '{}',
-        fullScanDone: true,
-      },
-    ],
-    lightningNwcConnections: [],
-  })
   mockResolveDescriptorWallet.mockResolvedValue({
     network: 'signet',
     addressType: 'taproot',

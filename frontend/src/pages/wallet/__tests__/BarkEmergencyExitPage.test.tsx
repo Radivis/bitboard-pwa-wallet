@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { BarkEmergencyExitPage } from '@/pages/wallet/BarkEmergencyExitPage'
@@ -91,6 +91,7 @@ const spendableVtxo: BarkVtxoRow = {
   state: 'spendable',
   lockHolder: null,
   registered: true,
+  createdAtUnixSeconds: null,
 }
 
 const syncAutomation = vi.hoisted(() => vi.fn(async () => undefined))
@@ -257,14 +258,15 @@ describe('BarkEmergencyExitPage', () => {
     ).toBeInTheDocument()
 
     const toggle = await screen.findByTestId('bark-emergency-exit-proceed-automatically')
+    const turnOn = within(toggle).getByRole('button', { name: 'On' })
     expect(screen.getByTestId('bark-emergency-exit-live-card')).toContainElement(toggle)
     expect(screen.getByTestId('bark-emergency-exit-fee-card')).not.toContainElement(toggle)
-    expect(toggle).toHaveAttribute('data-state', 'unchecked')
+    expect(turnOn).toHaveAttribute('aria-pressed', 'false')
     await waitFor(() => {
-      expect(toggle).toBeEnabled()
+      expect(turnOn).toBeEnabled()
     })
 
-    await user.click(toggle)
+    await user.click(turnOn)
 
     await waitFor(() => {
       expect(barkWorker.writeProceedAutomatically).toHaveBeenCalledWith(true)
@@ -272,15 +274,16 @@ describe('BarkEmergencyExitPage', () => {
     expect(syncAutomation).toHaveBeenCalledWith({ walletId: 1, networkMode: 'signet' })
     expect(stopAutomation).not.toHaveBeenCalled()
     expect(screen.getByTestId('bark-emergency-exit-progress')).toBeDisabled()
-    expect(screen.getByTestId('bark-emergency-exit-automatic-status')).toHaveTextContent(
-      'Waiting for the next block.',
-    )
+    expect(screen.queryByTestId('bark-emergency-exit-automatic-status')).not.toBeInTheDocument()
   })
 
   it('shows the full automatic progress error on the live exits card', async () => {
     const childRejectReason = 'version=3 child would have too many ancestors'
     const packageError = `${'p'.repeat(400)} ${childRejectReason}`
     barkWorker.readProceedAutomatically.mockResolvedValue(true)
+    barkWorker.listEmergencyExits.mockResolvedValue([
+      exitRow({ vtxoId: 'vtxo-1', state: 'processing' }),
+    ])
     useBarkEmergencyExitAutomationStore.setState({ errorMessage: packageError })
     renderWithProviders(<BarkEmergencyExitPage />)
 
@@ -298,7 +301,37 @@ describe('BarkEmergencyExitPage', () => {
     await waitFor(() => {
       expect(progress).toBeDisabled()
     })
-    expect(screen.getByTestId('bark-emergency-exit-automatic-status')).toBeInTheDocument()
+    expect(screen.queryByTestId('bark-emergency-exit-automatic-status')).not.toBeInTheDocument()
+  })
+
+  it('shows automatic progress status only while a live exit exists', async () => {
+    barkWorker.readProceedAutomatically.mockResolvedValue(true)
+    barkWorker.listEmergencyExits.mockResolvedValue([
+      exitRow({ vtxoId: 'vtxo-1', state: 'processing' }),
+    ])
+    renderWithProviders(<BarkEmergencyExitPage />)
+
+    expect(await screen.findByTestId('bark-emergency-exit-automatic-status')).toHaveTextContent(
+      'Waiting for the next block.',
+    )
+  })
+
+  it('restarts automatic progress after an exit starts while the switch is on', async () => {
+    barkWorker.readProceedAutomatically.mockResolvedValue(true)
+    barkWorker.listEmergencyExits
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([exitRow({ vtxoId: 'vtxo-1', state: 'start', cancelable: true })])
+    renderWithProviders(<BarkEmergencyExitPage />)
+    fireEvent.click(await screen.findByTestId('bark-emergency-exit-vtxo-vtxo-1'))
+    fireEvent.click(screen.getByTestId('bark-emergency-exit-review'))
+    await confirmBarkEmergencyExitStart()
+
+    await waitFor(() => {
+      expect(syncAutomation).toHaveBeenCalledWith({ walletId: 1, networkMode: 'signet' })
+    })
+    expect(await screen.findByTestId('bark-emergency-exit-automatic-status')).toHaveTextContent(
+      'Waiting for the next block.',
+    )
   })
 
   it('BARK-EMG-02 is not the control surface unless Bark is enabled on signet', () => {
@@ -336,7 +369,7 @@ describe('BarkEmergencyExitPage', () => {
   it('BARK-EMG-03 shows the broadcast fee, claim fee, and transaction count before start', async () => {
     renderWithProviders(<BarkEmergencyExitPage />)
     const review = await screen.findByRole('button', { name: 'Review emergency exit' })
-    expect(review).toHaveAttribute('data-variant', 'default')
+    expect(review).toHaveAttribute('data-type', 'primary')
     expect(screen.queryByTestId('bark-emergency-exit-start')).not.toBeInTheDocument()
     fireEvent.click(await screen.findByTestId('bark-emergency-exit-vtxo-vtxo-1'))
     fireEvent.click(review)
@@ -481,7 +514,7 @@ describe('BarkEmergencyExitPage', () => {
       'Broadcasting 1 of 2 exit transactions. 1 is waiting for confirmed funds.',
     )
     expect(graph.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(graph.closest('[data-slot="card"]')).toContainElement(banner)
+    expect(graph.closest('[data-slot="design-card"]')).toContainElement(banner)
     expect(toast.error).not.toHaveBeenCalled()
     expect(toast.success).not.toHaveBeenCalled()
   })

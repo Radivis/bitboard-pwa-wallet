@@ -5,12 +5,21 @@ import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { EnterAppPasswordModal } from '@/components/EnterAppPasswordModal'
 import { SetupFlowHeading } from '@/components/setup/SetupFlowHeading'
 import { SetupNewWalletGate } from '@/components/setup/SetupNewWalletGate'
+import { getDatabase } from '@/db/database'
 import { useCryptoStore } from '@/stores/cryptoStore'
+import { UndecryptableStoredMnemonicBanner } from '@/components/setup/UndecryptableStoredMnemonicBanner'
+import {
+  findWalletWithSameMnemonic,
+  mnemonicAlreadyUsedErrorMessage,
+  StoredMnemonicUndecryptableError,
+} from '@/lib/wallet/mnemonic-already-used'
 import { newWalletPersistFieldsFromEncryptResult } from '@/lib/wallet/new-wallet'
 import { isWalletSecretsSessionActive } from '@/lib/wallet/wallet-secrets-session'
 import {
@@ -26,6 +35,10 @@ export function ImportWalletPage() {
   const [validating, setValidating] = useState(false)
   const [isValid, setIsValid] = useState<boolean | null>(null)
   const [confirmPasswordOpen, setConfirmPasswordOpen] = useState(false)
+  const [undecryptableWallet, setUndecryptableWallet] = useState<{
+    walletId: number
+    walletName: string | null
+  } | null>(null)
 
   const validateMnemonic = useCryptoStore((cryptoState) => cryptoState.validateMnemonic)
   const importWalletAndEncryptSecrets = useCryptoStore((cryptoState) => cryptoState.importWalletAndEncryptSecrets)
@@ -72,6 +85,11 @@ export function ImportWalletPage() {
       if (!canRestore) throw new Error('Invalid input')
 
       const encryptionTarget = await prepareNewWalletEncryptionCall(appPassword)
+      const existingWallet = await findWalletWithSameMnemonic(getDatabase(), mnemonic)
+      if (existingWallet) {
+        throw new Error(mnemonicAlreadyUsedErrorMessage(existingWallet.name))
+      }
+
       const importWalletOutcome = await importWalletAndEncryptSecrets({
         mnemonic,
         ...encryptionTarget,
@@ -84,11 +102,18 @@ export function ImportWalletPage() {
         markNoMnemonicBackup: false,
       })
     },
+    onMutate: () => {
+      setUndecryptableWallet(null)
+    },
     onSuccess: () => {
       setMnemonicInput('')
       completeNewWalletSetup(navigate, 'Wallet imported successfully!')
     },
     onError: (err) => {
+      if (err instanceof StoredMnemonicUndecryptableError) {
+        setUndecryptableWallet({ walletId: err.walletId, walletName: err.walletName })
+        return
+      }
       toastNewWalletFlowError(err, 'Failed to import wallet')
     },
   })
@@ -106,12 +131,19 @@ export function ImportWalletPage() {
       <div className="space-y-4">
         <SetupFlowHeading title="Import Wallet" />
 
+        {undecryptableWallet != null && (
+          <UndecryptableStoredMnemonicBanner
+            walletId={undecryptableWallet.walletId}
+            walletName={undecryptableWallet.walletName}
+          />
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle>Enter Seed Phrase</CardTitle>
-            <CardDescription>
+            <DesignCardDescription>
               Enter your 12 or 24-word seed phrase to restore your wallet.
-            </CardDescription>
+            </DesignCardDescription>
           </CardHeader>
           <CardContent>
             <form
@@ -129,13 +161,13 @@ export function ImportWalletPage() {
                   onChange={(e) => setMnemonicInput(e.target.value)}
                   placeholder="Enter your seed words separated by spaces..."
                   rows={4}
-                  className="font-mono"
+                  className="design-type-addresses"
                   disabled={restoreMutation.isPending}
                 />
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-muted-foreground">
+                <div className="design-type-regular flex items-center gap-2">
+                  <DesignCardDescription className="inline">
                     {wordCount} / {wordCount > 12 ? 24 : 12} words
-                  </span>
+                  </DesignCardDescription>
                   {validating && (
                     <span className="flex items-center gap-1 text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />

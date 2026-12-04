@@ -1,4 +1,5 @@
-import { getDatabase, getWalletSecretsEncrypted } from '@/db'
+import { getDatabase } from '@/db/database'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import { isBarkActiveForNetworkMode } from '@/lib/bark/bark-utils'
 import { getEsploraUrl } from '@/lib/wallet/bitcoin-utils'
 import { isBarkReceiveKeyIndex, type BarkRailNetwork } from '@/lib/wallet/wallet-domain-types'

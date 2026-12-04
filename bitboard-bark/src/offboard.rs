@@ -25,7 +25,7 @@ fn exit_destination(address: &str) -> Result<bitcoin::Address, JsValue> {
 
 fn require_exit_amount(amount_sats: u64) -> Result<(), JsValue> {
     if amount_sats == 0 {
-        Err(JsValue::from_str("Bark exit amount is invalid"))
+        Err(JsValue::from_str("Offboard amount is invalid"))
     } else {
         Ok(())
     }

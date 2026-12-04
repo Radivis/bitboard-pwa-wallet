@@ -340,7 +340,7 @@ fn destination_address_round_trips_on_pending_batch_intent() {
     };
     let mut envelope = BitboardArkadePersistence::empty(identity);
     envelope.wallet_db.pending_batch_intents = vec![PendingBatchIntentRecord {
-        kind: PendingBatchIntentKind::CollaborativeExit,
+        kind: PendingBatchIntentKind::Offboard,
         intent_id: Some("intent-exit".to_string()),
         onchain_outpoints: Vec::new(),
         vtxo_outpoints: vec![PendingBatchOutpointRecord {
@@ -508,7 +508,145 @@ fn remove_overlapping_pending_batch_intents_leaves_disjoint() {
 fn pending_exit_kind_deserializes_from_lowercase_strings() {
     let json = r#""collaborative""#;
     let kind: PendingExitKind = serde_json::from_str(json).expect("deserialize");
-    assert_eq!(kind, PendingExitKind::Collaborative);
+    assert_eq!(kind, PendingExitKind::Offboard);
+}
+
+#[test]
+fn offboard_intent_kind_reads_legacy_collaborative_exit_and_writes_offboard() {
+    let kind: PendingBatchIntentKind =
+        serde_json::from_str(r#""collaborative_exit""#).expect("deserialize");
+    assert_eq!(kind, PendingBatchIntentKind::Offboard);
+    assert_eq!(
+        serde_json::to_string(&kind).expect("serialize"),
+        r#""offboard""#
+    );
+}
+
+#[test]
+fn offboard_deduction_kind_reads_legacy_collaborative_and_writes_offboard() {
+    let kind: PendingExitKind = serde_json::from_str(r#""collaborative""#).expect("deserialize");
+    assert_eq!(kind, PendingExitKind::Offboard);
+    assert_eq!(
+        serde_json::to_string(&kind).expect("serialize"),
+        r#""offboard""#
+    );
+}
+
+#[test]
+fn offboard_kind_wire_value_deserializes() {
+    let intent_kind: PendingBatchIntentKind =
+        serde_json::from_str(r#""offboard""#).expect("intent kind");
+    assert_eq!(intent_kind, PendingBatchIntentKind::Offboard);
+    let deduction_kind: PendingExitKind =
+        serde_json::from_str(r#""offboard""#).expect("deduction kind");
+    assert_eq!(deduction_kind, PendingExitKind::Offboard);
+}
+
+#[test]
+fn collaborative_deduction_record_serializes_as_offboard() {
+    let json = r#"{
+        "kind": "collaborative",
+        "amount_sats": 50000,
+        "started_at": 1,
+        "baseline_offchain_spendable_sats": 500000
+    }"#;
+    let record: PendingExitDeductionRecord = serde_json::from_str(json).expect("deserialize");
+    let stored = serde_json::to_value(&record).expect("serialize");
+    assert_eq!(stored["kind"], "offboard");
+    assert_eq!(stored["amount_sats"], 50_000);
+    assert_eq!(stored["baseline_offchain_spendable_sats"], 500_000);
+}
+
+#[test]
+fn legacy_offboard_snapshot_loads_and_next_export_writes_offboard() {
+    let envelope = BitboardArkadePersistence::empty(OperatorIdentity {
+        signer_pk_hex: "02abc".to_string(),
+        network: network_label(Network::Signet),
+    });
+    let json = serde_json::to_string(&envelope).expect("serialize");
+    let mut legacy: serde_json::Value = serde_json::from_str(&json).expect("parse envelope");
+    legacy["wallet_db"]["pending_batch_intents"] = serde_json::json!([{
+        "kind": "collaborative_exit",
+        "intent_id": "legacy-exit",
+        "onchain_outpoints": [],
+        "vtxo_outpoints": [{ "txid": "bb".repeat(32), "vout": 0 }],
+        "amount_sats": 12000,
+        "registered_at": 2,
+        "destination_address": "tb1qlegacy",
+        "lifecycle_phase": "timed_out"
+    }]);
+    legacy["wallet_db"]["pending_exit_deductions"] = serde_json::json!([{
+        "kind": "collaborative",
+        "amount_sats": 12000,
+        "started_at": 2,
+        "baseline_offchain_spendable_sats": 500000,
+        "retain_until_spendable_drops": true
+    }]);
+    let legacy_json = serde_json::to_string(&legacy).expect("legacy json");
+    assert!(legacy_json.contains("collaborative_exit"));
+    assert!(legacy_json.contains("\"collaborative\""));
+
+    let parsed = BitboardArkadePersistence::parse_import(Some(&legacy_json));
+    assert_eq!(
+        parsed.wallet_db.pending_batch_intents[0].kind,
+        PendingBatchIntentKind::Offboard
+    );
+    assert_eq!(
+        parsed.wallet_db.pending_batch_intents[0]
+            .intent_id
+            .as_deref(),
+        Some("legacy-exit")
+    );
+    assert_eq!(
+        parsed.wallet_db.pending_batch_intents[0]
+            .destination_address
+            .as_deref(),
+        Some("tb1qlegacy")
+    );
+    assert_eq!(
+        parsed.wallet_db.pending_exit_deductions[0].kind,
+        PendingExitKind::Offboard
+    );
+    assert_eq!(
+        parsed.wallet_db.pending_exit_deductions[0].amount_sats,
+        12_000
+    );
+    assert!(parsed.wallet_db.pending_exit_deductions[0].retain_until_spendable_drops);
+
+    let autonomous_mode = parsed.autonomous_mode;
+    let identity = parsed.operator_identity.clone().expect("identity");
+    let mut exported = BitboardArkadePersistence::empty(identity);
+    exported.wallet_db = parsed.wallet_db;
+    exported.autonomous_mode = autonomous_mode;
+    let exported_json = serde_json::to_string(&exported).expect("export");
+    assert!(!exported_json.contains("collaborative"));
+
+    let exported_value: serde_json::Value =
+        serde_json::from_str(&exported_json).expect("parse export");
+    assert_eq!(
+        exported_value["wallet_db"]["pending_batch_intents"][0]["kind"],
+        "offboard"
+    );
+    assert_eq!(
+        exported_value["wallet_db"]["pending_exit_deductions"][0]["kind"],
+        "offboard"
+    );
+
+    let reloaded = BitboardArkadePersistence::parse_import(Some(&exported_json));
+    assert_eq!(
+        reloaded.wallet_db.pending_batch_intents[0].kind,
+        PendingBatchIntentKind::Offboard
+    );
+    assert_eq!(
+        reloaded.wallet_db.pending_exit_deductions[0].kind,
+        PendingExitKind::Offboard
+    );
+    assert_eq!(
+        reloaded.wallet_db.pending_batch_intents[0]
+            .intent_id
+            .as_deref(),
+        Some("legacy-exit")
+    );
 }
 
 #[test]
@@ -1041,7 +1179,7 @@ fn upsert_pending_collaborative_replaces_existing_collaborative_record() {
     let db = JsonPersistenceDb::default();
 
     db.upsert_pending_exit_deduction(PendingExitDeductionRecord {
-        kind: PendingExitKind::Collaborative,
+        kind: PendingExitKind::Offboard,
         vtxo_txid: None,
         vout: None,
         amount_sats: 50_000,
@@ -1050,7 +1188,7 @@ fn upsert_pending_collaborative_replaces_existing_collaborative_record() {
         retain_until_spendable_drops: false,
     });
     db.upsert_pending_exit_deduction(PendingExitDeductionRecord {
-        kind: PendingExitKind::Collaborative,
+        kind: PendingExitKind::Offboard,
         vtxo_txid: None,
         vout: None,
         amount_sats: 100_000,

@@ -10,7 +10,10 @@ use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
 
-use bitboard_crypto::{build_and_sign_lab_transaction, get_lab_change_address, lab, load_wallet};
+use bitboard_crypto::{
+    BuildAndSignLabTransactionParams, build_and_sign_lab_transaction, get_lab_change_address, lab,
+    load_wallet,
+};
 
 const TOTAL_UTXO_SATS: u64 = 50000;
 const PAYMENT_SATS: u64 = 40000;
@@ -63,14 +66,17 @@ fn build_and_sign_lab_transaction_returns_signed_tx() {
     );
 
     let change_address = get_lab_change_address().expect("get change address");
-    let result = build_and_sign_lab_transaction(
-        &utxos_json,
-        PAYMENT_ADDRESS,
-        PAYMENT_SATS,
-        FEE_RATE_SAT_PER_VB,
-        &change_address,
-        false,
-    )
+    let result = build_and_sign_lab_transaction(BuildAndSignLabTransactionParams {
+        utxos_json,
+        to_address: PAYMENT_ADDRESS.to_string(),
+        amount_sats: PAYMENT_SATS,
+        fee_rate_sat_per_vb: FEE_RATE_SAT_PER_VB,
+        change_address: change_address.clone(),
+        apply_change_free_bump: false,
+        mnemonic,
+        address_type: "taproot".to_string(),
+        account_id: 0,
+    })
     .expect("build and sign");
 
     let result_str = result.as_string().expect("result should be string");

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
 import { toast } from 'sonner'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 interface CopyableVtxoIdListProps {
   vtxoIds: string[]
@@ -32,10 +33,10 @@ function CopyableVtxoIdRow({ vtxoId }: { vtxoId: string }) {
 
   return (
     <li className="flex items-center gap-2">
-      <span className="text-muted-foreground" aria-hidden>*</span>
+      <DesignCardDescription className="inline"  aria-hidden>*</DesignCardDescription>
       <button
         type="button"
-        className="font-mono text-left text-xs text-primary underline-offset-4 hover:underline"
+        className="design-type-addresses text-left text-primary underline-offset-4 hover:underline"
         onClick={() => void handleCopy()}
         aria-label={`Copy VTXO id ${vtxoId}`}
         data-testid={`copy-vtxo-id-${vtxoId}`}

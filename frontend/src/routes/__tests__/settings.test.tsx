@@ -4,15 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 // Harness must load before settings pages (registers vi.mock for stores/workers).
 import {
-  toast,
   featureStoreState,
-  mockCommitLoadedDescriptorWallet,
-  mockExportChangeset,
-  mockLoadWalletSecretsPayload,
-  mockResolveDescriptorWallet,
-  mockSetNetworkMode,
-  mockSetThemeMode,
-  mockUpdateDescriptorWalletChangeset,
   mockWalletsState,
   nearZeroSecurityState,
   resetSettingsPageTestState,
@@ -36,16 +28,19 @@ describe('Settings routes', () => {
 
   describe('SettingsMainPage', () => {
     it('renders core main sections (Address Type hidden when SegWit feature is off)', () => {
-      renderWithProviders(<SettingsMainPage />)
-      expect(screen.getByText('Network')).toBeInTheDocument()
+      const { container } = renderWithProviders(<SettingsMainPage />)
+      const designCards = container.querySelectorAll('[data-slot="design-card"]')
+      expect(designCards[0]).toHaveTextContent('Currency / unit defaults')
+      expect(screen.queryByText('Network')).not.toBeInTheDocument()
       expect(screen.queryByText('Address Type')).not.toBeInTheDocument()
-      expect(screen.getByText('Appearance')).toBeInTheDocument()
+      expect(screen.queryByText('Appearance')).not.toBeInTheDocument()
       expect(screen.getByText('Currency / unit defaults')).toBeInTheDocument()
       expect(
         screen.getByText(/Available options depend on the selected rate service/i),
       ).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Security' })).not.toBeInTheDocument()
       expect(screen.queryByText('Data Backups')).not.toBeInTheDocument()
+      expect(screen.queryByText('Receiving descriptor')).not.toBeInTheDocument()
     })
 
     it('shows Address Type card when SegWit addresses feature is enabled', () => {
@@ -89,47 +84,27 @@ describe('Settings routes', () => {
       expect(screen.getByTestId('periodic-sync-row-bark')).toBeInTheDocument()
     })
 
-    it('network selector commits loaded descriptor wallet after switch completes', async () => {
-      mockExportChangeset.mockResolvedValueOnce('{}')
+    it('changes currency defaults from the option menus', async () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsMainPage />)
 
-      await user.click(screen.getByRole('button', { name: 'Testnet' }))
+      await user.click(screen.getByRole('button', { name: 'Default Bitcoin amount unit tsat' }))
+      await user.click(screen.getByRole('option', { name: 'tBTC' }))
+      expect(
+        screen.getByRole('button', { name: 'Default Bitcoin amount unit tBTC' }),
+      ).toBeInTheDocument()
 
-      await waitFor(() => {
-        expect(mockCommitLoadedDescriptorWallet).toHaveBeenCalledWith({
-          networkMode: 'testnet',
-          addressType: 'taproot',
-          accountId: 0,
-        })
-      })
-    })
+      await user.click(screen.getByRole('button', { name: 'Currency rate data provider Kraken' }))
+      await user.click(screen.getByRole('option', { name: 'CoinGecko' }))
+      expect(
+        screen.getByRole('button', { name: 'Currency rate data provider CoinGecko' }),
+      ).toBeInTheDocument()
 
-    it('network selector prompts to unlock when wallet is locked and does not change network yet', async () => {
-      walletStoreState.walletStatus = 'locked'
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: 'Testnet' }))
-
-      await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument()
-      })
-      expect(screen.getByRole('heading', { name: 'Unlock Wallet' })).toBeInTheDocument()
-      expect(mockSetNetworkMode).not.toHaveBeenCalled()
-    })
-
-    it('network selector prompts to unlock when walletStatus is none after reload', async () => {
-      walletStoreState.walletStatus = 'none'
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: 'Testnet' }))
-
-      await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument()
-      })
-      expect(mockSetNetworkMode).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Default fiat currency US Dollar (USD)' }))
+      await user.click(screen.getByRole('option', { name: 'Euro (EUR)' }))
+      expect(
+        screen.getByRole('button', { name: 'Default fiat currency Euro (EUR)' }),
+      ).toBeInTheDocument()
     })
 
     it('address type selector shows confirmation when wallet exists', async () => {
@@ -143,93 +118,6 @@ describe('Settings routes', () => {
       })
       expect(screen.getByText('Change Address Type?')).toBeInTheDocument()
     })
-
-    it('theme selector calls setThemeMode', async () => {
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: /Dark/ }))
-      expect(mockSetThemeMode).toHaveBeenCalledWith('dark')
-    })
-
-    it('network switch when unlocked calls updateDescriptorWalletChangeset then resolveDescriptorWallet in order', async () => {
-      mockExportChangeset.mockResolvedValueOnce('{"last_reveal":{"0":0}}')
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: 'Testnet' }))
-
-      await waitFor(() => {
-        expect(mockUpdateDescriptorWalletChangeset).toHaveBeenCalledWith({
-          walletId: 1,
-          network: 'signet',
-          addressType: 'taproot',
-          accountId: 0,
-          changesetJson: '{"last_reveal":{"0":0}}',
-        })
-      })
-      expect(mockResolveDescriptorWallet).toHaveBeenCalledWith({
-        walletId: 1,
-        targetNetwork: 'testnet',
-        targetAddressType: 'taproot',
-        targetAccountId: 0,
-      })
-      const updateCallOrder = mockUpdateDescriptorWalletChangeset.mock.invocationCallOrder[0]
-      const resolveCallOrder = mockResolveDescriptorWallet.mock.invocationCallOrder[0]
-      expect(updateCallOrder).toBeLessThan(resolveCallOrder)
-    })
-
-    it('hides Regtest network button when Regtest mode is disabled', () => {
-      featureStoreState.isRegtestModeEnabled = false
-      renderWithProviders(<SettingsMainPage />)
-      expect(screen.queryByRole('button', { name: 'Regtest' })).not.toBeInTheDocument()
-    })
-
-    it('shows Regtest network button when Regtest mode is enabled', () => {
-      featureStoreState.isRegtestModeEnabled = true
-      renderWithProviders(<SettingsMainPage />)
-      expect(screen.getByRole('button', { name: 'Regtest' })).toBeInTheDocument()
-    })
-
-    it('shows a toast when Mainnet is tapped while Mainnet access is off', async () => {
-      const user = userEvent.setup()
-      renderWithProviders(<SettingsMainPage />)
-
-      await user.click(screen.getByRole('button', { name: 'Mainnet' }))
-
-      expect(toast.info).toHaveBeenCalledWith(
-        'Activate Mainnet access in Settings → Features before selecting Mainnet.',
-      )
-    })
-
-    it('shows receiving descriptor when a wallet exists and session is unlocked', async () => {
-      const user = userEvent.setup()
-      mockWalletsState.data = [
-        { walletId: 1, name: 'Test', createdAt: new Date().toISOString() },
-      ]
-      walletStoreState.walletStatus = 'unlocked'
-      renderWithProviders(<SettingsMainPage />)
-      expect(screen.getByText('Receiving descriptor')).toBeInTheDocument()
-      await waitFor(() => {
-        expect(
-          screen.getByRole('button', { name: 'Show receiving descriptor' }),
-        ).toBeInTheDocument()
-      })
-      await user.click(screen.getByRole('button', { name: 'Show receiving descriptor' }))
-      expect(screen.getByText('tr([mock]/0/*)')).toBeInTheDocument()
-      expect(mockLoadWalletSecretsPayload).toHaveBeenCalled()
-    })
-
-    it('shows unlock hint for receiving descriptor when wallet is locked', () => {
-      mockWalletsState.data = [
-        { walletId: 1, name: 'Test', createdAt: new Date().toISOString() },
-      ]
-      walletStoreState.walletStatus = 'locked'
-      renderWithProviders(<SettingsMainPage />)
-      expect(
-        screen.getByText('Unlock your wallet to view the receiving descriptor.'),
-      ).toBeInTheDocument()
-    })
   })
 
   describe('SettingsSecurityPage', () => {
@@ -237,6 +125,7 @@ describe('Settings routes', () => {
       nearZeroSecurityState.active = true
       renderWithProviders(<SettingsSecurityPage />)
       const exportButton = screen.getByRole('button', { name: 'Export wallet data' })
+      expect(exportButton).toHaveAttribute('data-type', 'primary')
       expect(exportButton).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Import wallet backup' })).toBeEnabled()
       expect(
@@ -267,7 +156,9 @@ describe('Settings routes', () => {
         { walletId: 1, name: 'Test', createdAt: new Date().toISOString() },
       ]
       renderWithProviders(<SettingsSecurityPage />)
-      expect(screen.getByRole('button', { name: 'Change app password' })).toBeEnabled()
+      const changePasswordButton = screen.getByRole('button', { name: 'Change app password' })
+      expect(changePasswordButton).toHaveAttribute('data-type', 'secondary')
+      expect(changePasswordButton).toBeEnabled()
     })
 
     it('mentions lab data scope in Data Backups card', () => {
@@ -275,6 +166,8 @@ describe('Settings routes', () => {
       expect(
         screen.getByText(/Lab data is tied to wallets on this device/i),
       ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Export lab data' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Import lab backup' })).toBeInTheDocument()
     })
 
     it('shows Set a real password when near-zero security mode is active', () => {
@@ -297,13 +190,17 @@ describe('Settings routes', () => {
       renderWithProviders(<SettingsSecurityPage />)
       const card = screen.getByTestId('complete-data-wipe-card')
       expect(card).toHaveClass('border-destructive')
+      expect(card).toHaveTextContent('Danger zone')
     })
 
     it('keeps Delete all app data enabled in near-zero mode when there are no wallets', () => {
       nearZeroSecurityState.active = true
       mockWalletsState.data = []
       renderWithProviders(<SettingsSecurityPage />)
-      expect(screen.getByRole('button', { name: 'Delete all app data' })).toBeEnabled()
+      const deleteAllAppDataButton = screen.getByRole('button', { name: 'Delete all app data' })
+      expect(deleteAllAppDataButton).toBeEnabled()
+      expect(deleteAllAppDataButton.querySelector('svg')).not.toBeNull()
+      expect(deleteAllAppDataButton).toHaveTextContent('Delete all app data')
       expect(screen.getByRole('button', { name: 'Export wallet data' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Import wallet backup' })).toBeEnabled()
     })
@@ -319,11 +216,59 @@ describe('Settings routes', () => {
   })
 
   describe('SettingsFeaturesPage', () => {
+    function featureCard(title: string) {
+      const card = screen.getByText(title).closest('[data-slot="design-card"]')
+      expect(card).toBeTruthy()
+      return card as HTMLElement
+    }
+
+    it('groups optional features into layer 1, layer 2, and general cards', () => {
+      renderWithProviders(<SettingsFeaturesPage />)
+
+      const pageTitle = screen.getByRole('heading', { name: 'Features', level: 2 })
+      const pageDescription = screen.getByText('Enable optional wallet capabilities.')
+      expect(
+        pageTitle.compareDocumentPosition(pageDescription) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(pageDescription.closest('[data-slot="design-card"]')).toBeNull()
+
+      const layer1 = featureCard('Layer 1 Features')
+      expect(within(layer1).getByText('Basic Bitcoin wallet functionality')).toBeInTheDocument()
+      expect(within(layer1).getByText('Mainnet access')).toBeInTheDocument()
+      expect(within(layer1).getByText('SegWit addresses')).toBeInTheDocument()
+      expect(within(layer1).getByText('UTXO selection')).toBeInTheDocument()
+      expect(within(layer1).queryByText('Arkade')).not.toBeInTheDocument()
+
+      const layer2 = featureCard('Layer 2 Features')
+      expect(
+        within(layer2).getByText('Additional networks for faster and cheaper transactions'),
+      ).toBeInTheDocument()
+      expect(within(layer2).getByText('Arkade')).toBeInTheDocument()
+      expect(within(layer2).getByText('Bark')).toBeInTheDocument()
+      expect(within(layer2).getByText('Lightning')).toBeInTheDocument()
+      expect(within(layer2).queryByText('Periodic sync')).not.toBeInTheDocument()
+
+      const general = featureCard('General Features')
+      expect(within(general).getByText('Not specific to layer 1 or layer 2')).toBeInTheDocument()
+      expect(within(general).getByText('Periodic sync')).toBeInTheDocument()
+
+      const developers = featureCard('Only for developers')
+      expect(developers.querySelector('[data-slot="design-card-description"]')).toBeNull()
+      expect(within(developers).getByText('Regtest mode')).toBeInTheDocument()
+      expect(
+        general.compareDocumentPosition(developers) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+
+    function featureOnButton(name: string) {
+      return within(screen.getByRole('group', { name })).getByRole('button', { name: 'On' })
+    }
+
     it('opens Mainnet access confirmation modal when enabling the toggle', async () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsFeaturesPage />)
 
-      await user.click(screen.getByRole('switch', { name: 'Enable Mainnet access' }))
+      await user.click(featureOnButton('Enable Mainnet access'))
 
       expect(
         screen.getByRole('heading', { name: 'Mainnet access', level: 2 }),
@@ -337,7 +282,7 @@ describe('Settings routes', () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsFeaturesPage />)
 
-      await user.click(screen.getByRole('switch', { name: 'Enable Mainnet access' }))
+      await user.click(featureOnButton('Enable Mainnet access'))
       await user.click(
         screen.getByRole('checkbox', {
           name: /I understand the risks and have a seed phrase backup ready/,
@@ -355,7 +300,7 @@ describe('Settings routes', () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsFeaturesPage />)
 
-      await user.click(screen.getByRole('switch', { name: 'Enable Arkade offchain layer' }))
+      await user.click(featureOnButton('Enable Arkade offchain layer'))
 
       expect(
         screen.getByRole('heading', { name: 'Enable Arkade', level: 2 }),
@@ -370,7 +315,7 @@ describe('Settings routes', () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsFeaturesPage />)
 
-      await user.click(screen.getByRole('switch', { name: 'Enable periodic sync' }))
+      await user.click(featureOnButton('Enable periodic sync'))
 
       expect(featureStoreState.setIsPeriodicSyncEnabled).toHaveBeenCalledWith(true)
     })
@@ -379,10 +324,10 @@ describe('Settings routes', () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsFeaturesPage />)
 
-      const barkSwitch = screen.getByRole('switch', { name: 'Enable Bark rail' })
-      expect(barkSwitch).not.toBeChecked()
+      const barkOn = featureOnButton('Enable Bark rail')
+      expect(barkOn).toHaveAttribute('aria-pressed', 'false')
 
-      await user.click(barkSwitch)
+      await user.click(barkOn)
 
       expect(screen.getByRole('heading', { name: 'Enable Bark', level: 2 })).toBeInTheDocument()
       expect(screen.getByText(/Bark support is brand new/i)).toBeInTheDocument()
@@ -395,7 +340,7 @@ describe('Settings routes', () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsFeaturesPage />)
 
-      await user.click(screen.getByRole('switch', { name: 'Enable Bark rail' }))
+      await user.click(featureOnButton('Enable Bark rail'))
       await user.click(
         screen.getByRole('checkbox', {
           name: /I understand Bark is new/i,
@@ -413,7 +358,7 @@ describe('Settings routes', () => {
       const user = userEvent.setup()
       renderWithProviders(<SettingsFeaturesPage />)
 
-      await user.click(screen.getByRole('switch', { name: 'Enable Arkade offchain layer' }))
+      await user.click(featureOnButton('Enable Arkade offchain layer'))
       await user.click(
         screen.getByRole('checkbox', {
           name: /I understand Arkade is new/i,
@@ -443,7 +388,7 @@ describe('Settings routes', () => {
       renderWithProviders(<SettingsAboutPage />)
       const devContactHeading = screen.getByText('Developer Contact Info')
       expect(devContactHeading).toBeInTheDocument()
-      const devContactCard = devContactHeading.closest('[data-slot="card"]')
+      const devContactCard = devContactHeading.closest('[data-slot="design-card"]')
       expect(devContactCard).toBeTruthy()
       expect(within(devContactCard as HTMLElement).getByText('Michael Hrenka')).toBeInTheDocument()
       expect(

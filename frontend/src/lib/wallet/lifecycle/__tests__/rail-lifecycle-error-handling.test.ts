@@ -60,8 +60,11 @@ vi.mock('@/workers/arkade-factory', () => ({
   terminateArkadeWorker: vi.fn(),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(() => ({})),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
   getWalletSecretsEncrypted: vi.fn(async () => ({
     mnemonic: { ciphertext: new Uint8Array(), iv: new Uint8Array(), salt: new Uint8Array(), kdfPhc: 'x' },
     payload: { ciphertext: new Uint8Array(), iv: new Uint8Array(), salt: new Uint8Array(), kdfPhc: 'x' },

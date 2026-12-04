@@ -6,6 +6,7 @@ import { BarkOffboardPage } from '@/pages/wallet/BarkOffboardPage'
 import { BarkOffboardParkedError } from '@/lib/bark/perform-bark-offboard'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { useFiatDenominationStore } from '@/stores/fiatDenominationStore'
+import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
 import type { NetworkMode } from '@/stores/walletStore'
 import type { BarkPendingAction } from '@/workers/bark-api'
 
@@ -139,6 +140,7 @@ const amountReview = {
 describe('BarkOffboardPage', () => {
   beforeEach(() => {
     pendingActions.current = []
+    useBitcoinDisplayUnitStore.setState({ defaultBitcoinUnit: 'sat' })
     useFiatDenominationStore.setState({ fiatDenominationMode: false, defaultFiatCurrency: 'USD' })
     fiatRatesQueryMock.mockReturnValue({ data: undefined, isPending: false })
     featureState.isBarkEnabled = true
@@ -240,8 +242,8 @@ describe('BarkOffboardPage', () => {
       {
         id: '20fb503685add1f2fe5af4056979dc98',
         kind: 'offboard',
-        title: 'Bark exit',
-        status: 'This exit is still in progress. Sync Bark to continue it.',
+        title: 'Offboard',
+        status: 'This offboard is still in progress. Sync Bark to continue it.',
         amountSats: 10_000,
         feeSats: 50_815,
         destination: 'tb1qcurrent',
@@ -258,7 +260,7 @@ describe('BarkOffboardPage', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('bark-pending-action-banner')).toHaveTextContent(
-        'This exit is still in progress. Sync Bark to continue it.',
+        'This offboard is still in progress. Sync Bark to continue it.',
       )
     })
     expect(toast.error).not.toHaveBeenCalled()
@@ -285,7 +287,7 @@ describe('BarkOffboardPage', () => {
       destinationAddress: 'bc1qcurrent',
     })
     renderWithProviders(<BarkOffboardPage />)
-    expect(screen.getByRole('switch', { name: /Denomination/ })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Denomination' })).toBeInTheDocument()
     expect(screen.getByText('USD that should arrive on-chain')).toBeInTheDocument()
     fireEvent.change(screen.getByTestId('bark-offboard-amount'), { target: { value: '10' } })
     fireEvent.click(screen.getByTestId('bark-offboard-review-amount'))
@@ -335,8 +337,8 @@ describe('BarkOffboardPage', () => {
     })
     reviewBarkOffboardAmount.mockResolvedValue(amountReview)
     renderWithProviders(<BarkOffboardPage />)
-    expect(screen.queryByRole('switch', { name: /Denomination/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Satoshis that should arrive on-chain')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Denomination' })).not.toBeInTheDocument()
+    expect(screen.getByText('sat that should arrive on-chain')).toBeInTheDocument()
     fireEvent.change(screen.getByTestId('bark-offboard-amount'), { target: { value: '10000' } })
     fireEvent.click(screen.getByTestId('bark-offboard-review-amount'))
 

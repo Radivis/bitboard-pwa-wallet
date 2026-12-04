@@ -4,14 +4,16 @@ import type { Database } from '../schema'
 import { createTestDatabase } from '../test-helpers'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
 import { clearAutoLockTimer, startAutoLockTimer } from '@/stores/sessionStore'
-import { decryptDataWithPassword } from '../encryption'
+import { unwrapNearZeroSessionSecret } from '../encryption'
 import {
   saveWalletSecrets,
+  reencryptAllWalletSecretsWithNewPassword,
+} from '../wallet-persistence'
+import {
   loadWalletSecrets,
   loadWalletSecretsWithPassword,
-  reencryptAllWalletSecretsWithNewPassword,
   updateWalletSecretsPayloadWithRetry,
-} from '../wallet-persistence'
+} from './wallet-secrets-plaintext'
 import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
 import { interleaveBeforeNextEncryptWithPassword } from './mock-encryption-worker'
 import {
@@ -79,8 +81,7 @@ async function reencryptWalletSecretsLeavingNearZeroSettings(
     .select('value')
     .where('key', '=', NEAR_ZERO_SETTINGS_KEY_WRAPPED)
     .executeTakeFirstOrThrow()
-  const nearZeroSessionSecret = await decryptDataWithPassword(
-    NEAR_ZERO_WRAPPER_PASSWORD,
+  const nearZeroSessionSecret = await unwrapNearZeroSessionSecret(
     deserializeEncryptedBlobFromSettings(wrappedRow.value),
   )
   await reencryptAllWalletSecretsWithNewPassword({
@@ -104,11 +105,12 @@ describe('near-zero security', () => {
   })
 
   it('serializeEncryptedBlobForSettings round-trips', async () => {
-    const { encryptDataWithPassword, decryptDataWithPassword } = await import('../encryption')
+    const { encryptDataWithPassword } = await import('../encryption')
+    const { getMockEncryptionWorker } = await import('./mock-encryption-worker')
     const blob = await encryptDataWithPassword('pw', 'hello')
     const serializedBlob = serializeEncryptedBlobForSettings(blob)
     const back = deserializeEncryptedBlobFromSettings(serializedBlob)
-    const plain = await decryptDataWithPassword('pw', back)
+    const plain = await getMockEncryptionWorker().decryptDataWithPassword('pw', back)
     expect(plain).toBe('hello')
   })
 
@@ -131,9 +133,19 @@ describe('near-zero security', () => {
 
     expect(await isWalletSecretsSessionActive()).toBe(true)
     const blob = deserializeEncryptedBlobFromSettings(wrapped!.value)
-    const decrypted = await decryptDataWithPassword(NEAR_ZERO_WRAPPER_PASSWORD, blob)
+    const decrypted = await unwrapNearZeroSessionSecret(blob)
     expect(decrypted).toBeTruthy()
     expect(useNearZeroSecurityStore.getState().active).toBe(true)
+  })
+
+  it('unwrapNearZeroSessionSecret rejects a wallet payload', async () => {
+    const { encryptDataWithPassword } = await import('../encryption')
+    const payload = JSON.stringify({
+      descriptorWallets: [],
+      lightningNwcConnections: [],
+    })
+    const blob = await encryptDataWithPassword(NEAR_ZERO_WRAPPER_PASSWORD, payload)
+    await expect(unwrapNearZeroSessionSecret(blob)).rejects.toThrow(/session secret/)
   })
 
   it('tryLoadNearZeroSessionIntoMemory restores session after clear', async () => {

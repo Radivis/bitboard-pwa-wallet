@@ -11,7 +11,7 @@ contracts:
     description: Renew VTXOs now succeeds when VTXOs are near block-denominated expiry
     tags: ["@arkade-regtest"]
   - id: E2E-ARK-REG-03
-    description: Collaborative exit withdraws part of Arkade balance to on-chain receive address
+    description: Offboard withdraws part of Arkade balance to on-chain receive address
     tags: ["@arkade-regtest"]
   - id: E2E-ARK-REG-04
     description: Full unilateral unroll — select VTXO, per-step Proceed with mining, orphan the first confirmation without re-mining the package and require that step to leave the confirmed state, finish the branch, mine timelock blocks, complete exit on-chain

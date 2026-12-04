@@ -47,7 +47,6 @@ describe('invalidateWalletRelatedQueries', () => {
       connectionId: 'conn-1',
       walletId: 1,
       networkMode: 'testnet',
-      config: { type: 'nwc', connectionString: 'nostr+walletconnect://example' },
     })
     const lnPlausibilityKey = lnNwcNetworkPlausibilityQueryKey(null)
     const sendPageBalanceKey = sendPageLnBalanceQueryKey('conn-1')

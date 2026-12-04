@@ -64,7 +64,7 @@ flowchart LR
   rail -->|secrets channel| enc
 ```
 
-1. **Main-thread writers** (`updateWalletSecretsPayloadWithRetry`): Lightning, Esplora sync metadata, data migrations. `decryptData` returns the **whole payload plaintext to the main thread**, including NWC URIs, Arkade SDK JSON and Bark envelopes. The statement in the persistence overview that plaintext never crosses the main thread is true for the rail-worker paths, not for these.
+1. **Main-thread writers** (`updateWalletSecretsPayloadWithRetry`): Lightning, Esplora sync metadata, data migrations. `decryptData` returns the **whole payload plaintext to the main thread**, including NWC URIs, Arkade SDK JSON and Bark envelopes. Rail-worker paths decrypt over the secrets channel instead. The persistence overview points at [SECURITY.md](../../doc/SECURITY.md) for the main-thread list.
 2. **On-chain** (`updateDescriptorWalletChangeset`): the main thread runs the CAS loop, and the transform asks the crypto worker to turn old ciphertext into new ciphertext. The crypto worker decrypts and encrypts through the secrets channel.
 3. **Arkade and Bark** (`updateDecryptedWalletPayload`): the worker calls the main-thread host through Comlink and passes a proxied transform. The host runs the CAS loop and calls the transform back in the worker, which decrypts and encrypts through the secrets channel. One write therefore crosses worker → main → worker → encryption worker → worker → main → SQLite worker. If the worker is terminated or stuck during that time, the critical section is held by a promise that never settles.
 
@@ -151,7 +151,7 @@ flowchart TB
 - `reencryptAllWalletSecretsWithNewPassword`, its critical section and `afterReencrypt`. LIFE-SECRETS-01 becomes "changing the password re-wraps the vault key; concurrent payload writes keep working". The near-zero upgrade branch that re-encrypts wallets goes away too.
 - The S-02 time budget and flush deadline stay as safety nets, but a legitimate write now takes milliseconds, so they never come close to firing.
 - `withSessionPassword` becomes `withVaultKey`. Every operation gets a reference to the same `CryptoKey`, so ending the session no longer has to wait for in-flight operations, and the in-flight counter plus `endWalletSecretsSessionReliably` can probably be simplified.
-- `encryptDataWithPassword` and `decryptDataWithPassword` remain only for wrapping and unwrapping.
+- `encryptDataWithPassword` remains for wrapping. Unwrapping the near-zero session secret stays `unwrapNearZeroSessionSecret`, which refuses payload JSON.
 
 ### Migration
 

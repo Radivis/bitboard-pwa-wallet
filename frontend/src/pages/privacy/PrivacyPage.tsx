@@ -18,6 +18,8 @@ import {
 import { PrivacyPolicyLayout } from '@common/privacy/PrivacyPolicyLayout'
 import { PrivacyPolicyDe } from '@common/privacy/PrivacyPolicyDe'
 import { PrivacyPolicyEn } from '@common/privacy/PrivacyPolicyEn'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export function PrivacyPage() {
   const { locale, setLocale } = useLegalLocale()
@@ -33,7 +35,7 @@ export function PrivacyPage() {
       <PageHeader title={title} icon={Shield} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{privacyLanguageNote}</p>
+        <DesignCardDescription>{privacyLanguageNote}</DesignCardDescription>
         <LegalLocaleSwitcher
           activeLocale={locale}
           onLocaleChange={setLocale}

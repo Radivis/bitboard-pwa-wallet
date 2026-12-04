@@ -8,6 +8,7 @@ import { getLabWorker, initLabWorkerWithState } from '@/workers/lab-factory'
 import { runLabOp } from '@/lib/lab/lab-coordinator'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import { runLabRouteBeforeLoad } from '@/lib/lab/lab-route-before-load'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export const Route = createFileRoute('/lab')({
   /** Avoid intent preloads (hover/focus) switching the wallet to Lab early. */
@@ -80,7 +81,7 @@ function LabLayout() {
     return (
       <div className="space-y-6">
         <p className="text-destructive">
-          Could not switch to Lab automatically. Open Settings, choose Lab under Network,
+          Could not switch to Labnet automatically. Open Settings, choose Labnet under Network,
           then try again.
         </p>
       </div>
@@ -90,7 +91,7 @@ function LabLayout() {
   if (isPending) {
     return (
       <div className="space-y-6">
-        <p className="text-muted-foreground">Loading lab...</p>
+        <DesignCardDescription>Loading lab...</DesignCardDescription>
       </div>
     )
   }
@@ -103,7 +104,7 @@ function LabLayout() {
         </p>
         <button
           type="button"
-          className="text-sm underline"
+          className="design-type-regular underline"
           onClick={() => void refetch()}
         >
           Retry

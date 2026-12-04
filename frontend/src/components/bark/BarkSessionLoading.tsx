@@ -9,6 +9,7 @@ import {
   BARK_SESSION_LOADING_SPIN_DURATION_CLASS,
   barkSessionStatusClassName,
 } from '@/components/bark/bark-session-status-layout'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 function initialCommentIndex(): number {
   return Math.floor(Math.random() * BARK_SESSION_LOADING_COMMENTS.length)
@@ -34,10 +35,10 @@ export function BarkSessionLoading({ embedded = false }: { embedded?: boolean })
       <BarkIcon
         className={`size-24 animate-spin ${BARK_SESSION_LOADING_SPIN_DURATION_CLASS}`}
       />
-      <h1 className="text-2xl font-semibold">Establishing Bark session</h1>
-      <p className="max-w-xl text-muted-foreground" data-testid="bark-session-loading-comment">
+      <h1 className="design-type-screen-heading">Establishing Bark session</h1>
+      <DesignCardDescription className="max-w-xl" data-testid="bark-session-loading-comment">
         {BARK_SESSION_LOADING_COMMENTS[commentIndex]}
-      </p>
+      </DesignCardDescription>
     </div>
   )
 }

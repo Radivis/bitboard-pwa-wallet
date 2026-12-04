@@ -1,10 +1,10 @@
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 
 const EMAIL = 'michael.hrenka@protonmail.com'
 const GITHUB_URL = 'https://github.com/Radivis/'
@@ -19,34 +19,34 @@ const linkClass =
 /** Developer contact (Settings). Email is the primary channel; other links are for technical or informal reach-out. */
 export function DeveloperContactCard() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Developer Contact Info</CardTitle>
-        <CardDescription className="text-base font-medium text-foreground">
+    <DesignCard>
+      <DesignCardHeader>
+        <DesignCardTitle>Developer Contact Info</DesignCardTitle>
+        <DesignCardDescription className="design-type-emphasis text-[var(--design-text-regular)]">
           Michael Hrenka
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm">
-        <p>
-          <span className="text-muted-foreground">E-Mail: </span>
+        </DesignCardDescription>
+      </DesignCardHeader>
+      <DesignCardContent className="design-type-regular gap-2">
+        <div>
+          <DesignCardDescription className="inline">E-Mail: </DesignCardDescription>
           <a className={linkClass} href={`mailto:${EMAIL}`}>
             {EMAIL}
           </a>
-        </p>
-        <p>
-          <span className="text-muted-foreground">GitHub: </span>
+        </div>
+        <div>
+          <DesignCardDescription className="inline">GitHub: </DesignCardDescription>
           <a className={linkClass} href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             {GITHUB_URL}
           </a>
-        </p>
-        <p>
-          <span className="text-muted-foreground">X: </span>
+        </div>
+        <div>
+          <DesignCardDescription className="inline">X: </DesignCardDescription>
           <a className={linkClass} href={X_URL} target="_blank" rel="noopener noreferrer">
             @Radivis
           </a>
-        </p>
-        <p>
-          <span className="text-muted-foreground">Telegram: </span>
+        </div>
+        <div>
+          <DesignCardDescription className="inline">Telegram: </DesignCardDescription>
           <a
             className={linkClass}
             href={TELEGRAM_URL}
@@ -55,9 +55,9 @@ export function DeveloperContactCard() {
           >
             @Cosmohorse
           </a>
-        </p>
-        <p>
-          <span className="text-muted-foreground">Nostr: </span>
+        </div>
+        <div>
+          <DesignCardDescription className="inline">Nostr: </DesignCardDescription>
           <a
             className={linkClass}
             href={NOSTR_PROFILE_URL}
@@ -66,8 +66,8 @@ export function DeveloperContactCard() {
           >
             njump.me
           </a>
-        </p>
-      </CardContent>
-    </Card>
+        </div>
+      </DesignCardContent>
+    </DesignCard>
   )
 }

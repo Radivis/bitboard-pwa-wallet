@@ -3,14 +3,14 @@ import { barkMovementActivityLabel, readBarkHistoryJson } from '@/lib/bark/bark-
 import { prepareBoardFundingFromWasm } from '@/lib/bark/bark-board-session'
 
 describe('barkMovementActivityLabel', () => {
-  it('BARK-EXIT-09 labels a bark.offboard movement as Bark exit', () => {
-    expect(barkMovementActivityLabel('bark.offboard')).toBe('Bark exit')
+  it('BARK-EXIT-09 labels a bark.offboard movement as Offboard', () => {
+    expect(barkMovementActivityLabel('bark.offboard')).toBe('Bark offboard')
     expect(barkMovementActivityLabel('bark.board')).toBe('Bark boarding')
   })
 
   it('BARK-EMG-09 labels a bark.exit movement as Bark emergency exit', () => {
     expect(barkMovementActivityLabel('bark.exit')).toBe('Bark emergency exit')
-    expect(barkMovementActivityLabel('bark.offboard')).toBe('Bark exit')
+    expect(barkMovementActivityLabel('bark.offboard')).toBe('Bark offboard')
   })
 
   it('BARK-HIST-05 labels a bark.round refresh as Bark refresh', () => {

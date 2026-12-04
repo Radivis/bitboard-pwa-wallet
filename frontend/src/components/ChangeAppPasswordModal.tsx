@@ -3,24 +3,23 @@ import { useMutation } from '@tanstack/react-query'
 import { Shield, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { DialogDescription } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { AppModal } from '@/components/AppModal'
+import { DesignModal } from '@/components/design/DesignModal'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import {
   AppPasswordFields,
   isNewAppPasswordValid,
 } from '@/components/AppPasswordFields'
 import { AppPasswordFundsLossWarning } from '@/components/AppPasswordFundsLossWarning'
-import {
-  ensureSchemaAndDataMigrated,
-  getDatabase,
-  reencryptAllWalletSecretsWithNewPassword,
-} from '@/db'
-import { replaceWalletSecretsSession } from '@/lib/wallet/wallet-secrets-session'
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
+import { reencryptAllWalletSecretsWithNewPassword } from '@/db/wallet-persistence'
+import { refreshActiveWalletSigningContextAfterPasswordChange } from '@/lib/wallet/refresh-active-wallet-signing-context'
 import { errorMessage } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const CHANGE_APP_PASSWORD_FIELDS_CONFIG = {
   ids: {
@@ -66,7 +65,8 @@ export function ChangeAppPasswordModal({
         walletDb,
         oldPassword: params.current,
         newPassword: params.next,
-        afterReencrypt: () => replaceWalletSecretsSession(params.next),
+        afterReencrypt: () =>
+          refreshActiveWalletSigningContextAfterPasswordChange(params.next),
       })
     },
     onSuccess: () => {
@@ -95,7 +95,7 @@ export function ChangeAppPasswordModal({
   const blockDismiss = phase === 'running'
 
   return (
-    <AppModal
+    <DesignModal
       isOpen={open}
       onOpenChange={onOpenChange}
       onCancel={() => {}}
@@ -106,7 +106,6 @@ export function ChangeAppPasswordModal({
         </>
       }
       isBlockDismissed={blockDismiss}
-      contentClassName="sm:max-w-md"
     >
       {(requestClose) => (
         <>
@@ -152,12 +151,12 @@ export function ChangeAppPasswordModal({
                 />
 
                 <div className="flex justify-between gap-4">
-                  <Button type="button" variant="outline" onClick={requestClose}>
+                  <DesignButton type="button" appearance="secondary" onClick={requestClose}>
                     Cancel
-                  </Button>
-                  <Button type="submit" disabled={!canSubmit}>
+                  </DesignButton>
+                  <DesignButton type="submit" disabled={!canSubmit}>
                     Change password
-                  </Button>
+                  </DesignButton>
                 </div>
               </form>
             </div>
@@ -173,18 +172,18 @@ export function ChangeAppPasswordModal({
             <div className="flex flex-col items-center gap-4 py-6 text-center">
               <CheckCircle2 className="h-12 w-12 text-green-600 dark:text-green-500" aria-hidden />
               <div className="space-y-1">
-                <p className="font-medium text-foreground">Password updated</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="design-type-emphasis text-foreground">Password updated</p>
+                <DesignCardDescription>
                   All wallet secrets are now encrypted with your new password.
-                </p>
+                </DesignCardDescription>
               </div>
-              <Button type="button" className="mt-2" onClick={requestClose}>
+              <DesignButton type="button" className="mt-2" onClick={requestClose}>
                 Done
-              </Button>
+              </DesignButton>
             </div>
           )}
         </>
       )}
-    </AppModal>
+    </DesignModal>
   )
 }

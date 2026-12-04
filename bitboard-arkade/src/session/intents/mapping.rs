@@ -154,7 +154,7 @@ fn pending_batch_intent_kind_label(kind: PendingBatchIntentKind) -> &'static str
         PendingBatchIntentKind::Board => "board",
         PendingBatchIntentKind::Recover => "recover",
         PendingBatchIntentKind::Renew => "renew",
-        PendingBatchIntentKind::CollaborativeExit => "collaborative_exit",
+        PendingBatchIntentKind::Offboard => "offboard",
         PendingBatchIntentKind::Migrate => "migrate",
     }
 }
@@ -311,12 +311,8 @@ mod tests {
     #[test]
     fn persist_and_waiting_join_result_does_not_insert_empty_outpoint_row() {
         let db = JsonPersistenceDb::default();
-        let empty = sample_pending_record(
-            PendingBatchIntentKind::CollaborativeExit,
-            "empty-collab",
-            None,
-            None,
-        );
+        let empty =
+            sample_pending_record(PendingBatchIntentKind::Offboard, "empty-collab", None, None);
         persist_and_waiting_join_result(&db, empty);
         assert!(
             db.pending_batch_intents().is_empty(),
@@ -328,17 +324,13 @@ mod tests {
     fn persist_and_waiting_join_result_empty_outpoints_returns_existing_kind() {
         let db = JsonPersistenceDb::default();
         db.upsert_pending_batch_intent(sample_pending_record(
-            PendingBatchIntentKind::CollaborativeExit,
+            PendingBatchIntentKind::Offboard,
             "collab",
             None,
             Some(1),
         ));
-        let empty = sample_pending_record(
-            PendingBatchIntentKind::CollaborativeExit,
-            "empty-collab",
-            None,
-            None,
-        );
+        let empty =
+            sample_pending_record(PendingBatchIntentKind::Offboard, "empty-collab", None, None);
         let result = persist_and_waiting_join_result(&db, empty);
         assert_eq!(db.pending_batch_intents().len(), 1);
         assert_eq!(
@@ -353,7 +345,7 @@ mod tests {
                 .pending_intent
                 .as_ref()
                 .map(|intent| intent.kind.as_str()),
-            Some("collaborative_exit")
+            Some("offboard")
         );
     }
 
@@ -396,12 +388,8 @@ mod tests {
             None,
         ));
         let result = persist_and_waiting_join_result(&db, {
-            let mut record = sample_pending_record(
-                PendingBatchIntentKind::CollaborativeExit,
-                "collab",
-                None,
-                Some(1),
-            );
+            let mut record =
+                sample_pending_record(PendingBatchIntentKind::Offboard, "collab", None, Some(1));
             record.destination_address = Some("tb1qcollab".into());
             record
         });
@@ -410,7 +398,7 @@ mod tests {
                 .pending_intent
                 .as_ref()
                 .map(|intent| intent.kind.as_str()),
-            Some("collaborative_exit")
+            Some("offboard")
         );
         assert_eq!(
             result
@@ -493,7 +481,7 @@ mod tests {
     #[test]
     fn pending_batch_intent_dto_includes_destination_address() {
         let record = PendingBatchIntentRecord {
-            kind: PendingBatchIntentKind::CollaborativeExit,
+            kind: PendingBatchIntentKind::Offboard,
             intent_id: Some("intent-exit".into()),
             onchain_outpoints: Vec::new(),
             vtxo_outpoints: vec![outpoint_record(sample_outpoint(0x22, 0))],
@@ -506,7 +494,7 @@ mod tests {
         assert_eq!(dto.destination_address.as_deref(), Some("tb1qcollab"));
         let json = serde_json::to_value(&dto).expect("serialize pending intent");
         assert_eq!(json["destinationAddress"], "tb1qcollab");
-        assert_eq!(json["kind"], "collaborative_exit");
+        assert_eq!(json["kind"], "offboard");
         assert_eq!(json["lifecyclePhase"], "processing");
     }
 }

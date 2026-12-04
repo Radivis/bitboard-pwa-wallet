@@ -37,16 +37,16 @@ pub mod lab_entity_wallet;
 pub mod lab_psbt;
 pub mod mnemonic;
 pub mod p2a_cpfp;
+pub mod signing_keys;
 pub mod sync;
+pub mod synthetic_confirmed_receive;
+#[cfg(test)]
+mod tests;
 pub mod transaction;
 pub mod types;
 pub mod validation;
 pub mod wallet;
 pub mod wallet_session;
-pub mod wasm_sleep;
-
-#[cfg(test)]
-mod tests;
 
 #[wasm_bindgen(start)]
 pub fn init() {
@@ -92,6 +92,33 @@ where
             .ok_or_else(|| wasm_crypto_error(CODE_NO_ACTIVE_WALLET, MSG_NO_ACTIVE_WALLET))?;
         Ok(wallet_callback(wallet_ref))
     })
+}
+
+/// Decrypt-time signing keys for one operation. The active wallet is watch-only outside it.
+fn with_active_wallet_signing_keys<F, R>(
+    mnemonic: &str,
+    address_type: &str,
+    account_id: u32,
+    operation: F,
+) -> Result<R, JsValue>
+where
+    F: FnOnce(&mut BdkWallet) -> Result<R, CryptoError>,
+{
+    let bitcoin_network = ACTIVE_WALLET_NETWORK
+        .with(Cell::get)
+        .ok_or_else(|| wasm_crypto_error(CODE_NO_ACTIVE_WALLET, MSG_NO_ACTIVE_WALLET))?;
+    let address_type_enum = types::AddressType::try_from(address_type).map_err(JsValue::from)?;
+    with_wallet_mut(|wallet| {
+        signing_keys::with_signing_keys(
+            wallet,
+            mnemonic,
+            bitcoin_network,
+            address_type_enum,
+            account_id,
+            operation,
+        )
+    })?
+    .map_err(JsValue::from)
 }
 
 /// Collect any staged changes from the wallet and merge them into the accumulator.
@@ -155,6 +182,12 @@ pub fn derive_descriptors(
     serde_wasm_bindgen::to_value(&descriptor_pair).map_display_err_to_js()
 }
 
+/// Public form of a descriptor (no private keys, with key origin and checksum).
+#[wasm_bindgen]
+pub fn public_descriptor_from_private(descriptor: &str) -> Result<String, JsValue> {
+    descriptors::public_descriptor_from_private(descriptor).map_err(Into::into)
+}
+
 // ---------------------------------------------------------------------------
 // Wallet wrappers
 // ---------------------------------------------------------------------------
@@ -167,35 +200,13 @@ fn build_create_wallet_result(
 ) -> Result<(types::CreateWalletResult, BdkWallet, ChangeSet), JsValue> {
     let bitcoin_network = types::BitcoinNetwork::try_from(network).map_err(JsValue::from)?;
     let address_type_enum = types::AddressType::try_from(address_type).map_err(JsValue::from)?;
-
-    let descriptor_pair = descriptors::derive_descriptors(
+    wallet::create_wallet_from_mnemonic(
         mnemonic_str,
         bitcoin_network,
         address_type_enum,
         account_id,
     )
-    .map_err(JsValue::from)?;
-
-    let mut bdk_wallet = wallet::create_wallet(
-        &descriptor_pair.external_descriptor,
-        &descriptor_pair.internal_descriptor,
-        bitcoin_network,
-    )
-    .map_err(JsValue::from)?;
-
-    let first_address = wallet::get_new_address(&mut bdk_wallet);
-
-    let initial_changeset = bdk_wallet.take_staged().unwrap_or_default();
-
-    let changeset_json = wallet::serialize_changeset(&initial_changeset).map_err(JsValue::from)?;
-
-    let create_wallet_result = types::CreateWalletResult {
-        external_descriptor: descriptor_pair.external_descriptor,
-        internal_descriptor: descriptor_pair.internal_descriptor,
-        first_address,
-        changeset_json,
-    };
-    Ok((create_wallet_result, bdk_wallet, initial_changeset))
+    .map_err(JsValue::from)
 }
 
 /// Create a new wallet from a mnemonic, network, address type, and account index.
@@ -241,6 +252,9 @@ pub fn create_wallet_without_activating(
 }
 
 /// Load a previously persisted wallet from descriptors and a changeset JSON.
+///
+/// The loaded wallet is watch-only. Signing exports install keys from the mnemonic for
+/// that call, then clear them.
 ///
 /// When `use_empty_chain` is true, the wallet is created fresh with the same descriptors
 /// (ignoring `changeset_json`) so the next sync uses the correct chain genesis. The UI
@@ -299,6 +313,13 @@ pub fn get_current_address() -> Result<String, JsValue> {
 pub fn get_balance() -> Result<JsValue, JsValue> {
     let balance = with_wallet(wallet::get_balance)?;
     Ok(serde_wasm_bindgen::to_value(&balance)?)
+}
+
+/// External receive count and trailing unused gap for the loaded wallet.
+#[wasm_bindgen]
+pub fn get_external_receive_gap() -> Result<JsValue, JsValue> {
+    let gap = with_wallet(wallet::external_receive_gap)?;
+    Ok(serde_wasm_bindgen::to_value(&gap)?)
 }
 
 /// Height of the newest block the active wallet has synced.
@@ -595,9 +616,15 @@ pub fn build_transaction(
 /// Sign a PSBT and return the finalized PSBT plus the raw transaction.
 /// Does not broadcast and does not insert the transaction into the wallet.
 #[wasm_bindgen]
-pub fn sign_funding_psbt(psbt_base64: &str) -> Result<JsValue, JsValue> {
-    let signed = with_wallet(|wallet| transaction::sign_funding_psbt(wallet, psbt_base64))?
-        .map_err(JsValue::from)?;
+pub fn sign_funding_psbt(
+    psbt_base64: &str,
+    mnemonic: &str,
+    address_type: &str,
+    account_id: u32,
+) -> Result<JsValue, JsValue> {
+    let signed = with_active_wallet_signing_keys(mnemonic, address_type, account_id, |wallet| {
+        transaction::sign_funding_psbt(wallet, psbt_base64)
+    })?;
     serde_wasm_bindgen::to_value(&signed).map_display_err_to_js()
 }
 
@@ -626,25 +653,34 @@ pub fn apply_unconfirmed_funding_transaction(
 pub fn sign_p2a_cpfp_child(
     parent_tx_hex: &str,
     effective_fee_rate_sat_per_vb: f64,
+    mnemonic: &str,
+    address_type: &str,
+    account_id: u32,
 ) -> Result<String, JsValue> {
-    let signed = with_wallet_mut(|wallet| {
+    let signed = with_active_wallet_signing_keys(mnemonic, address_type, account_id, |wallet| {
         p2a_cpfp::sign_p2a_cpfp_child(wallet, parent_tx_hex, effective_fee_rate_sat_per_vb)
-    })?;
+    });
     accumulate_staged_changes();
-    signed.map_err(JsValue::from)
+    signed
 }
 
 /// Sign a PSBT and extract the finalized transaction.
 ///
 /// Takes a PSBT as base64 string, returns the signed raw transaction as hex.
 #[wasm_bindgen]
-pub fn sign_and_extract_transaction(psbt_base64: &str) -> Result<String, JsValue> {
+pub fn sign_and_extract_transaction(
+    psbt_base64: &str,
+    mnemonic: &str,
+    address_type: &str,
+    account_id: u32,
+) -> Result<String, JsValue> {
     let mut psbt: bitcoin::Psbt = psbt_base64
         .parse()
         .map_err(|e: bitcoin::psbt::PsbtParseError| JsValue::from_str(&e.to_string()))?;
 
-    with_wallet(|wallet| transaction::sign_transaction(wallet, &mut psbt))?
-        .map_err(JsValue::from)?;
+    with_active_wallet_signing_keys(mnemonic, address_type, account_id, |wallet| {
+        transaction::sign_transaction(wallet, &mut psbt)
+    })?;
 
     let tx = transaction::extract_transaction(psbt).map_err(JsValue::from)?;
     Ok(bitcoin::consensus::encode::serialize_hex(&tx))
@@ -680,16 +716,25 @@ pub fn get_transaction_list() -> Result<JsValue, JsValue> {
 // Lab build and sign (wallet-based, PSBT path)
 // ---------------------------------------------------------------------------
 
+/// Inputs for [`build_and_sign_lab_transaction`]. The WASM export receives this as one object.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BuildAndSignLabTransactionParams {
+    pub utxos_json: String,
+    pub to_address: String,
+    pub amount_sats: u64,
+    pub fee_rate_sat_per_vb: f64,
+    pub change_address: String,
+    pub apply_change_free_bump: bool,
+    pub mnemonic: String,
+    pub address_type: String,
+    pub account_id: u32,
+}
+
 /// Build and sign a lab transaction using BDK's add_foreign_utxo.
 /// Returns JSON including dust UX fields (see [`lab_psbt::LabPrepareSendOutcome`]).
-#[wasm_bindgen]
 pub fn build_and_sign_lab_transaction(
-    utxos_json: &str,
-    to_address: &str,
-    amount_sats: u64,
-    fee_rate_sat_per_vb: f64,
-    change_address: &str,
-    apply_change_free_bump: bool,
+    params: BuildAndSignLabTransactionParams,
 ) -> Result<JsValue, JsValue> {
     let external_descriptor =
         EXTERNAL_DESCRIPTOR_FOR_LAB.with(|descriptor_cell| descriptor_cell.borrow().clone());
@@ -702,19 +747,30 @@ pub fn build_and_sign_lab_transaction(
         ));
     }
 
-    let lab_prepare_outcome = with_wallet_mut(|wallet| {
-        lab_psbt::prepare_build_and_sign_lab_transaction(
-            wallet,
-            utxos_json,
-            to_address,
-            amount_sats,
-            fee_rate_sat_per_vb,
-            change_address,
-            apply_change_free_bump,
-        )
-    })?;
-    let outcome = lab_prepare_outcome.map_err_to_js()?;
-    serde_wasm_bindgen::to_value(&outcome).map_display_err_to_js()
+    let lab_prepare_outcome = with_active_wallet_signing_keys(
+        &params.mnemonic,
+        &params.address_type,
+        params.account_id,
+        |wallet| {
+            lab_psbt::prepare_build_and_sign_lab_transaction(
+                wallet,
+                &params.utxos_json,
+                &params.to_address,
+                params.amount_sats,
+                params.fee_rate_sat_per_vb,
+                &params.change_address,
+                params.apply_change_free_bump,
+            )
+        },
+    )?;
+    serde_wasm_bindgen::to_value(&lab_prepare_outcome).map_display_err_to_js()
+}
+
+#[wasm_bindgen(js_name = build_and_sign_lab_transaction)]
+pub fn build_and_sign_lab_transaction_from_js(params: JsValue) -> Result<JsValue, JsValue> {
+    let params: BuildAndSignLabTransactionParams =
+        serde_wasm_bindgen::from_value(params).map_display_err_to_js()?;
+    build_and_sign_lab_transaction(params)
 }
 
 /// Unsigned lab PSBT draft for preview before signing (dust / change-free metadata only).
@@ -955,4 +1011,29 @@ impl WalletSession {
     pub fn export_changeset(&mut self) -> Result<String, JsValue> {
         self.session.export_changeset().map_err(JsValue::from)
     }
+}
+
+/// Local confirmed credit on a copy of the persisted wallet. Does not broadcast and does not
+/// replace `ACTIVE_WALLET`. Dev builds use this so end-to-end tests can show a known balance.
+#[wasm_bindgen]
+pub fn changeset_with_synthetic_confirmed_receive(
+    external_descriptor: &str,
+    internal_descriptor: &str,
+    network: &str,
+    changeset_json: &str,
+    amount_sats: u64,
+) -> Result<String, JsValue> {
+    let bitcoin_network = types::BitcoinNetwork::try_from(network).map_err(JsValue::from)?;
+    let mut session = wallet_session::WalletSession::open(
+        external_descriptor,
+        internal_descriptor,
+        bitcoin_network,
+        changeset_json,
+        false,
+    )
+    .map_err(JsValue::from)?;
+    session
+        .stage_synthetic_confirmed_receive(amount_sats)
+        .map_err(JsValue::from)?;
+    session.export_changeset().map_err(JsValue::from)
 }

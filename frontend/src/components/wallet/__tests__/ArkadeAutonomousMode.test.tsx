@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { ArkadeAutonomousModeSwitch } from '@/components/wallet/ArkadeAutonomousModeSwitch'
-import { ArkadeExitSection } from '@/components/wallet/ArkadeExitSection'
+import { ArkadeDashboardEntryActions } from '@/components/wallet/ArkadeDashboardEntryActions'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -44,10 +44,14 @@ vi.mock('@/hooks/useArkadeQueries', async (importOriginal) => {
     }),
     useArkadeDelegateInfoQuery: () => ({ data: null }),
     useArkadeRenewMutation: () => ({ mutate: vi.fn(), isPending: false }),
+    useArkadeVtxoExpiryQuery: () => ({
+      isLoading: false,
+      data: { earliestExpiresAt: null, expiringSoonCount: 0 },
+    }),
     useArkadeExitCandidatesQuery: () => ({ data: [], isLoading: false }),
     useArkadeBumperInfoQuery: () => ({ data: null, isLoading: false }),
-    useArkadeCollaborativeExitMutation: () => ({ mutate: vi.fn(), isPending: false }),
-    useArkadeCollaborativeExitFeeQuery: () => ({
+    useArkadeOffboardMutation: () => ({ mutate: vi.fn(), isPending: false }),
+    useArkadeOffboardFeeQuery: () => ({
       isLoading: false,
       isError: false,
       data: {
@@ -107,7 +111,7 @@ describe('Arkade autonomous mode UI', () => {
     expect(
       screen.queryByRole('img', { name: /castaway building a small boat/i }),
     ).not.toBeInTheDocument()
-    await user.click(screen.getByRole('switch', { name: 'Autonomous mode' }))
+    await user.click(screen.getByRole('button', { name: 'On' }))
     expect(screen.getByRole('dialog', { name: 'Enable autonomous mode' })).toBeInTheDocument()
     expect(
       screen.getByText(/persists for this operator and blocks all contact/i),
@@ -126,8 +130,8 @@ describe('Arkade autonomous mode UI', () => {
 
   it('disables collaborative exit while autonomous mode is active', async () => {
     autonomousActive = true
-    renderWithProviders(<ArkadeExitSection />)
-    expect(screen.getByRole('button', { name: 'Collaborative exit' })).toBeDisabled()
+    renderWithProviders(<ArkadeDashboardEntryActions />)
+    expect(screen.getByRole('button', { name: 'Offboard' })).toBeDisabled()
     expect(screen.getByTestId('arkade-exit-collab-unavailable')).toHaveTextContent(
       /autonomous mode/i,
     )
@@ -139,5 +143,12 @@ describe('Arkade autonomous mode UI', () => {
     expect(
       screen.getByText(/do not contact this operator until you turn this off/i),
     ).toBeInTheDocument()
+    const autonomousCard = screen.getByTestId('arkade-autonomous-mode-switch')
+    expect(autonomousCard).toHaveAttribute('data-slot', 'design-card')
+    expect(autonomousCard).toHaveAttribute('data-corner-size', 'small')
+    expect(autonomousCard).toHaveAttribute('data-elevation', '1')
+    expect(autonomousCard.className).toContain('rounded-[20px]')
+    expect(autonomousCard.className).toContain('bg-[var(--design-elevation-2)]')
+    expect(autonomousCard.className).toContain('shadow-[var(--design-card-shadow)]')
   })
 })

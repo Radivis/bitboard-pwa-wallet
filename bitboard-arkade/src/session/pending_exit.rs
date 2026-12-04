@@ -39,7 +39,7 @@ impl ArkadeSession {
     ///
     /// Unilateral: sums VTXO exit records in `tagged`…`complete_ready`. Spend-lock of tagged
     /// amounts still in gross spendable is applied in [`build_arkade_balance_dto`].
-    /// Collaborative: open CollaborativeExit pending-intent amounts, plus a retain deduction
+    /// Collaborative: open Offboard pending-intent amounts, plus a retain deduction
     /// after join Completed until snapshot spendable drops. Cancel must not leave that line.
     pub(crate) fn exit_balance_components(&self) -> ArkResult<(u64, u64, u64)> {
         let pending = self.wallet_db.pending_exit_deductions();
@@ -54,14 +54,13 @@ impl ArkadeSession {
                 &records,
                 snapshot.offchain_vtxo_snapshot.as_ref(),
             );
-        let collaborative_exit_in_progress_sats =
-            crate::exit_balance::collaborative_exit_in_progress_sats(
-                &self.wallet_db.pending_batch_intents(),
-                &pending,
-            );
+        let offboard_in_progress_sats = crate::exit_balance::offboard_in_progress_sats(
+            &self.wallet_db.pending_batch_intents(),
+            &pending,
+        );
         Ok((
             unilateral_exit_in_progress_sats,
-            collaborative_exit_in_progress_sats,
+            offboard_in_progress_sats,
             unilateral_exit_spend_lock_sats,
         ))
     }
@@ -85,10 +84,10 @@ impl ArkadeSession {
         })
     }
 
-    pub(crate) fn record_pending_collaborative_exit(&self, amount_sats: u64, baseline_sats: u64) {
+    pub(crate) fn record_pending_offboard(&self, amount_sats: u64, baseline_sats: u64) {
         self.wallet_db
             .upsert_pending_exit_deduction(PendingExitDeductionRecord {
-                kind: PendingExitKind::Collaborative,
+                kind: PendingExitKind::Offboard,
                 vtxo_txid: None,
                 vout: None,
                 amount_sats,
@@ -98,9 +97,9 @@ impl ArkadeSession {
             });
     }
 
-    pub(crate) fn clear_pending_collaborative_exit_deduction(&self) {
+    pub(crate) fn clear_pending_offboard_deduction(&self) {
         let mut pending = self.wallet_db.pending_exit_deductions();
-        pending.retain(|record| record.kind != PendingExitKind::Collaborative);
+        pending.retain(|record| record.kind != PendingExitKind::Offboard);
         self.wallet_db.set_pending_exit_deductions(pending);
     }
 

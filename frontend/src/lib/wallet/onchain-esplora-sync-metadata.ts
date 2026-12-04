@@ -1,13 +1,13 @@
 import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
 import {
   getWalletSecretsEncrypted,
-  updateWalletSecretsPayloadWithRetry,
+  updateWalletSecretsEncryptedPayloadWithRetry,
 } from '@/db/wallet-persistence'
-import type { WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
-import { assertIso8601LastSuccessfulEsploraSyncAt } from '@/lib/wallet/wallet-domain-types'
 import type { AddressType, BitcoinNetwork } from '@/workers/crypto-types'
 import { ensureSecretsChannel } from '@/workers/secrets-channel'
 import { useCryptoStore } from '@/stores/cryptoStore'
+
+export { applyLastSuccessfulEsploraSyncAtToPayload } from '@/lib/wallet/esplora-sync-timestamp-patch'
 
 export function descriptorWalletKey(params: {
   network: BitcoinNetwork
@@ -17,37 +17,11 @@ export function descriptorWalletKey(params: {
   return `${params.network}:${params.addressType}:${params.accountId}`
 }
 
-export function applyLastSuccessfulEsploraSyncAtToPayload(
-  payload: WalletSecretsPayload,
-  patch: {
-    network: BitcoinNetwork
-    addressType: AddressType
-    accountId: number
-    syncedAtIso: string
-  },
-): WalletSecretsPayload {
-  assertIso8601LastSuccessfulEsploraSyncAt(patch.syncedAtIso)
-  return {
-    ...payload,
-    descriptorWallets: payload.descriptorWallets.map((descriptorWallet) => {
-      if (
-        descriptorWallet.network !== patch.network ||
-        descriptorWallet.addressType !== patch.addressType ||
-        descriptorWallet.accountId !== patch.accountId
-      ) {
-        return descriptorWallet
-      }
-      return {
-        ...descriptorWallet,
-        lastSuccessfulEsploraSyncAt: patch.syncedAtIso,
-      }
-    }),
-  }
-}
-
 /**
  * Persist only `lastSuccessfulEsploraSyncAt` without updating the changeset.
- * Prefer {@link persistPostEsploraSyncDescriptorWalletState} in `wallet-utils.ts`
+ * The crypto worker patches that field. This function sends the wallet id, the
+ * descriptor triple, and the timestamp. Prefer
+ * {@link persistPostEsploraSyncDescriptorWalletState} in `wallet-utils.ts`
  * after Esplora sync so changeset and timestamp are written together.
  */
 export async function persistLastSuccessfulEsploraSyncAt(params: {
@@ -57,14 +31,16 @@ export async function persistLastSuccessfulEsploraSyncAt(params: {
   accountId: number
   syncedAtIso: string
 }): Promise<void> {
-  const { walletId, network, addressType, accountId, syncedAtIso } =
-    params
-
-  await updateWalletSecretsPayloadWithRetry({
+  const { walletId, network, addressType, accountId, syncedAtIso } = params
+  await ensureSchemaAndDataMigrated()
+  await ensureSecretsChannel()
+  const { patchLastSuccessfulEsploraSyncAt } = useCryptoStore.getState()
+  await updateWalletSecretsEncryptedPayloadWithRetry({
     walletDb: getDatabase(),
     walletId,
-    transform: async (payload) =>
-      applyLastSuccessfulEsploraSyncAtToPayload(payload, {
+    transform: (payload) =>
+      patchLastSuccessfulEsploraSyncAt({
+        encryptedPayload: payload,
         network,
         addressType,
         accountId,
@@ -88,8 +64,7 @@ export async function loadLastSuccessfulEsploraSyncAtForDescriptorWallet(params:
   await ensureSchemaAndDataMigrated()
   await ensureSecretsChannel()
   const encryptedBlobs = await getWalletSecretsEncrypted(getDatabase(), walletId)
-  const { readLastSuccessfulEsploraSyncAtForDescriptorWallet } =
-    useCryptoStore.getState()
+  const { readLastSuccessfulEsploraSyncAtForDescriptorWallet } = useCryptoStore.getState()
   return readLastSuccessfulEsploraSyncAtForDescriptorWallet({
     encryptedPayload: encryptedBlobs.payload,
     network,

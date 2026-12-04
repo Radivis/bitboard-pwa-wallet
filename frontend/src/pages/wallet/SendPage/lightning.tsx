@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { LightningAddress } from '@getalby/lightning-tools/lnurl'
-import { AppModal } from '@/components/AppModal'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignModal } from '@/components/design/DesignModal'
 import { DialogDescription } from '@/components/ui/dialog'
 import { isValidSendAmountSats } from '@/lib/wallet/send/send-amount-validation'
 import { useLightningPayMutation } from '@/hooks/useLightningMutations'
@@ -89,7 +89,8 @@ export function useSendFlowLightning({
   const [signetFamilyInvoiceConfirmed, setSignetFamilyInvoiceConfirmed] = useState(false)
   const [pendingSignetFamilyInvoice, setPendingSignetFamilyInvoice] = useState<{
     bolt11: string
-    config: ConnectedLightningWallet['config']
+    walletId: number
+    connectionId: string
   } | null>(null)
 
   useEffect(() => {
@@ -101,7 +102,8 @@ export function useSendFlowLightning({
     if (!pendingSignetFamilyInvoice) return
     lightningPayMutation.mutate({
       bolt11: pendingSignetFamilyInvoice.bolt11,
-      config: pendingSignetFamilyInvoice.config,
+      walletId: pendingSignetFamilyInvoice.walletId,
+      connectionId: pendingSignetFamilyInvoice.connectionId,
     })
     setPendingSignetFamilyInvoice(null)
   }, [pendingSignetFamilyInvoice, lightningPayMutation])
@@ -202,13 +204,15 @@ export function useSendFlowLightning({
       if (invoiceNeedsSignetFamilyConfirmation(bolt11PaymentRequest, networkMode)) {
         setPendingSignetFamilyInvoice({
           bolt11: bolt11PaymentRequest,
-          config: selectedLightningWallet.config,
+          walletId: selectedLightningWallet.walletId,
+          connectionId: selectedLightningWallet.id,
         })
         return
       }
       lightningPayMutation.mutate({
         bolt11: bolt11PaymentRequest,
-        config: selectedLightningWallet.config,
+        walletId: selectedLightningWallet.walletId,
+        connectionId: selectedLightningWallet.id,
       })
     } catch (err) {
       toast.error(
@@ -242,13 +246,15 @@ export function useSendFlowLightning({
       if (invoiceNeedsSignetFamilyConfirmation(bolt11PaymentRequest, networkMode)) {
         setPendingSignetFamilyInvoice({
           bolt11: bolt11PaymentRequest,
-          config: selectedLightningWallet.config,
+          walletId: selectedLightningWallet.walletId,
+          connectionId: selectedLightningWallet.id,
         })
         return
       }
       lightningPayMutation.mutate({
         bolt11: bolt11PaymentRequest,
-        config: selectedLightningWallet.config,
+        walletId: selectedLightningWallet.walletId,
+        connectionId: selectedLightningWallet.id,
       })
     } catch (err) {
       if (err instanceof LnurlUnsupportedTagError) {
@@ -297,7 +303,8 @@ export function useSendFlowLightning({
 
     lightningPayMutation.mutate({
       bolt11: normalizedRecipient,
-      config: selectedLightningWallet.config,
+      walletId: selectedLightningWallet.walletId,
+      connectionId: selectedLightningWallet.id,
       ...(amountMsatsForAmountless != null
         ? { amountMsats: amountMsatsForAmountless }
         : {}),
@@ -337,7 +344,7 @@ export function useSendFlowLightning({
     canBuildLightning,
     submitLightningPayment,
     resolvedSignetFamilyInvoiceModal: (
-      <AppModal
+      <DesignModal
         isOpen={pendingSignetFamilyInvoice != null}
         onOpenChange={(isOpen) => {
           if (!isOpen) handleCancelPendingSignetFamilyInvoice()
@@ -346,28 +353,28 @@ export function useSendFlowLightning({
         onCancel={handleCancelPendingSignetFamilyInvoice}
         footer={(requestClose) => (
           <>
-            <Button
+            <DesignButton
               type="button"
-              variant="outline"
+              appearance="secondary"
               onClick={requestClose}
               disabled={lightningPayMutation.isPending}
             >
               Cancel
-            </Button>
-            <Button
+            </DesignButton>
+            <DesignButton
               type="button"
               onClick={handleConfirmPendingSignetFamilyInvoice}
               disabled={lightningPayMutation.isPending}
             >
               Confirm and pay
-            </Button>
+            </DesignButton>
           </>
         )}
       >
-        <DialogDescription className="text-left text-sm text-muted-foreground">
+        <DialogDescription className="text-left">
           {bolt11SignetFamilyConfirmationText(networkMode)}
         </DialogDescription>
-      </AppModal>
+      </DesignModal>
     ),
   }
 }

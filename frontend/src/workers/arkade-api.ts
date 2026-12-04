@@ -59,6 +59,18 @@ export interface ArkadeOperatorConfigDiffResult {
   entries: ArkadeOperatorConfigDiffEntry[]
 }
 
+export interface ArkadeOffchainReceiveGap {
+  revealed: boolean
+  index: number
+  receiveCount: number
+  gap: number
+  /** Batch gap of the index Generate would reveal. */
+  batchGap: number
+  /** Batch gap of the address on screen. 2 or more means a seed restore will not ask about it. */
+  displayedBatchGap: number
+  snapshotPresent: boolean
+}
+
 export interface ArkadeBalanceInfo {
   confirmedSats: number
   /** Offchain VTXO spendable balance (excludes bumper/boarding). */
@@ -69,7 +81,7 @@ export interface ArkadeBalanceInfo {
   boardingSpendableSats?: number
   boardingPendingSats?: number
   unilateralExitInProgressSats?: number
-  collaborativeExitInProgressSats?: number
+  offboardInProgressSats?: number
   pendingRecoveryDueToExpiredSignerSats?: number
   /** Swept or sub-dust VTXOs the user can batch-settle now. */
   recoverableSettleableSats?: number
@@ -387,7 +399,7 @@ export interface ArkadeOnchainBumperInfo {
   needsBumperWalletSync?: boolean
 }
 
-export interface ArkadeCollaborativeExitParams {
+export interface ArkadeOffboardParams {
   destinationAddress: string
   /** Omit for full offboard of virtual outputs. */
   amountSats?: number
@@ -399,9 +411,9 @@ export interface ArkadeCompleteUnilateralExitParams {
   feeRateSatPerVb?: number
 }
 
-export type ArkadeCollaborativeExitEstimateErrorCode = 'insufficient_cooperative_inputs'
+export type ArkadeOffboardEstimateErrorCode = 'insufficient_cooperative_inputs'
 
-export interface ArkadeCollaborativeExitFeeEstimate {
+export interface ArkadeOffboardFeeEstimate {
   /** getInfo `txFeeRate` echo — informational only; fee math uses CEL intent programs + Esplora. */
   txFeeRate: string
   intentFeeConfigured: {
@@ -415,13 +427,13 @@ export interface ArkadeCollaborativeExitFeeEstimate {
   /** Ark change left after the reserved fee. Zero when the exit has no change output. */
   changeSats?: number | null
   estimateError?: string
-  estimateErrorCode?: ArkadeCollaborativeExitEstimateErrorCode
+  estimateErrorCode?: ArkadeOffboardEstimateErrorCode
 }
 
 export interface ArkadeRecoverableVtxoFeeEstimate {
   recoverableVtxoCount: number
   recoverableTotalSats: number
-  /** getInfo `txFeeRate` echo — informational only; see `ArkadeCollaborativeExitFeeEstimate.txFeeRate`. */
+  /** getInfo `txFeeRate` echo — informational only; see `ArkadeOffboardFeeEstimate.txFeeRate`. */
   txFeeRate: string
   intentFeeConfigured: {
     offchainInput: boolean
@@ -434,7 +446,7 @@ export interface ArkadeRecoverableVtxoFeeEstimate {
   estimateError?: string
 }
 
-export interface ArkadeCollaborativeExitFeeEstimateParams {
+export interface ArkadeOffboardFeeEstimateParams {
   destinationAddress: string
   amountSats?: number
 }
@@ -590,7 +602,6 @@ export interface EnsureArkadeAccountEncryptedParams {
 
 export interface ArkadeService {
   ping(): Promise<boolean>
-  setSecretsPort(port: MessagePort): Promise<void>
   setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void>
   openSession(params: OpenArkadeSessionParams): Promise<OpenArkadeSessionResult>
   /** Best-effort bumper BDK Esplora sync; does not belong on session-open critical path. */
@@ -654,6 +665,7 @@ export interface ArkadeService {
   getLiveDashboard(): Promise<ArkadeLiveDashboard>
   getAddress(): Promise<string>
   getNewAddress(): Promise<string>
+  getOffchainReceiveGap(): Promise<ArkadeOffchainReceiveGap>
   getBoardingAddress(): Promise<string>
   getBoardingStatus(): Promise<ArkadeBoardingStatus>
   sendPayment(params: ArkadeSendParams): Promise<string>
@@ -693,14 +705,14 @@ export interface ArkadeService {
   unilateralExitTimelock(): Promise<ArkadeUnilateralExitTimelock>
   /** Local next-unused bumper address. Does not Esplora-scan. */
   peekOnchainBumperAddress(): Promise<string>
-  collaborativeExit(
-    params: ArkadeCollaborativeExitParams,
+  offboard(
+    params: ArkadeOffboardParams,
     onRegistered?: (intent: ArkadePendingBatchIntent) => void,
   ): Promise<ArkadeBatchJoinResult>
   completeUnilateralExit(params: ArkadeCompleteUnilateralExitParams): Promise<string>
-  getCollaborativeExitFeeEstimate(
-    params: ArkadeCollaborativeExitFeeEstimateParams,
-  ): Promise<ArkadeCollaborativeExitFeeEstimate>
+  getArkadeOffboardFeeEstimateView(
+    params: ArkadeOffboardFeeEstimateParams,
+  ): Promise<ArkadeOffboardFeeEstimate>
   estimateUnilateralExitCompletion(
     params: ArkadeUnilateralExitCompletionFeeEstimateParams,
   ): Promise<ArkadeUnilateralExitCompletionFeeEstimate>

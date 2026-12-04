@@ -14,7 +14,7 @@ pub struct ArkadeBalanceInputs {
     pub boarding_spendable_sats: u64,
     pub boarding_pending_sats: u64,
     pub unilateral_exit_in_progress_sats: u64,
-    pub collaborative_exit_in_progress_sats: u64,
+    pub offboard_in_progress_sats: u64,
     pub unilateral_exit_spend_lock_sats: u64,
     pub pending_recovery_due_to_expired_signer_sats: u64,
     pub pending_batch_intents: Vec<PendingBatchIntentDto>,
@@ -40,7 +40,7 @@ pub struct ArkadeBalanceInputs {
 /// spendable (not yet `is_unrolled`). After 6-conf stamp, ark-core already drops them from gross —
 /// spend-lock is 0 so the line is informational only.
 ///
-/// `collaborative_exit_in_progress_sats` is subtracted from net fields while the operator snapshot
+/// `offboard_in_progress_sats` is subtracted from net fields while the operator snapshot
 /// still lists those VTXOs as cooperatively spendable (pending exit deduction records).
 pub fn build_arkade_balance_dto(inputs: ArkadeBalanceInputs) -> BalanceDto {
     let spendable_offchain_sats = inputs
@@ -53,7 +53,7 @@ pub fn build_arkade_balance_dto(inputs: ArkadeBalanceInputs) -> BalanceDto {
     let gross_confirmed_sats =
         spendable_offchain_sats.saturating_add(inputs.onchain_confirmed_sats);
     let spend_lock_sats = inputs
-        .collaborative_exit_in_progress_sats
+        .offboard_in_progress_sats
         .saturating_add(inputs.unilateral_exit_spend_lock_sats);
     let confirmed_sats = gross_confirmed_sats.saturating_sub(spend_lock_sats);
     let offchain_spendable_sats =
@@ -69,7 +69,7 @@ pub fn build_arkade_balance_dto(inputs: ArkadeBalanceInputs) -> BalanceDto {
         boarding_spendable_sats: inputs.boarding_spendable_sats,
         boarding_pending_sats: inputs.boarding_pending_sats,
         unilateral_exit_in_progress_sats: inputs.unilateral_exit_in_progress_sats,
-        collaborative_exit_in_progress_sats: inputs.collaborative_exit_in_progress_sats,
+        offboard_in_progress_sats: inputs.offboard_in_progress_sats,
         pending_recovery_due_to_expired_signer_sats: inputs
             .pending_recovery_due_to_expired_signer_sats,
         recoverable_settleable_sats: inputs.recoverable_settleable_sats,
@@ -208,10 +208,10 @@ mod tests {
     fn collaborative_exit_in_progress_reduces_net_confirmed() {
         let balance = build_arkade_balance_dto(ArkadeBalanceInputs {
             pre_confirmed_sats: 200_000,
-            collaborative_exit_in_progress_sats: 180_603,
+            offboard_in_progress_sats: 180_603,
             ..Default::default()
         });
-        assert_eq!(balance.collaborative_exit_in_progress_sats, 180_603);
+        assert_eq!(balance.offboard_in_progress_sats, 180_603);
         assert_eq!(balance.confirmed_sats, 19_397);
         assert_eq!(balance.offchain_spendable_sats, 19_397);
         assert_eq!(balance.total_sats, 19_397);
@@ -248,12 +248,12 @@ mod tests {
         let balance = build_arkade_balance_dto(ArkadeBalanceInputs {
             pre_confirmed_sats: 300_000,
             unilateral_exit_in_progress_sats: 50_000,
-            collaborative_exit_in_progress_sats: 100_000,
+            offboard_in_progress_sats: 100_000,
             ..Default::default()
         });
         assert_eq!(balance.confirmed_sats, 200_000);
         assert_eq!(balance.offchain_spendable_sats, 200_000);
         assert_eq!(balance.unilateral_exit_in_progress_sats, 50_000);
-        assert_eq!(balance.collaborative_exit_in_progress_sats, 100_000);
+        assert_eq!(balance.offboard_in_progress_sats, 100_000);
     }
 }

@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
+import { DesignOptionMenu, type DesignOptionMenuOption } from '@/components/design/DesignOptionMenu'
 import type { FiatProviderCurrenciesData } from '@/lib/fiat/fiat-provider-currencies'
 import {
   type FiatCurrencyCode,
   getFiatCurrencyUiMeta,
 } from '@/lib/fiat/supported-fiat-currencies'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export type FiatProviderSupportedCurrenciesQueryState = Pick<
   UseQueryResult<FiatProviderCurrenciesData>,
@@ -12,84 +13,73 @@ export type FiatProviderSupportedCurrenciesQueryState = Pick<
 >
 
 type FiatCurrencySettingsSelectProps = {
-  selectClassName: string
   defaultFiatCurrency: FiatCurrencyCode
   onDefaultFiatCurrencyChange: (fiatCurrencyCode: FiatCurrencyCode) => void
   supportedCurrenciesQuery: FiatProviderSupportedCurrenciesQueryState
 }
 
-function renderFiatCurrencySelectOptions(
+function fiatCurrencyOptionLabel(fiatCurrencyCode: FiatCurrencyCode): string {
+  const { label } = getFiatCurrencyUiMeta(fiatCurrencyCode)
+  return `${label} (${fiatCurrencyCode})`
+}
+
+function fiatCurrencyMenuOptions(
   defaultFiatCurrency: FiatCurrencyCode,
   supportedCurrenciesQuery: FiatProviderSupportedCurrenciesQueryState,
-): ReactNode {
+): readonly DesignOptionMenuOption<FiatCurrencyCode>[] {
   if (supportedCurrenciesQuery.isPending) {
-    return (
-      <option value={defaultFiatCurrency}>
-        Loading options… ({defaultFiatCurrency})
-      </option>
-    )
+    return [
+      {
+        value: defaultFiatCurrency,
+        label: `Loading options… (${defaultFiatCurrency})`,
+      },
+    ]
   }
 
   if (supportedCurrenciesQuery.isError) {
-    return (
-      <option value={defaultFiatCurrency}>
-        {defaultFiatCurrency} (list unavailable)
-      </option>
-    )
+    return [
+      {
+        value: defaultFiatCurrency,
+        label: `${defaultFiatCurrency} (list unavailable)`,
+      },
+    ]
   }
 
-  const providerSupportedFiatCodes =
-    supportedCurrenciesQuery.data?.codes ?? []
+  const providerSupportedFiatCodes = supportedCurrenciesQuery.data?.codes ?? []
   if (providerSupportedFiatCodes.length === 0) {
-    return (
-      <option value={defaultFiatCurrency}>
-        No currencies reported ({defaultFiatCurrency})
-      </option>
-    )
+    return [
+      {
+        value: defaultFiatCurrency,
+        label: `No currencies reported (${defaultFiatCurrency})`,
+      },
+    ]
   }
 
-  return providerSupportedFiatCodes.map((fiatCurrencyCodeOption) => {
-    const { label: fiatCurrencyLabel } = getFiatCurrencyUiMeta(fiatCurrencyCodeOption)
-    return (
-      <option key={fiatCurrencyCodeOption} value={fiatCurrencyCodeOption}>
-        {fiatCurrencyLabel} ({fiatCurrencyCodeOption})
-      </option>
-    )
-  })
+  const codesIncludingCurrent = providerSupportedFiatCodes.includes(defaultFiatCurrency)
+    ? providerSupportedFiatCodes
+    : [defaultFiatCurrency, ...providerSupportedFiatCodes]
+
+  return codesIncludingCurrent.map((fiatCurrencyCode) => ({
+    value: fiatCurrencyCode,
+    label: fiatCurrencyOptionLabel(fiatCurrencyCode),
+  }))
 }
 
 export function FiatCurrencySettingsSelect({
-  selectClassName,
   defaultFiatCurrency,
   onDefaultFiatCurrencyChange,
   supportedCurrenciesQuery,
 }: FiatCurrencySettingsSelectProps) {
-  const providerSupportedFiatCodes =
-    supportedCurrenciesQuery.data?.codes ?? []
-  const isSelectDisabled =
-    supportedCurrenciesQuery.isPending ||
-    supportedCurrenciesQuery.isError ||
-    (supportedCurrenciesQuery.isSuccess && providerSupportedFiatCodes.length === 0)
-
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-sm text-muted-foreground">Default fiat currency</span>
-      <select
-        className={selectClassName}
+      <DesignCardDescription>Default fiat currency</DesignCardDescription>
+      <DesignOptionMenu
+        className="w-full sm:w-auto sm:min-w-56"
+        ariaLabel="Default fiat currency"
         value={defaultFiatCurrency}
-        disabled={isSelectDisabled}
-        aria-label="Default fiat currency"
-        aria-busy={supportedCurrenciesQuery.isPending}
-        onChange={(e) =>
-          onDefaultFiatCurrencyChange(e.target.value as FiatCurrencyCode)
-        }
-      >
-        {renderFiatCurrencySelectOptions(
-          defaultFiatCurrency,
-          supportedCurrenciesQuery,
-        )}
-      </select>
+        options={fiatCurrencyMenuOptions(defaultFiatCurrency, supportedCurrenciesQuery)}
+        onValueChange={onDefaultFiatCurrencyChange}
+      />
     </div>
   )
 }
-

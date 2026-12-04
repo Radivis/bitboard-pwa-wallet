@@ -10,6 +10,9 @@ pub const BARK_MAINNET_SERVER_URL: &str = "https://ark.second.tech";
 pub const BARK_MAINNET_ESPLORA_URL: &str = "https://mempool.second.tech/api";
 
 #[cfg(any(test, target_arch = "wasm32"))]
+mod receive_count;
+
+#[cfg(any(test, target_arch = "wasm32"))]
 mod emergency_exit;
 #[cfg(any(test, target_arch = "wasm32", feature = "regtest-support"))]
 mod exit_address;

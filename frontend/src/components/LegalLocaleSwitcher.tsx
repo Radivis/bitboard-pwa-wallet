@@ -1,9 +1,24 @@
-import { Button } from '@/components/ui/button'
+import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
 import {
   LEGAL_NOTICE_FLAG_DE,
   LEGAL_NOTICE_FLAG_EN,
   type LegalLocale,
 } from '@/lib/shared/legal-locale'
+
+const LEGAL_LOCALE_OPTIONS: readonly DesignSwitchOption<LegalLocale>[] = [
+  {
+    value: 'de',
+    label: 'Deutsch',
+    showLabel: true,
+    icon: <span aria-hidden>{LEGAL_NOTICE_FLAG_DE}</span>,
+  },
+  {
+    value: 'en',
+    label: 'English',
+    showLabel: true,
+    icon: <span aria-hidden>{LEGAL_NOTICE_FLAG_EN}</span>,
+  },
+]
 
 export function LegalLocaleSwitcher({
   activeLocale,
@@ -15,33 +30,11 @@ export function LegalLocaleSwitcher({
   ariaLabel: string
 }) {
   return (
-    <div
-      className="flex flex-wrap gap-2"
-      role="group"
+    <DesignSwitch
       aria-label={ariaLabel}
-    >
-      <Button
-        type="button"
-        variant={activeLocale === 'de' ? 'default' : 'outline'}
-        size="sm"
-        className="gap-1.5"
-        onClick={() => onLocaleChange('de')}
-        aria-pressed={activeLocale === 'de'}
-      >
-        <span aria-hidden>{LEGAL_NOTICE_FLAG_DE}</span>
-        Deutsch
-      </Button>
-      <Button
-        type="button"
-        variant={activeLocale === 'en' ? 'default' : 'outline'}
-        size="sm"
-        className="gap-1.5"
-        onClick={() => onLocaleChange('en')}
-        aria-pressed={activeLocale === 'en'}
-      >
-        <span aria-hidden>{LEGAL_NOTICE_FLAG_EN}</span>
-        English
-      </Button>
-    </div>
+      value={activeLocale}
+      onValueChange={onLocaleChange}
+      options={LEGAL_LOCALE_OPTIONS}
+    />
   )
 }
