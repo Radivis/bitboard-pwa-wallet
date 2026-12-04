@@ -14,6 +14,7 @@ import {
   designOnOffGroup,
   designOnOffIsOn,
 } from './helpers/design-on-off-switch'
+import { waitForLightningWalletConnected } from './helpers/lightning-connect'
 
 const E2E_NWC_CONNECTION_STRING = 'nostr+walletconnect://e2e-mock'
 const E2E_NWC_LABEL = 'E2E Mock Wallet'
@@ -81,7 +82,7 @@ test.describe('Lightning NWC stale cache @nwc', () => {
     })
     await page.locator('#ln-wallet-label').fill(E2E_NWC_LABEL)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText(E2E_NWC_LABEL)).toBeVisible()
+    await waitForLightningWalletConnected(page, E2E_NWC_LABEL)
 
     await goToWalletTab(page, 'Dashboard')
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()

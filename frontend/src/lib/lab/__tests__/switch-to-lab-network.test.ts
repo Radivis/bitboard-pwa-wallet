@@ -26,8 +26,12 @@ vi.mock('@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator', () => ({
   }),
 }))
 
+const abandonInFlightOnchainSync = vi.fn().mockResolvedValue(undefined)
+
 vi.mock('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator', () => ({
   awaitOnchainSyncQuiescence: () => awaitOnchainSyncQuiescence(),
+  abandonInFlightOnchainSync: () => abandonInFlightOnchainSync(),
+  isOnchainSyncInFlight: () => true,
   getOnchainSyncLifecycleSnapshot: () => ({
     syncPhase: 'syncing',
     descriptorScope: {
@@ -119,7 +123,8 @@ describe('switchToLabNetwork', () => {
     ).resolves.toBe('loaded')
 
     expect(awaitOnchainSyncQuiescence).not.toHaveBeenCalled()
-    expect(exportChangeset).toHaveBeenCalled()
+    expect(abandonInFlightOnchainSync).toHaveBeenCalled()
+    expect(exportChangeset).not.toHaveBeenCalled()
     expect(loadDescriptorWalletWithoutSync).toHaveBeenCalledWith(
       expect.objectContaining({ walletId: 7, networkMode: 'lab' }),
     )

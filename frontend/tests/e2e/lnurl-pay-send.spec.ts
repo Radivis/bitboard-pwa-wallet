@@ -14,6 +14,7 @@ import {
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
 } from './helpers/settings-waits'
+import { waitForLightningWalletConnected } from './helpers/lightning-connect'
 
 const E2E_NWC_CONNECTION_STRING = 'nostr+walletconnect://e2e-mock'
 const E2E_NWC_LABEL = 'E2E LNURL Wallet'
@@ -63,7 +64,7 @@ async function connectE2eNwcWallet(page: Page) {
   })
   await page.locator('#ln-wallet-label').fill(E2E_NWC_LABEL)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByText(E2E_NWC_LABEL)).toBeVisible()
+  await waitForLightningWalletConnected(page, E2E_NWC_LABEL)
   await setE2eNwcBalanceSats(page, 1_000_000)
 }
 
@@ -131,7 +132,9 @@ async function waitForSendLightningPayReady(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Send Lightning' }),
   ).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('Loading balance…')).not.toBeVisible({
+  // "Loading balance…" can be absent while the query has already failed, which
+  // leaves Pay disabled. The button is the condition the click needs.
+  await expect(page.getByRole('button', { name: /pay with lightning/i })).toBeEnabled({
     timeout: 15_000,
   })
 }
