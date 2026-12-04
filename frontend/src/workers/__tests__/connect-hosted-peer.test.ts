@@ -7,7 +7,21 @@ interface RecordedInit {
   transfer: Transferable[]
 }
 
-function fakeChild(options?: { failWith?: string }) {
+/** Long enough that a test fails if it waits for the timeout instead of a cancel. */
+const SLOW_READY_TIMEOUT_MS = 10_000
+const PROMPT_SETTLE_MS = 50
+const STILL_PENDING = 'still pending'
+
+async function rejectionWithin(promise: Promise<unknown>, waitMs: number): Promise<string> {
+  const outcome = promise.then(
+    () => 'resolved',
+    (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  )
+  const timeout = new Promise<string>((resolve) => setTimeout(() => resolve(STILL_PENDING), waitMs))
+  return Promise.race([outcome, timeout])
+}
+
+function fakeChild(options?: { failWith?: string; silent?: boolean }) {
   const recorded: RecordedInit[] = []
   const messageListeners = new Set<(event: MessageEvent) => void>()
   const errorListeners = new Set<(event: ErrorEvent) => void>()
@@ -20,6 +34,7 @@ function fakeChild(options?: { failWith?: string }) {
         transfer,
       })
       queueMicrotask(() => {
+        if (options?.silent) return
         if (options?.failWith != null) {
           for (const listener of errorListeners) {
             listener({ message: options.failWith } as ErrorEvent)
@@ -127,5 +142,79 @@ describe('openHostedPeer', () => {
     page.port2.postMessage('after-retry')
     await expect(apiRoundTrip).resolves.toBe('after-retry')
     expect(page.port1).toBeTruthy()
+  })
+
+  it('terminate rejects a pending attach at once', async () => {
+    const page = new MessageChannel()
+    const loading = fakeChild({ silent: true })
+    const session = openHostedPeer({
+      peer: 'arkade',
+      pagePort: page.port1,
+      spawn: () => loading.child,
+      exposeSecrets: () => {},
+      readyTimeoutMs: SLOW_READY_TIMEOUT_MS,
+    })
+
+    session.terminate()
+
+    await expect(rejectionWithin(session.ready, PROMPT_SETTLE_MS)).resolves.toBe(
+      'Arkade worker failed to start: attach was cancelled',
+    )
+    expect(loading.wasTerminated()).toBe(true)
+  })
+
+  it('reattach rejects the superseded attach at once', async () => {
+    const page = new MessageChannel()
+    const loading = fakeChild({ silent: true })
+    const replacement = fakeChild()
+    const spawn = vi
+      .fn<() => HostedPeerChild>()
+      .mockReturnValueOnce(loading.child)
+      .mockReturnValueOnce(replacement.child)
+    const session = openHostedPeer({
+      peer: 'crypto',
+      pagePort: page.port1,
+      spawn,
+      exposeSecrets: () => {},
+      readyTimeoutMs: SLOW_READY_TIMEOUT_MS,
+    })
+
+    const reattached = session.reattach()
+
+    await expect(rejectionWithin(session.ready, PROMPT_SETTLE_MS)).resolves.toBe(
+      'Crypto worker failed to start: attach was cancelled',
+    )
+    await expect(reattached).resolves.toBeUndefined()
+    expect(loading.wasTerminated()).toBe(true)
+    expect(replacement.wasTerminated()).toBe(false)
+  })
+
+  it('a superseded attach leaves the newer secrets port for terminate to close', async () => {
+    const page = new MessageChannel()
+    const loading = fakeChild({ silent: true })
+    const replacement = fakeChild()
+    const spawn = vi
+      .fn<() => HostedPeerChild>()
+      .mockReturnValueOnce(loading.child)
+      .mockReturnValueOnce(replacement.child)
+    const secretsServerPorts: MessagePort[] = []
+    const session = openHostedPeer({
+      peer: 'lightning',
+      pagePort: page.port1,
+      spawn,
+      exposeSecrets: (port) => {
+        secretsServerPorts.push(port)
+      },
+      readyTimeoutMs: PROMPT_SETTLE_MS,
+    })
+
+    const reattached = session.reattach()
+    await expect(session.ready).rejects.toThrow('Lightning worker failed to start')
+    await reattached
+    const closeNewerSecretsPort = vi.spyOn(secretsServerPorts[1], 'close')
+
+    session.terminate()
+
+    expect(closeNewerSecretsPort).toHaveBeenCalled()
   })
 })

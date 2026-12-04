@@ -35,3 +35,61 @@ describe('rail worker controller attach retry', () => {
     expect(controller.get()).toBe(proxy)
   })
 })
+
+type Deferred = {
+  promise: Promise<void>
+  resolve: () => void
+  reject: (error: Error) => void
+}
+
+function deferred(): Deferred {
+  let resolve!: () => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<void>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+  return { promise, resolve, reject }
+}
+
+function flushTasks(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+describe('rail worker controller after terminate', () => {
+  it('ignores a ready rejection from a connection that was already terminated', async () => {
+    const readies: Deferred[] = []
+    let retries = 0
+    const proxy = { ping: async () => true }
+    const controller = createRailWorkerController({
+      logPrefix: 'test',
+      workerName: 'Test',
+      createConnection: (): RailWorkerConnection<typeof proxy> => {
+        const ready = deferred()
+        readies.push(ready)
+        return {
+          proxy,
+          ready: ready.promise,
+          retry: async () => {
+            retries += 1
+          },
+          terminate: () => {},
+        }
+      },
+    })
+
+    controller.get()
+    controller.terminate()
+    const secondReady = controller.whenReady()
+    readies[1].resolve()
+    await secondReady
+    await flushTasks()
+
+    readies[0].reject(new Error('Test worker failed to start: attach was cancelled'))
+    await flushTasks()
+    await controller.whenReady()
+
+    expect(controller.getHealthStatus().status).toBe('healthy')
+    expect(retries).toBe(0)
+  })
+})

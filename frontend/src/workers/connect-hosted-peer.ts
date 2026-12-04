@@ -31,6 +31,7 @@ export function openHostedPeer(params: {
   let child: HostedPeerChild | null = null
   let secretsServerPort: MessagePort | null = null
   let stopPipe: (() => void) | null = null
+  let cancelPendingReady: (() => void) | null = null
   let closed = false
 
   function shutdownChild(): void {
@@ -72,8 +73,16 @@ export function openHostedPeer(params: {
         clearTimeout(timer)
         spawned.removeEventListener('message', onMessage)
         spawned.removeEventListener('error', onError)
+        if (cancelPendingReady === cancel) cancelPendingReady = null
       }
 
+      /** A terminated child never answers, so a superseded wait would otherwise run to the timeout. */
+      const cancel = () => {
+        cleanup()
+        reject(fail('attach was cancelled'))
+      }
+
+      cancelPendingReady = cancel
       spawned.addEventListener('message', onMessage)
       spawned.addEventListener('error', onError)
     })
@@ -84,6 +93,7 @@ export function openHostedPeer(params: {
       throw fail('the page port is closed')
     }
     const spawnEpoch = ++epoch
+    cancelPendingReady?.()
     shutdownChild()
     const spawned = params.spawn()
     child = spawned
@@ -104,7 +114,9 @@ export function openHostedPeer(params: {
         spawned.terminate()
         child = null
       }
-      secretsServerPort = null
+      if (secretsServerPort === secretsChannel.port1) {
+        secretsServerPort = null
+      }
       secretsChannel.port1.close()
       apiChannel.port1.close()
       throw error
@@ -126,6 +138,7 @@ export function openHostedPeer(params: {
     terminate: () => {
       closed = true
       epoch += 1
+      cancelPendingReady?.()
       shutdownChild()
       params.pagePort.close()
     },

@@ -111,12 +111,17 @@ export function createRailWorkerController<TService extends RailWorkerService>(
     }
   }
 
-  function watchReady(ready: Promise<void>) {
+  /** A terminated or retried attach can settle late. Only the current one may change state. */
+  function watchReady(owner: RailWorkerState<TService>) {
+    const ready = owner.ready
+    // Retry swaps `owner.ready` in place. Today a retry starts only after this promise has
+    // settled, so the second clause never fails; it guards a retry that starts mid-attach.
+    const ownsCurrentAttach = () => state === owner && owner.ready === ready
     ready.then(
       () => {
-        if (!state) return
-        state.attachFailed = false
-        verifyWorkerHealth(state.connection.proxy)
+        if (!ownsCurrentAttach()) return
+        owner.attachFailed = false
+        verifyWorkerHealth(owner.connection.proxy)
           .then(() => {
             startHealthPolling()
           })
@@ -125,10 +130,10 @@ export function createRailWorkerController<TService extends RailWorkerService>(
           })
       },
       (err: unknown) => {
-        if (!state) return
+        if (!ownsCurrentAttach()) return
         const message = err instanceof Error ? err.message : String(err)
         console.error(`[${options.logPrefix}] Worker failed to start:`, message)
-        state.attachFailed = true
+        owner.attachFailed = true
         setStatus('error', message)
       },
     )
@@ -144,7 +149,7 @@ export function createRailWorkerController<TService extends RailWorkerService>(
       attachFailed: false,
       ready: connection.ready,
     }
-    watchReady(connection.ready)
+    watchReady(state)
   }
 
   function getHealthStatus(): { status: RailWorkerHealthStatus; lastError: string | null } {
@@ -180,7 +185,7 @@ export function createRailWorkerController<TService extends RailWorkerService>(
       state.lastError = null
       const ready = state.connection.retry()
       state.ready = ready
-      watchReady(ready)
+      watchReady(state)
       return ready
     }
     return state.ready
