@@ -213,11 +213,7 @@ type MockIncomingPayment = {
   timestamp: number
 }
 
-function buildIndexerVtxo(
-  script: string,
-  index: number,
-  payment: MockIncomingPayment,
-) {
+function buildIndexerVtxo(script: string, payment: MockIncomingPayment) {
   const createdAtMs = payment.timestamp * 1000
   const expiresAtMs = createdAtMs + 86_400_000 * 365
   return {
@@ -231,9 +227,11 @@ function buildIndexerVtxo(
     isSpent: false,
     isSwept: false,
     isUnrolled: false,
+    // One payment is one outpoint. Light sync merges by outpoint and keeps every
+    // distinct pair, so a vout that follows the query order stores the same coins twice.
     outpoint: {
       txid: payment.txid,
-      vout: index,
+      vout: 0,
     },
     script,
     settledBy: '',
@@ -295,10 +293,15 @@ export function buildMockVtxosForScripts(
   applyPendingIncomingPaymentToFirstUnfundedScript(mockState, scripts)
 
   const vtxos = []
+  const seenScripts = new Set<string>()
   for (const script of scripts) {
+    if (seenScripts.has(script)) {
+      continue
+    }
+    seenScripts.add(script)
     const payment = mockState.paymentsByScript.get(script)
     if (payment != null) {
-      vtxos.push(buildIndexerVtxo(script, vtxos.length, payment))
+      vtxos.push(buildIndexerVtxo(script, payment))
     }
   }
   return vtxos
