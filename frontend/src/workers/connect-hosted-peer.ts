@@ -1,6 +1,5 @@
 import { PEER_INIT_KIND, PEER_READY_KIND, type PeerInitMessage } from '@/workers/peer-page-endpoint'
 import { hostedPeerLabel, type HostedPeerKind } from '@/workers/hosted-peer-kind'
-import { pipeMessagePorts } from '@/workers/pipe-message-port'
 
 const DEFAULT_PEER_READY_TIMEOUT_MS = 30_000
 
@@ -15,10 +14,14 @@ export interface HostedPeerChild {
 
 export interface HostedPeerSession {
   ready: Promise<void>
-  reattach(): Promise<void>
   terminate(): void
 }
 
+/**
+ * Spawns one child. The child gets the secrets client port and the page's port, which
+ * becomes its public API endpoint. Page calls go straight to the child. This worker keeps
+ * only the secrets server end.
+ */
 export function openHostedPeer(params: {
   peer: HostedPeerKind
   pagePort: MessagePort
@@ -27,27 +30,20 @@ export function openHostedPeer(params: {
   readyTimeoutMs?: number
 }): HostedPeerSession {
   const readyTimeoutMs = params.readyTimeoutMs ?? DEFAULT_PEER_READY_TIMEOUT_MS
-  let epoch = 0
-  let child: HostedPeerChild | null = null
-  let secretsServerPort: MessagePort | null = null
-  let stopPipe: (() => void) | null = null
+  const child = params.spawn()
+  const secretsChannel = new MessageChannel()
   let cancelPendingReady: (() => void) | null = null
-  let closed = false
 
-  function shutdownChild(): void {
-    stopPipe?.()
-    stopPipe = null
-    secretsServerPort?.close()
-    secretsServerPort = null
-    child?.terminate()
-    child = null
+  function shutdown(): void {
+    secretsChannel.port1.close()
+    child.terminate()
   }
 
   function fail(detail: string): Error {
     return new Error(`${hostedPeerLabel(params.peer)} worker failed to start: ${detail}`)
   }
 
-  function waitUntilReady(spawned: HostedPeerChild, spawnEpoch: number): Promise<void> {
+  function waitUntilReady(): Promise<void> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         cleanup()
@@ -57,10 +53,6 @@ export function openHostedPeer(params: {
       const onMessage = (event: MessageEvent) => {
         if (event.data?.kind !== PEER_READY_KIND) return
         cleanup()
-        if (closed || spawnEpoch !== epoch) {
-          reject(fail('attach was cancelled'))
-          return
-        }
         resolve()
       }
 
@@ -71,76 +63,40 @@ export function openHostedPeer(params: {
 
       const cleanup = () => {
         clearTimeout(timer)
-        spawned.removeEventListener('message', onMessage)
-        spawned.removeEventListener('error', onError)
-        if (cancelPendingReady === cancel) cancelPendingReady = null
+        child.removeEventListener('message', onMessage)
+        child.removeEventListener('error', onError)
+        cancelPendingReady = null
       }
 
-      /** A terminated child never answers, so a superseded wait would otherwise run to the timeout. */
-      const cancel = () => {
+      /** A terminated child never answers, so the wait would otherwise run to the timeout. */
+      cancelPendingReady = () => {
         cleanup()
         reject(fail('attach was cancelled'))
       }
 
-      cancelPendingReady = cancel
-      spawned.addEventListener('message', onMessage)
-      spawned.addEventListener('error', onError)
+      child.addEventListener('message', onMessage)
+      child.addEventListener('error', onError)
     })
   }
 
-  async function spawnAndPipe(): Promise<void> {
-    if (closed) {
-      throw fail('the page port is closed')
-    }
-    const spawnEpoch = ++epoch
-    cancelPendingReady?.()
-    shutdownChild()
-    const spawned = params.spawn()
-    child = spawned
-    const secretsChannel = new MessageChannel()
-    const apiChannel = new MessageChannel()
-    secretsServerPort = secretsChannel.port1
-    params.exposeSecrets(secretsChannel.port1)
-    const initMessage: PeerInitMessage = {
-      kind: PEER_INIT_KIND,
-      secretsPort: secretsChannel.port2,
-      apiPort: apiChannel.port2,
-    }
-    spawned.postMessage(initMessage, [secretsChannel.port2, apiChannel.port2])
-    try {
-      await waitUntilReady(spawned, spawnEpoch)
-    } catch (error) {
-      if (child === spawned) {
-        spawned.terminate()
-        child = null
-      }
-      if (secretsServerPort === secretsChannel.port1) {
-        secretsServerPort = null
-      }
-      secretsChannel.port1.close()
-      apiChannel.port1.close()
-      throw error
-    }
-    if (closed || spawnEpoch !== epoch) {
-      spawned.terminate()
-      secretsChannel.port1.close()
-      apiChannel.port1.close()
-      throw fail('attach was cancelled')
-    }
-    stopPipe = pipeMessagePorts(params.pagePort, apiChannel.port1)
+  params.exposeSecrets(secretsChannel.port1)
+  const initMessage: PeerInitMessage = {
+    kind: PEER_INIT_KIND,
+    secretsPort: secretsChannel.port2,
+    apiPort: params.pagePort,
   }
+  child.postMessage(initMessage, [secretsChannel.port2, params.pagePort])
 
-  const ready = spawnAndPipe()
+  const ready = waitUntilReady().catch((error: unknown) => {
+    shutdown()
+    throw error
+  })
 
   return {
     ready,
-    reattach: () => spawnAndPipe(),
     terminate: () => {
-      closed = true
-      epoch += 1
       cancelPendingReady?.()
-      shutdownChild()
-      params.pagePort.close()
+      shutdown()
     },
   }
 }

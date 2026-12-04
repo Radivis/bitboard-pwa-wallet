@@ -25,11 +25,10 @@ export type SameMnemonicSearchResult =
 export interface EncryptionService {
   /**
    * Spawns `peer` and keeps the secrets port inside this worker.
-   * `pagePort` is the public API only. The page keeps the other end of that channel.
+   * `pagePort` goes to the child as its public API endpoint. The page keeps the other end.
+   * After a failed attach the page needs a new channel: `pagePort` went to the failed child.
    */
   attachPeerWorker(peer: HostedPeerKind, pagePort: MessagePort): Promise<void>
-  /** Spawns `peer` again on the page port from the last attach. */
-  reattachPeerWorker(peer: HostedPeerKind): Promise<void>
   terminatePeerWorker(peer: HostedPeerKind): Promise<void>
   beginSecretsSession(password: string): Promise<void>
   endSecretsSession(): Promise<void>

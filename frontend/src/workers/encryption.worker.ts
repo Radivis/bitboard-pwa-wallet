@@ -116,14 +116,6 @@ function spawnPeer(peer: HostedPeerKind) {
   return worker
 }
 
-function peerSession(peer: HostedPeerKind): HostedPeerSession {
-  const session = hostedPeers.get(peer)
-  if (session == null) {
-    throw new Error(`${hostedPeerLabel(peer)} worker has no page port to reattach`)
-  }
-  return session
-}
-
 const encryptionService: EncryptionService = {
   async attachPeerWorker(peer: HostedPeerKind, pagePort: MessagePort): Promise<void> {
     const hostedPeer = requireHostedPeerKind(peer)
@@ -138,11 +130,6 @@ const encryptionService: EncryptionService = {
     })
     hostedPeers.set(hostedPeer, session)
     await session.ready
-  },
-
-  async reattachPeerWorker(peer: HostedPeerKind): Promise<void> {
-    const hostedPeer = requireHostedPeerKind(peer)
-    await peerSession(hostedPeer).reattach()
   },
 
   async terminatePeerWorker(peer: HostedPeerKind): Promise<void> {

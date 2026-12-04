@@ -38,7 +38,7 @@ Regtest / Signet / Testnet mode: Built-in via BDK configs
 
 ### Wallet flow
 
-UI (React routes) → Zustand stores (`cryptoStore`, `walletStore`) → `getCryptoWorker()` (Comlink proxy on a page `MessagePort`) → pipe inside the encryption worker → `crypto.worker.ts` → WASM `bitboard_crypto` (thread-local wallet state). The encryption worker keeps the secrets port. Sync and broadcast hit Esplora from inside WASM via `EsploraClient` and `WasmSleeper`. See [Workers and channels](#workers-and-channels).
+UI (React routes) → Zustand stores (`cryptoStore`, `walletStore`) → `getCryptoWorker()` (Comlink proxy on a page `MessagePort` whose other end the encryption worker handed to the child) → `crypto.worker.ts` → WASM `bitboard_crypto` (thread-local wallet state). The encryption worker keeps the secrets port. Sync and broadcast hit Esplora from inside WASM via `EsploraClient` and `WasmSleeper`. See [Workers and channels](#workers-and-channels).
 
 ### Persistence flow
 
@@ -94,7 +94,7 @@ flowchart TB
 
 **Page-owned workers.** The page constructs the `Worker` and Comlink talks to `expose()` on that worker’s global scope.
 
-- **Encryption worker** (`frontend/src/workers/encryption.worker.ts`). `main.tsx` imports `encryption-worker-bootstrap.ts`, which registers the constructor. `getEncryptionWorker()` in `encryption-factory.ts` calls that constructor and wraps the worker. The page-facing API is `EncryptionService`: session start and end, `encryptData`, ciphertext checks, near-zero unwrap, mnemonic reveal, split-secret re-encryption, backup-manifest sign and verify, and `attachPeerWorker` / `reattachPeerWorker` / `terminatePeerWorker`. It does not include `decrypt`, `decryptData`, `decryptDataWithPassword`, `deriveKeyBytes`, or `setSecretsPort`.
+- **Encryption worker** (`frontend/src/workers/encryption.worker.ts`). `main.tsx` imports `encryption-worker-bootstrap.ts`, which registers the constructor. `getEncryptionWorker()` in `encryption-factory.ts` calls that constructor and wraps the worker. The page-facing API is `EncryptionService`: session start and end, `encryptData`, ciphertext checks, near-zero unwrap, mnemonic reveal, split-secret re-encryption, backup-manifest sign and verify, and `attachPeerWorker` / `terminatePeerWorker`. It does not include `decrypt`, `decryptData`, `decryptDataWithPassword`, `deriveKeyBytes`, or `setSecretsPort`.
 - **Lab worker** (`frontend/src/workers/lab.worker.ts`), spawned by `lab-factory.ts`. It has no secrets channel. Lab state is loaded and saved on the main thread.
 
 **Hosted rail workers.** Crypto, Arkade, Bark, and Lightning (`HOSTED_PEER_KINDS` in `hosted-peer-kind.ts`). The page never receives their `Worker` object and never receives the secrets port.
@@ -104,36 +104,28 @@ flowchart TB
 `createHostedPeerConnection` runs on the page:
 
 1. It creates a `MessageChannel`.
-2. It wraps port 2 as the Comlink proxy. Rail factories and `cryptoStore` keep that proxy.
+2. It wraps port 2 as the Comlink proxy. Rail factories return that proxy. `cryptoStore` asks the factory on every call, because a retry replaces it.
 3. It transfers port 1 to `encryptionWorker.attachPeerWorker(peer, pagePort)`.
 
 The encryption worker (`openHostedPeer` in `connect-hosted-peer.ts`) then:
 
 1. Spawns the child from a static `new Worker(new URL(...))` in `hosted-peer-spawn.ts`. The peer name is checked against `HOSTED_PEER_KINDS` before that switch runs.
 2. Creates the **secrets** `MessageChannel`. It exposes `SecretsChannelService` on port 1 and transfers port 2 to the child. `decrypt` and `encrypt` on that service return plaintext. The service also has `beginSession`, `endSession`, and `isSessionActive`.
-3. Creates the **API** `MessageChannel`. It transfers port 2 to the child and keeps port 1.
-4. Posts `{ kind: 'peer-init', secretsPort, apiPort }` with both ports in the transfer list.
-5. Waits for `{ kind: 'peer-ready' }` (30 seconds, or the child’s `error` event).
-6. Pipes the page port to the API channel’s port 1 (`pipeMessagePorts`). The pipe forwards each message to the opposite end and transfers `ArrayBuffer`s and `MessagePort`s again, because Comlink has already detached them. Stopping the pipe closes the child side only, so the page proxy stays usable.
+3. Posts `{ kind: 'peer-init', secretsPort, apiPort }` to the child. `apiPort` is the page port itself. Both ports are in the transfer list, so the encryption worker keeps only the secrets server end.
+4. Waits for `{ kind: 'peer-ready' }` (30 seconds, or the child’s `error` event). `terminatePeerWorker` cancels that wait at once.
 
 The child (`bindPeerPageEndpoint`) does not call `expose()` on `self`. The parent delivers `peer-init` on that global. On `peer-init` the child installs the secrets port as a Comlink client, exposes the public service on the API port with `setSecretsPort` removed, then posts `peer-ready`.
 
-After `peer-ready`, a page call travels page proxy → page port → pipe → API port → child. A decrypt travels child secrets client → secrets port → encryption worker. The plaintext from `decrypt` stays on that path.
+A page call travels page proxy → page port → child, without passing through the encryption worker. Calls made before `peer-ready` wait in the port's queue, and the queue moves with the port. A decrypt travels child secrets client → secrets port → encryption worker. The plaintext from `decrypt` stays on that path. Argon2id in the encryption worker therefore delays only secrets-channel calls, not other page-to-rail traffic.
 
 ```mermaid
 flowchart LR
   Proxy[Page Comlink proxy]
-  PagePort[page port]
-  Pipe[pipe in encryption worker]
-  Api[child API port]
   Child[rail worker]
   SecretsClient[secrets client]
   SecretsServer[secrets server port]
   Enc[encryption worker]
-  Proxy --- PagePort
-  PagePort --- Pipe
-  Pipe --- Api
-  Api --- Child
+  Proxy ---|page port| Child
   Child --- SecretsClient
   SecretsClient --- SecretsServer
   SecretsServer --- Enc
@@ -141,11 +133,11 @@ flowchart LR
 
 ### Why the page is not a secrets peer
 
-A `MessagePort` the page creates and passes in can always be the page’s client. The encryption worker therefore creates the secrets channel itself and transfers the client end only through `Worker.postMessage` to a child it spawned. The page’s port is a different channel, and the pipe connects it only to the public API.
+A `MessagePort` the page creates and passes in can always be the page’s client. The encryption worker therefore creates the secrets channel itself and transfers the client end only through `Worker.postMessage` to a child it spawned. The page’s port is a different channel, and the child exposes only its public API on it.
 
-### Reattach, ready, and lock
+### Retry, ready, and lock
 
-The page proxy is created once. If attach fails, the next `whenReady()` calls `reattachPeerWorker`, which spawns a new child and pipes it to the same page port. A health-poll failure marks the worker `crashed` and does not respawn it. Attach failure does not start the health poll. `terminatePeerWorker` closes the page port.
+If attach fails, the page port is gone with the failed child. The next `whenReady()` terminates that connection, including the factory's `onTerminate` resets, and creates a new connection with a new channel and proxy. Calls already made on the failed proxy are not answered. A late result from a terminated connection does not change the state of its replacement. A health-poll failure marks the worker `crashed` and does not respawn it. Attach failure does not start the health poll.
 
 `ensureSecretsChannel()` does not create ports. It waits until the crypto worker is ready, then waits for Arkade, Bark, and Lightning only when those workers already exist.
 
@@ -165,7 +157,8 @@ The encryption worker’s module graph contains the four rail-worker URLs. The A
 | --- | --- |
 | Page constructor registration | `frontend/src/workers/encryption-worker-bootstrap.ts`, `encryption-factory.ts` |
 | Page proxy and transfer of the public port | `frontend/src/workers/hosted-peer-connection.ts` |
-| Spawn, secrets port, pipe, reattach | `frontend/src/workers/connect-hosted-peer.ts`, `hosted-peer-spawn.ts`, `pipe-message-port.ts` |
+| Spawn, secrets port, API port hand-off | `frontend/src/workers/connect-hosted-peer.ts`, `hosted-peer-spawn.ts` |
+| Retry and health | `frontend/src/workers/rail-worker-controller.ts` |
 | Child init | `frontend/src/workers/peer-page-endpoint.ts` |
 | Secrets API | `frontend/src/workers/secrets-channel-types.ts`, `encryption-secrets-session-api.ts` |
 | Wait until the secrets port is installed | `frontend/src/workers/secrets-channel.ts` |

@@ -66,8 +66,21 @@ function fakeChild(options?: { failWith?: string; silent?: boolean }) {
   }
 }
 
+function closeSpiesForExposedPorts(): {
+  exposeSecrets: (port: MessagePort) => void
+  closeSpies: ReturnType<typeof vi.fn>[]
+} {
+  const closeSpies: ReturnType<typeof vi.fn>[] = []
+  return {
+    exposeSecrets: (port) => {
+      closeSpies.push(vi.spyOn(port, 'close') as unknown as ReturnType<typeof vi.fn>)
+    },
+    closeSpies,
+  }
+}
+
 describe('openHostedPeer', () => {
-  it('gives the child the secrets client and keeps the page port for the public API', async () => {
+  it('hands the page port to the child as its API port and keeps the secrets server end', async () => {
     const page = new MessageChannel()
     const secretsPorts: MessagePort[] = []
     const spawned = fakeChild()
@@ -84,13 +97,14 @@ describe('openHostedPeer', () => {
 
     const init = spawned.recorded[0]
     expect(init.message.kind).toBe(PEER_INIT_KIND)
+    // Identity checks: a MessagePort diff overflows Vitest's formatter.
+    expect(init.message.apiPort === page.port1).toBe(true)
     expect(init.transfer).toHaveLength(2)
-    expect(init.transfer[0]).toBe(init.message.secretsPort)
-    expect(init.transfer[1]).toBe(init.message.apiPort)
-    expect(init.transfer.includes(page.port1)).toBe(false)
+    expect(init.transfer[0] === init.message.secretsPort).toBe(true)
+    expect(init.transfer[1] === page.port1).toBe(true)
     expect(secretsPorts).toHaveLength(1)
-    expect(secretsPorts[0]).not.toBe(page.port1)
-    expect(secretsPorts[0]).not.toBe(init.message.secretsPort)
+    expect(secretsPorts[0] === page.port1).toBe(false)
+    expect(secretsPorts[0] === init.message.secretsPort).toBe(false)
 
     const secretRoundTrip = new Promise<string>((resolve) => {
       init.message.secretsPort.addEventListener('message', (event) => resolve(event.data as string), {
@@ -109,39 +123,6 @@ describe('openHostedPeer', () => {
     })
     page.port2.postMessage('public-call')
     await expect(apiRoundTrip).resolves.toBe('public-call')
-  })
-
-  it('reattaches a new child to the same page port after the first child fails', async () => {
-    const page = new MessageChannel()
-    const first = fakeChild({ failWith: 'boot failed' })
-    const second = fakeChild()
-    const spawn = vi
-      .fn<() => HostedPeerChild>()
-      .mockReturnValueOnce(first.child)
-      .mockReturnValueOnce(second.child)
-    const session = openHostedPeer({
-      peer: 'bark',
-      pagePort: page.port1,
-      spawn,
-      exposeSecrets: () => {},
-      readyTimeoutMs: 50,
-    })
-
-    await expect(session.ready).rejects.toThrow('Bark worker failed to start: boot failed')
-    expect(first.wasTerminated()).toBe(true)
-
-    await session.reattach()
-    const apiRoundTrip = new Promise<string>((resolve) => {
-      second.recorded[0].message.apiPort.addEventListener(
-        'message',
-        (event) => resolve(event.data as string),
-        { once: true },
-      )
-      second.recorded[0].message.apiPort.start()
-    })
-    page.port2.postMessage('after-retry')
-    await expect(apiRoundTrip).resolves.toBe('after-retry')
-    expect(page.port1).toBeTruthy()
   })
 
   it('terminate rejects a pending attach at once', async () => {
@@ -163,58 +144,37 @@ describe('openHostedPeer', () => {
     expect(loading.wasTerminated()).toBe(true)
   })
 
-  it('reattach rejects the superseded attach at once', async () => {
+  it('a child that fails to load is terminated and its secrets server port is closed', async () => {
     const page = new MessageChannel()
-    const loading = fakeChild({ silent: true })
-    const replacement = fakeChild()
-    const spawn = vi
-      .fn<() => HostedPeerChild>()
-      .mockReturnValueOnce(loading.child)
-      .mockReturnValueOnce(replacement.child)
+    const broken = fakeChild({ failWith: 'boot failed' })
+    const { exposeSecrets, closeSpies } = closeSpiesForExposedPorts()
     const session = openHostedPeer({
-      peer: 'crypto',
+      peer: 'bark',
       pagePort: page.port1,
-      spawn,
-      exposeSecrets: () => {},
-      readyTimeoutMs: SLOW_READY_TIMEOUT_MS,
+      spawn: () => broken.child,
+      exposeSecrets,
     })
 
-    const reattached = session.reattach()
-
-    await expect(rejectionWithin(session.ready, PROMPT_SETTLE_MS)).resolves.toBe(
-      'Crypto worker failed to start: attach was cancelled',
-    )
-    await expect(reattached).resolves.toBeUndefined()
-    expect(loading.wasTerminated()).toBe(true)
-    expect(replacement.wasTerminated()).toBe(false)
+    await expect(session.ready).rejects.toThrow('Bark worker failed to start: boot failed')
+    expect(broken.wasTerminated()).toBe(true)
+    expect(closeSpies[0]).toHaveBeenCalled()
   })
 
-  it('a superseded attach leaves the newer secrets port for terminate to close', async () => {
+  it('terminate after ready stops the child and closes the secrets server port', async () => {
     const page = new MessageChannel()
-    const loading = fakeChild({ silent: true })
-    const replacement = fakeChild()
-    const spawn = vi
-      .fn<() => HostedPeerChild>()
-      .mockReturnValueOnce(loading.child)
-      .mockReturnValueOnce(replacement.child)
-    const secretsServerPorts: MessagePort[] = []
+    const running = fakeChild()
+    const { exposeSecrets, closeSpies } = closeSpiesForExposedPorts()
     const session = openHostedPeer({
       peer: 'lightning',
       pagePort: page.port1,
-      spawn,
-      exposeSecrets: (port) => {
-        secretsServerPorts.push(port)
-      },
-      readyTimeoutMs: PROMPT_SETTLE_MS,
+      spawn: () => running.child,
+      exposeSecrets,
     })
-
-    const reattached = session.reattach()
-    await expect(session.ready).rejects.toThrow('Lightning worker failed to start')
-    await reattached
-    const closeNewerSecretsPort = vi.spyOn(secretsServerPorts[1], 'close')
+    await session.ready
 
     session.terminate()
 
-    expect(closeNewerSecretsPort).toHaveBeenCalled()
+    expect(running.wasTerminated()).toBe(true)
+    expect(closeSpies[0]).toHaveBeenCalled()
   })
 })

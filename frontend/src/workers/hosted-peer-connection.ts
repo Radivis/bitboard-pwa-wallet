@@ -1,18 +1,15 @@
-import { transfer, wrap, type Remote } from 'comlink'
+import { transfer, wrap } from 'comlink'
 import type { HostedPeerKind } from '@/workers/hosted-peer-kind'
 import { getEncryptionWorker } from '@/workers/encryption-factory'
+import type { RailWorkerConnection } from '@/workers/rail-worker-controller'
 
-export interface HostedPeerConnection<TService> {
-  proxy: Remote<TService>
-  ready: Promise<void>
-  retry: () => Promise<void>
-  terminate: () => void
-}
+export type HostedPeerConnection<TService> = RailWorkerConnection<TService>
 
 /**
  * Page-facing proxy for a rail worker.
- * The MessageChannel stays on the page. The encryption worker keeps the other end
- * and opens the secrets port only toward the child it spawns.
+ * The page keeps one end of a MessageChannel. The encryption worker hands the other end
+ * to the child it spawns, so calls go straight to the child. The secrets port stays
+ * between the encryption worker and the child.
  */
 export function createHostedPeerConnection<TService>(
   peer: HostedPeerKind,
@@ -23,8 +20,8 @@ export function createHostedPeerConnection<TService>(
   return {
     proxy,
     ready,
-    retry: () => getEncryptionWorker().reattachPeerWorker(peer),
     terminate: () => {
+      channel.port2.close()
       void getEncryptionWorker()
         .terminatePeerWorker(peer)
         .catch((error: unknown) => {

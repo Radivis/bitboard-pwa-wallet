@@ -1,38 +1,44 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createRailWorkerController,
   type RailWorkerConnection,
 } from '@/workers/rail-worker-controller'
 
+type TestProxy = { ping: () => Promise<boolean> }
+
 describe('rail worker controller attach retry', () => {
-  it('retries a failed child on the same page proxy', async () => {
-    let attempts = 0
-    const proxy = { ping: async () => true }
+  it('replaces a failed connection with a new one on the next whenReady', async () => {
+    const proxies: TestProxy[] = []
+    const terminated: TestProxy[] = []
+    const onTerminate = vi.fn()
     const controller = createRailWorkerController({
       logPrefix: 'test',
       workerName: 'Test',
-      createConnection: (): RailWorkerConnection<typeof proxy> => {
-        attempts += 1
+      createConnection: (): RailWorkerConnection<TestProxy> => {
+        const proxy = { ping: async () => true }
+        proxies.push(proxy)
         const ready =
-          attempts === 1 ? Promise.reject(new Error('port setup failed')) : Promise.resolve()
+          proxies.length === 1 ? Promise.reject(new Error('port setup failed')) : Promise.resolve()
         return {
           proxy,
           ready,
-          retry: () => {
-            attempts += 1
-            return Promise.resolve()
+          terminate: () => {
+            terminated.push(proxy)
           },
-          terminate: () => {},
         }
       },
+      onTerminate,
     })
 
     await expect(controller.whenReady()).rejects.toThrow('port setup failed')
-    expect(controller.get()).toBe(proxy)
+    expect(controller.get()).toBe(proxies[0])
     await expect(controller.whenReady()).resolves.toBeUndefined()
     await expect(controller.whenReady()).resolves.toBeUndefined()
-    expect(attempts).toBe(2)
-    expect(controller.get()).toBe(proxy)
+
+    expect(proxies).toHaveLength(2)
+    expect(terminated).toEqual([proxies[0]])
+    expect(onTerminate).toHaveBeenCalledTimes(1)
+    expect(controller.get()).toBe(proxies[1])
   })
 })
 
@@ -59,7 +65,6 @@ function flushTasks(): Promise<void> {
 describe('rail worker controller after terminate', () => {
   it('ignores a ready rejection from a connection that was already terminated', async () => {
     const readies: Deferred[] = []
-    let retries = 0
     const proxy = { ping: async () => true }
     const controller = createRailWorkerController({
       logPrefix: 'test',
@@ -70,9 +75,6 @@ describe('rail worker controller after terminate', () => {
         return {
           proxy,
           ready: ready.promise,
-          retry: async () => {
-            retries += 1
-          },
           terminate: () => {},
         }
       },
@@ -90,6 +92,6 @@ describe('rail worker controller after terminate', () => {
     await controller.whenReady()
 
     expect(controller.getHealthStatus().status).toBe('healthy')
-    expect(retries).toBe(0)
+    expect(readies).toHaveLength(2)
   })
 })

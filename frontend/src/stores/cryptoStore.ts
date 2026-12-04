@@ -233,11 +233,13 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
     workerError: null,
 
     _getWorker: () => {
-      let worker = get()._worker;
-      if (!worker) {
-        worker = getCryptoWorker();
-        set({ _worker: worker });
+      // A failed attach is retried with a new proxy, so always ask the factory.
+      const worker = getCryptoWorker();
+      const cachedWorker = get()._worker;
+      if (cachedWorker === worker) return worker;
+      set({ _worker: worker });
 
+      if (!cachedWorker) {
         onWorkerHealthChange((status, error) => {
           set({ workerHealth: status, workerError: error });
         });

@@ -9,8 +9,6 @@ export interface RailWorkerService {
 export interface RailWorkerConnection<TService> {
   proxy: Remote<TService>
   ready: Promise<void>
-  /** Opens the peer again on the same page port. */
-  retry: () => Promise<void>
   terminate: () => void
 }
 
@@ -19,7 +17,7 @@ interface RailWorkerState<TService> {
   status: RailWorkerHealthStatus
   lastError: string | null
   pollTimer: ReturnType<typeof setInterval> | null
-  /** True when the page port is up but the child failed to start. The next whenReady retries. */
+  /** True when the child failed to start. The next whenReady replaces the connection. */
   attachFailed: boolean
   ready: Promise<void>
 }
@@ -114,8 +112,8 @@ export function createRailWorkerController<TService extends RailWorkerService>(
   /** A terminated or retried attach can settle late. Only the current one may change state. */
   function watchReady(owner: RailWorkerState<TService>) {
     const ready = owner.ready
-    // Retry swaps `owner.ready` in place. Today a retry starts only after this promise has
-    // settled, so the second clause never fails; it guards a retry that starts mid-attach.
+    // Each attach gets its own state and `owner.ready` is never reassigned, so the second
+    // clause cannot fail today. It guards a future retry that reuses the state in place.
     const ownsCurrentAttach = () => state === owner && owner.ready === ready
     ready.then(
       () => {
@@ -179,14 +177,10 @@ export function createRailWorkerController<TService extends RailWorkerService>(
       return state!.ready
     }
     if (state.attachFailed) {
-      stopHealthPolling()
-      state.attachFailed = false
-      state.status = 'initializing'
-      state.lastError = null
-      const ready = state.connection.retry()
-      state.ready = ready
-      watchReady(state)
-      return ready
+      // The failed child took the page port with it, so the retry needs a new channel and proxy.
+      terminate()
+      start()
+      return state!.ready
     }
     return state.ready
   }
