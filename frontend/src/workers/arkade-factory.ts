@@ -13,7 +13,7 @@ export type ArkadeWorkerHealthStatus = RailWorkerHealthStatus
 const arkadeWorker = createRailWorkerController<ArkadeService>({
   logPrefix: 'arkade-factory',
   workerName: 'Arkade',
-  createConnection: () => createHostedPeerConnection<ArkadeService>('arkade'),
+  createConnection: (callbacks) => createHostedPeerConnection<ArkadeService>('arkade', callbacks),
   onTerminate: () => {
     resetArkadePersistenceChannel()
     resetArkadeWorkerSecretsChannel()

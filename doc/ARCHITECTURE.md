@@ -114,7 +114,9 @@ The encryption worker (`openHostedPeer` in `connect-hosted-peer.ts`) then:
 3. Posts `{ kind: 'peer-init', secretsPort, apiPort }` to the child. `apiPort` is the page port itself. Both ports are in the transfer list, so the encryption worker keeps only the secrets server end.
 4. Waits for `{ kind: 'peer-ready' }` (30 seconds, or the child’s `error` event). `terminatePeerWorker` cancels that wait at once.
 
-The child (`bindPeerPageEndpoint`) does not call `expose()` on `self`. The parent delivers `peer-init` on that global. On `peer-init` the child installs the secrets port as a Comlink client, exposes the public service on the API port with `setSecretsPort` removed, then posts `peer-ready`.
+The child (`bindPeerPageEndpoint`) does not call `expose()` on `self`. The parent delivers `peer-init` on that global. On `peer-init` the child installs the secrets port as a Comlink client, exposes the public service on the API port with `setSecretsPort` removed, then posts `peer-ready`. When Vitest imports a rail worker module on the page, `bindPeerPageEndpoint` exposes the service on `window` for unit tests. In any other mode it throws, because Comlink's default endpoint answers any origin.
+
+The page does not own the child's `Worker`, so it never receives the child's `error` events. After `peer-init` the child posts `{ kind: 'peer-error', message }` on the API port for each uncaught error (`peer-crash-report.ts`). Comlink ignores the message because it has no `id`. The page connection passes it, and any `messageerror` on that port, to the controller, which marks the worker `crashed`.
 
 A page call travels page proxy → page port → child, without passing through the encryption worker. Calls made before `peer-ready` wait in the port's queue, and the queue moves with the port. A decrypt travels child secrets client → secrets port → encryption worker. The plaintext from `decrypt` stays on that path. Argon2id in the encryption worker therefore delays only secrets-channel calls, not other page-to-rail traffic.
 
@@ -137,7 +139,7 @@ A `MessagePort` the page creates and passes in can always be the page’s client
 
 ### Retry, ready, and lock
 
-If attach fails, the page port is gone with the failed child. The next `whenReady()` terminates that connection, including the factory's `onTerminate` resets, and creates a new connection with a new channel and proxy. Calls already made on the failed proxy are not answered. A late result from a terminated connection does not change the state of its replacement. A health-poll failure marks the worker `crashed` and does not respawn it. Attach failure does not start the health poll.
+If attach fails, the page port is gone with the failed child. The next `whenReady()` terminates that connection, including the factory's `onTerminate` resets, and creates a new connection with a new channel and proxy. Calls already made on the failed proxy are not answered. A late result from a terminated connection does not change the state of its replacement. A health-poll failure or a crash report marks the worker `crashed` and does not respawn it. The next successful poll sets it back to `healthy`. A crash report from a terminated connection is ignored. Attach failure does not start the health poll.
 
 `ensureSecretsChannel()` does not create ports. It waits until the crypto worker is ready, then waits for Arkade, Bark, and Lightning only when those workers already exist.
 
@@ -160,6 +162,7 @@ The encryption worker’s module graph contains the four rail-worker URLs. The A
 | Spawn, secrets port, API port hand-off | `frontend/src/workers/connect-hosted-peer.ts`, `hosted-peer-spawn.ts` |
 | Retry and health | `frontend/src/workers/rail-worker-controller.ts` |
 | Child init | `frontend/src/workers/peer-page-endpoint.ts` |
+| Child crash reports to the page | `frontend/src/workers/peer-crash-report.ts` |
 | Secrets API | `frontend/src/workers/secrets-channel-types.ts`, `encryption-secrets-session-api.ts` |
 | Wait until the secrets port is installed | `frontend/src/workers/secrets-channel.ts` |
 | Ciphertext host | `frontend/src/workers/encrypted-secrets-host-channel.ts` |

@@ -55,9 +55,14 @@ test.describe('content security policy', () => {
     const shellViolations = await recordedViolations(page)
 
     await page.goto('/guides/how-to-get-bitcoin/exchanges/1')
-    await expect(
-      page.getByRole('img', { name: 'Comparing crypto exchanges on a laptop' }),
-    ).toBeVisible()
+    const guideImage = page.getByRole('img', { name: 'Comparing crypto exchanges on a laptop' })
+    await expect(guideImage).toBeVisible()
+    // The report for an image is raised when its request starts, so it exists once the image has loaded.
+    await expect
+      .poll(() =>
+        guideImage.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+      )
+      .toBe(true)
     const guideViolations = await recordedViolations(page)
 
     const imageViolations = [...shellViolations, ...guideViolations].filter((violation) =>

@@ -10,7 +10,8 @@ import { createRailWorkerController } from '@/workers/rail-worker-controller'
 const lightningWorker = createRailWorkerController<LightningService>({
   logPrefix: 'lightning-factory',
   workerName: 'Lightning',
-  createConnection: () => createHostedPeerConnection<LightningService>('lightning'),
+  createConnection: (callbacks) =>
+    createHostedPeerConnection<LightningService>('lightning', callbacks),
   onTerminate: () => {
     rejectPendingLightningWorkerCalls()
     resetLightningPersistenceChannel()

@@ -11,7 +11,7 @@ export type WorkerHealthStatus = RailWorkerHealthStatus
 const cryptoWorker = createRailWorkerController<CryptoService>({
   logPrefix: 'crypto-factory',
   workerName: 'Crypto',
-  createConnection: () => createHostedPeerConnection<CryptoService>('crypto'),
+  createConnection: (callbacks) => createHostedPeerConnection<CryptoService>('crypto', callbacks),
 })
 
 export function waitForCryptoWorkerHealthy(): Promise<void> {

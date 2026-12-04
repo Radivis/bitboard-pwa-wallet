@@ -62,6 +62,46 @@ function flushTasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0))
 }
 
+describe('rail worker controller crash reports', () => {
+  function controllerWithCrashReports() {
+    const crashReporters: ((message: string) => void)[] = []
+    const controller = createRailWorkerController({
+      logPrefix: 'test',
+      workerName: 'Test',
+      createConnection: ({ onCrash }): RailWorkerConnection<TestProxy> => {
+        crashReporters.push(onCrash)
+        return { proxy: { ping: async () => true }, ready: Promise.resolve(), terminate: () => {} }
+      },
+    })
+    return { controller, crashReporters }
+  }
+
+  it('a crash report from the current connection marks the worker crashed', async () => {
+    const { controller, crashReporters } = controllerWithCrashReports()
+    await controller.whenReady()
+    await flushTasks()
+
+    crashReporters[0]('Uncaught TypeError: boom')
+
+    expect(controller.getHealthStatus()).toEqual({
+      status: 'crashed',
+      lastError: 'Uncaught TypeError: boom',
+    })
+  })
+
+  it('a crash report from a terminated connection is ignored', async () => {
+    const { controller, crashReporters } = controllerWithCrashReports()
+    await controller.whenReady()
+    controller.terminate()
+    await controller.whenReady()
+    await flushTasks()
+
+    crashReporters[0]('Uncaught TypeError: from the old child')
+
+    expect(controller.getHealthStatus()).toEqual({ status: 'healthy', lastError: null })
+  })
+})
+
 describe('rail worker controller after terminate', () => {
   it('ignores a ready rejection from a connection that was already terminated', async () => {
     const readies: Deferred[] = []

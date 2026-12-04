@@ -12,6 +12,11 @@ export interface RailWorkerConnection<TService> {
   terminate: () => void
 }
 
+export interface RailWorkerConnectionCallbacks {
+  /** An uncaught error in the worker, or a reply the page could not deserialize. */
+  onCrash: (message: string) => void
+}
+
 interface RailWorkerState<TService> {
   connection: RailWorkerConnection<TService>
   status: RailWorkerHealthStatus
@@ -31,7 +36,7 @@ export interface RailWorkerControllerOptions<TService extends RailWorkerService>
   logPrefix: string
   /** Display name used in thrown errors, for example `Arkade`. */
   workerName: string
-  createConnection: () => RailWorkerConnection<TService>
+  createConnection: (callbacks: RailWorkerConnectionCallbacks) => RailWorkerConnection<TService>
   /** Runs on every terminate, including when no worker is alive. */
   onTerminate?: () => void
 }
@@ -137,9 +142,18 @@ export function createRailWorkerController<TService extends RailWorkerService>(
     )
   }
 
+  function reportCrash(owner: RailWorkerState<TService> | null, message: string) {
+    if (owner == null || state !== owner) return
+    console.error(`[${options.logPrefix}] Worker error:`, message)
+    setStatus('crashed', message)
+  }
+
   function start() {
-    const connection = options.createConnection()
-    state = {
+    let owner: RailWorkerState<TService> | null = null
+    const connection = options.createConnection({
+      onCrash: (message) => reportCrash(owner, message),
+    })
+    owner = {
       connection,
       status: 'initializing',
       lastError: null,
@@ -147,7 +161,8 @@ export function createRailWorkerController<TService extends RailWorkerService>(
       attachFailed: false,
       ready: connection.ready,
     }
-    watchReady(state)
+    state = owner
+    watchReady(owner)
   }
 
   function getHealthStatus(): { status: RailWorkerHealthStatus; lastError: string | null } {

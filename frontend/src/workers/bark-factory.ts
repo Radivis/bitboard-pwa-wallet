@@ -13,7 +13,7 @@ export type BarkWorkerHealthStatus = RailWorkerHealthStatus
 const barkWorker = createRailWorkerController<BarkService>({
   logPrefix: 'bark-factory',
   workerName: 'Bark',
-  createConnection: () => createHostedPeerConnection<BarkService>('bark'),
+  createConnection: (callbacks) => createHostedPeerConnection<BarkService>('bark', callbacks),
   onTerminate: () => {
     resetBarkPersistenceChannel()
     resetBarkWorkerSecretsChannel()

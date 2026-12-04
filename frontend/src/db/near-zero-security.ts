@@ -1,6 +1,7 @@
 import type { Kysely } from 'kysely'
 import type { Database } from './schema'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
+import { base64ToBytes, bytesToBase64 } from '@/lib/shared/base64-bytes'
 import {
   encryptDataWithPassword,
   passwordOpensCiphertext,
@@ -31,28 +32,11 @@ export { NEAR_ZERO_WRAPPER_PASSWORD } from '@/workers/near-zero-session-secret'
 export const NEAR_ZERO_SETTINGS_KEY_ACTIVE = 'near_zero_security_active'
 export const NEAR_ZERO_SETTINGS_KEY_WRAPPED = 'near_zero_wrapped_session_secret'
 
-function uint8ToBase64(bytes: Uint8Array): string {
-  let binary = ''
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i])
-  }
-  return btoa(binary)
-}
-
-function base64ToUint8(b64: string): Uint8Array {
-  const binary = atob(b64)
-  const decodedBytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) {
-    decodedBytes[i] = binary.charCodeAt(i)
-  }
-  return decodedBytes
-}
-
 export function serializeEncryptedBlobForSettings(blob: EncryptedBlob): string {
   return JSON.stringify({
-    ciphertext: uint8ToBase64(blob.ciphertext),
-    iv: uint8ToBase64(blob.iv),
-    salt: uint8ToBase64(blob.salt),
+    ciphertext: bytesToBase64(blob.ciphertext),
+    iv: bytesToBase64(blob.iv),
+    salt: bytesToBase64(blob.salt),
     kdfPhc: blob.kdfPhc,
   })
 }
@@ -67,9 +51,9 @@ export function deserializeEncryptedBlobFromSettings(json: string): EncryptedBlo
     throw new Error('Settings encrypted blob is missing kdfPhc')
   }
   return {
-    ciphertext: base64ToUint8(ciphertext),
-    iv: base64ToUint8(iv),
-    salt: base64ToUint8(salt),
+    ciphertext: base64ToBytes(ciphertext),
+    iv: base64ToBytes(iv),
+    salt: base64ToBytes(salt),
     kdfPhc,
   }
 }

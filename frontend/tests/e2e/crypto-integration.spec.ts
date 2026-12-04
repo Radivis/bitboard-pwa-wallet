@@ -174,49 +174,33 @@ test.describe('Crypto Worker Integration', () => {
   })
 
   test('encryption worker does not expose payload decrypt or raw key bytes', async ({ page }) => {
-    // Comlink looks the name up on the exposed object and calls it with `.apply`.
-    // A missing method throws this, and the name is not in the message.
-    // setSecretsPort is called with no port: a MessagePort cannot be cloned unless it is
-    // transferred, so the browser would reject the call before the worker could answer.
-    const comlinkMissingMethod = "Cannot read properties of undefined (reading 'apply')"
-    const result = await page.evaluate(async () => {
-      const { getEncryptionWorker } = await import('/src/workers/encryption-factory')
-      const worker = getEncryptionWorker() as unknown as Record<
-        string,
-        (...args: unknown[]) => Promise<unknown>
-      >
-      const salt = new Uint8Array(16).fill(42)
-      const blob = {
-        ciphertext: new Uint8Array([1]),
-        iv: new Uint8Array(12),
-        salt,
-        kdfPhc: '$argon2id$v=19$m=65536,t=3,p=4',
-      }
-      async function rejectionOf(call: () => Promise<unknown>): Promise<string> {
-        try {
-          await call()
-          return ''
-        } catch (error) {
-          return error instanceof Error ? error.message : String(error)
+    // Awaiting a property on a Comlink proxy reads it from the worker. A missing name reads
+    // as undefined. A method is a function, which cannot be cloned, so the read rejects.
+    const removedMethods = ['deriveKeyBytes', 'setSecretsPort', 'decryptData', 'decryptDataWithPassword']
+    const presentMethod = 'isSecretsSessionActive'
+    const result = await page.evaluate(
+      async ({ names }) => {
+        const { getEncryptionWorker } = await import('/src/workers/encryption-factory')
+        const worker = getEncryptionWorker() as unknown as Record<string, Promise<unknown>>
+        async function exposedAs(name: string): Promise<'missing' | 'present'> {
+          try {
+            return (await worker[name]) === undefined ? 'missing' : 'present'
+          } catch {
+            return 'present'
+          }
         }
-      }
-      return {
-        sessionProbe: await rejectionOf(() => worker.isSecretsSessionActive()),
-        deriveKeyBytes: await rejectionOf(() =>
-          worker.deriveKeyBytes('testpassword', salt, blob.kdfPhc),
-        ),
-        setSecretsPort: await rejectionOf(() => worker.setSecretsPort()),
-        decryptData: await rejectionOf(() => worker.decryptData(blob)),
-        decryptDataWithPassword: await rejectionOf(() =>
-          worker.decryptDataWithPassword('testpassword', blob),
-        ),
-      }
-    })
+        const readings: Record<string, 'missing' | 'present'> = {}
+        for (const name of names) {
+          readings[name] = await exposedAs(name)
+        }
+        return readings
+      },
+      { names: [presentMethod, ...removedMethods] },
+    )
 
-    expect(result.sessionProbe).toBe('')
-    expect(result.deriveKeyBytes).toBe(comlinkMissingMethod)
-    expect(result.setSecretsPort).toBe(comlinkMissingMethod)
-    expect(result.decryptData).toBe(comlinkMissingMethod)
-    expect(result.decryptDataWithPassword).toBe(comlinkMissingMethod)
+    expect(result[presentMethod]).toBe('present')
+    for (const name of removedMethods) {
+      expect(result[name], name).toBe('missing')
+    }
   })
 })

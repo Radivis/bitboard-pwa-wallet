@@ -8,6 +8,8 @@ type EncryptionWorkerConstructor = () => Worker
  * `/src/workers/encryption-factory.ts` as two module instances. The page bootstrap
  * registers on one of them. E2E probes import the other. The constructor has to live
  * on the page, not in one module's closure.
+ * Only the constructor is shared. Each module instance still starts its own encryption
+ * worker, so an e2e probe talks to a second worker that has no secrets session.
  */
 export const ENCRYPTION_WORKER_CONSTRUCTOR = Symbol.for(
   'bitboard.encryptionWorkerConstructor',
