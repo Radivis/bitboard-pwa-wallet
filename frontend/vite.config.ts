@@ -27,6 +27,19 @@ function sanitizeWorkboxCacheIdSegment(version: string): string {
 
 const workboxCacheId = `bitboard-wallet-${sanitizeWorkboxCacheIdSegment(readBitboardWalletVersion())}`
 
+/** Same directive string Vercel sends. Only the dev server sends it report-only. */
+function walletContentSecurityPolicy(): string {
+  const vercelConfig = JSON.parse(
+    fs.readFileSync(path.join(projectRoot, 'vercel.json'), 'utf8'),
+  ) as {
+    headers?: { source: string; headers?: { key: string; value: string }[] }[]
+  }
+  const globalHeaders = vercelConfig.headers?.find((rule) => rule.source === '/(.*)')?.headers
+  const policy = globalHeaders?.find((header) => header.key === 'Content-Security-Policy')
+  if (policy != null) return policy.value
+  throw new Error('frontend/vercel.json is missing a global Content-Security-Policy')
+}
+
 const ARKADE_SDK_VENDOR_NODE_MODULES = path.join(
   projectRoot,
   '.vendor-deps/node_modules',
@@ -318,11 +331,19 @@ export default defineConfig({
     host: process.env.E2E_DEV_SERVER_PORT ? '127.0.0.1' : undefined,
     port: Number(process.env.E2E_DEV_SERVER_PORT) || 3000,
     strictPort: process.env.E2E_DEV_SERVER_PORT != null && process.env.E2E_DEV_SERVER_PORT !== '',
+    headers: {
+      'Content-Security-Policy-Report-Only': walletContentSecurityPolicy(),
+    },
     proxy: {
       ...arkOperatorDevProxy,
       ...esploraDevProxy,
       ...fiatRatesDevProxy,
       ...faucetDevProxy,
+    },
+  },
+  preview: {
+    headers: {
+      'Content-Security-Policy': walletContentSecurityPolicy(),
     },
   },
   optimizeDeps: {

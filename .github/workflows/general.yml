@@ -226,6 +226,13 @@ jobs:
         if: always()
         run: bash scripts/stop-arkade-regtest.sh
 
+      - name: Verify production worker and CSP boundaries
+        if: success() || failure()
+        working-directory: frontend
+        run: |
+          npx vite build
+          npx playwright test --config playwright.production.config.ts
+
       - name: Upload Playwright report (on failure)
         if: failure()
         uses: actions/upload-artifact@v4

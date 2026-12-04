@@ -1,15 +1,54 @@
-import { wrap, type Remote } from 'comlink';
-import type { EncryptionService } from './encryption-api';
+import { wrap, type Remote } from 'comlink'
+import type { EncryptionService } from './encryption-api'
 
-let worker: Worker | null = null;
-let proxy: Remote<EncryptionService> | null = null;
+type EncryptionWorkerConstructor = () => Worker
+
+/**
+ * Vite's dev server treats `/src/workers/encryption-factory` and
+ * `/src/workers/encryption-factory.ts` as two module instances. The page bootstrap
+ * registers on one of them. E2E probes import the other. The constructor has to live
+ * on the page, not in one module's closure.
+ * Only the constructor is shared. Each module instance still starts its own encryption
+ * worker, so an e2e probe talks to a second worker that has no secrets session.
+ */
+export const ENCRYPTION_WORKER_CONSTRUCTOR = Symbol.for(
+  'bitboard.encryptionWorkerConstructor',
+)
+
+type EncryptionWorkerConstructorSlot = typeof globalThis & {
+  [ENCRYPTION_WORKER_CONSTRUCTOR]?: EncryptionWorkerConstructor
+}
+
+let worker: Worker | null = null
+let proxy: Remote<EncryptionService> | null = null
+
+function encryptionWorkerConstructorSlot(): EncryptionWorkerConstructorSlot {
+  return globalThis as EncryptionWorkerConstructorSlot
+}
+
+/**
+ * Registers the function that constructs the encryption worker.
+ *
+ * The constructor lives in `encryption-worker-bootstrap.ts`, which only the page loads.
+ * This module is on the Arkade and Lightning worker import graphs (database and lifecycle
+ * code). Constructing the encryption worker from this file would be a cycle: the
+ * encryption worker spawns those workers, and Vite rejects circular worker imports.
+ */
+export function registerEncryptionWorkerConstructor(
+  constructor: EncryptionWorkerConstructor,
+): void {
+  encryptionWorkerConstructorSlot()[ENCRYPTION_WORKER_CONSTRUCTOR] = constructor
+}
 
 export function getEncryptionWorker(): Remote<EncryptionService> {
   if (!worker || !proxy) {
-    worker = new Worker(new URL('./encryption.worker.ts', import.meta.url), {
-      type: 'module',
-    });
-    proxy = wrap<EncryptionService>(worker);
+    const createEncryptionWorker =
+      encryptionWorkerConstructorSlot()[ENCRYPTION_WORKER_CONSTRUCTOR]
+    if (createEncryptionWorker == null) {
+      throw new Error('Encryption worker constructor is not registered')
+    }
+    worker = createEncryptionWorker()
+    proxy = wrap<EncryptionService>(worker)
   }
-  return proxy;
+  return proxy
 }

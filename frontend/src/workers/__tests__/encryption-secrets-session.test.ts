@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   beginSecretsSession,
   endSecretsSession,
@@ -15,6 +15,11 @@ import {
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type { EncryptedMnemonicForWallet } from '@/workers/encryption-api'
 import { STORED_MNEMONIC_IS_NOT_A_PHRASE } from '@/workers/revealable-mnemonic'
+import {
+  encodeNearZeroSessionSecret,
+  NEAR_ZERO_SESSION_SECRET_IS_NOT_A_SECRET,
+  NEAR_ZERO_WRAPPER_PASSWORD,
+} from '@/workers/near-zero-session-secret'
 
 const TWELVE_WORD_MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -167,29 +172,74 @@ describe('encryption-secrets-session', () => {
     ).resolves.toEqual({ outcome: 'undecryptable', walletId: 20 })
   })
 
-  it('revealStoredMnemonic decrypts only the mnemonic blob with the session', async () => {
-    const mnemonicBlob: EncryptedBlob = {
-      ciphertext: new Uint8Array([4]),
-      iv: new Uint8Array([5]),
-      salt: new Uint8Array([6]),
-      kdfPhc: 'mnemonic-phc',
-    }
-    const decryptedBlobs: EncryptedBlob[] = []
+  it('an active session cannot authorize mnemonic reveal without an explicit credential', async () => {
+    const mnemonic = encryptedMnemonic(1, 4).mnemonic
+    const decrypt = vi.fn(async () => TWELVE_WORD_MNEMONIC)
     const api = createEncryptionServiceSessionApi(
       async () => {
         throw new Error('encrypt is not used by mnemonic reveal')
       },
-      async (_password, encrypted) => {
-        decryptedBlobs.push(encrypted)
-        return TWELVE_WORD_MNEMONIC
-      },
+      decrypt,
     )
 
     await api.beginSecretsSession('session-password')
-    await expect(api.revealStoredMnemonic({ encryptedMnemonic: mnemonicBlob })).resolves.toBe(
-      TWELVE_WORD_MNEMONIC,
+    await expect(
+      Reflect.apply(api.revealStoredMnemonic, api, [{ encryptedMnemonic: mnemonic }]),
+    ).rejects.toThrow('Mnemonic reveal requires an explicit credential')
+    expect(decrypt).not.toHaveBeenCalled()
+    expect(isSecretsSessionActive()).toBe(true)
+  })
+
+  it('a wrapped near-zero credential opens only matching mnemonic ciphertext', async () => {
+    const wrappedNearZeroSecret = encryptedMnemonic(1, 1).mnemonic
+    const matchingMnemonic = encryptedMnemonic(1, 2).mnemonic
+    const passwordProtectedMnemonic = encryptedMnemonic(2, 3).mnemonic
+    const nearZeroSecret = encodeNearZeroSessionSecret(new Uint8Array(32).fill(7))
+    const decrypt = vi.fn(async (password: string, encrypted: EncryptedBlob) => {
+      if (encrypted === wrappedNearZeroSecret && password === NEAR_ZERO_WRAPPER_PASSWORD) {
+        return nearZeroSecret
+      }
+      if (encrypted === matchingMnemonic && password === nearZeroSecret) {
+        return TWELVE_WORD_MNEMONIC
+      }
+      throw new Error('Wrong password for fixture')
+    })
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      decrypt,
     )
-    expect(decryptedBlobs).toEqual([mnemonicBlob])
+
+    await api.beginSecretsSession('user-password')
+    const matchingReveal = { encryptedMnemonic: matchingMnemonic, wrappedNearZeroSecret }
+    const nonMatchingReveal = { encryptedMnemonic: passwordProtectedMnemonic, wrappedNearZeroSecret }
+    await expect(api.revealStoredMnemonic(matchingReveal)).resolves.toBe(TWELVE_WORD_MNEMONIC)
+    await expect(api.revealStoredMnemonic(nonMatchingReveal)).rejects.toThrow(
+      'Wrong password for fixture',
+    )
+    expect(decrypt).not.toHaveBeenCalledWith('user-password', expect.anything())
+    expect(isSecretsSessionActive()).toBe(true)
+  })
+
+  it('a wrapper with invalid plaintext is rejected before mnemonic decryption', async () => {
+    const wrappedNearZeroSecret = encryptedMnemonic(1, 1).mnemonic
+    const decrypt = vi.fn(async () => '{"not":"a near-zero credential"}')
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by mnemonic reveal')
+      },
+      decrypt,
+    )
+
+    const reveal = {
+      encryptedMnemonic: encryptedMnemonic(1, 2).mnemonic,
+      wrappedNearZeroSecret,
+    }
+    await expect(api.revealStoredMnemonic(reveal)).rejects.toThrow(
+      NEAR_ZERO_SESSION_SECRET_IS_NOT_A_SECRET,
+    )
+    expect(decrypt).toHaveBeenCalledExactlyOnceWith(NEAR_ZERO_WRAPPER_PASSWORD, wrappedNearZeroSecret)
   })
 
   it('revealStoredMnemonic decrypts only the mnemonic blob with a one-shot password', async () => {
@@ -220,7 +270,7 @@ describe('encryption-secrets-session', () => {
     expect(isSecretsSessionActive()).toBe(false)
   })
 
-  it('revealStoredMnemonic without a session or password throws', async () => {
+  it('revealStoredMnemonic without a session or credential throws', async () => {
     const api = createEncryptionServiceSessionApi(
       async () => {
         throw new Error('encrypt is not used by mnemonic reveal')
@@ -229,15 +279,10 @@ describe('encryption-secrets-session', () => {
     )
 
     await expect(
-      api.revealStoredMnemonic({
-        encryptedMnemonic: {
-          ciphertext: new Uint8Array([1]),
-          iv: new Uint8Array([2]),
-          salt: new Uint8Array([3]),
-          kdfPhc: 'phc',
-        },
-      }),
-    ).rejects.toThrow(MSG_SECRETS_SESSION_NOT_ACTIVE)
+      Reflect.apply(api.revealStoredMnemonic, api, [
+        { encryptedMnemonic: encryptedMnemonic(1, 1).mnemonic },
+      ]),
+    ).rejects.toThrow('Mnemonic reveal requires an explicit credential')
   })
 
   it('revealStoredMnemonic refuses payload JSON', async () => {
@@ -261,5 +306,76 @@ describe('encryption-secrets-session', () => {
         password: 'typed-password',
       }),
     ).rejects.toThrow(STORED_MNEMONIC_IS_NOT_A_PHRASE)
+  })
+
+  it('sessionOpensCiphertext returns a boolean and discards the plaintext', async () => {
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by the open check')
+      },
+      async (_password, encrypted) => {
+        if (encrypted.ciphertext[0] === 2) {
+          throw new Error('Decryption failed: incorrect password or corrupted data')
+        }
+        return '{"lightningNwcConnections":[{"connectionString":"nostr+walletconnect://secret"}]}'
+      },
+    )
+    const blob = (tag: number): EncryptedBlob => ({
+      ciphertext: new Uint8Array([tag]),
+      iv: new Uint8Array([2]),
+      salt: new Uint8Array([3]),
+      kdfPhc: 'phc',
+    })
+
+    await api.beginSecretsSession('pw')
+    await expect(api.sessionOpensCiphertext(blob(1))).resolves.toBe(true)
+    await expect(api.sessionOpensCiphertext(blob(2))).resolves.toBe(false)
+  })
+
+  it('unwrapNearZeroSessionSecret uses the wrapper password and refuses payload JSON', async () => {
+    const seenPasswords: string[] = []
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by near-zero unwrap')
+      },
+      async (password) => {
+        seenPasswords.push(password)
+        return '{"descriptorWallets":[]}'
+      },
+    )
+
+    await expect(
+      api.unwrapNearZeroSessionSecret({
+        ciphertext: new Uint8Array([1]),
+        iv: new Uint8Array([2]),
+        salt: new Uint8Array([3]),
+        kdfPhc: 'phc',
+      }),
+    ).rejects.toThrow(NEAR_ZERO_SESSION_SECRET_IS_NOT_A_SECRET)
+    expect(seenPasswords).toEqual([NEAR_ZERO_WRAPPER_PASSWORD])
+  })
+
+  it('unwrapNearZeroSessionSecret returns a canonical session secret', async () => {
+    const secret = encodeNearZeroSessionSecret(new Uint8Array(32).fill(7))
+    const api = createEncryptionServiceSessionApi(
+      async () => {
+        throw new Error('encrypt is not used by near-zero unwrap')
+      },
+      async (password) => {
+        if (password !== NEAR_ZERO_WRAPPER_PASSWORD) {
+          throw new Error('wrong password')
+        }
+        return secret
+      },
+    )
+
+    await expect(
+      api.unwrapNearZeroSessionSecret({
+        ciphertext: new Uint8Array([1]),
+        iv: new Uint8Array([2]),
+        salt: new Uint8Array([3]),
+        kdfPhc: 'phc',
+      }),
+    ).resolves.toBe(secret)
   })
 })

@@ -92,6 +92,17 @@ npm run test:e2e:ui           # Playwright UI mode
 npm run test:e2e:sequential   # E2E_SEQUENTIAL=true
 ```
 
+### Production worker and CSP checks
+
+From `frontend/`, with Node 24 and the WASM packages already built:
+
+```bash
+npx vite build
+npx playwright test --config playwright.production.config.ts
+```
+
+CI runs this separate suite against the regular production bundle served by Vite preview with the enforcing policy from `vercel.json`. It checks blocked cross-origin image and script loads, allowed app images and wallet startup, and a hosted Lightning worker's ciphertext-only page boundary before and after wallet lock. It uses local fixtures and does not contact a live relay or validate Vercel's edge configuration.
+
 ### Tagged suites
 
 | npm script | Grep tag | Notes |

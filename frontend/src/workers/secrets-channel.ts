@@ -1,9 +1,11 @@
 /**
- * Main-thread setup for worker-to-worker secrets channels.
+ * Waits until a rail worker has its secrets port.
+ * The encryption worker creates that port and gives the client end only to the child it spawns.
+ * The page never holds it.
+ *
  * Call ensureSecretsChannel() before using resolveDescriptorWallet,
  * updateDescriptorWalletChangeset, readLastSuccessfulEsploraSyncAtForDescriptorWallet,
- * or migrateWalletSecretsPayload
- * so that the encryption and crypto workers can communicate without the main thread seeing secrets.
+ * or migrateWalletSecretsPayload.
  *
  * Call ensureArkadeWorkerSecretsChannel() before Arkade openSession (or use getArkadeWorker after
  * ensureSecretsChannel) so the arkade worker decrypts via the same encryption worker path.
@@ -15,8 +17,6 @@
  * lightning worker decrypts over this channel. ensureSecretsChannel() does that when the
  * lightning worker already exists.
  */
-
-import { transfer } from 'comlink'
 
 let cryptoSecretsChannelReady = false
 let arkadeSecretsChannelReady = false
@@ -69,13 +69,8 @@ async function ensureCryptoSecretsChannel(): Promise<void> {
   }
   const setupPromise = (async () => {
     try {
-      const { port1, port2 } = new MessageChannel()
-      const { getEncryptionWorker } = await import('./encryption-factory')
-      const { getCryptoWorker } = await import('./crypto-factory')
-      await Promise.all([
-        getEncryptionWorker().setSecretsPort(transfer(port1, [port1])),
-        getCryptoWorker().setSecretsPort(transfer(port2, [port2])),
-      ])
+      const { whenCryptoWorkerReady } = await import('./crypto-factory')
+      await whenCryptoWorkerReady()
       cryptoSecretsChannelReady = true
     } catch (error) {
       cryptoSecretsChannelReady = false
@@ -109,12 +104,8 @@ export async function ensureArkadeWorkerSecretsChannel(): Promise<void> {
       return
     }
     try {
-      const { port1, port2 } = new MessageChannel()
-      const { getEncryptionWorker } = await import('./encryption-factory')
-      await Promise.all([
-        getEncryptionWorker().setSecretsPort(transfer(port1, [port1])),
-        arkadeWorker.setSecretsPort(transfer(port2, [port2])),
-      ])
+      const { whenArkadeWorkerReady } = await import('./arkade-factory')
+      await whenArkadeWorkerReady()
       arkadeSecretsChannelReady = true
     } catch (error) {
       arkadeSecretsChannelReady = false
@@ -148,12 +139,8 @@ export async function ensureBarkWorkerSecretsChannel(): Promise<void> {
       return
     }
     try {
-      const { port1, port2 } = new MessageChannel()
-      const { getEncryptionWorker } = await import('./encryption-factory')
-      await Promise.all([
-        getEncryptionWorker().setSecretsPort(transfer(port1, [port1])),
-        barkWorker.setSecretsPort(transfer(port2, [port2])),
-      ])
+      const { whenBarkWorkerReady } = await import('./bark-factory')
+      await whenBarkWorkerReady()
       barkSecretsChannelReady = true
     } catch (error) {
       barkSecretsChannelReady = false
@@ -188,12 +175,8 @@ export async function ensureLightningWorkerSecretsChannel(): Promise<void> {
       return
     }
     try {
-      const { port1, port2 } = new MessageChannel()
-      const { getEncryptionWorker } = await import('./encryption-factory')
-      await Promise.all([
-        getEncryptionWorker().setSecretsPort(transfer(port1, [port1])),
-        lightningWorker.setSecretsPort(transfer(port2, [port2])),
-      ])
+      const { whenLightningWorkerReady } = await import('./lightning/factory')
+      await whenLightningWorkerReady()
       lightningSecretsChannelReady = true
     } catch (error) {
       lightningSecretsChannelReady = false

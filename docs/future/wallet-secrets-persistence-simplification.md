@@ -151,7 +151,7 @@ flowchart TB
 - `reencryptAllWalletSecretsWithNewPassword`, its critical section and `afterReencrypt`. LIFE-SECRETS-01 becomes "changing the password re-wraps the vault key; concurrent payload writes keep working". The near-zero upgrade branch that re-encrypts wallets goes away too.
 - The S-02 time budget and flush deadline stay as safety nets, but a legitimate write now takes milliseconds, so they never come close to firing.
 - `withSessionPassword` becomes `withVaultKey`. Every operation gets a reference to the same `CryptoKey`, so ending the session no longer has to wait for in-flight operations, and the in-flight counter plus `endWalletSecretsSessionReliably` can probably be simplified.
-- `encryptDataWithPassword` and `decryptDataWithPassword` remain only for wrapping and unwrapping.
+- `encryptDataWithPassword` remains for wrapping. Unwrapping the near-zero session secret stays `unwrapNearZeroSessionSecret`, which refuses payload JSON.
 
 ### Migration
 

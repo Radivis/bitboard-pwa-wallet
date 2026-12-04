@@ -173,29 +173,77 @@ test.describe('Crypto Worker Integration', () => {
     }
   })
 
-  test('encryption worker key derivation', async ({ page }) => {
-    const result = await page.evaluate(async () => {
-      try {
-        const { getEncryptionWorker } = await import(
-          '/src/workers/encryption-factory'
-        )
-        const worker = getEncryptionWorker()
-        const salt = new Uint8Array(16).fill(42)
-        const kdfPhc = '$argon2id$v=19$m=65536,t=3,p=4'
-        const key = await worker.deriveKeyBytes('testpassword', salt, kdfPhc)
-        const key2 = await worker.deriveKeyBytes('testpassword', salt, kdfPhc)
-        return {
-          keyLength: key.length,
-          deterministic: JSON.stringify(key) === JSON.stringify(key2),
+  test('encryption worker does not expose payload decrypt or raw key bytes', async ({ page }) => {
+    // Awaiting a property on a Comlink proxy reads it from the worker. A missing name reads
+    // as undefined. A method is a function, which cannot be cloned, so the read rejects.
+    const removedMethods = ['deriveKeyBytes', 'setSecretsPort', 'decryptData', 'decryptDataWithPassword']
+    const presentMethod = 'isSecretsSessionActive'
+    const result = await page.evaluate(
+      async ({ names }) => {
+        const { getEncryptionWorker } = await import('/src/workers/encryption-factory')
+        const worker = getEncryptionWorker() as unknown as Record<string, Promise<unknown>>
+        async function exposedAs(name: string): Promise<'missing' | 'present'> {
+          try {
+            return (await worker[name]) === undefined ? 'missing' : 'present'
+          } catch {
+            return 'present'
+          }
         }
-      } catch {
-        return null
+        const readings: Record<string, 'missing' | 'present'> = {}
+        for (const name of names) {
+          readings[name] = await exposedAs(name)
+        }
+        return readings
+      },
+      { names: [presentMethod, ...removedMethods] },
+    )
+
+    expect(result[presentMethod]).toBe('present')
+    for (const name of removedMethods) {
+      expect(result[name], name).toBe('missing')
+    }
+  })
+
+  test('the live encryption worker requires the current ciphertext password even with an active session', async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      const { getEncryptionWorker } = await import('/src/workers/encryption-factory')
+      const worker = getEncryptionWorker()
+      const fixtureMnemonic =
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+      const fixturePassword = 'seed-backup-fixture-password'
+      await worker.beginSecretsSession(fixturePassword)
+      try {
+        const encryptedMnemonic = await worker.encryptData(fixtureMnemonic)
+        const sessionOpens = await worker.sessionOpensCiphertext(encryptedMnemonic)
+        const omittedCredential = await Reflect.apply(worker.revealStoredMnemonic, worker, [
+          { encryptedMnemonic },
+        ]).then(() => 'accepted', (error: Error) => error.message)
+        const wrongPasswordRejected = await worker.revealStoredMnemonic({
+          encryptedMnemonic,
+          password: 'wrong-fixture-password',
+        }).then(() => false, () => true)
+        const revealedMnemonic = await worker.revealStoredMnemonic({
+          encryptedMnemonic,
+          password: fixturePassword,
+        })
+        return {
+          sessionOpens,
+          omittedCredential,
+          wrongPasswordRejected,
+          correctPasswordAccepted: revealedMnemonic === fixtureMnemonic,
+        }
+      } finally {
+        await worker.endSecretsSession()
       }
     })
 
-    if (result) {
-      expect(result.keyLength).toBe(32)
-      expect(result.deterministic).toBe(true)
-    }
+    expect(result).toEqual({
+      sessionOpens: true,
+      omittedCredential: 'Mnemonic reveal requires an explicit credential',
+      wrongPasswordRejected: true,
+      correctPasswordAccepted: true,
+    })
   })
 })

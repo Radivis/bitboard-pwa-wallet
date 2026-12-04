@@ -5,6 +5,7 @@ import { useWalletStore } from '@/stores/walletStore'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
 import { getDatabase, ensureSchemaAndDataMigrated } from '@/db/database'
 import { useWalletNoMnemonicBackupFlag } from '@/db/hooks'
+import { readNearZeroWrappedSessionSecret } from '@/db/near-zero-security'
 import { clearWalletNoMnemonicBackupFlag } from '@/db/wallet-no-mnemonic-backup'
 import { revealWalletMnemonic } from '@/lib/wallet/reveal-wallet-mnemonic'
 import { invalidateWalletRelatedQueriesAndNotifyOtherTabs } from '@/lib/wallet/wallet-query-cache-sync'
@@ -91,8 +92,11 @@ export function SeedPhraseBackup() {
     await withSeedPhraseLoad(async (walletId) => {
       const walletDb = getDatabase()
       const nearZeroReady = await restoreNearZeroSecretsSessionForOperation()
-      if (nearZeroReady) {
-        const mnemonic = await revealWalletMnemonic({ walletDb, walletId })
+      const wrappedNearZeroSecret = nearZeroReady
+        ? await readNearZeroWrappedSessionSecret(walletDb)
+        : null
+      if (wrappedNearZeroSecret != null) {
+        const mnemonic = await revealWalletMnemonic({ walletDb, walletId, wrappedNearZeroSecret })
         revealMnemonicWords(mnemonic)
         return
       }

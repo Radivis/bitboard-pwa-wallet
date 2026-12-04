@@ -20,13 +20,9 @@ import { invalidateOnchainDashboardQueries } from '@/lib/wallet/onchain-dashboar
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
 import { awaitOnchainLoadQuiescence } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
 import { awaitOnchainSaveQuiescence } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
-import {
-  getOnchainSyncLifecycleSnapshot,
-  isOnchainSyncInFlight,
-} from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
+import { discardInFlightOnchainScanBeforeDescriptorSwitch } from '@/lib/wallet/lifecycle/discard-in-flight-onchain-scan'
 import {
   exportChangesetForPersistence,
-  exportChangesetForPersistenceBypass,
   shouldSkipOutgoingDescriptorSaveOnSyncError,
 } from '@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard'
 import {
@@ -97,18 +93,14 @@ export async function switchDescriptorWallet(params: {
 
     await withWalletWriterLock(async () => {
       const skipOutgoingSave = shouldSkipOutgoingDescriptorSaveOnSyncError()
-      // Lock clears the snapshot while the request is still open. Phase is then
-      // `not-configured`, but the tracker is still busy. Waiting on it keeps the
-      // network buttons disabled for the whole scan.
-      const syncInProgress =
-        getOnchainSyncLifecycleSnapshot().syncPhase === 'syncing' ||
-        isOnchainSyncInFlight()
+      // The scan and exportChangeset share one worker. Waiting for the export
+      // keeps the network buttons disabled until the public indexer returns.
+      const discardedInFlightScan =
+        await discardInFlightOnchainScanBeforeDescriptorSwitch()
 
-      if (!skipOutgoingSave) {
+      if (!skipOutgoingSave && !discardedInFlightScan) {
         try {
-          const currentChangeset = syncInProgress
-            ? await exportChangesetForPersistenceBypass()
-            : await exportChangesetForPersistence()
+          const currentChangeset = await exportChangesetForPersistence()
           onPhase?.(
             phaseContext === 'addressType'
               ? savingPreviousAddressTypeMessage(currentAddressType)

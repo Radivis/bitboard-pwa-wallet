@@ -30,9 +30,21 @@ const PERSISTENCE_IMPORT_GROUPS = [
   '**/db/wallet-persistence',
 ]
 
+/** Test helper that decrypts wallet secrets with the mock worker. */
+const PLAINTEXT_TEST_IMPORT_GROUPS = [
+  '@/db/__tests__/wallet-secrets-plaintext',
+  './wallet-secrets-plaintext',
+  '../wallet-secrets-plaintext',
+  '../__tests__/wallet-secrets-plaintext',
+  '**/wallet-secrets-plaintext',
+]
+
 const RESTRICTED_ENCRYPTION_IMPORTS = ['decryptData', 'decryptDataWithPassword']
 
 const RESTRICTED_MNEMONIC_REVEAL_IMPORTS = ['revealStoredMnemonic']
+
+/** Returns the near-zero session secret in plaintext. That secret opens every wallet's secrets. */
+const RESTRICTED_SESSION_SECRET_IMPORTS = ['unwrapNearZeroSessionSecret']
 
 const REVEAL_WALLET_MNEMONIC_IMPORT_GROUPS = [
   '@/lib/wallet/reveal-wallet-mnemonic',
@@ -49,53 +61,55 @@ const RESTRICTED_PERSISTENCE_IMPORTS = [
   'saveWalletSecrets',
 ]
 
+const RESTRICTED_PLAINTEXT_TEST_IMPORTS = [
+  'loadWalletSecrets',
+  'loadWalletSecretsPayload',
+  'loadWalletSecretsWithPassword',
+  'updateWalletSecretsPayloadWithRetry',
+]
+
 function namesExcept(allNames, allowedNames) {
   const allowed = new Set(allowedNames)
   return allNames.filter((name) => !allowed.has(name))
 }
 
+/** `allowedKey` names the option that `allowMainThreadDecryptImports` uses to exempt a file. */
+const MAIN_THREAD_DECRYPT_RESTRICTIONS = [
+  { allowedKey: 'encryption', group: ENCRYPTION_IMPORT_GROUPS, names: RESTRICTED_ENCRYPTION_IMPORTS },
+  {
+    allowedKey: 'mnemonicReveal',
+    group: ENCRYPTION_IMPORT_GROUPS,
+    names: RESTRICTED_MNEMONIC_REVEAL_IMPORTS,
+  },
+  {
+    allowedKey: 'sessionSecret',
+    group: ENCRYPTION_IMPORT_GROUPS,
+    names: RESTRICTED_SESSION_SECRET_IMPORTS,
+  },
+  {
+    allowedKey: 'revealWalletMnemonic',
+    group: REVEAL_WALLET_MNEMONIC_IMPORT_GROUPS,
+    names: RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS,
+  },
+  {
+    allowedKey: 'persistence',
+    group: PERSISTENCE_IMPORT_GROUPS,
+    names: RESTRICTED_PERSISTENCE_IMPORTS,
+  },
+  {
+    allowedKey: 'plaintextTest',
+    group: PLAINTEXT_TEST_IMPORT_GROUPS,
+    names: RESTRICTED_PLAINTEXT_TEST_IMPORTS,
+  },
+]
+
 /** Bans the decrypt helpers this file is not already permitted to import. */
 function mainThreadDecryptImportRestriction(allowed = {}) {
-  const patterns = []
-  const encryptionNames = namesExcept(RESTRICTED_ENCRYPTION_IMPORTS, allowed.encryption ?? [])
-  const mnemonicRevealNames = namesExcept(
-    RESTRICTED_MNEMONIC_REVEAL_IMPORTS,
-    allowed.mnemonicReveal ?? [],
-  )
-  const revealWalletMnemonicNames = namesExcept(
-    RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS,
-    allowed.revealWalletMnemonic ?? [],
-  )
-  const persistenceNames = namesExcept(RESTRICTED_PERSISTENCE_IMPORTS, allowed.persistence ?? [])
-
-  if (encryptionNames.length > 0) {
-    patterns.push({
-      group: ENCRYPTION_IMPORT_GROUPS,
-      importNames: encryptionNames,
-      message: MAIN_THREAD_DECRYPT_MESSAGE,
-    })
-  }
-  if (mnemonicRevealNames.length > 0) {
-    patterns.push({
-      group: ENCRYPTION_IMPORT_GROUPS,
-      importNames: mnemonicRevealNames,
-      message: MAIN_THREAD_DECRYPT_MESSAGE,
-    })
-  }
-  if (revealWalletMnemonicNames.length > 0) {
-    patterns.push({
-      group: REVEAL_WALLET_MNEMONIC_IMPORT_GROUPS,
-      importNames: revealWalletMnemonicNames,
-      message: MAIN_THREAD_DECRYPT_MESSAGE,
-    })
-  }
-  if (persistenceNames.length > 0) {
-    patterns.push({
-      group: PERSISTENCE_IMPORT_GROUPS,
-      importNames: persistenceNames,
-      message: MAIN_THREAD_DECRYPT_MESSAGE,
-    })
-  }
+  const patterns = MAIN_THREAD_DECRYPT_RESTRICTIONS.map(({ allowedKey, group, names }) => ({
+    group,
+    importNames: namesExcept(names, allowed[allowedKey] ?? []),
+    message: MAIN_THREAD_DECRYPT_MESSAGE,
+  })).filter(({ importNames }) => importNames.length > 0)
 
   return ['error', { patterns }]
 }
@@ -228,16 +242,13 @@ export default tseslint.config(
   allowMainThreadDecryptImports(['src/lib/wallet/reveal-wallet-mnemonic.ts'], {
     mnemonicReveal: RESTRICTED_MNEMONIC_REVEAL_IMPORTS,
   }),
+  allowMainThreadDecryptImports(['src/db/near-zero-security.ts'], {
+    sessionSecret: RESTRICTED_SESSION_SECRET_IMPORTS,
+  }),
   allowMainThreadDecryptImports(['src/components/wallet/SeedPhraseBackup.tsx'], {
     revealWalletMnemonic: RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS,
   }),
-  allowMainThreadDecryptImports(['src/db/wallet-persistence.ts'], {
-    encryption: RESTRICTED_ENCRYPTION_IMPORTS,
-  }),
-  allowMainThreadDecryptImports(['src/db/near-zero-security.ts'], {
-    encryption: RESTRICTED_ENCRYPTION_IMPORTS,
-  }),
   allowMainThreadDecryptImports(['src/lib/bark/e2e/e2e-bark-regtest-control.ts'], {
-    persistence: ['loadWalletSecrets'],
+    revealWalletMnemonic: RESTRICTED_REVEAL_WALLET_MNEMONIC_IMPORTS,
   }),
 )

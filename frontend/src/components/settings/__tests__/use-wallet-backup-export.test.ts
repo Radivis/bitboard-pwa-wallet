@@ -13,7 +13,6 @@ const mockReadBlobFromOpfsRootIfExists = vi.hoisted(() => vi.fn())
 const mockTriggerBrowserSaveLocalBlob = vi.hoisted(() => vi.fn())
 const mockSignWalletBackupManifest = vi.hoisted(() => vi.fn())
 const mockZipWalletBackupForLocalExport = vi.hoisted(() => vi.fn())
-const mockLoadWalletSecrets = vi.hoisted(() => vi.fn())
 const mockEnsureSchemaAndDataMigrated = vi.hoisted(() => vi.fn())
 const mockGetDatabase = vi.hoisted(() => vi.fn())
 const mockGetWalletSecretsEncrypted = vi.hoisted(() => vi.fn())
@@ -52,7 +51,6 @@ vi.mock('@/db/encryption', () => ({
 }))
 
 vi.mock('@/db/wallet-persistence', () => ({
-  loadWalletSecrets: mockLoadWalletSecrets,
   getWalletSecretsEncrypted: mockGetWalletSecretsEncrypted,
 }))
 

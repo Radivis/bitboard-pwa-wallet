@@ -1,5 +1,5 @@
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
-import { ARGON2_KDF_PHC_PRODUCTION } from '@/lib/shared/kdf-phc-constants'
+import type { HostedPeerKind } from '@/workers/hosted-peer-kind'
 
 export type { EncryptedBlob }
 
@@ -22,18 +22,31 @@ export type SameMnemonicSearchResult =
   | { outcome: 'notFound' }
   | { outcome: 'undecryptable'; walletId: number }
 
+export type MnemonicRevealCredential =
+  | { password: string; wrappedNearZeroSecret?: never }
+  | { password?: never; wrappedNearZeroSecret: EncryptedBlob }
+
+export type RevealStoredMnemonicParams = MnemonicRevealCredential & {
+  encryptedMnemonic: EncryptedBlob
+}
+
 export interface EncryptionService {
-  setSecretsPort(port: MessagePort): Promise<void>
+  /**
+   * Spawns `peer` and keeps the secrets port inside this worker.
+   * `pagePort` goes to the child as its public API endpoint. The page keeps the other end.
+   * After a failed attach the page needs a new channel: `pagePort` went to the failed child.
+   */
+  attachPeerWorker(peer: HostedPeerKind, pagePort: MessagePort): Promise<void>
+  terminatePeerWorker(peer: HostedPeerKind): Promise<void>
   beginSecretsSession(password: string): Promise<void>
   endSecretsSession(): Promise<void>
   isSecretsSessionActive(): Promise<boolean>
-  deriveKeyBytes(
-    password: string,
-    salt: Uint8Array,
-    kdfPhc: string,
-  ): Promise<Uint8Array>
   encryptData(plaintext: string): Promise<EncryptedBlob>
-  decryptData(encrypted: EncryptedBlob): Promise<string>
+  /**
+   * Decrypts `encrypted` with the active secrets session and returns whether that succeeded.
+   * The plaintext stays in the worker.
+   */
+  sessionOpensCiphertext(encrypted: EncryptedBlob): Promise<boolean>
   /**
    * Decrypts stored mnemonics inside the worker and reports the first wallet whose phrase
    * matches `candidateMnemonic`, or the first wallet whose mnemonic cannot be decrypted.
@@ -45,17 +58,18 @@ export interface EncryptionService {
   ): Promise<SameMnemonicSearchResult>
   /** One-shot encrypt without an active wallet session (near-zero wrapper, tests). */
   encryptDataWithPassword(password: string, plaintext: string): Promise<EncryptedBlob>
-  /** One-shot decrypt without an active wallet session. */
-  decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string>
   /**
-   * Decrypts the mnemonic ciphertext and returns the phrase.
-   * With `password`, uses that one-shot password. Without it, uses the active secrets session.
+   * Decrypts a near-zero wrapped session secret with the public wrapper password.
+   * Returns the secret only when it is the canonical base64 of 32 bytes.
+   * A payload blob is rejected. The caller cannot pass a different password.
+   */
+  unwrapNearZeroSessionSecret(encrypted: EncryptedBlob): Promise<string>
+  /**
+   * Decrypts the mnemonic ciphertext with the supplied password or the secret in the supplied
+   * near-zero wrapper. The active secrets session is never used to authorize reveal.
    * Plaintext that is not a 12- or 24-word mnemonic is rejected, so a payload blob cannot be read through this method.
    */
-  revealStoredMnemonic(params: {
-    encryptedMnemonic: EncryptedBlob
-    password?: string
-  }): Promise<string>
+  revealStoredMnemonic(params: RevealStoredMnemonicParams): Promise<string>
   /**
    * Decrypts `encrypted` with `password` and returns whether that succeeded.
    * The plaintext stays in the worker.
@@ -85,5 +99,3 @@ export interface EncryptionService {
   ): Promise<void>
 }
 
-/** Default KDF PHC when callers omit it (production Argon2id profile). */
-export const DEFAULT_KDF_PHC_FOR_DERIVE = ARGON2_KDF_PHC_PRODUCTION

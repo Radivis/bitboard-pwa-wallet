@@ -58,7 +58,7 @@ interface Window {
    */
   __bitboardE2eSkipBarkExitSettle?: boolean
   /** DEV + `VITE_E2E_BARK_REGTEST`: mnemonic and Bark record envelope after a board flush. */
-  __e2eExportBoardedBarkFixture?: () => Promise<
+  __e2eExportBoardedBarkFixture?: (password: string) => Promise<
     import('@/lib/bark/e2e/e2e-bark-regtest-control').BarkBoardedFixture
   >
   /** DEV + `VITE_E2E_ARKADE_REGTEST`: read operator trust status from the live WASM session. */

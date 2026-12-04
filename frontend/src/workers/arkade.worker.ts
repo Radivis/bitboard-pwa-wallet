@@ -1,4 +1,5 @@
-import { expose, wrap, type Remote } from 'comlink'
+import { wrap, type Remote } from 'comlink'
+import { bindPeerPageEndpoint, pageServiceWithoutSecretsPort } from '@/workers/peer-page-endpoint'
 import type {
   EncryptedBlobMessage,
   SecretsChannelService,
@@ -514,11 +515,11 @@ async function openSessionImpl(
   }
 }
 
-const arkadeService: ArkadeService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    secretsProxy = wrap<SecretsChannelService>(port)
-  },
+function installArkadeSecretsPort(port: MessagePort): void {
+  secretsProxy = wrap<SecretsChannelService>(port)
+}
 
+const arkadeService: ArkadeService = {
   async setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void> {
     encryptedWalletSecretsHost = host
   },
@@ -1138,4 +1139,7 @@ const arkadeService: ArkadeService = {
   },
 }
 
-expose(arkadeService)
+bindPeerPageEndpoint({
+  pageService: pageServiceWithoutSecretsPort(arkadeService),
+  installSecretsPort: installArkadeSecretsPort,
+})

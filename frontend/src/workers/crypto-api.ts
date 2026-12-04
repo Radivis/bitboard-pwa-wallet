@@ -305,9 +305,6 @@ export interface ImportWalletAndEncryptSecretsParams {
 }
 
 export interface CryptoService {
-  /** Sets the port for worker-to-worker secrets channel. Call once from main thread before using resolveDescriptorWallet/updateDescriptorWalletChangeset. */
-  setSecretsPort(port: MessagePort): Promise<void>;
-
   /** Lightweight health check -- resolves `true` if WASM is loaded. */
   ping(): Promise<boolean>;
 

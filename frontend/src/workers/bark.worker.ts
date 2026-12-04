@@ -1,4 +1,5 @@
-import { expose, wrap, type Remote } from 'comlink'
+import { wrap, type Remote } from 'comlink'
+import { bindPeerPageEndpoint, pageServiceWithoutSecretsPort } from '@/workers/peer-page-endpoint'
 import { readBarkBalance } from '@/lib/bark/bark-balance'
 import { readBarkReceivePaymentCount } from '@/lib/bark/bark-receive-count'
 import { pendingActionsFromWasm } from '@/lib/bark/bark-pending-actions'
@@ -53,6 +54,7 @@ import {
   BARK_REGTEST_SERVER_URL,
   isE2eBarkRegtestControlEnabled,
 } from '@/lib/bark/e2e/bark-regtest-env'
+import { readRegtestRecordEnvelopeForE2e } from '@/lib/bark/e2e/read-regtest-record-envelope-for-e2e'
 import { holdBarkEnvelopeUntilCompanionIsStored } from '@/lib/bark/hold-bark-envelope-until-companion-is-stored'
 import { loadBitboardBarkWasm, type BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
 import {
@@ -733,18 +735,28 @@ async function syncEmergencyExitsImpl(): Promise<BarkEmergencyExitRow[]> {
   )
 }
 
+async function readRegtestRecordEnvelopeForE2eImpl(walletId: number): Promise<string> {
+  return readRegtestRecordEnvelopeForE2e(walletId, (id) =>
+    readRecordEnvelopeForOpen(encryptedPayloadDeps(), id, 'regtest'),
+  )
+}
+
 async function broadcastEmergencyExitClaimImpl(rawTxHex: string): Promise<void> {
   requireOpenSession()
   await broadcastEmergencyExitClaimFromWasm(await getBarkWasm(), rawTxHex)
 }
 
-const barkService: BarkService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    secretsProxy = wrap<SecretsChannelService>(port)
-  },
+function installBarkSecretsPort(port: MessagePort): void {
+  secretsProxy = wrap<SecretsChannelService>(port)
+}
 
+const barkService: BarkService = {
   async setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void> {
     encryptedWalletSecretsHost = host
+  },
+
+  readRegtestRecordEnvelopeForE2e(walletId: number): Promise<string> {
+    return callBark(() => readRegtestRecordEnvelopeForE2eImpl(walletId))
   },
 
   async ping(): Promise<boolean> {
@@ -904,4 +916,7 @@ const barkService: BarkService = {
   },
 }
 
-expose(barkService)
+bindPeerPageEndpoint({
+  pageService: pageServiceWithoutSecretsPort(barkService),
+  installSecretsPort: installBarkSecretsPort,
+})

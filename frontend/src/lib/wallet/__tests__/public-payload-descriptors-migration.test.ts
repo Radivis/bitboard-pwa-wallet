@@ -37,7 +37,8 @@ vi.mock('@/db/migrations/retry-async', async (importOriginal) => {
   return { ...actual, SCHEMA_MIGRATION_RETRY_DELAY_MS: 0 }
 })
 
-import { loadWalletSecretsPayload, saveWalletSecrets } from '@/db/wallet-persistence'
+import { saveWalletSecrets } from '@/db/wallet-persistence'
+import { loadWalletSecretsPayload } from '@/db/__tests__/wallet-secrets-plaintext'
 import {
   MUTINYNET_ARKADE_OPERATOR_URL_REPAIR_DATA_MIGRATION_NAME,
   PUBLIC_PAYLOAD_DESCRIPTORS_DATA_MIGRATION_NAME,

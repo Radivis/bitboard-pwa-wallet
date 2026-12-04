@@ -115,7 +115,7 @@ export async function boardRegtestBarkWallet(
   if (exportFixturePath != null && exportFixturePath !== '') {
     const secondNetVtxoSats = await confirmBoard(page, BARK_REGTEST_BOARD_AMOUNT_SATS)
     await waitUntilBarkSpendableAtLeast(page, netVtxoSats + secondNetVtxoSats)
-    await writeBoardedBarkFixture(page, exportFixturePath)
+    await writeBoardedBarkFixture(page, exportFixturePath, TEST_PASSWORD)
   }
 
   return { mnemonic, netVtxoSats, onchainBefore, onchainAfter }

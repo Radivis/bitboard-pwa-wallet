@@ -151,6 +151,18 @@ export async function importWalletViaUI(
   await expectNoInitialWalletSyncErrorToast(page)
 }
 
+/**
+ * Lock replaces the wallet page, then redirects to Start. "Management" can
+ * disappear on the first of those two steps, while the URL is still a wallet
+ * route. Wait until that redirect has committed.
+ */
+export async function waitForWalletLockRedirectToStart(page: Page): Promise<void> {
+  await expect(
+    page.getByRole('region', { name: 'Wallet lock privacy notice' }),
+  ).toBeVisible({ timeout: 15_000 })
+  await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe('/')
+}
+
 export async function expectWalletUnlockDialog(page: Page): Promise<void> {
   await expect(page.getByRole('dialog', { name: 'Unlock Wallet' })).toBeVisible({
     timeout: 15_000,

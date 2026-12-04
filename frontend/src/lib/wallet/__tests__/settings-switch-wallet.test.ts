@@ -87,6 +87,15 @@ const mockShouldSkipOutgoingDescriptorSaveOnSyncError = vi.hoisted(() =>
   vi.fn().mockReturnValue(false),
 )
 
+const mockDiscardInFlightOnchainScan = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(false),
+)
+
+vi.mock('@/lib/wallet/lifecycle/discard-in-flight-onchain-scan', () => ({
+  discardInFlightOnchainScanBeforeDescriptorSwitch: (...args: unknown[]) =>
+    mockDiscardInFlightOnchainScan(...args),
+}))
+
 vi.mock('@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard', () => ({
   awaitOnchainQuiescenceBeforeDescriptorMutation: vi.fn().mockResolvedValue(undefined),
   exportChangesetForPersistence: (...args: unknown[]) => mockExportChangeset(...args),
@@ -123,6 +132,7 @@ describe('switchDescriptorWallet', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockShouldSkipOutgoingDescriptorSaveOnSyncError.mockReturnValue(false)
+    mockDiscardInFlightOnchainScan.mockResolvedValue(false)
     mockExportChangeset.mockResolvedValue('{}')
     mockLoadWallet.mockResolvedValue(undefined)
     mockGetCurrentAddress.mockResolvedValue('bc1qtest')
@@ -188,6 +198,23 @@ describe('switchDescriptorWallet', () => {
     ).rejects.toThrow('resolve failed')
 
     expect(toast.error).toHaveBeenCalled()
+  })
+
+  it('skips the changeset export when an Esplora scan still occupies the crypto worker', async () => {
+    mockDiscardInFlightOnchainScan.mockResolvedValueOnce(true)
+
+    await switchDescriptorWallet({
+      targetNetworkMode: 'signet',
+      targetAddressType: 'taproot',
+      targetAccountId: 0,
+      currentNetworkMode: 'testnet',
+      currentAddressType: 'taproot',
+      currentAccountId: 0,
+    })
+
+    expect(mockExportChangeset).not.toHaveBeenCalled()
+    expect(updateDescriptorWalletChangeset).not.toHaveBeenCalled()
+    expect(mockLoadWallet).toHaveBeenCalled()
   })
 
   it('resolves when load and sync succeed (non-lab)', async () => {

@@ -6,6 +6,7 @@ import {
   fillWalletUnlockDialog,
   unlockWalletViaUI,
   TEST_PASSWORD,
+  waitForWalletLockRedirectToStart,
 } from './helpers/wallet-setup'
 import { goToWalletTab } from './helpers/wallet-nav'
 import { clickDrawerNavLink } from './helpers/drawer-nav'
@@ -73,10 +74,7 @@ test.describe('Wallet Lock/Unlock', () => {
 
     await goToWalletTab(page, 'Management')
     await page.getByRole('button', { name: 'Lock Wallet' }).click()
-
-    await expect(page.getByRole('heading', { name: 'Management' })).not.toBeVisible({
-      timeout: 15_000,
-    })
+    await waitForWalletLockRedirectToStart(page)
 
     await goToWalletTab(page, 'Management')
     await expectWalletUnlockDialog(page)

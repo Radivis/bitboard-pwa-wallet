@@ -13,6 +13,7 @@ import {
   designOnOffGroup,
   designOnOffIsOn,
 } from './helpers/design-on-off-switch'
+import { waitForLightningWalletConnected } from './helpers/lightning-connect'
 
 const E2E_NWC_CONNECTION_STRING = 'nostr+walletconnect://e2e-mock'
 const E2E_NWC_LABEL = 'E2E Amountless Wallet'
@@ -51,7 +52,7 @@ test.describe('Lightning amountless receive @nwc', () => {
     })
     await page.locator('#ln-wallet-label').fill(E2E_NWC_LABEL)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText(E2E_NWC_LABEL)).toBeVisible()
+    await waitForLightningWalletConnected(page, E2E_NWC_LABEL)
 
     await goToWalletTab(page, 'Receive')
     await page.getByRole('group', { name: 'Receive rail' }).getByRole('button', { name: 'Lightning' }).click()
@@ -62,7 +63,9 @@ test.describe('Lightning amountless receive @nwc', () => {
     await page.getByLabel(/description/i).fill('Coffee tip')
     await page.getByRole('button', { name: 'Create Invoice' }).click()
 
-    await expect(page.getByText('Amountless invoice created')).toBeVisible()
+    await expect(page.getByText('Amountless invoice created')).toBeVisible({
+      timeout: 15_000,
+    })
     await expect(page.getByText('Amount set by payer')).toBeVisible()
     await expect(page.getByText(AMOUNTLESS_BOLT11)).toBeVisible()
     await expect(page.getByText('Coffee tip')).toBeVisible()

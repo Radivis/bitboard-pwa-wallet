@@ -2,6 +2,7 @@ import type { EncryptedBlobMessage } from '@/workers/secrets-channel-types'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import type {
   EncryptedMnemonicForWallet,
+  RevealStoredMnemonicParams,
   SameMnemonicSearchResult,
   SplitSecretsCiphertextRow,
 } from '@/workers/encryption-api'
@@ -20,12 +21,38 @@ import {
   withSessionPassword,
 } from '@/workers/encryption-secrets-session'
 import { assertRevealableMnemonic } from '@/workers/revealable-mnemonic'
+import {
+  assertNearZeroSessionSecret,
+  NEAR_ZERO_WRAPPER_PASSWORD,
+} from '@/workers/near-zero-session-secret'
 
 export type SessionEncryptFn = (password: string, plaintext: string) => Promise<EncryptedBlob>
 export type SessionDecryptFn = (
   password: string,
   encrypted: EncryptedBlob,
 ) => Promise<string>
+
+async function decryptWrappedNearZeroSessionSecret(
+  encrypted: EncryptedBlob,
+  doDecrypt: SessionDecryptFn,
+): Promise<string> {
+  const plaintext = await doDecrypt(NEAR_ZERO_WRAPPER_PASSWORD, encrypted)
+  return assertNearZeroSessionSecret(plaintext)
+}
+
+export async function revealMnemonicWithCredential(
+  { encryptedMnemonic, password, wrappedNearZeroSecret }: RevealStoredMnemonicParams,
+  doDecrypt: SessionDecryptFn,
+): Promise<string> {
+  if (typeof password === 'string' && password.length > 0 && wrappedNearZeroSecret == null) {
+    return assertRevealableMnemonic(await doDecrypt(password, encryptedMnemonic))
+  }
+  if (password === undefined && wrappedNearZeroSecret != null) {
+    const nearZeroSecret = await decryptWrappedNearZeroSessionSecret(wrappedNearZeroSecret, doDecrypt)
+    return assertRevealableMnemonic(await doDecrypt(nearZeroSecret, encryptedMnemonic))
+  }
+  throw new Error('Mnemonic reveal requires an explicit credential')
+}
 
 export function createSecretsSessionChannelApi(
   doEncrypt: SessionEncryptFn,
@@ -83,8 +110,10 @@ export function createEncryptionServiceSessionApi(
       return withSessionPassword((password) => doEncrypt(password, plaintext))
     },
 
-    async decryptData(encrypted: EncryptedBlob): Promise<string> {
-      return withSessionPassword((password) => doDecrypt(password, encrypted))
+    async sessionOpensCiphertext(encrypted: EncryptedBlob): Promise<boolean> {
+      return withSessionPassword((password) =>
+        ciphertextOpensWithPassword(password, encrypted, doDecrypt),
+      )
     },
 
     async findFirstWalletIdWithSameMnemonic(
@@ -102,22 +131,12 @@ export function createEncryptionServiceSessionApi(
       return doEncrypt(password, plaintext)
     },
 
-    async decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string> {
-      return doDecrypt(password, encrypted)
+    async unwrapNearZeroSessionSecret(encrypted: EncryptedBlob): Promise<string> {
+      return decryptWrappedNearZeroSessionSecret(encrypted, doDecrypt)
     },
 
-    async revealStoredMnemonic(params: {
-      encryptedMnemonic: EncryptedBlob
-      password?: string
-    }): Promise<string> {
-      const { encryptedMnemonic, password } = params
-      const plaintext =
-        password != null
-          ? await doDecrypt(password, encryptedMnemonic)
-          : await withSessionPassword((sessionPassword) =>
-              doDecrypt(sessionPassword, encryptedMnemonic),
-            )
-      return assertRevealableMnemonic(plaintext)
+    async revealStoredMnemonic(params: RevealStoredMnemonicParams): Promise<string> {
+      return revealMnemonicWithCredential(params, doDecrypt)
     },
 
     async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {
