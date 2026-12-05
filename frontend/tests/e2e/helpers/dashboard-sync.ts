@@ -52,9 +52,19 @@ export async function waitForOnchainRailNotSyncing(
   timeout = syncControlTimeoutMs(),
 ): Promise<void> {
   await waitForOnchainRailSyncAttemptFinished(page, timeout)
-  await expect(page.getByTestId('wallet-sync-error-banner-onchain')).not.toBeVisible({
-    timeout,
-  })
+  const syncErrorBanner = page.getByTestId('wallet-sync-error-banner-onchain')
+  try {
+    await expect(syncErrorBanner).not.toBeVisible({ timeout })
+  } catch (error) {
+    const bannerText = (await syncErrorBanner.innerText().catch(() => ''))
+      .replace(/\s+/g, ' ')
+      .trim()
+    const detail =
+      bannerText.length > 0
+        ? `On-chain sync error banner stayed visible: ${bannerText}`
+        : 'On-chain sync error banner stayed visible'
+    throw new Error(detail, { cause: error })
+  }
 }
 
 /** @deprecated Use waitForOnchainRailSyncButtonEnabled */

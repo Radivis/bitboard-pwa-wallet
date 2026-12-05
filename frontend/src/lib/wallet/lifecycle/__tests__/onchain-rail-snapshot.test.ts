@@ -1,12 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddressType } from '@/stores/walletStore'
 
-const loadSnapshot = { loadPhase: 'loaded' as const, networkMode: 'testnet' as const }
-const syncSnapshot = {
-  syncPhase: 'not-syncing' as const,
+const loadSnapshot = {
+  loadPhase: 'loaded' as 'loaded' | 'loading' | 'not-configured' | 'load-error',
+  networkMode: 'testnet' as 'testnet' | 'regtest' | 'lab' | null,
+}
+const syncSnapshot: {
+  syncPhase: 'not-syncing' | 'syncing' | 'sync-error' | 'not-configured'
+  descriptorScope: {
+    walletId: number
+    networkMode: 'testnet' | 'regtest'
+    addressType: AddressType
+    accountId: number
+  } | null
+} = {
+  syncPhase: 'not-syncing',
   descriptorScope: {
     walletId: 1,
-    networkMode: 'testnet' as const,
+    networkMode: 'testnet',
     addressType: AddressType.Taproot,
     accountId: 0,
   },
@@ -31,11 +42,11 @@ vi.mock('@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator', () => ({
 
 const walletStoreState = {
   activeWalletId: 1 as number | null,
-  networkMode: 'testnet' as const,
+  networkMode: 'testnet' as 'testnet' | 'regtest',
   addressType: AddressType.Taproot,
   accountId: 0,
   loadedDescriptorWallet: {
-    networkMode: 'testnet' as const,
+    networkMode: 'testnet' as 'testnet' | 'regtest',
     addressType: AddressType.Taproot,
     accountId: 0,
   },
@@ -62,8 +73,20 @@ describe('onchain-rail-snapshot', () => {
     loadSnapshot.loadPhase = 'loaded'
     loadSnapshot.networkMode = 'testnet'
     syncSnapshot.syncPhase = 'not-syncing'
+    syncSnapshot.descriptorScope = {
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    }
     saveSnapshot.savePhase = 'not-saving'
     walletStoreState.activeWalletId = 1
+    walletStoreState.networkMode = 'testnet'
+    walletStoreState.loadedDescriptorWallet = {
+      networkMode: 'testnet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    }
   })
 
   it('getOnchainRailSnapshot reflects all three phases', () => {
@@ -92,5 +115,17 @@ describe('onchain-rail-snapshot', () => {
   it('localDescriptorScopeMatchesRemote false when walletId differs', () => {
     const scope = getLocalOnchainRailDescriptorScope()
     expect(localDescriptorScopeMatchesRemote({ ...scope!, walletId: 99 })).toBe(false)
+  })
+
+  it('hides a sync-error that still describes the descriptor we left', () => {
+    syncSnapshot.syncPhase = 'sync-error'
+    walletStoreState.networkMode = 'regtest'
+    walletStoreState.loadedDescriptorWallet = {
+      networkMode: 'regtest',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    }
+
+    expect(getOnchainRailSnapshot().syncPhase).toBe('not-syncing')
   })
 })
