@@ -16,10 +16,7 @@ import {
   normalizeBlockWeightLimit,
   normalizeMinerSubsidySats,
 } from './lab-api'
-import {
-  ensureLabMigrated,
-  getLabDatabase,
-} from '@/db'
+import { ensureLabMigrated, getLabDatabase } from '@/db/lab-database'
 import { notifyLabStatePersistedAfterCommit } from '@/lib/lab/lab-cross-tab-sync'
 import {
   isLabWriterLockHeld,

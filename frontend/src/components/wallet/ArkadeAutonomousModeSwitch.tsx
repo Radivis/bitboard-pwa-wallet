@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { DesignSwitch } from '@/components/design/DesignSwitch'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { ArkadeAutonomousModeInfomodeContent } from '@/components/arkade/infomode/ArkadeAutonomousModeInfomodeContent'
 import {
   useArkadeAutonomousModeMutation,
@@ -11,6 +10,8 @@ import {
 } from '@/hooks/useArkadeQueries'
 import { ARKADE_INFOMODE_IDS } from '@/lib/arkade/arkade-infomode'
 import { cn } from '@/lib/shared/utils'
+import { DesignCard, DesignCardContent, DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const AUTONOMOUS_MODE_IMAGE_SRC = '/autonomous_mode_w600.jpg'
 
@@ -56,6 +57,12 @@ export function ArkadeAutonomousModeSwitch() {
     autonomousModeMutation.mutate(nextChecked)
   }
 
+  const selectAutonomousMode = (next: 'off' | 'on') => {
+    const nextChecked = next === 'on'
+    if (nextChecked === checked) return
+    handleCheckedChange(nextChecked)
+  }
+
   const handleEnableConfirm = () => {
     setEnableConfirmOpen(false)
     autonomousModeMutation.mutate(true)
@@ -78,16 +85,13 @@ export function ArkadeAutonomousModeSwitch() {
         onConfirm={handleEnableConfirm}
         onCancel={handleEnableCancel}
       />
-    <div
-      className={cn(
-        'rounded-md border p-3 text-sm',
-        checked
-          ? 'border-sky-500/40 bg-sky-500/10'
-          : 'border-border bg-muted/30',
-      )}
+    <DesignCard
+      cornerSize="small"
+      className="bg-[var(--design-elevation-2)]"
       role={checked ? 'status' : undefined}
       data-testid="arkade-autonomous-mode-switch"
     >
+      <DesignCardContent>
       <div
         className={cn(
           'flex gap-3',
@@ -108,48 +112,50 @@ export function ArkadeAutonomousModeSwitch() {
               infoComponent={ArkadeAutonomousModeInfomodeContent}
               as="span"
             >
-              <Label htmlFor="arkade-autonomous-mode" className="text-sm font-medium">
-                Autonomous mode
-              </Label>
+              <span className="design-type-emphasis">Autonomous mode</span>
             </InfomodeWrapper>
             <div className="flex shrink-0 items-center gap-2 pt-0.5">
               {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-              <Switch
-                id="arkade-autonomous-mode"
-                checked={checked}
-                disabled={pending || (!checked && !canEnable) || (checked && !canDisable)}
-                onCheckedChange={handleCheckedChange}
+              <DesignSwitch
                 aria-label="Autonomous mode"
+                className="shrink-0"
+                disabled={pending || (!checked && !canEnable) || (checked && !canDisable)}
+                value={checked ? 'on' : 'off'}
+                onValueChange={selectAutonomousMode}
+                options={[
+                  { value: 'off', label: 'Off' },
+                  { value: 'on', label: 'On' },
+                ]}
               />
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <DesignCardDescription>
             Do not contact this operator until you turn this off. The setting survives reload. Only
             unilateral exit stays available.
-          </p>
+          </DesignCardDescription>
           {!canEnable && !checked ? (
-            <p className="text-xs text-amber-700 dark:text-amber-400">
+            <p className="design-type-regular text-amber-700 dark:text-amber-400">
               {status?.operatorTrustPending
                 ? 'Resolve pending operator configuration changes before enabling autonomous mode manually.'
                 : 'Sync with the operator at least once while reachable before enabling autonomous mode.'}
             </p>
           ) : null}
           {checked && status?.operatorTrustPending ? (
-            <p className="text-xs text-amber-700 dark:text-amber-400">
+            <p className="design-type-regular text-amber-700 dark:text-amber-400">
               Accept operator changes before leaving autonomous mode.
             </p>
           ) : null}
           {status != null && checked ? (
             <>
-              <p className="text-muted-foreground">
+              <DesignCardDescription>
                 Not contacting this operator. Cached operator data and prefetched exit materials are
                 used. Esplora is still used for broadcast, UTXO lookup, and timelock checks. Turn
                 this off to resume operator sync.
-              </p>
-              <p className="text-xs text-muted-foreground">
+              </DesignCardDescription>
+              <DesignCardDescription>
                 Exit materials ready for {status.materialsReadyCount} of {status.eligibleCount}{' '}
                 eligible VTXO{status.eligibleCount === 1 ? '' : 's'}.
-              </p>
+              </DesignCardDescription>
               {status.materialsMissingCount > 0 ? (
                 <p
                   className="text-amber-700 dark:text-amber-400"
@@ -164,7 +170,8 @@ export function ArkadeAutonomousModeSwitch() {
           ) : null}
         </div>
       </div>
-    </div>
+      </DesignCardContent>
+    </DesignCard>
     </>
   )
 }

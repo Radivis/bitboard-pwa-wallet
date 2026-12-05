@@ -4,6 +4,8 @@ import { Label } from '@/components/ui/label'
 import { PasswordStrengthIndicator } from '@/components/PasswordStrengthIndicator'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { APP_PASSWORD_MIN_LENGTH } from '@/lib/shared/app-password-policy'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export { APP_PASSWORD_MIN_LENGTH }
 
@@ -75,7 +77,7 @@ export function AppPasswordFields({
           {newPassword ? (
             <PasswordStrengthIndicator password={newPassword} />
           ) : (
-            <p className="text-xs text-muted-foreground">Strength feedback appears as you type.</p>
+            <DesignCardDescription>Strength feedback appears as you type.</DesignCardDescription>
           )}
         </InfomodeWrapper>
       </div>
@@ -91,7 +93,7 @@ export function AppPasswordFields({
           placeholder="Confirm your password"
         />
         {confirmPassword && !passwordsMatch && (
-          <p className="text-xs text-destructive">Passwords do not match</p>
+          <p className="design-type-regular text-destructive">Passwords do not match</p>
         )}
       </div>
     </>

@@ -84,18 +84,30 @@ const dbMocks = vi.hoisted(() => ({
   mockSetWalletNoMnemonicBackupFlag: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/db', () => ({
-  useAddWallet: () => ({ mutateAsync: dbMocks.mockMutateAsync }),
-  useWallets: () => ({ data: [], isLoading: false }),
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(),
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
-  persistNewWalletWithSecrets: dbMocks.mockPersistNewWalletWithSecrets,
-  setWalletNoMnemonicBackupFlag: dbMocks.mockSetWalletNoMnemonicBackupFlag,
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useAddWallet: () => ({ mutateAsync: dbMocks.mockMutateAsync }),
+  useWallets: () => ({ data: [], isLoading: false }),
+}))
+
+vi.mock('@/db/query-keys', () => ({
   walletKeys: {
     all: ['wallet_db', 'wallets'] as const,
     noMnemonicBackup: (id: number) =>
       ['wallet_db', 'wallets', 'no_mnemonic_backup', id] as const,
   },
+}))
+
+vi.mock('@/db/wallet-no-mnemonic-backup', () => ({
+  setWalletNoMnemonicBackupFlag: dbMocks.mockSetWalletNoMnemonicBackupFlag,
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
+  persistNewWalletWithSecrets: dbMocks.mockPersistNewWalletWithSecrets,
 }))
 
 vi.mock('@/workers/secrets-channel', () => ({

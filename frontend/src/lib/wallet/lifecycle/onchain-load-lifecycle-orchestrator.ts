@@ -1,6 +1,7 @@
 import { useWalletStore } from '@/stores/walletStore'
 import { useCryptoStore } from '@/stores/cryptoStore'
 import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
+import { signingContextForWalletLoad } from '@/lib/wallet/active-wallet-signing-load-params'
 import { resolveDescriptorWallet } from '@/lib/wallet/descriptor-wallet-manager'
 import { withPersistedChainMismatchRetry } from '@/lib/wallet/persisted-chain-mismatch'
 import { refreshWalletStoreFromLoadedBdk } from '@/lib/wallet/onchain-bdk-store-sync'
@@ -122,12 +123,14 @@ async function runWasmLoad(params: OnchainLoadParams): Promise<void> {
     walletStateBeforeLoad.setLastSyncTime(null)
   }
 
+  const signingContext = await signingContextForWalletLoad({ walletId, addressType, accountId })
   const { usedEmptyChainFallback } = await withPersistedChainMismatchRetry(loadWallet, {
     externalDescriptor: descriptorWallet.externalDescriptor,
     internalDescriptor: descriptorWallet.internalDescriptor,
     network,
     changesetJson: descriptorWallet.changeSet,
     useEmptyChain: false,
+    ...signingContext,
   })
   if (!onchainLoadTargetsActiveWallet(walletId)) {
     return

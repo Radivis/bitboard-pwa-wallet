@@ -9,6 +9,7 @@ import {
   ARKADE_SESSION_LOADING_SPIN_DURATION_CLASS,
   arkadeSessionStatusClassName,
 } from '@/components/arkade/arkade-session-status-layout'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 function initialCommentIndex(): number {
   return Math.floor(Math.random() * ARKADE_SESSION_LOADING_COMMENTS.length)
@@ -34,10 +35,10 @@ export function ArkadeSessionLoading({ embedded = false }: { embedded?: boolean 
       <ArkadeIcon
         className={`size-24 animate-spin ${ARKADE_SESSION_LOADING_SPIN_DURATION_CLASS}`}
       />
-      <h1 className="text-2xl font-semibold">Establishing Arkade session</h1>
-      <p className="max-w-xl text-muted-foreground" data-testid="arkade-session-loading-comment">
+      <h1 className="design-type-screen-heading">Establishing Arkade session</h1>
+      <DesignCardDescription className="max-w-xl" data-testid="arkade-session-loading-comment">
         {ARKADE_SESSION_LOADING_COMMENTS[commentIndex]}
-      </p>
+      </DesignCardDescription>
     </div>
   )
 }

@@ -2,15 +2,16 @@ import fs from 'node:fs'
 import path from 'path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
-import { readBitboardWalletVersion } from './common/bitboard-wallet-version'
-import { arkOperatorViteProxyEntries } from './src/lib/arkade/arkade-operator-proxy'
-import { e2eArkadeOperatorMockPlugin } from './src/lib/arkade/e2e/vite-e2e-arkade-operator-mock-plugin'
-import { esploraDevProxyPlugin } from './src/lib/esplora/esplora-dev-proxy-plugin'
-import { esploraViteProxyEntries } from './src/lib/esplora/esplora-service-whitelist'
-import { fiatRateViteProxyEntries } from './src/lib/fiat/fiat-rate-service-whitelist'
-import { faucetViteProxyEntries } from './src/lib/faucet/faucet-definitions'
-import { barkServerNoticeVitePlugin } from './src/lib/bark/bark-server-notice-vite-plugin'
-import { lnurlViteDevProxyPlugin } from './src/lib/lightning/lnurl-vite-dev-proxy-plugin'
+import { readBitboardWalletVersion } from './common/bitboard-wallet-version.ts'
+import { arkOperatorViteProxyEntries } from './src/lib/arkade/arkade-operator-proxy.ts'
+import { devServerFlagResponseHeaders } from './src/lib/e2e/dev-server-flag-headers.ts'
+import { e2eArkadeOperatorMockPlugin } from './src/lib/arkade/e2e/vite-e2e-arkade-operator-mock-plugin.ts'
+import { esploraDevProxyPlugin } from './src/lib/esplora/esplora-dev-proxy-plugin.ts'
+import { esploraViteProxyEntries } from './src/lib/esplora/esplora-service-whitelist.ts'
+import { fiatRateViteProxyEntries } from './src/lib/fiat/fiat-rate-service-whitelist.ts'
+import { faucetViteProxyEntries } from './src/lib/faucet/faucet-definitions.ts'
+import { barkServerNoticeVitePlugin } from './src/lib/bark/bark-server-notice-vite-plugin.ts'
+import { lnurlViteDevProxyPlugin } from './src/lib/lightning/lnurl-vite-dev-proxy-plugin.ts'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -26,6 +27,19 @@ function sanitizeWorkboxCacheIdSegment(version: string): string {
 }
 
 const workboxCacheId = `bitboard-wallet-${sanitizeWorkboxCacheIdSegment(readBitboardWalletVersion())}`
+
+/** Same directive string Vercel sends. Only the dev server sends it report-only. */
+function walletContentSecurityPolicy(): string {
+  const vercelConfig = JSON.parse(
+    fs.readFileSync(path.join(projectRoot, 'vercel.json'), 'utf8'),
+  ) as {
+    headers?: { source: string; headers?: { key: string; value: string }[] }[]
+  }
+  const globalHeaders = vercelConfig.headers?.find((rule) => rule.source === '/(.*)')?.headers
+  const policy = globalHeaders?.find((header) => header.key === 'Content-Security-Policy')
+  if (policy != null) return policy.value
+  throw new Error('frontend/vercel.json is missing a global Content-Security-Policy')
+}
 
 const ARKADE_SDK_VENDOR_NODE_MODULES = path.join(
   projectRoot,
@@ -198,6 +212,10 @@ export default defineConfig({
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(readBitboardWalletVersion()),
   },
   plugins: [
+    // vite-plugin-wasm embeds WASM as a data URL only when a plugin named
+    // "vitest" is present. Vitest 5 no longer registers that name, so jsdom
+    // fetch() receives a root-relative .wasm path and throws ERR_INVALID_URL.
+    ...(process.env.VITEST ? [{ name: 'vitest' }] : []),
     rejectArgon2CiInProductionBuild(),
     lnurlViteDevProxyPlugin(),
     barkServerNoticeVitePlugin(),
@@ -215,8 +233,8 @@ export default defineConfig({
       // User confirms refresh so sends / password flows are not interrupted mid-action.
       registerType: 'prompt',
       manifest: {
-        name: 'Bitboard Wallet',
-        short_name: 'Bitboard',
+        name: 'Bitcoin Codex',
+        short_name: 'Codex',
         description: 'A Progressive Web App Bitcoin wallet',
         theme_color: '#1a1a2e',
         background_color: '#1a1a2e',
@@ -299,17 +317,39 @@ export default defineConfig({
         ),
       },
       ...arkadeSdkVendorResolveAliases(),
+      // jsdom has no Worker. Wallet and lab migrations open `kysely-wasqlite-worker`
+      // on the first query, which throws `Worker is not defined` in Vitest.
+      ...(process.env.VITEST
+        ? [
+            {
+              find: 'kysely-wasqlite-worker',
+              replacement: path.resolve(
+                projectRoot,
+                './src/db/vitest-wasqlite-worker-dialect.ts',
+              ),
+            },
+          ]
+        : []),
     ],
   },
   server: {
     host: process.env.E2E_DEV_SERVER_PORT ? '127.0.0.1' : undefined,
     port: Number(process.env.E2E_DEV_SERVER_PORT) || 3000,
     strictPort: process.env.E2E_DEV_SERVER_PORT != null && process.env.E2E_DEV_SERVER_PORT !== '',
+    headers: {
+      'Content-Security-Policy-Report-Only': walletContentSecurityPolicy(),
+      ...devServerFlagResponseHeaders(process.env),
+    },
     proxy: {
       ...arkOperatorDevProxy,
       ...esploraDevProxy,
       ...fiatRatesDevProxy,
       ...faucetDevProxy,
+    },
+  },
+  preview: {
+    headers: {
+      'Content-Security-Policy': walletContentSecurityPolicy(),
     },
   },
   optimizeDeps: {
@@ -318,7 +358,10 @@ export default defineConfig({
   worker: {
     format: 'es',
     // Vite 8 (Rolldown) bundles workers separately; wasm imports need the plugin here too.
-    plugins: () => [wasm()],
+    plugins: () => [
+      ...(process.env.VITEST ? [{ name: 'vitest' }] : []),
+      wasm(),
+    ],
   },
   build: {
     // Default Rollup output uses content-hashed filenames under `assets/`; those pair with long Cache-Control on Vercel.

@@ -6,29 +6,27 @@ mod error;
 mod esplora_blockchain;
 mod exit_balance;
 mod incremental_vtxo_sync;
+#[cfg(test)]
+mod indexer_fetch_tests;
 mod network;
 mod offchain_snapshot;
 mod operator_config_diff;
 mod outpoint;
 mod persistence;
-mod session;
-mod signer_migration;
-mod unilateral_exit_materials;
-#[cfg(target_arch = "wasm32")]
-mod wasm_sleep;
-
-#[cfg(test)]
-mod indexer_fetch_tests;
 #[cfg(test)]
 mod persistence_tests;
 #[cfg(test)]
 mod receive_address_tests;
+mod receive_gap;
+mod session;
 #[cfg(test)]
 mod session_boarding_utxo_tests;
 #[cfg(test)]
 mod session_exit_candidate_tests;
 #[cfg(test)]
 mod session_mapper_tests;
+mod signer_migration;
+mod unilateral_exit_materials;
 #[cfg(not(target_arch = "wasm32"))]
 pub use api_types::{
     CompleteUnilateralExitParams, ProceedUnilateralExitStepParams, SendPaymentParams,
@@ -62,14 +60,14 @@ use wasm_bindgen::prelude::*;
 
 #[cfg(target_arch = "wasm32")]
 use crate::api_types::{
-    CollaborativeExitFeeEstimateParams, CollaborativeExitParams, OpenSessionParams,
-    PendingBatchIntentActionParams, SendPaymentParams, UnilateralExitCompletionFeeEstimateParams,
+    OffboardFeeEstimateParams, OffboardParams, OpenSessionParams, PendingBatchIntentActionParams,
+    SendPaymentParams, UnilateralExitCompletionFeeEstimateParams,
 };
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::api_types::{
-    CollaborativeExitFeeEstimateParams, CollaborativeExitParams, OpenSessionParams,
-    PendingBatchIntentActionParams, UnilateralExitCompletionFeeEstimateParams,
+    OffboardFeeEstimateParams, OffboardParams, OpenSessionParams, PendingBatchIntentActionParams,
+    UnilateralExitCompletionFeeEstimateParams,
 };
 use crate::error::{ArkResult, ArkWasmError, map_js_error};
 
@@ -415,6 +413,13 @@ pub fn arkade_reveal_next_receive_address() -> Result<String, JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn arkade_offchain_receive_gap() -> Result<JsValue, JsValue> {
+    map_js_error(with_session(|session| {
+        to_js_value(session.offchain_receive_gap()?)
+    }))
+}
+
+#[wasm_bindgen]
 pub fn arkade_get_boarding_address() -> Result<String, JsValue> {
     map_js_error(with_session(|session| session.boarding_address()))
 }
@@ -632,14 +637,14 @@ pub async fn arkade_get_onchain_bumper_info() -> Result<JsValue, JsValue> {
 }
 
 #[wasm_bindgen]
-pub async fn arkade_collaborative_exit(
+pub async fn arkade_offboard(
     params: JsValue,
     on_registered: js_sys::Function,
 ) -> Result<JsValue, JsValue> {
     map_js_async(async {
-        let params: CollaborativeExitParams = serde_wasm_bindgen::from_value(params)?;
+        let params: OffboardParams = serde_wasm_bindgen::from_value(params)?;
         export_batch_join_json(on_registered, |session| async move {
-            session.collaborative_exit(params).await
+            session.offboard(params).await
         })
         .await
     })
@@ -647,14 +652,12 @@ pub async fn arkade_collaborative_exit(
 }
 
 #[wasm_bindgen]
-pub async fn arkade_get_collaborative_exit_fee_estimate(
-    params: JsValue,
-) -> Result<JsValue, JsValue> {
+pub async fn arkade_get_offboard_fee_estimate(params: JsValue) -> Result<JsValue, JsValue> {
     map_js_async(async {
-        let params: CollaborativeExitFeeEstimateParams = serde_wasm_bindgen::from_value(params)?;
+        let params: OffboardFeeEstimateParams = serde_wasm_bindgen::from_value(params)?;
         export_session_json(|session| async move {
             session
-                .collaborative_exit_fee_estimate(&params.destination_address, params.amount_sats)
+                .offboard_fee_estimate(&params.destination_address, params.amount_sats)
                 .await
         })
         .await

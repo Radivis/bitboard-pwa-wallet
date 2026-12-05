@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { SlidersHorizontal } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
@@ -10,10 +11,20 @@ import { LightningWallets } from '@/components/wallet/LightningWallets'
 import { ArkadePanel } from '@/components/wallet/ArkadePanel'
 import { BarkPanel } from '@/components/wallet/BarkPanel'
 import { CompletedUnilateralExitNotice } from '@/components/wallet/CompletedUnilateralExitNotice'
+import { managementRailCardElementId } from '@/lib/wallet/management-search'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export function ManagementPage() {
   const navigate = useNavigate({ from: '/wallet/management' })
-  const { openDelete, completedExitTxid } = useSearch({ from: '/wallet/management' })
+  const { openDelete, completedExitTxid, section } = useSearch({ from: '/wallet/management' })
+
+  useEffect(() => {
+    if (section == null) return
+    document.getElementById(managementRailCardElementId(section))?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }, [section])
   const activeWalletId = useWalletStore((walletState) => walletState.activeWalletId)
   const networkMode = useWalletStore((walletState) => walletState.networkMode)
   const isLightningEnabled = useFeatureStore((featureState) => featureState.isLightningEnabled)
@@ -60,9 +71,9 @@ export function ManagementPage() {
           {showLightningWallets && <LightningWallets />}
         </>
       ) : (
-        <p className="text-muted-foreground">
+        <DesignCardDescription>
           Create or import a wallet to manage lock, backup, and multiple wallets.
-        </p>
+        </DesignCardDescription>
       )}
     </div>
   )

@@ -36,7 +36,7 @@ async function readOnchainReceiveAddress(page: Page): Promise<string> {
   await goToWalletTab(page, 'Receive')
   const addressEl = page
     .locator('[data-infomode-id="receive-receiving-address-card"]')
-    .locator('.font-mono')
+    .locator('.design-type-addresses:not(input):not(textarea):not(select)')
   await expect(addressEl).toHaveText(/bcrt1/, { timeout: 45_000 })
   const receiveAddress = (await addressEl.textContent())?.trim()
   if (receiveAddress == null || !receiveAddress.startsWith('bcrt1')) {
@@ -115,7 +115,7 @@ export async function boardRegtestBarkWallet(
   if (exportFixturePath != null && exportFixturePath !== '') {
     const secondNetVtxoSats = await confirmBoard(page, BARK_REGTEST_BOARD_AMOUNT_SATS)
     await waitUntilBarkSpendableAtLeast(page, netVtxoSats + secondNetVtxoSats)
-    await writeBoardedBarkFixture(page, exportFixturePath)
+    await writeBoardedBarkFixture(page, exportFixturePath, TEST_PASSWORD)
   }
 
   return { mnemonic, netVtxoSats, onchainBefore, onchainAfter }

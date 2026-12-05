@@ -15,6 +15,7 @@ import {
   validateEsploraUrl,
 } from '@/lib/wallet/bitcoin-utils'
 import { errorMessage, userFacingLifecycleErrorMessage } from '@/lib/shared/utils'
+import { signingContextForWalletLoad } from '@/lib/wallet/active-wallet-signing-load-params'
 import { withPersistedChainMismatchRetry } from '@/lib/wallet/persisted-chain-mismatch'
 import type { LoadWalletParams } from '@/workers/crypto-api'
 import type { AddressType, BitcoinNetwork } from '@/workers/crypto-types'
@@ -143,6 +144,25 @@ export async function loadCustomEsploraUrl(
 /** Stop-gap for full scan (consecutive unused addresses before stopping). Match import flow. */
 const FULL_SCAN_STOP_GAP = 20
 
+let blockchainScanGeneration = 0
+let cancelledBlockchainScanGeneration = 0
+let activeBlockchainScanToastId: string | number | undefined
+
+/**
+ * Drop the "Scanning blockchain…" toast when a switch or lock abandons the scan.
+ * A later resolution of that scan must not apply balance onto a newer wallet.
+ */
+export function dismissAbandonedBlockchainScan(): void {
+  cancelledBlockchainScanGeneration = blockchainScanGeneration
+  if (activeBlockchainScanToastId == null) return
+  toast.dismiss(activeBlockchainScanToastId)
+  activeBlockchainScanToastId = undefined
+}
+
+function blockchainScanWasCancelled(generation: number): boolean {
+  return generation !== 0 && generation === cancelledBlockchainScanGeneration
+}
+
 /** Stable id so a Lab switch can dismiss a scan that is still waiting on Esplora. */
 export const ONCHAIN_BLOCKCHAIN_SCAN_TOAST_ID = 'onchain-blockchain-scan'
 
@@ -183,16 +203,25 @@ export async function syncActiveWalletAndUpdateState(
 
   let fullScanToastId: string | number | undefined
   if (options?.useFullScan) {
+    const scanGeneration = ++blockchainScanGeneration
     fullScanToastId = toast.loading('Scanning blockchain…', {
       id: ONCHAIN_BLOCKCHAIN_SCAN_TOAST_ID,
     })
+    activeBlockchainScanToastId = fullScanToastId
     try {
       await withEsploraFullScanRetries(async () => {
         throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
         await fullScanWallet(esploraUrl, FULL_SCAN_STOP_GAP)
       })
+      if (blockchainScanWasCancelled(scanGeneration)) {
+        toast.dismiss(fullScanToastId)
+        throw new Error('On-chain scan cancelled')
+      }
     } catch (err) {
       toast.dismiss(fullScanToastId)
+      if (activeBlockchainScanToastId === fullScanToastId) {
+        activeBlockchainScanToastId = undefined
+      }
       throw err
     }
   } else {
@@ -214,11 +243,17 @@ export async function syncActiveWalletAndUpdateState(
   if (!onchainSyncStillTargetsActiveWallet(options?.walletId, networkMode)) {
     if (fullScanToastId != null) {
       toast.dismiss(fullScanToastId)
+      if (activeBlockchainScanToastId === fullScanToastId) {
+        activeBlockchainScanToastId = undefined
+      }
     }
     return
   }
   if (fullScanToastId != null) {
     toast.success('Wallet synced', { id: fullScanToastId })
+    if (activeBlockchainScanToastId === fullScanToastId) {
+      activeBlockchainScanToastId = undefined
+    }
   }
   setBalance(balance)
   setTransactions(transactionList)
@@ -344,12 +379,14 @@ export async function reloadActiveLoadedDescriptorWalletWithEmptyChain(params: {
   })
   const { loadWallet, getCurrentAddress } = useCryptoStore.getState()
   const { setCurrentAddress } = useWalletStore.getState()
+  const signingContext = await signingContextForWalletLoad({ walletId, addressType, accountId })
   await loadWallet({
     externalDescriptor: descriptorWallet.externalDescriptor,
     internalDescriptor: descriptorWallet.internalDescriptor,
     network,
     changesetJson: descriptorWallet.changeSet,
     useEmptyChain: true,
+    ...signingContext,
   })
   const address = await getCurrentAddress()
   setCurrentAddress(address)

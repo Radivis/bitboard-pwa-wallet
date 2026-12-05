@@ -3,6 +3,8 @@ import { Label } from '@/components/ui/label'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
 import { cn } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 type BalanceQuery = {
   isPending: boolean
@@ -30,11 +32,11 @@ export function SendLightningWalletPicker(props: {
   return (
     <div className="space-y-2">
       <Label>Pay from Lightning wallet</Label>
-      <p className="text-xs text-muted-foreground">
+      <DesignCardDescription>
         {connectedLightningWallets.length > 1
           ? 'Select which connected wallet should pay this invoice.'
           : 'Using your connected Lightning wallet for this network.'}
-      </p>
+      </DesignCardDescription>
       <ul className="space-y-2">
         {connectedLightningWallets.map((connection, index) => {
           const balanceQuery = balanceQueries[index]
@@ -46,13 +48,13 @@ export function SendLightningWalletPicker(props: {
                 disabled={disabled}
                 onClick={() => onSelectConnection(connection.id)}
                 className={cn(
-                  'flex w-full items-center justify-between gap-2 rounded-md border p-3 text-left text-sm transition-colors',
+                  'design-type-regular flex w-full items-center justify-between gap-2 rounded-md border p-3 text-left transition-colors',
                   isSelected
                     ? 'border-primary bg-primary/5'
                     : 'border-border hover:bg-muted/50',
                 )}
               >
-                <span className="min-w-0 flex-1 font-medium">{connection.label}</span>
+                <span className="design-type-emphasis min-w-0 flex-1">{connection.label}</span>
                 <span className="flex shrink-0 items-center gap-1 tabular-nums text-muted-foreground">
                   {balanceQuery?.isPending ? (
                     <Loader2 className="h-3 w-3 animate-spin" />

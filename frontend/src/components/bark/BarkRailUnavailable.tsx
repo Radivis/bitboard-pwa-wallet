@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
+import { DesignButton } from '@/components/design/DesignButton'
 import { PageHeader } from '@/components/PageHeader'
-import { Button } from '@/components/ui/button'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 type BarkRailBackLink = '/wallet' | '/wallet/management'
 
@@ -20,12 +21,12 @@ export function BarkRailUnavailable({
   return (
     <div className="space-y-4">
       <PageHeader title={title} />
-      <p className="text-muted-foreground" data-testid={testId}>
+      <DesignCardDescription  data-testid={testId}>
         {message}
-      </p>
-      <Button type="button" variant="outline" asChild>
+      </DesignCardDescription>
+      <DesignButton type="button" appearance="secondary" asChild>
         <Link to={backTo}>{backLabel}</Link>
-      </Button>
+      </DesignButton>
     </div>
   )
 }

@@ -1,13 +1,14 @@
-import { Database, FlaskConical, FileWarning, Upload } from 'lucide-react'
+import { Database, FileWarning, Upload } from 'lucide-react'
+import { DesignButton } from '@/components/design/DesignButton'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { LabBackupControls } from '@/components/lab/LabBackupControls'
 import { WalletBackupExportPasswordModal } from '@/components/settings/WalletBackupExportPasswordModal'
 import { WalletBackupImportBypassModal } from '@/components/settings/WalletBackupImportBypassModal'
 import { WalletBackupImportPasswordModal } from '@/components/settings/WalletBackupImportPasswordModal'
@@ -23,7 +24,7 @@ export function DataBackupsCard() {
   const {
     nearZeroActive,
     migrationReportExists,
-    labFileExists,
+    labDataBackup,
     exportBusy,
     exportPasswordOpen,
     setExportPasswordOpen,
@@ -31,12 +32,9 @@ export function DataBackupsCard() {
     importPasswordOpen,
     setImportPasswordOpen,
     importBusy,
-    labImportWipeOpen,
     importFileInputRef,
-    labImportFileInputRef,
     runSignedWalletExport,
     exportWallet,
-    exportLab,
     exportMigrationReport,
     onImportFilePick,
     cancelImportFlow,
@@ -48,14 +46,11 @@ export function DataBackupsCard() {
     importBypassModalOpen,
     importVerifyInlineMessage,
     importPasswordResetKey,
-    onLabImportFilePick,
-    cancelLabImportFlow,
-    runLabImportAfterWipeConfirm,
     anyImportBusy,
   } = useDataBackupsCard()
 
   return (
-    <Card id="data-backups">
+    <DesignCard id="data-backups">
       <input
         ref={importFileInputRef}
         type="file"
@@ -82,18 +77,6 @@ export function DataBackupsCard() {
         onConfirm={confirmWipeImport}
         onCancel={cancelImportFlow}
       />
-      <ConfirmationDialog
-        open={labImportWipeOpen}
-        title="Replace local lab data?"
-        message="This replaces the lab database on this device with the SQLite file from the ZIP. Lab backups are not signed—only continue if you trust this file. All current lab data on this device will be lost. The page will reload after import."
-        confirmText="Continue"
-        cancelText="Cancel"
-        variant="destructive"
-        onConfirm={() => {
-          void runLabImportAfterWipeConfirm()
-        }}
-        onCancel={cancelLabImportFlow}
-      />
       <WalletBackupImportBypassModal
         open={importBypassModalOpen}
         onOpenChange={(open) => {
@@ -112,19 +95,19 @@ export function DataBackupsCard() {
         verificationError={importVerifyInlineMessage}
         passwordResetKey={importPasswordResetKey}
       />
-      <CardHeader>
-        <CardTitle>Data Backups</CardTitle>
-        <CardDescription>
+      <DesignCardHeader>
+        <DesignCardTitle>Data Backups</DesignCardTitle>
+        <DesignCardDescription>
           Export full local database files from this device as ZIP archives. Wallet exports are
           signed with a password you choose. Lab exports are a single SQLite file in a ZIP
           with no cryptographic signature.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+        </DesignCardDescription>
+      </DesignCardHeader>
+      <DesignCardContent className="gap-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <Button
+          <DesignButton
             type="button"
-            variant="outline"
+            appearance="primary"
             disabled={nearZeroActive || exportBusy !== null}
             onClick={() => exportWallet()}
             className="w-full sm:w-auto"
@@ -134,90 +117,52 @@ export function DataBackupsCard() {
           >
             <Database className="size-4" aria-hidden />
             Export wallet data
-          </Button>
+          </DesignButton>
           {nearZeroActive ? (
-            <p
+            <DesignCardDescription
               id={WALLET_EXPORT_REQUIRES_APP_PASSWORD_NOTE_ID}
-              className="text-sm text-muted-foreground sm:max-w-md"
+              className="sm:max-w-md"
             >
               {WALLET_EXPORT_REQUIRES_APP_PASSWORD_NOTE}
-            </p>
+            </DesignCardDescription>
           ) : null}
-          <Button
+          <DesignButton
             type="button"
-            variant="outline"
+            appearance="secondary"
             disabled={exportBusy !== null || anyImportBusy}
             onClick={() => importFileInputRef.current?.click()}
             className="w-full sm:w-auto"
           >
             <Upload className="size-4" aria-hidden />
             Import wallet backup
-          </Button>
+          </DesignButton>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <input
-            ref={labImportFileInputRef}
-            type="file"
-            accept=".zip,application/zip"
-            className="hidden"
-            aria-hidden
-            onChange={(e) => void onLabImportFilePick(e)}
-          />
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={labFileExists === false || exportBusy !== null}
-              onClick={() => void exportLab()}
-              className="w-full sm:w-auto"
-            >
-              <FlaskConical className="size-4" aria-hidden />
-              Export lab data
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={exportBusy !== null || anyImportBusy}
-              onClick={() => labImportFileInputRef.current?.click()}
-              className="w-full sm:w-auto"
-            >
-              <Upload className="size-4" aria-hidden />
-              Import lab backup
-            </Button>
-            {labFileExists === false ? (
-              <p className="text-sm text-muted-foreground sm:max-w-md">
-                No lab database file yet. Open the Lab once to create local lab data, or import a lab
-                backup ZIP.
-              </p>
-            ) : null}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Lab data is tied to wallets on this device; only use this backup on your own restores.
-            Sharing lab exports between different Bitboard Wallet installs is not supported and may
-            confuse balances and owners in the lab.
-          </p>
-        </div>
+        <LabBackupControls
+          labDataBackup={labDataBackup}
+          blockExport={exportBusy === 'wallet' || exportBusy === 'report'}
+          blockImport={importBusy}
+        />
 
         {migrationReportExists ? (
           <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:flex-wrap sm:items-start">
-            <Button
+            <DesignButton
               type="button"
-              variant="outline"
+              appearance="secondary"
               disabled={exportBusy !== null}
               onClick={() => void exportMigrationReport()}
               className="w-full shrink-0 sm:w-auto"
             >
               <FileWarning className="size-4" aria-hidden />
               Export migration error report
-            </Button>
-            <p className="text-sm text-muted-foreground sm:min-w-0 sm:flex-1">
+            </DesignButton>
+            <DesignCardDescription className="sm:min-w-0 sm:flex-1">
               Send this file to the project maintainer for diagnosis when your deployment lists
               contact details under Settings → Developer contact.
-            </p>
+            </DesignCardDescription>
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </DesignCardContent>
+    </DesignCard>
   )
 }

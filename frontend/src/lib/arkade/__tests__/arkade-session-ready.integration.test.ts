@@ -68,12 +68,18 @@ vi.mock('@/workers/arkade-persistence-channel', () => ({
   ensureArkadeEncryptedSecretsHost: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(() => ({})),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
   getWalletSecretsEncrypted: vi.fn().mockResolvedValue({
     mnemonic: encryptedMnemonic,
     payload: encryptedPayload,
   }),
+}))
+
+vi.mock('@/db/wallet-secrets-write-tracker', () => ({
   awaitInFlightWalletSecretsWrites: vi.fn().mockResolvedValue(undefined),
 }))
 

@@ -7,7 +7,9 @@ import { labOpLoadChainFromDatabase } from '@/lib/lab/lab-worker-operations'
 import { getLabWorker, initLabWorkerWithState } from '@/workers/lab-factory'
 import { runLabOp } from '@/lib/lab/lab-coordinator'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
+import { labLayoutQueryGate } from '@/lib/lab/lab-layout-query-gate'
 import { runLabRouteBeforeLoad } from '@/lib/lab/lab-route-before-load'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export const Route = createFileRoute('/lab')({
   /** Avoid intent preloads (hover/focus) switching the wallet to Lab early. */
@@ -32,7 +34,9 @@ function LabRoutePending() {
 function LabLayout() {
   const networkMode = useWalletStore((walletState) => walletState.networkMode)
   const { labAutoSwitchFailed } = Route.useRouteContext()
-  const { isPending, isError, error, refetch } = useLabChainStateQuery()
+  const labChainQuery = useLabChainStateQuery()
+  const { error, refetch } = labChainQuery
+  const labChainGate = labLayoutQueryGate(labChainQuery)
 
   useEffect(() => {
     if (networkMode !== 'lab' || !import.meta.env.DEV) return
@@ -80,22 +84,22 @@ function LabLayout() {
     return (
       <div className="space-y-6">
         <p className="text-destructive">
-          Could not switch to Lab automatically. Open Settings, choose Lab under Network,
+          Could not switch to Labnet automatically. Open Settings, choose Labnet under Network,
           then try again.
         </p>
       </div>
     )
   }
 
-  if (isPending) {
+  if (labChainGate === 'loading') {
     return (
       <div className="space-y-6">
-        <p className="text-muted-foreground">Loading lab...</p>
+        <DesignCardDescription>Loading lab...</DesignCardDescription>
       </div>
     )
   }
 
-  if (isError) {
+  if (labChainGate === 'error') {
     return (
       <div className="space-y-6">
         <p className="text-destructive">
@@ -103,7 +107,7 @@ function LabLayout() {
         </p>
         <button
           type="button"
-          className="text-sm underline"
+          className="design-type-regular underline"
           onClick={() => void refetch()}
         >
           Retry

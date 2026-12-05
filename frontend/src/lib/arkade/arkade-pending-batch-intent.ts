@@ -18,7 +18,7 @@ export const ARKADE_INTENT_KINDS = [
   'board',
   'recover',
   'renew',
-  'collaborative_exit',
+  'offboard',
   'migrate',
 ] as const
 
@@ -68,8 +68,8 @@ export function pendingBatchIntentKindLabel(kind: string): string {
       return 'VTXO recovery'
     case 'renew':
       return 'VTXO renewal'
-    case 'collaborative_exit':
-      return 'collaborative exit'
+    case 'offboard':
+      return 'offboard'
     case 'migrate':
       return 'signer migration'
     default:
@@ -253,8 +253,8 @@ export function pendingBatchIntentSucceededMessage(kind: string): string {
       return 'Recoverable VTXOs settled'
     case 'renew':
       return 'VTXOs renewed'
-    case 'collaborative_exit':
-      return 'Collaborative exit completed'
+    case 'offboard':
+      return 'Offboard completed'
     case 'migrate':
       return 'Signer migration batch completed'
     default:

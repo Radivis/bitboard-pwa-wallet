@@ -1,7 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { renderWithProviders, TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
+
+const mockFindWalletWithSameMnemonic = vi.hoisted(() => vi.fn())
+
+vi.mock('sonner', () => ({
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+  },
+}))
+
+vi.mock('@/lib/wallet/mnemonic-already-used', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/wallet/mnemonic-already-used')>()
+  return {
+    ...actual,
+    findWalletWithSameMnemonic: (...args: unknown[]) => mockFindWalletWithSameMnemonic(...args),
+  }
+})
 
 const mockNavigate = vi.fn()
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -86,14 +104,26 @@ vi.mock('@/stores/sessionStore', () => ({
 }))
 
 const mockMutateAsync = vi.fn().mockResolvedValue(1)
-vi.mock('@/db', () => ({
-  useAddWallet: () => ({ mutateAsync: mockMutateAsync }),
-  useWallets: () => ({ data: [], isLoading: false }),
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(),
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
-  persistNewWalletWithSecrets: vi.fn().mockResolvedValue(1),
-  setWalletNoMnemonicBackupFlag: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useAddWallet: () => ({ mutateAsync: mockMutateAsync }),
+  useWallets: () => ({ data: [], isLoading: false }),
+}))
+
+vi.mock('@/db/query-keys', () => ({
   walletKeys: { all: ['wallet_db', 'wallets'] as const },
+}))
+
+vi.mock('@/db/wallet-no-mnemonic-backup', () => ({
+  setWalletNoMnemonicBackupFlag: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
+  persistNewWalletWithSecrets: vi.fn().mockResolvedValue(1),
 }))
 
 vi.mock('@/workers/secrets-channel', () => ({
@@ -128,6 +158,7 @@ vi.mock('@/lib/wallet/wallet-query-cache-sync', () => ({
 }))
 
 import { ImportWalletPage } from '@/pages/setup/ImportWalletPage'
+import { StoredMnemonicUndecryptableError } from '@/lib/wallet/mnemonic-already-used'
 
 describe('ImportWalletPage', () => {
   beforeEach(() => {
@@ -137,6 +168,7 @@ describe('ImportWalletPage', () => {
     mockEnsureWalletSecretsSession.mockResolvedValue(undefined)
     mockIsWalletSecretsSessionActive.mockResolvedValue(true)
     mockAbandonFirstRunAppPasswordChoiceIfNoWallets.mockResolvedValue(undefined)
+    mockFindWalletWithSameMnemonic.mockResolvedValue(null)
   })
 
   afterEach(() => {
@@ -265,6 +297,89 @@ describe('ImportWalletPage', () => {
       })
     })
     expect(mockEnsureWalletSecretsSession).toHaveBeenCalledWith(undefined)
+  })
+
+  it('shows an error toast and does not encrypt when the seed is already used', async () => {
+    vi.useRealTimers()
+    const user = userEvent.setup()
+    mockValidateMnemonic.mockResolvedValue(true)
+    mockFindWalletWithSameMnemonic.mockResolvedValue({ walletId: 4, name: 'Savings' })
+    renderWithProviders(<ImportWalletPage />)
+
+    await user.type(screen.getByLabelText('Seed Phrase'), TEST_MNEMONIC_12)
+    await waitFor(
+      () => expect(screen.getByText('Valid mnemonic')).toBeInTheDocument(),
+      { timeout: 2000 },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Restore Wallet' }))
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        'This seed phrase is already used by “Savings”.',
+      )
+    })
+    expect(mockImportWalletAndEncryptSecrets).not.toHaveBeenCalled()
+    expect(mockMutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Seed Phrase')).toHaveValue(TEST_MNEMONIC_12)
+    const sessionCallOrder = mockEnsureWalletSecretsSession.mock.invocationCallOrder[0]
+    const duplicateCheckCallOrder = mockFindWalletWithSameMnemonic.mock.invocationCallOrder[0]
+    expect(sessionCallOrder).toBeLessThan(duplicateCheckCallOrder)
+  })
+
+  it('shows a banner naming the damaged wallet with delete-and-reimport guidance', async () => {
+    vi.useRealTimers()
+    const user = userEvent.setup()
+    mockValidateMnemonic.mockResolvedValue(true)
+    mockFindWalletWithSameMnemonic.mockRejectedValue(
+      new StoredMnemonicUndecryptableError(4, 'Savings'),
+    )
+    renderWithProviders(<ImportWalletPage />)
+
+    await user.type(screen.getByLabelText('Seed Phrase'), TEST_MNEMONIC_12)
+    await waitFor(
+      () => expect(screen.getByText('Valid mnemonic')).toBeInTheDocument(),
+      { timeout: 2000 },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Restore Wallet' }))
+
+    const banner = await screen.findByRole('alert')
+    expect(banner).toHaveTextContent('“Savings”')
+    expect(banner).toHaveTextContent(/delete/i)
+    expect(banner).toHaveTextContent(/import it again/i)
+    expect(banner).toHaveTextContent(/without/i)
+    expect(within(banner).getByRole('link', { name: 'Open Wallets' })).toHaveAttribute(
+      'href',
+      '/wallet/wallets',
+    )
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(mockImportWalletAndEncryptSecrets).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Seed Phrase')).toHaveValue(TEST_MNEMONIC_12)
+  })
+
+  it('identifies the damaged wallet by id when its name cannot be read', async () => {
+    vi.useRealTimers()
+    const user = userEvent.setup()
+    mockValidateMnemonic.mockResolvedValue(true)
+    mockFindWalletWithSameMnemonic.mockRejectedValue(
+      new StoredMnemonicUndecryptableError(4, null),
+    )
+    renderWithProviders(<ImportWalletPage />)
+
+    await user.type(screen.getByLabelText('Seed Phrase'), TEST_MNEMONIC_12)
+    await waitFor(
+      () => expect(screen.getByText('Valid mnemonic')).toBeInTheDocument(),
+      { timeout: 2000 },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Restore Wallet' }))
+
+    const banner = await screen.findByRole('alert')
+    expect(banner).toHaveTextContent('wallet 4')
+    expect(banner).toHaveTextContent(/name could not be read/i)
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(mockImportWalletAndEncryptSecrets).not.toHaveBeenCalled()
   })
 
   it('opens password modal when secrets session is inactive', async () => {

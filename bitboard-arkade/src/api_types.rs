@@ -74,7 +74,7 @@ pub struct BalanceDto {
     pub unilateral_exit_in_progress_sats: u64,
     /// VTXOs submitted for collaborative exit but still spendable in the last snapshot. Subtracted
     /// from net spendable until operator sync clears the pending deduction.
-    pub collaborative_exit_in_progress_sats: u64,
+    pub offboard_in_progress_sats: u64,
     /// Funds locked under a deprecated operator signer past cooperative migration cutoff.
     pub pending_recovery_due_to_expired_signer_sats: u64,
     /// Swept or sub-dust VTXOs the user can batch-settle now.
@@ -521,7 +521,7 @@ pub struct IntentFeeConfiguredDto {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CollaborativeExitFeeEstimateDto {
+pub struct OffboardFeeEstimateDto {
     /// Echo of operator getInfo `txFeeRate` (wire type is string). Unused for fee math —
     /// cooperative estimates use ark-fees CEL on intent programs; shown in the UI only.
     pub tx_fee_rate: String,
@@ -537,9 +537,9 @@ pub struct CollaborativeExitFeeEstimateDto {
     pub estimate_error_code: Option<&'static str>,
 }
 
-/// [`CollaborativeExitFeeEstimateDto::estimate_error_code`] when cooperative inputs are empty
+/// [`OffboardFeeEstimateDto::estimate_error_code`] when cooperative inputs are empty
 /// or otherwise insufficient for the requested exit amount.
-pub const COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS: &str =
+pub const OFFBOARD_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS: &str =
     "insufficient_cooperative_inputs";
 
 #[derive(Debug, Serialize)]
@@ -547,7 +547,7 @@ pub const COLLABORATIVE_EXIT_ESTIMATE_ERROR_INSUFFICIENT_COOPERATIVE_INPUTS: &st
 pub struct RecoverableVtxoFeeEstimateDto {
     pub recoverable_vtxo_count: u32,
     pub recoverable_total_sats: u64,
-    /// Echo of operator getInfo `txFeeRate`. Unused for fee math (see [`CollaborativeExitFeeEstimateDto::tx_fee_rate`]).
+    /// Echo of operator getInfo `txFeeRate`. Unused for fee math (see [`OffboardFeeEstimateDto::tx_fee_rate`]).
     pub tx_fee_rate: String,
     pub intent_fee_configured: IntentFeeConfiguredDto,
     pub estimated_total_fee_sats: Option<u64>,
@@ -574,7 +574,7 @@ pub struct OpenSessionParams {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CollaborativeExitFeeEstimateParams {
+pub struct OffboardFeeEstimateParams {
     pub destination_address: String,
     #[serde(default)]
     pub amount_sats: Option<u64>,
@@ -589,7 +589,7 @@ pub struct SendPaymentParams {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CollaborativeExitParams {
+pub struct OffboardParams {
     pub destination_address: String,
     pub amount_sats: Option<u64>,
 }

@@ -121,7 +121,7 @@ export function PrivacyPolicyDe() {
         Simulationsdaten.
       </p>
       <p>
-        Innerhalb der Wallet-Datenbank werden optional Favoriten und die Historie zuletzt
+        Innerhalb der Wallet-Datenbank werden optional Lesezeichen und die Historie zuletzt
         angesehener Artikel der Library gespeichert, um die Navigation in der Knowledge-Base zu
         erleichtern. Diese Komfort-Funktion dient einer besseren Lern-Erfahrung.
       </p>
@@ -429,19 +429,31 @@ export function PrivacyPolicyDe() {
       <h2>9. Verschlüsselung sensibler App-Daten</h2>
       <p>
         Kurz gesagt: Ohne von Ihnen gesetztes <strong>App-Passwort</strong> liegen sensible Inhalte
-        (z. B. Wiederherstellungsphrase, Schlüssel, Verbindungsdaten zu Lightning, Arkade-SDK-Persistenz,
-        Bark-Protokollzustand) auf Ihrem Gerät <strong>nicht</strong> mit der beschriebenen starken
-        Verschlüsselung „im Ruhezustand“ geschützt. Der Betreiber <strong>empfiehlt, vor dem
-        Speichern</strong> von Seed, Deskriptoren, einer NWC-Verbindungszeichenfolge, Arkade- oder
-        Bark-Wallet-Zustand in der App zunächst <strong>ein App-Passwort zu setzen</strong>.
+        (z. B. Wiederherstellungsphrase, öffentliche On-Chain-Deskriptoren, Verbindungsdaten zu Lightning,
+        Arkade-SDK-Persistenz, Bark-Protokollzustand) auf Ihrem Gerät <strong>nicht</strong> mit der
+        beschriebenen starken Verschlüsselung „im Ruhezustand“ geschützt. Der Betreiber{' '}
+        <strong>empfiehlt, vor dem Speichern</strong> von Seed, Deskriptoren, einer
+        NWC-Verbindungszeichenfolge, Arkade- oder Bark-Wallet-Zustand in der App zunächst{' '}
+        <strong>ein App-Passwort zu setzen</strong>.
       </p>
       <p>
-        Technisch: Daten wie Wiederherstellungsphrasen (Seeds), kryptographische Schlüssel,
-        Deskriptoren, NWC-Verbindungszeichenfolgen, Arkade-SDK-Persistenz und Betreiber-Sitzungszustand,
+        Technisch: die Wiederherstellungsphrase (Seed), öffentliche On-Chain-Deskriptoren,
+        NWC-Verbindungszeichenfolgen, Arkade-SDK-Persistenz und Betreiber-Sitzungszustand,
         Bark-Protokollzustand sowie zwischengespeicherte Salden und Transaktionen in der Wallet-Datenbank werden{' '}
         <strong>nur dann im Ruhezustand stark verschlüsselt</strong>, wenn Sie ein{' '}
         <strong>App-Passwort</strong> gesetzt haben. Bis dahin kommt diese starke Verschlüsselung nicht
         zur Anwendung.
+      </p>
+      <p>
+        Die On-Chain-Deskriptoren in dieser verschlüsselten Nutzlast sind{' '}
+        <strong>öffentliche Deskriptoren</strong> (erweiterte öffentliche Schlüssel, mit Key Origin
+        und Prüfsumme). Sie legen die Adressen fest und erlauben der App, die Chain zu beobachten.
+        Ausgeben kann die <strong>Wiederherstellungsphrase</strong>, die in einem <strong>eigenen</strong>{' '}
+        Blob verschlüsselt ist, getrennt von der Nutzlast. Die App entschlüsselt diese Phrase nur für
+        einen Vorgang, der sie braucht, einschließlich jeder On-Chain-Signatur, und entfernt die
+        Signaturschlüssel aus der Wallet, sobald diese Signatur zurückkehrt. Wallets, die noch private Deskriptoren
+        gespeichert haben, werden beim nächsten Entsperren einmalig in diese öffentliche Form
+        umgeschrieben.
       </p>
       <p>
         Bitboard bietet zusätzlich einen <strong>Near-Zero-Security-Modus</strong>, in dem sensible
@@ -504,7 +516,7 @@ export function PrivacyPolicyDe() {
           Profiling-Zweck).
         </li>
         <li>
-          <strong>Lokale Speicherung von Wallet-Daten, Lab-Daten, Library-Daten (Favoriten/Historie)
+          <strong>Lokale Speicherung von Wallet-Daten, Lab-Daten, Library-Daten (Lesezeichen/Historie)
           und Anwendungseinstellungen (in der <code>settings</code>-Tabelle innerhalb der
           Wallet-SQLite-Datenbank) im OPFS</strong>: <strong>Art. 6 Abs. 1 lit. f DSGVO</strong> (berechtigtes
           Interesse an der Bereitstellung einer funktionsfähigen Bitcoin-Lernplattform) in Verbindung
@@ -598,8 +610,8 @@ export function PrivacyPolicyDe() {
       <p>
         <strong>Kategorien:</strong> können insbesondere umfassen: technische Verbindungs- und
         Zugriffsdaten beim Hosting (Vercel); Sprachpräferenz (lokal im Browser); Wallet-Daten lokal
-        (u. a. Schlüsselmaterial, Deskriptoren, Transaktions- und Kontostandsinformationen, sofern
-        von Ihnen angelegt oder abgerufen); optional Favoriten und Lese-Historie der Library-Artikel
+        (u. a. die Wiederherstellungsphrase, öffentliche On-Chain-Deskriptoren, Transaktions- und Kontostandsinformationen, sofern
+        von Ihnen angelegt oder abgerufen); optional Lesezeichen und Lese-Historie der Library-Artikel
         (lokal in der Wallet-Datenbank); NWC-Verbindungsdaten und zwischengespeicherte
         Lightning-Informationen lokal; Arkade-SDK-Persistenz und zwischengespeicherte Arkade-Salden/-Transaktionen
         lokal; Bark-Protokollzustand (VTXOs, Bewegungshistorie, ausstehende Aktionen und Exits) lokal;
@@ -720,7 +732,7 @@ export function PrivacyPolicyDe() {
 
       <h2>18. Stand und Änderungen dieser Datenschutzerklärung</h2>
       <p>
-        <strong>Stand:</strong> Oktober 2026.
+        <strong>Stand:</strong> Dezember 2026.
       </p>
       <p>
         Der Betreiber behält sich vor, diese Datenschutzerklärung anzupassen, wenn sich technische oder

@@ -138,7 +138,7 @@ pub fn should_keep_pending_exit_deduction(
                 Err(error) => Err(error),
             }
         }
-        PendingExitKind::Collaborative => {
+        PendingExitKind::Offboard => {
             if !record.retain_until_spendable_drops {
                 return Ok(false);
             }
@@ -165,19 +165,19 @@ pub fn reconcile_pending_exit_deductions(
     Ok(())
 }
 
-/// Open CollaborativeExit intents plus retain-until-spendable-drops deductions after Completed.
-pub fn collaborative_exit_in_progress_sats(
+/// Open Offboard intents plus retain-until-spendable-drops deductions after Completed.
+pub fn offboard_in_progress_sats(
     pending_batch_intents: &[PendingBatchIntentRecord],
     pending_exit_deductions: &[PendingExitDeductionRecord],
 ) -> u64 {
     let from_intents = pending_batch_intents
         .iter()
-        .filter(|record| record.kind == PendingBatchIntentKind::CollaborativeExit)
+        .filter(|record| record.kind == PendingBatchIntentKind::Offboard)
         .fold(0u64, |acc, record| acc.saturating_add(record.amount_sats));
     let from_completed_deductions = pending_exit_deductions
         .iter()
         .filter(|record| {
-            record.kind == PendingExitKind::Collaborative && record.retain_until_spendable_drops
+            record.kind == PendingExitKind::Offboard && record.retain_until_spendable_drops
         })
         .fold(0u64, |acc, record| acc.saturating_add(record.amount_sats));
     from_intents.saturating_add(from_completed_deductions)
@@ -295,7 +295,7 @@ mod tests {
         let snapshot = snapshot_with(vec![sample_vtp_record(2, 0, 30_000, false, false)]);
 
         let mut records = vec![PendingExitDeductionRecord {
-            kind: PendingExitKind::Collaborative,
+            kind: PendingExitKind::Offboard,
             vtxo_txid: None,
             vout: None,
             amount_sats: 100_000,
@@ -321,7 +321,7 @@ mod tests {
                 retain_until_spendable_drops: false,
             },
             PendingExitDeductionRecord {
-                kind: PendingExitKind::Collaborative,
+                kind: PendingExitKind::Offboard,
                 vtxo_txid: None,
                 vout: None,
                 amount_sats: 100_000,
@@ -345,7 +345,7 @@ mod tests {
             75_000
         );
         assert_eq!(
-            sum_pending_exit_sats_by_kind(&records, PendingExitKind::Collaborative),
+            sum_pending_exit_sats_by_kind(&records, PendingExitKind::Offboard),
             100_000
         );
     }
@@ -425,7 +425,7 @@ mod tests {
 
     fn sample_collaborative_intent(amount_sats: u64) -> PendingBatchIntentRecord {
         PendingBatchIntentRecord {
-            kind: PendingBatchIntentKind::CollaborativeExit,
+            kind: PendingBatchIntentKind::Offboard,
             intent_id: Some("intent-1".into()),
             onchain_outpoints: vec![],
             vtxo_outpoints: vec![],
@@ -440,7 +440,7 @@ mod tests {
     fn orphan_collaborative_deduction_without_retain_is_dropped() {
         let snapshot = snapshot_with(vec![sample_vtp_record(2, 0, 500_000, false, false)]);
         let mut records = vec![PendingExitDeductionRecord {
-            kind: PendingExitKind::Collaborative,
+            kind: PendingExitKind::Offboard,
             vtxo_txid: None,
             vout: None,
             amount_sats: 50_000,
@@ -451,14 +451,14 @@ mod tests {
 
         reconcile_pending_exit_deductions(&mut records, &snapshot, 500_000).expect("reconcile");
         assert!(records.is_empty());
-        assert_eq!(collaborative_exit_in_progress_sats(&[], &records), 0);
+        assert_eq!(offboard_in_progress_sats(&[], &records), 0);
     }
 
     #[test]
     fn collaborative_in_progress_uses_open_intent_amount() {
         let intents = vec![sample_collaborative_intent(50_000)];
         let deductions = vec![PendingExitDeductionRecord {
-            kind: PendingExitKind::Collaborative,
+            kind: PendingExitKind::Offboard,
             vtxo_txid: None,
             vout: None,
             amount_sats: 50_000,
@@ -466,16 +466,13 @@ mod tests {
             baseline_offchain_spendable_sats: Some(500_000),
             retain_until_spendable_drops: false,
         }];
-        assert_eq!(
-            collaborative_exit_in_progress_sats(&intents, &deductions),
-            50_000
-        );
+        assert_eq!(offboard_in_progress_sats(&intents, &deductions), 50_000);
     }
 
     #[test]
     fn collaborative_in_progress_uses_retain_deduction_without_intent() {
         let deductions = vec![PendingExitDeductionRecord {
-            kind: PendingExitKind::Collaborative,
+            kind: PendingExitKind::Offboard,
             vtxo_txid: None,
             vout: None,
             amount_sats: 50_000,
@@ -483,16 +480,13 @@ mod tests {
             baseline_offchain_spendable_sats: Some(500_000),
             retain_until_spendable_drops: true,
         }];
-        assert_eq!(
-            collaborative_exit_in_progress_sats(&[], &deductions),
-            50_000
-        );
+        assert_eq!(offboard_in_progress_sats(&[], &deductions), 50_000);
     }
 
     #[test]
     fn cancelled_legacy_collaborative_deduction_does_not_reduce_spendable() {
         let deductions = vec![PendingExitDeductionRecord {
-            kind: PendingExitKind::Collaborative,
+            kind: PendingExitKind::Offboard,
             vtxo_txid: None,
             vout: None,
             amount_sats: 50_000,
@@ -500,6 +494,6 @@ mod tests {
             baseline_offchain_spendable_sats: Some(500_000),
             retain_until_spendable_drops: false,
         }];
-        assert_eq!(collaborative_exit_in_progress_sats(&[], &deductions), 0);
+        assert_eq!(offboard_in_progress_sats(&[], &deductions), 0);
     }
 }

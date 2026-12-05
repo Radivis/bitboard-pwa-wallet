@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { WALLET_SQLITE_OPFS_BASENAME } from '@/db/opfs/opfs-sqlite-database-names'
 import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
-import { useWallets } from '@/db'
-import { loadWalletSecretsWithPassword } from '@/db/wallet-persistence'
+import { useWallets } from '@/db/hooks'
+import { passwordOpensCiphertext } from '@/db/encryption'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import { resolveArgon2CiParamsOrThrow } from '@/lib/shared/argon2-ci-env'
 import {
   readBlobFromOpfsRootIfExists,
@@ -41,16 +42,12 @@ export function useWalletBackupExport() {
         return { match: false, skipped: true }
       }
       await ensureSchemaAndDataMigrated()
-      try {
-        await loadWalletSecretsWithPassword(
-          getDatabase(),
-          password,
-          walletIdForBackupPasswordCompare,
-        )
-        return { match: true, skipped: false }
-      } catch {
-        return { match: false, skipped: false }
-      }
+      const encryptedSecrets = await getWalletSecretsEncrypted(
+        getDatabase(),
+        walletIdForBackupPasswordCompare,
+      )
+      const passwordMatches = await passwordOpensCiphertext(password, encryptedSecrets.payload)
+      return { match: passwordMatches, skipped: false }
     },
     [walletIdForBackupPasswordCompare],
   )

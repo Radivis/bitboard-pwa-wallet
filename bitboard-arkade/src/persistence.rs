@@ -134,7 +134,8 @@ pub struct OffchainVtxoSnapshot {
 #[serde(rename_all = "lowercase")]
 pub enum PendingExitKind {
     Unilateral,
-    Collaborative,
+    #[serde(alias = "collaborative")]
+    Offboard,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -348,7 +349,8 @@ pub enum PendingBatchIntentKind {
     Board,
     Recover,
     Renew,
-    CollaborativeExit,
+    #[serde(alias = "collaborative_exit")]
+    Offboard,
     Migrate,
 }
 
@@ -746,10 +748,10 @@ impl JsonPersistenceDb {
                 }
                 inner.pending_exit_deductions.push(record);
             }
-            PendingExitKind::Collaborative => {
+            PendingExitKind::Offboard => {
                 inner
                     .pending_exit_deductions
-                    .retain(|existing| existing.kind != PendingExitKind::Collaborative);
+                    .retain(|existing| existing.kind != PendingExitKind::Offboard);
                 inner.pending_exit_deductions.push(record);
             }
         }

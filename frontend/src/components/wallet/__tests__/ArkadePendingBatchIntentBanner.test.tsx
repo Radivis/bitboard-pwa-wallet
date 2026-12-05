@@ -70,7 +70,7 @@ const COLLABORATIVE_EXIT_DESTINATION =
   'tb1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh'
 
 const sampleCollaborativeExitIntent: ArkadePendingBatchIntent = {
-  kind: 'collaborative_exit',
+  kind: 'offboard',
   intentId: 'intent-exit',
   amountSats: 12_000,
   registeredAt: 1_700_000_002,
@@ -83,7 +83,7 @@ const sampleCollaborativeExitIntent: ArkadePendingBatchIntent = {
 vi.mock('sonner', () => ({
   toast: {
     success: (...args: unknown[]) => toastSuccess(...args),
-    message: (...args: unknown[]) => toastMessage(...args),
+    info: (...args: unknown[]) => toastMessage(...args),
     error: vi.fn(),
   },
 }))
@@ -437,7 +437,7 @@ describe('ArkadePendingBatchIntentBanner', () => {
     expect(toastMessage).toHaveBeenCalledWith('Intent cancelled')
   })
 
-  it('collaborative_exit_banner_shows_truncated_destination', () => {
+  it('offboard_banner_shows_truncated_destination', () => {
     pendingIntentsRef.current = [sampleCollaborativeExitIntent]
     renderWithProviders(<ArkadePendingBatchIntentBanner />)
     const destination = screen.getByTestId('arkade-pending-batch-intent-destination')

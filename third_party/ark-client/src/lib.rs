@@ -514,6 +514,15 @@ struct ServerState {
     contract_manager: Mutex<ContractManager>,
 }
 
+/// Scripts `restore_contracts` would derive for one key index.
+#[derive(Clone, Debug)]
+pub struct DiscoveryIndexCandidates {
+    pub index: u32,
+    pub offchain_scripts: Vec<ScriptBuf>,
+    pub boarding_scripts: Vec<ScriptBuf>,
+    pub boarding_addresses: Vec<Address>,
+}
+
 #[derive(Clone, Debug)]
 enum RestoreCandidate {
     DefaultVtxo(DefaultVtxoContract),
@@ -1664,6 +1673,57 @@ where
         tracing::info!(?report, "Contract restore completed");
 
         Ok(report)
+    }
+
+    /// Candidate scripts for indices `0..end_exclusive`, using the same contracts as
+    /// [`Self::restore_contracts`]. Does not contact the operator.
+    pub fn discovery_candidates_before(
+        &self,
+        end_exclusive: u32,
+    ) -> Result<Vec<DiscoveryIndexCandidates>, Error> {
+        if end_exclusive == 0 {
+            return Ok(Vec::new());
+        }
+        let server_info = self.server_info_snapshot()?;
+        let ctx = ContractContext::new(server_info.network);
+        let all_server_keys: Vec<XOnlyPublicKey> = server_info.all_server_keys().collect();
+        let offchain_exit_delays = ark_core::candidate_exit_delays(
+            server_info.unilateral_exit_delay,
+            server_info.network,
+        )?;
+        let boarding_exit_delays =
+            ark_core::candidate_exit_delays(server_info.boarding_exit_delay, server_info.network)?;
+        let batch = self.restore_candidate_batch(
+            0,
+            end_exclusive,
+            &all_server_keys,
+            &offchain_exit_delays,
+            &boarding_exit_delays,
+        )?;
+        let mut rows = Vec::with_capacity(batch.len());
+        for (index, _keypair, candidates) in batch {
+            let mut offchain_scripts = Vec::new();
+            let mut boarding_scripts = Vec::new();
+            let mut boarding_addresses = Vec::new();
+            for candidate in &candidates {
+                match candidate.discovery_target(self.secp(), &ctx)? {
+                    RestoreDiscoveryTarget::Offchain(_) => {
+                        offchain_scripts.push(candidate.script_pubkey(self.secp(), &ctx)?);
+                    }
+                    RestoreDiscoveryTarget::Boarding(address) => {
+                        boarding_scripts.push(candidate.script_pubkey(self.secp(), &ctx)?);
+                        boarding_addresses.push(address);
+                    }
+                }
+            }
+            rows.push(DiscoveryIndexCandidates {
+                index,
+                offchain_scripts,
+                boarding_scripts,
+                boarding_addresses,
+            });
+        }
+        Ok(rows)
     }
 
     fn restore_candidate_batch(
@@ -2940,6 +3000,12 @@ mod digest_guard_tests {
         }
     }
 
+    /// Tonic builds a rustls connector even for plaintext `http://` test servers.
+    /// aws-lc-rs is the provider rustls still installs by default.
+    fn install_rustls_crypto_provider() {
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    }
+
     async fn connect_test_client(
         mock: MockArkServer,
     ) -> Client<DummyBlockchain, DummyWallet, InMemorySwapStorage> {
@@ -3009,7 +3075,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn list_vtxos_splits_outpoints_before_the_indexer_header_limit() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         mock.state
@@ -3032,7 +3098,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn server_info_uses_fresh_cache_without_refetching() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         let state = mock.state.clone();
@@ -3046,7 +3112,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn list_contracts_returns_wallet_contract_views() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let client = connect_test_client(MockArkServer::default()).await;
         let contracts = client.list_contracts().await.unwrap();
@@ -3058,7 +3124,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn boarding_addresses_include_default_row_when_scripts_overlap() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let client = connect_test_client(MockArkServer::default()).await;
         let addresses = client.get_boarding_addresses().await.unwrap();
@@ -3068,7 +3134,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn restore_contracts_rejects_zero_gap_limit() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let client = connect_test_client(MockArkServer::default()).await;
         let err = client.restore_contracts(0).await.unwrap_err();
@@ -3078,7 +3144,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn restore_contracts_reports_gap_limit_for_static_provider() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let client = connect_test_client(MockArkServer::default()).await;
         let report = client.restore_contracts(20).await.unwrap();
@@ -3090,7 +3156,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn server_info_zero_ttl_always_refreshes() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         let state = mock.state.clone();
@@ -3106,7 +3172,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn server_info_refreshes_expired_cache_once_for_concurrent_callers() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         let state = mock.state.clone();
@@ -3124,7 +3190,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn guarded_client_refreshes_info_and_does_not_retry_on_digest_mismatch() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         let state = mock.state.clone();

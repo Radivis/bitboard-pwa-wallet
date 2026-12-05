@@ -4,6 +4,7 @@ mod common;
 
 use bdk_wallet::chain::BlockId;
 use bdk_wallet::{KeychainKind, Update};
+use bitboard_crypto::descriptors;
 use bitboard_crypto::types::{AddressType, BitcoinNetwork};
 use bitboard_crypto::wallet;
 use bitcoin::BlockHash;
@@ -197,6 +198,89 @@ fn create_wallet_returns_serializable_changeset() {
 }
 
 // --- Wallet loading tests ---
+
+#[test]
+fn private_descriptor_changeset_loads_under_public_descriptors() {
+    let pair = descriptors_for_test(DEFAULT_NETWORK, DEFAULT_ADDRESS_TYPE);
+    let mut private_wallet = wallet::create_wallet(
+        &pair.external_descriptor,
+        &pair.internal_descriptor,
+        DEFAULT_NETWORK,
+    )
+    .expect("private wallet creation should succeed");
+    let first_address = private_wallet
+        .peek_address(KeychainKind::External, 0)
+        .address
+        .to_string();
+    let changeset = private_wallet
+        .take_staged()
+        .expect("new wallet must stage a changeset");
+
+    let public_external =
+        descriptors::public_descriptor_from_private(&pair.external_descriptor).unwrap();
+    let public_internal =
+        descriptors::public_descriptor_from_private(&pair.internal_descriptor).unwrap();
+    let loaded_wallet = wallet::load_wallet(
+        &public_external,
+        &public_internal,
+        DEFAULT_NETWORK,
+        changeset,
+    )
+    .expect("a changeset from private descriptors must load under the public strings");
+
+    assert_eq!(
+        loaded_wallet
+            .peek_address(KeychainKind::External, 0)
+            .address
+            .to_string(),
+        first_address,
+    );
+    assert!(
+        loaded_wallet
+            .get_signers(KeychainKind::External)
+            .signers()
+            .is_empty(),
+        "loading public descriptors must not install signers"
+    );
+}
+
+fn wallet_has_no_signers(wallet: &bdk_wallet::Wallet) -> bool {
+    wallet
+        .get_signers(KeychainKind::External)
+        .signers()
+        .is_empty()
+        && wallet
+            .get_signers(KeychainKind::Internal)
+            .signers()
+            .is_empty()
+}
+
+#[test]
+fn create_wallet_result_carries_no_extended_private_key() {
+    use common::wallet_fixtures::{DEFAULT_ACCOUNT_ID, TEST_MNEMONIC_12};
+
+    let (result, _wallet, _changeset) = wallet::create_wallet_from_mnemonic(
+        TEST_MNEMONIC_12,
+        DEFAULT_NETWORK,
+        DEFAULT_ADDRESS_TYPE,
+        DEFAULT_ACCOUNT_ID,
+    )
+    .expect("create wallet from mnemonic");
+    assert!(
+        !result.external_descriptor.contains("prv"),
+        "create_wallet must return a public external descriptor, got {}",
+        result.external_descriptor
+    );
+    assert!(
+        !result.internal_descriptor.contains("prv"),
+        "create_wallet must return a public internal descriptor, got {}",
+        result.internal_descriptor
+    );
+    assert!(
+        wallet_has_no_signers(&_wallet),
+        "the wallet created for persistence must be watch-only"
+    );
+}
 
 #[test]
 fn load_wallet_from_changeset_restores_state() {

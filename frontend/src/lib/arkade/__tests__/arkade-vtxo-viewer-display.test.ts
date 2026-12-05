@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ARKADE_VTXO_VIEWER_PAGE_SIZE,
   filterArkadeVtxoRows,
   formatArkadeVtxoUnilateralExitPhaseLine,
   getArkadeVtxoFlagChips,
@@ -45,16 +44,16 @@ describe('arkade-vtxo-viewer-display', () => {
     for (const phase of ARKADE_VTXO_EXIT_PHASES) {
       const copy = formatVtxoExitPhaseCopy(vtxoExitPhaseCopyFromPhase(phase))
       expect(formatArkadeVtxoUnilateralExitPhaseLine(phase)).toBe(
-        `Unilateral exit phase: ${copy}`,
+        `Emergency exit phase: ${copy}`,
       )
     }
   })
 
-  it('getArkadeVtxoFlagChips_includes_unilateral_exit_prepared_when_set', () => {
+  it('getArkadeVtxoFlagChips_omits_unilateral_exit_prepared', () => {
     const chips = getArkadeVtxoFlagChips(
       sampleRow({ id: 'prepared:0', isUnilateralExitPrepared: true }),
     )
-    expect(chips).toContain('unilateralExitPrepared')
+    expect(chips).toEqual([])
   })
 
   it('filter_vtxos_hide_finalized_default', () => {
@@ -132,14 +131,15 @@ describe('arkade-vtxo-viewer-display', () => {
   })
 
   it('paginate_vtxos_page_boundary', () => {
-    const rows = Array.from({ length: ARKADE_VTXO_VIEWER_PAGE_SIZE + 3 }, (_, index) =>
+    const pageSize = 6
+    const rows = Array.from({ length: pageSize + 3 }, (_, index) =>
       sampleRow({ id: `row:${index}` }),
     )
 
-    const pageZero = paginateArkadeVtxoRows(rows, 0, ARKADE_VTXO_VIEWER_PAGE_SIZE)
-    const pageOne = paginateArkadeVtxoRows(rows, 1, ARKADE_VTXO_VIEWER_PAGE_SIZE)
+    const pageZero = paginateArkadeVtxoRows(rows, 0, pageSize)
+    const pageOne = paginateArkadeVtxoRows(rows, 1, pageSize)
 
-    expect(pageZero).toHaveLength(ARKADE_VTXO_VIEWER_PAGE_SIZE)
+    expect(pageZero).toHaveLength(pageSize)
     expect(pageOne).toHaveLength(3)
   })
 })

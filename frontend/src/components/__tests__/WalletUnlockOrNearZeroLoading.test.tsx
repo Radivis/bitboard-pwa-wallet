@@ -27,7 +27,7 @@ vi.mock('@/lib/wallet/lifecycle/lock-lifecycle-orchestrator', async (importOrigi
   }
 })
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: [{ walletId: 1, name: 'Test Wallet', createdAt: '' }] }),
 }))
 

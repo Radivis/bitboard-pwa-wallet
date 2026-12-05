@@ -6,14 +6,20 @@ import { arkadeSessionBlockingScreen } from '@/components/arkade/arkade-session-
 import { ArkadeBoardingInfomodeContent } from '@/components/arkade/infomode/ArkadeBoardingInfomodeContent'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { PageHeader } from '@/components/PageHeader'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
 import {
   ARKADE_BOARDING_ADDRESS_INFOMODE,
   ARKADE_BOARD_STATUS_EXPIRED_INFOMODE,
   ARKADE_BOARD_STATUS_READY_INFOMODE,
   ARKADE_INFOMODE_IDS,
 } from '@/lib/arkade/arkade-infomode'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardHeader,
+  DesignCardTitle,
+  DesignCardDescription,
+} from '@/components/design/DesignCard'
 import {
   useArkadeBoardingAddressQuery,
   useArkadeBoardingStatusQuery,
@@ -58,11 +64,11 @@ export function ArkadeBoardPage() {
   if (!isArkadeActiveForNetworkMode(networkMode)) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Board to Arkade" icon={ArkadeIcon} />
-        <p className="text-muted-foreground">Arkade is not enabled for this network.</p>
-        <Button type="button" variant="outline" asChild>
+        <PageHeader title="Board" icon={ArkadeIcon} />
+        <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
+        <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet">Back</Link>
-        </Button>
+        </DesignButton>
       </div>
     )
   }
@@ -94,10 +100,10 @@ export function ArkadeBoardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Board to Arkade" icon={ArkadeIcon} />
-      <Card>
-        <CardHeader>
-          <CardTitle>
+      <PageHeader title="Board" icon={ArkadeIcon} />
+      <DesignCard>
+        <DesignCardHeader>
+          <DesignCardTitle>
             <InfomodeWrapper
               infoId={ARKADE_INFOMODE_IDS.boardFlow}
               infoComponent={ArkadeBoardingInfomodeContent}
@@ -105,9 +111,9 @@ export function ArkadeBoardPage() {
             >
               From on-chain to Arkade
             </InfomodeWrapper>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
+          </DesignCardTitle>
+        </DesignCardHeader>
+        <DesignCardContent className="design-type-regular space-y-4">
           <ArkadePendingBatchIntentBanner />
           <ol className="list-decimal space-y-2 pl-5">
             <li>Copy the boarding address below.</li>
@@ -122,7 +128,7 @@ export function ArkadeBoardPage() {
           </ol>
 
           {boardingAddressLoading ? (
-            <p className="text-muted-foreground">Loading boarding address…</p>
+            <DesignCardDescription>Loading boarding address…</DesignCardDescription>
           ) : boardingAddressError ? (
             <p className="text-destructive">
               Could not load boarding address
@@ -138,19 +144,24 @@ export function ArkadeBoardPage() {
                 as="span"
               >
                 <p
-                  className="break-all rounded-md border bg-muted/40 p-2 font-mono text-xs"
+                  className="design-type-addresses break-all rounded-md border bg-muted/40 p-2"
                   data-testid="arkade-boarding-address"
                 >
                   {boardingAddress}
                 </p>
               </InfomodeWrapper>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" onClick={handleCopy} disabled={!boardingAddress}>
-                  <Copy className="h-4 w-4" aria-hidden />
+                <DesignButton
+                  type="button"
+                  appearance="secondary"
+                  onClick={handleCopy}
+                  disabled={!boardingAddress}
+                  icon={<Copy aria-hidden />}
+                >
                   {copied ? 'Copied' : 'Copy boarding address'}
-                </Button>
+                </DesignButton>
                 {boardingAddress ? (
-                  <Button type="button" variant="outline" asChild>
+                  <DesignButton type="button" appearance="secondary" asChild>
                     <a
                       href={boardingExplorerUrl(networkMode, boardingAddress)}
                       target="_blank"
@@ -159,69 +170,85 @@ export function ArkadeBoardPage() {
                       <ExternalLink className="h-4 w-4" aria-hidden />
                       View on explorer
                     </a>
-                  </Button>
+                  </DesignButton>
                 ) : null}
               </div>
             </>
           )}
 
           {boardingStatusQuery.isPending || boardingStatusQuery.isFetching ? (
-            <p className="text-muted-foreground">Checking boarding UTXOs…</p>
+            <DesignCardDescription>Checking boarding UTXOs…</DesignCardDescription>
           ) : boardingStatus ? (
-            <div className="rounded-md border bg-muted/20 p-3 text-sm">
-              <p className="font-medium">On-chain boarding status</p>
-              <ul className="mt-2 space-y-1 text-muted-foreground">
-                <li>
-                  <InfomodeWrapper
-                    infoId={ARKADE_INFOMODE_IDS.boardStatusReady}
-                    infoTitle={ARKADE_BOARD_STATUS_READY_INFOMODE.title}
-                    infoText={ARKADE_BOARD_STATUS_READY_INFOMODE.text}
-                    as="span"
-                  >
-                    Ready to settle: {formatSats(boardingStatus.spendableSats)}
-                  </InfomodeWrapper>
-                </li>
-                <li>Pending confirmation: {formatSats(boardingStatus.pendingSats)}</li>
-                <li>
-                  <InfomodeWrapper
-                    infoId={ARKADE_INFOMODE_IDS.boardStatusExpired}
-                    infoTitle={ARKADE_BOARD_STATUS_EXPIRED_INFOMODE.title}
-                    infoText={ARKADE_BOARD_STATUS_EXPIRED_INFOMODE.text}
-                    as="span"
-                  >
-                    Unilateral exit only: {formatSats(boardingStatus.expiredSats)}
-                  </InfomodeWrapper>
-                </li>
-              </ul>
-              {boardingStatus.spendableSats === 0 &&
-              boardingStatus.pendingSats === 0 &&
-              boardingStatus.expiredSats === 0 ? (
-                <p className="mt-2 text-muted-foreground">
-                  No UTXOs detected at this boarding address yet. Confirm the send used the address
-                  above, not your regular on-chain receive address.
-                </p>
-              ) : null}
-            </div>
+            <DesignCard
+              cornerSize="small"
+              className="bg-[var(--design-elevation-2)]"
+              data-testid="arkade-onchain-boarding-status"
+            >
+              {/* Elevation-2 fill on an elevation-1 card uses the elevation-1 shadow stack. */}
+              <DesignCardHeader>
+                <DesignCardTitle>On-chain boarding status</DesignCardTitle>
+              </DesignCardHeader>
+              <DesignCardContent className="design-type-regular gap-2">
+                <ul className="space-y-1 text-muted-foreground">
+                  <li>
+                    <InfomodeWrapper
+                      infoId={ARKADE_INFOMODE_IDS.boardStatusReady}
+                      infoTitle={ARKADE_BOARD_STATUS_READY_INFOMODE.title}
+                      infoText={ARKADE_BOARD_STATUS_READY_INFOMODE.text}
+                      as="span"
+                    >
+                      Ready to settle:{' '}
+                      <span className="design-type-addresses tabular-nums">
+                        {formatSats(boardingStatus.spendableSats)}
+                      </span>
+                    </InfomodeWrapper>
+                  </li>
+                  <li>
+                    Pending confirmation:{' '}
+                    <span className="design-type-addresses tabular-nums">
+                      {formatSats(boardingStatus.pendingSats)}
+                    </span>
+                  </li>
+                  <li>
+                    <InfomodeWrapper
+                      infoId={ARKADE_INFOMODE_IDS.boardStatusExpired}
+                      infoTitle={ARKADE_BOARD_STATUS_EXPIRED_INFOMODE.title}
+                      infoText={ARKADE_BOARD_STATUS_EXPIRED_INFOMODE.text}
+                      as="span"
+                    >
+                      Unilateral exit only:{' '}
+                      <span className="design-type-addresses tabular-nums">
+                        {formatSats(boardingStatus.expiredSats)}
+                      </span>
+                    </InfomodeWrapper>
+                  </li>
+                </ul>
+                {boardingStatus.spendableSats === 0 &&
+                boardingStatus.pendingSats === 0 &&
+                boardingStatus.expiredSats === 0 ? (
+                  <p className="text-muted-foreground">
+                    No UTXOs detected at this boarding address yet. Confirm the send used the address
+                    above, not your regular on-chain receive address.
+                  </p>
+                ) : null}
+              </DesignCardContent>
+            </DesignCard>
           ) : null}
 
-          <Button
+          <DesignButton
             type="button"
             disabled={
               onboardMutation.isPending || !boardingAddress || hasPendingOnchainBatchIntent
             }
             onClick={() => onboardMutation.mutate()}
+            icon={
+              settleSubmitPhase ? <Loader2 className="animate-spin" aria-hidden /> : undefined
+            }
           >
-            {settleSubmitPhase ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                Settling…
-              </>
-            ) : (
-              'Settle boarding UTXO'
-            )}
-          </Button>
-        </CardContent>
-      </Card>
+            {settleSubmitPhase ? 'Settling…' : 'Settle boarding UTXO'}
+          </DesignButton>
+        </DesignCardContent>
+      </DesignCard>
     </div>
   )
 }

@@ -58,7 +58,7 @@ interface Window {
    */
   __bitboardE2eSkipBarkExitSettle?: boolean
   /** DEV + `VITE_E2E_BARK_REGTEST`: mnemonic and Bark record envelope after a board flush. */
-  __e2eExportBoardedBarkFixture?: () => Promise<
+  __e2eExportBoardedBarkFixture?: (password: string) => Promise<
     import('@/lib/bark/e2e/e2e-bark-regtest-control').BarkBoardedFixture
   >
   /** DEV + `VITE_E2E_ARKADE_REGTEST`: read operator trust status from the live WASM session. */
@@ -73,4 +73,8 @@ interface Window {
   __e2eResumeUnilateralExitAutomation?: () => void
   /** DEV + VITE_E2E_ARKADE_REGTEST: re-sync bumper wallet and refresh batch estimate queries. */
   __e2eRefreshOnchainBumperInfo?: () => Promise<number>
+  /** DEV: local confirmed receive so a wipe test can show a known on-chain total. Not broadcast. */
+  __e2eSeedDescriptorBalance?: (
+    seed: import('@/lib/wallet/e2e/e2e-descriptor-balance-seed').E2eDescriptorBalanceSeed,
+  ) => Promise<void>
 }

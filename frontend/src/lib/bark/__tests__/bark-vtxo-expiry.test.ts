@@ -9,11 +9,11 @@ import {
 
 const now = new Date('2026-10-02T06:00:00.000Z')
 
-function about(blocksRemaining: number, networkMode: 'signet' | 'mainnet'): string {
+function approximateDate(blocksRemaining: number, networkMode: 'signet' | 'mainnet'): string {
   const approximateExpiry = new Date(
     now.getTime() + blocksRemaining * averageBitcoinBlockSeconds(networkMode) * 1000,
   )
-  return `About ${format(approximateExpiry, 'yyyy-MM-dd HH:mm')}`
+  return `~ ${format(approximateExpiry, 'yyyy-MM-dd HH:mm')}`
 }
 
 describe('formatBarkVtxoExpiry', () => {
@@ -30,7 +30,7 @@ describe('formatBarkVtxoExpiry', () => {
     })
 
     expect(expiry.blocksLabel).toBe('Expires in 10000 blocks')
-    expect(expiry.dateLabel).toBe(about(10_000, 'mainnet'))
+    expect(expiry.dateLabel).toBe(approximateDate(10_000, 'mainnet'))
     expect(expiry.blocksLabel).not.toContain('250000')
   })
 
@@ -43,7 +43,7 @@ describe('formatBarkVtxoExpiry', () => {
     })
 
     expect(expiry.blocksLabel).toBe('Expires in 1 block')
-    expect(expiry.dateLabel).toBe(about(1, 'signet'))
+    expect(expiry.dateLabel).toBe(approximateDate(1, 'signet'))
   })
 
   it('says the coin expires at the current block', () => {
@@ -55,7 +55,7 @@ describe('formatBarkVtxoExpiry', () => {
     })
 
     expect(expiry.blocksLabel).toBe('Expires at the current block')
-    expect(expiry.dateLabel).toBe(about(0, 'mainnet'))
+    expect(expiry.dateLabel).toBe(approximateDate(0, 'mainnet'))
   })
 
   it('counts blocks already past expiry', () => {
@@ -67,7 +67,7 @@ describe('formatBarkVtxoExpiry', () => {
     })
 
     expect(expiry.blocksLabel).toBe('Expired 3 blocks ago')
-    expect(expiry.dateLabel).toBe(about(-3, 'signet'))
+    expect(expiry.dateLabel).toBe(approximateDate(-3, 'signet'))
   })
 
   it('omits a date when the chain tip is unknown', () => {

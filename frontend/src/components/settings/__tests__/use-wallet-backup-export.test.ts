@@ -13,10 +13,10 @@ const mockReadBlobFromOpfsRootIfExists = vi.hoisted(() => vi.fn())
 const mockTriggerBrowserSaveLocalBlob = vi.hoisted(() => vi.fn())
 const mockSignWalletBackupManifest = vi.hoisted(() => vi.fn())
 const mockZipWalletBackupForLocalExport = vi.hoisted(() => vi.fn())
-const mockLoadWalletSecrets = vi.hoisted(() => vi.fn())
 const mockEnsureSchemaAndDataMigrated = vi.hoisted(() => vi.fn())
 const mockGetDatabase = vi.hoisted(() => vi.fn())
-const mockLoadWalletSecretsWithPassword = vi.hoisted(() => vi.fn())
+const mockGetWalletSecretsEncrypted = vi.hoisted(() => vi.fn())
+const mockPasswordOpensCiphertext = vi.hoisted(() => vi.fn())
 
 const walletStoreState = vi.hoisted(() => ({ activeWalletId: 1 as number | null }))
 const walletsState = vi.hoisted(() => ({
@@ -37,20 +37,21 @@ vi.mock('@/stores/walletStore', () => ({
     selector(walletStoreState),
 }))
 
-vi.mock('@/db', () => ({
-  useWallets: () => ({ data: walletsState.data }),
-  ensureSchemaAndDataMigrated: mockEnsureSchemaAndDataMigrated,
-  getDatabase: mockGetDatabase,
-  loadWalletSecrets: mockLoadWalletSecrets,
-}))
-
-vi.mock('@/db/wallet-persistence', () => ({
-  loadWalletSecretsWithPassword: mockLoadWalletSecretsWithPassword,
-}))
-
 vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: mockEnsureSchemaAndDataMigrated,
   getDatabase: mockGetDatabase,
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useWallets: () => ({ data: walletsState.data }),
+}))
+
+vi.mock('@/db/encryption', () => ({
+  passwordOpensCiphertext: mockPasswordOpensCiphertext,
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
+  getWalletSecretsEncrypted: mockGetWalletSecretsEncrypted,
 }))
 
 vi.mock('@/db/opfs/opfs-root-file', () => ({
@@ -72,6 +73,13 @@ vi.mock('@/lib/shared/argon2-ci-env', () => ({
   resolveArgon2CiParamsOrThrow: () => false,
 }))
 
+const payloadBlob = {
+  ciphertext: new Uint8Array([1]),
+  iv: new Uint8Array([2]),
+  salt: new Uint8Array([3]),
+  kdfPhc: 'phc',
+}
+
 describe('useWalletBackupExport', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -81,7 +89,11 @@ describe('useWalletBackupExport', () => {
     ]
     mockEnsureSchemaAndDataMigrated.mockResolvedValue(undefined)
     mockGetDatabase.mockReturnValue({})
-    mockLoadWalletSecretsWithPassword.mockResolvedValue(undefined)
+    mockGetWalletSecretsEncrypted.mockResolvedValue({
+      payload: payloadBlob,
+      mnemonic: payloadBlob,
+    })
+    mockPasswordOpensCiphertext.mockResolvedValue(true)
     mockSignWalletBackupManifest.mockResolvedValue('{"format_version":1}')
     mockZipWalletBackupForLocalExport.mockResolvedValue(new Blob(['zip']))
   })
@@ -111,7 +123,7 @@ describe('useWalletBackupExport', () => {
     })
 
     expect(compareResult).toEqual({ match: false, skipped: true })
-    expect(mockLoadWalletSecretsWithPassword).not.toHaveBeenCalled()
+    expect(mockPasswordOpensCiphertext).not.toHaveBeenCalled()
   })
 
   it('checkSigningPasswordMatchesAppPassword returns match when secrets load', async () => {
@@ -126,11 +138,12 @@ describe('useWalletBackupExport', () => {
 
     expect(compareResult).toEqual({ match: true, skipped: false })
     expect(mockEnsureSchemaAndDataMigrated).toHaveBeenCalled()
-    expect(mockLoadWalletSecretsWithPassword).toHaveBeenCalledWith({}, 'correct', 1)
+    expect(mockGetWalletSecretsEncrypted).toHaveBeenCalledWith({}, 1)
+    expect(mockPasswordOpensCiphertext).toHaveBeenCalledWith('correct', payloadBlob)
   })
 
   it('checkSigningPasswordMatchesAppPassword returns mismatch on wrong password', async () => {
-    mockLoadWalletSecretsWithPassword.mockRejectedValue(new Error('Wrong password'))
+    mockPasswordOpensCiphertext.mockResolvedValue(false)
     const { result } = renderHook(() => useWalletBackupExport())
 
     let compareResult: Awaited<

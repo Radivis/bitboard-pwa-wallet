@@ -12,7 +12,7 @@ export type BarkOffboardWasm = Pick<
 
 function requireOffboardAmount(amountSats: number): void {
   if (!Number.isSafeInteger(amountSats) || amountSats <= 0) {
-    throw new Error('Bark exit amount is invalid')
+    throw new Error('Offboard amount is invalid')
   }
 }
 
@@ -26,7 +26,7 @@ function requireOffboardAddress(address: string): string {
 
 function requireTxid(txid: string): string {
   if (typeof txid !== 'string' || txid.length === 0) {
-    throw new Error('Bark exit did not return a txid')
+    throw new Error('Offboard did not return a txid')
   }
   return txid
 }

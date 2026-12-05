@@ -15,6 +15,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.4.0] - TBD
+
+### Added
+
+- Always visible network selector for switching networks quickly without having to go to the "Settings" page
+- Always visible wallet lock toggle button
+- Almost always visible back button
+- The receive page shows the number of receives for the current address
+- The receive page shows the current gap, if it is 2 or higher
+- Confirmation modal for "Generate New Address" when the unused gap is 1–19 after a sync, and a hard opt-in once the gap reaches 20, including before the first sync
+- Library articles now have levels from Beginner to Specialist
+- Filter by minimum level, maximum level, or bookmarks in the Library
+- Sorting of articles in the Library by level or alphabetically
+- New Library articles: "Address reuse and deanonymization", "Can Bitcoin transactions be dropped?", "Dust Limit", and "The gap limit"
+
+### Changed
+
+- Complete redesign of the app according to a new design system
+- The theme switcher is now is the side drawer
+- The bottom nav bar now only has one row at max; top level navigation now works through the side drawer
+- Removed the Favorites page in the Library, since it has become redundant through the new filter switch
+- Renamed favorites to bookmarks in the Library
+- Removing a NWC connected Lightning wallet now requires confirmation within a modal
+- Moved password check and re-encryption of wallet secrets after password change to encryption worker
+- On-chain wallets store public descriptors. Signing decrypts the recovery phrase in the crypto worker for that signature only, then removes the keys from the wallet. Existing wallets are converted the next time they are unlocked
+
+### Fixed
+
+- The revealed descriptor shown is now actually the public descriptor - WARNING: Previously it was the private descriptor! If you have copied that private descriptor somewhere, you should create a new wallet with a new seed phrase, as the security of the prior wallet should be considered as compromised.
+
 ## [0.3.7] - 2026-11-11
 
 ### Added
@@ -35,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Historical Mutinynet Arkade accounts that still pointed at the Signet operator proxy are rewritten to the Mutinynet proxy on upgrade
 - On-chain wallets whose Signet or Mutinynet history got mixed by the v0.3.6 network split (all transactions stuck as pending) are repaired on unlock: affected Signet / Mutinynet descriptor wallets are reset and rescanned once from Esplora
 - On-chain sync now stops with "Wrong Esplora network" when the Esplora server for Signet serves Mutinynet (or the other way around) instead of mixing both chains, and reports an Esplora chain mismatch, which Full rescan repairs, when the server's chain replaces the saved one down to genesis
+
 
 ## [0.3.6] - 2026-10-23
 
@@ -163,7 +194,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Arkade Support: enable under Settings → Features; separate balance, receive, send, and board-from-on-chain flows on mainnet, and signet (Mutinynet)
 - Network-scoped default Fulmine delegator URLs (env-configurable) for background VTXO renewal
-- Library articles "Arkade in Bitboard Wallet" and "VTXO expiry and renewal"; deploy notes in `docs/deploy/fulmine-delegator-vps.md`
+- Library articles "Arkade in Bitcoin Codex" and "VTXO expiry and renewal"; deploy notes in `docs/deploy/fulmine-delegator-vps.md`
 - Arkade collaborative and unilateral exit from Management (per-VTXO unilateral flow with unroll progress)
 - Arkade exit fee estimates: operator policy and satoshi preview for collaborative exit; unroll step count and bumper fee lower bound for unilateral exit
 

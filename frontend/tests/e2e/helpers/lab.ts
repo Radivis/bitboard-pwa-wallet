@@ -9,8 +9,10 @@ import {
   LAB_WALLET_RECEIVE_PAGE_TITLE,
   LAB_WALLET_SEND_PAGE_TITLE,
 } from '@/lib/wallet/wallet-lab-ui-copy'
+import { clickDrawerNavLink } from './drawer-nav'
 import { goToWalletTab } from './wallet-nav'
 import {
+  clickSettingsNetworkButton,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
 } from './settings-waits'
@@ -21,23 +23,15 @@ import {
   textReflectsSatsInFormattedDisplaysOrLiteral,
 } from './bitcoin-amount-display'
 
-/** Primary bottom nav (Wallet / Lab / Library / Settings). */
+/** Opens Lab from the header menu. */
 export async function clickMainNavLab(page: Page): Promise<void> {
-  await page
-    .getByRole('navigation', { name: 'Main sections' })
-    .getByRole('link', { name: 'Lab' })
-    .click()
+  await clickDrawerNavLink(page, 'Lab')
 }
 
-/** Switch to Lab network without changing address type (default is Taproot). */
+/** Switch to Labnet without changing address type (default is Taproot). */
 export async function switchToLab(page: Page): Promise<void> {
-  await page.getByRole('link', { name: /settings/i }).click()
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-
-  await page
-    .getByRole('button', { name: 'Lab', exact: true })
-    .click()
-  await waitForSettingsNetworkModeButtonSelected(page, 'Lab', 60_000)
+  await clickSettingsNetworkButton(page, 'Labnet')
+  await waitForSettingsNetworkModeButtonSelected(page, 'Labnet', 60_000)
 
   await waitForSettingsNetworkSwitchComplete(page)
 
@@ -51,7 +45,7 @@ export async function switchToLab(page: Page): Promise<void> {
 
 /** Reset the lab (navigate to /lab via client-side nav, click Reset, confirm). */
 export async function resetLab(page: Page): Promise<void> {
-  await page.getByRole('link', { name: /settings/i }).click()
+  await clickDrawerNavLink(page, 'Settings')
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await clickMainNavLab(page)
   await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible({
@@ -63,13 +57,16 @@ export async function resetLab(page: Page): Promise<void> {
     timeout: 15000,
   })
 
+  await page.getByRole('group', { name: 'Control sections' }).getByRole('button', { name: 'Data' }).click()
   await page.getByRole('button', { name: 'Reset lab' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Reset lab' }).click()
-  await expect(page.getByRole('dialog')).not.toBeVisible()
+  const resetDialog = page.getByRole('dialog', { name: 'Reset lab?' })
+  await expect(resetDialog).toBeVisible()
+  await resetDialog.getByRole('button', { name: 'Reset lab' }).click()
+  await expect(resetDialog).toBeHidden()
 
   await page.getByRole('navigation', { name: 'Lab', exact: true }).getByRole('link', { name: 'Blocks' }).click()
   await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Mine', exact: true }).click()
   await expect(page.getByText(/Chain height \(blocks mined\): 0/)).toBeVisible({
     timeout: 10000,
   })
@@ -179,7 +176,7 @@ export async function mineBlocksInLab(
     ).toBeVisible({
       timeout: 10000,
     })
-    await expect(page.getByRole('main').locator('.font-mono').first()).toContainText(/bcrt1/, {
+    await expect(page.getByRole('main').locator('.design-type-addresses:not(input):not(textarea):not(select)').first()).toContainText(/bcrt1/, {
       timeout: 10000,
     })
   }
@@ -206,36 +203,38 @@ export async function mineBlocksInLab(
     }
   }
 
+  await page.getByRole('button', { name: 'Mine', exact: true }).click()
   await page.getByLabel('Number of blocks').fill(String(count))
   await page.getByRole('button', {
     name: ownerType === LabOwnerType.LabEntity ? 'Lab entity' : 'Wallet',
+    exact: true,
   }).click()
 
-  await expect(page.getByRole('button', { name: 'Mine blocks' })).toBeEnabled({
+  const mineButtonName = count === 1 ? 'Mine block' : 'Mine blocks'
+  await expect(page.getByRole('button', { name: mineButtonName, exact: true })).toBeEnabled({
     timeout: 20000,
   })
 
   if (ownerType === LabOwnerType.LabEntity) {
-    const select = page.locator('#lab-entity-mine-select')
-    await expect(select).toBeVisible()
+    const entityMenu = page.locator('#lab-entity-mine-select')
+    await expect(entityMenu).toBeVisible()
     if (options?.ownerName?.trim()) {
       const name = options.ownerName.trim()
+      await entityMenu.click()
       /** Matches entity name alone or with " · Taproot/SegWit" when SegWit address options are on. */
-      const optionLabel = await select
-        .locator('option')
-        .filter({
-          hasText: new RegExp(`^${escapeRegExp(name)}( \u00b7 .+)?$`),
+      await page
+        .getByRole('option', {
+          name: new RegExp(`^${escapeRegExp(name)}( \u00b7 .+)?$`),
         })
-        .first()
-        .innerText()
-      await select.selectOption({ label: optionLabel.trim() })
+        .click()
     } else if (options?.randomAnonymous) {
-      await select.selectOption({ index: 0 })
+      await entityMenu.click()
+      await page.getByRole('option').first().click()
     }
   }
 
-  await page.getByRole('button', { name: 'Mine blocks' }).click()
-  await expect(page.getByRole('button', { name: 'Mine blocks' })).toBeEnabled({
+  await page.getByRole('button', { name: mineButtonName, exact: true }).click()
+  await expect(page.getByRole('button', { name: mineButtonName, exact: true })).toBeEnabled({
     timeout: 30000,
   })
 
@@ -510,10 +509,9 @@ export async function createTransactionInLab(
     timeout: 15000,
   })
 
-  await page.getByRole('button', { name: 'Make transaction' }).click()
   await page.getByLabel('From address').fill(fromAddress)
   await page.getByLabel('To address').fill(toAddress)
-  await page.getByLabel('Amount (sats)').fill(String(amountSats))
+  await page.getByLabel('Amount (sat)').fill(String(amountSats))
   await page.getByLabel('Fee rate (sat/vB)').fill(String(feeRate))
   await page.getByRole('button', { name: 'Send' }).click()
 
@@ -537,8 +535,11 @@ export async function createRandomTransactionsInLab(
     timeout: 15000,
   })
 
+  await page.getByRole('button', { name: 'Random Tx' }).click()
   await page.getByLabel('Number of random transactions').fill(String(count))
-  await page.getByRole('button', { name: 'Make random transaction' }).click()
+  const makeRandomButtonName =
+    count > 1 ? 'Make random transactions' : 'Make random transaction'
+  await page.getByRole('button', { name: makeRandomButtonName, exact: true }).click()
 
   const createdToastTimeoutMs = Math.max(45_000, 800 * count)
   await expect(page.getByText(`Created ${count} random transaction(s)`)).toBeVisible({
@@ -663,10 +664,7 @@ export async function expectLabCase1MinDustClampUi(page: Page): Promise<void> {
         })
         if (await changeFeesHeading.isVisible().catch(() => false)) {
           const dialog = page.getByRole('dialog').filter({ has: changeFeesHeading })
-          const dialogText =
-            (await dialog.innerText().catch(() => '')) ||
-            (await dialog.textContent().catch(() => '')) ||
-            ''
+          const dialogText = (await dialog.textContent().catch(() => '')) || ''
           if (
             textReflectsSatsInFormattedDisplaysOrLiteral(
               dialogText,

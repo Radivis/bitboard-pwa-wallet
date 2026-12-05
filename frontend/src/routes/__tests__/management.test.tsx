@@ -71,7 +71,12 @@ vi.mock('@/lib/wallet/wallet-delete-finalize', () => ({
   finalizeWalletDeletion: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
+  ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
+  getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: [{ walletId: 1, name: 'Test Wallet', createdAt: '' }] }),
   useWallet: () => ({
     data: { walletId: 1, name: 'Test Wallet', createdAt: '' },
@@ -88,8 +93,9 @@ vi.mock('@/db', () => ({
   useWalletNoMnemonicBackupFlag: () => ({
     data: managementDbMocks.noMnemonicBackupFlag,
   }),
-  ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
-  getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: vi.fn().mockResolvedValue(false),
 }))
 
@@ -159,14 +165,9 @@ describe('ManagementPage', () => {
     })
   })
 
-  it('lock wallet clears sensitive state', async () => {
-    const user = userEvent.setup()
+  it('does not render a lock wallet button', () => {
     renderWithProviders(<ManagementPage />)
-
-    await user.click(screen.getByRole('button', { name: 'Lock Wallet' }))
-    expect(mockLockWallet).toHaveBeenCalled()
-    expect(mockTerminateWorker).toHaveBeenCalled()
-    expect(mockClearSession).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Lock Wallet' })).not.toBeInTheDocument()
   })
 
   it('delete wallet with no mainnet balance deletes after first confirmation', async () => {

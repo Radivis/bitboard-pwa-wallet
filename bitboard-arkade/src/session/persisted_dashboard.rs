@@ -13,7 +13,7 @@ pub(crate) fn balance_from_persisted_snapshot(
     recoverable_buckets: &RecoverableVtxoBuckets,
     onchain_confirmed_sats: u64,
     unilateral_exit_in_progress_sats: u64,
-    collaborative_exit_in_progress_sats: u64,
+    offboard_in_progress_sats: u64,
     unilateral_exit_spend_lock_sats: u64,
     pending_batch_intents: Vec<PendingBatchIntentDto>,
 ) -> BalanceDto {
@@ -32,7 +32,7 @@ pub(crate) fn balance_from_persisted_snapshot(
         boarding_spendable_sats: 0,
         boarding_pending_sats: 0,
         unilateral_exit_in_progress_sats,
-        collaborative_exit_in_progress_sats,
+        offboard_in_progress_sats,
         unilateral_exit_spend_lock_sats,
         pending_recovery_due_to_expired_signer_sats: offchain_buckets
             .pending_recovery_due_to_expired_signer_sats,
@@ -52,7 +52,7 @@ impl ArkadeSession {
         let recoverable_buckets = self.recoverable_vtxo_buckets_from_persisted_snapshot()?;
         let (
             unilateral_exit_in_progress_sats,
-            collaborative_exit_in_progress_sats,
+            offboard_in_progress_sats,
             unilateral_exit_spend_lock_sats,
         ) = self.exit_balance_components()?;
         let onchain = self.client.onchain_wallet_balance()?;
@@ -61,7 +61,7 @@ impl ArkadeSession {
             &recoverable_buckets,
             onchain.confirmed.to_sat(),
             unilateral_exit_in_progress_sats,
-            collaborative_exit_in_progress_sats,
+            offboard_in_progress_sats,
             unilateral_exit_spend_lock_sats,
             self.pending_batch_intents_dto(),
         );

@@ -1,7 +1,7 @@
 use bitcoin::secp256k1::rand::rngs::OsRng;
 
 use crate::api_types::{
-    BATCH_JOIN_STATUS_COMPLETED, BatchJoinResultDto, CollaborativeExitParams,
+    BATCH_JOIN_STATUS_COMPLETED, BatchJoinResultDto, OffboardParams,
     PendingBatchIntentActionParams, PendingBatchIntentDto,
 };
 use crate::error::ArkResult;
@@ -75,15 +75,15 @@ impl ArkadeSession {
         {
             Ok(()) => {
                 self.drop_pending_intent_record(&record);
-                if should_clear_collaborative_exit_deduction_on_cancel(record.kind, &resolution) {
-                    self.clear_pending_collaborative_exit_deduction();
+                if should_clear_offboard_deduction_on_cancel(record.kind, &resolution) {
+                    self.clear_pending_offboard_deduction();
                 }
                 Ok(completed_without_txid())
             }
             Err(error) if error.is_idempotent_intent_delete_miss() => {
                 self.drop_pending_intent_record(&record);
-                if should_clear_collaborative_exit_deduction_on_cancel(record.kind, &resolution) {
-                    self.clear_pending_collaborative_exit_deduction();
+                if should_clear_offboard_deduction_on_cancel(record.kind, &resolution) {
+                    self.clear_pending_offboard_deduction();
                 }
                 Ok(completed_without_txid())
             }
@@ -207,13 +207,13 @@ impl ArkadeSession {
                     }
                 }
             }
-            PendingBatchIntentKind::CollaborativeExit => {
+            PendingBatchIntentKind::Offboard => {
                 let destination_address = record.destination_address.ok_or_else(|| {
                     crate::error::ArkWasmError::Wallet(
                         "missing collaborative exit destination on pending intent".to_string(),
                     )
                 })?;
-                self.collaborative_exit(CollaborativeExitParams {
+                self.offboard(OffboardParams {
                     destination_address,
                     amount_sats: Some(record.amount_sats),
                 })
@@ -235,12 +235,11 @@ fn should_delete_operator_intent_on_cancel(resolution: &PendingBatchIntentResolu
     matches!(resolution, PendingBatchIntentResolution::StillPending)
 }
 
-fn should_clear_collaborative_exit_deduction_on_cancel(
+fn should_clear_offboard_deduction_on_cancel(
     kind: PendingBatchIntentKind,
     resolution: &PendingBatchIntentResolution,
 ) -> bool {
-    kind == PendingBatchIntentKind::CollaborativeExit
-        && should_delete_operator_intent_on_cancel(resolution)
+    kind == PendingBatchIntentKind::Offboard && should_delete_operator_intent_on_cancel(resolution)
 }
 
 fn pending_intent_retry_decision(
@@ -341,18 +340,18 @@ mod tests {
     }
 
     #[test]
-    fn cancel_clears_collaborative_exit_deduction_only_while_intent_still_pending() {
-        assert!(should_clear_collaborative_exit_deduction_on_cancel(
-            PendingBatchIntentKind::CollaborativeExit,
+    fn cancel_clears_offboard_deduction_only_while_intent_still_pending() {
+        assert!(should_clear_offboard_deduction_on_cancel(
+            PendingBatchIntentKind::Offboard,
             &PendingBatchIntentResolution::StillPending,
         ));
-        assert!(!should_clear_collaborative_exit_deduction_on_cancel(
-            PendingBatchIntentKind::CollaborativeExit,
+        assert!(!should_clear_offboard_deduction_on_cancel(
+            PendingBatchIntentKind::Offboard,
             &PendingBatchIntentResolution::Spent {
                 spend_txid: "commitment".into(),
             },
         ));
-        assert!(!should_clear_collaborative_exit_deduction_on_cancel(
+        assert!(!should_clear_offboard_deduction_on_cancel(
             PendingBatchIntentKind::Recover,
             &PendingBatchIntentResolution::StillPending,
         ));

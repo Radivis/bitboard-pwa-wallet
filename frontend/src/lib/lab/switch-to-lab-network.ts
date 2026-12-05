@@ -10,16 +10,12 @@ import { updateDescriptorWalletChangeset } from '@/lib/wallet/descriptor-wallet-
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
 import { awaitOnchainLoadQuiescence } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
 import { awaitOnchainSaveQuiescence } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
-import { getOnchainSyncLifecycleSnapshot } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
+import { discardInFlightOnchainScanBeforeDescriptorSwitch } from '@/lib/wallet/lifecycle/discard-in-flight-onchain-scan'
 import {
   exportChangesetForPersistence,
-  exportChangesetForPersistenceBypass,
   shouldSkipOutgoingDescriptorSaveOnSyncError,
 } from '@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard'
-import {
-  loadDescriptorWalletWithoutSync,
-  ONCHAIN_BLOCKCHAIN_SCAN_TOAST_ID,
-} from '@/lib/wallet/wallet-utils'
+import { loadDescriptorWalletWithoutSync } from '@/lib/wallet/wallet-utils'
 import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
 import { terminateLabWorker } from '@/workers/lab-factory'
 import { appQueryClient } from '@/lib/shared/app-query-client'
@@ -52,22 +48,17 @@ async function persistAndLoadLabWalletIfUnlockedOrSyncing(params: {
   if (!activeWalletId) return
 
   try {
-    // A stalled public Esplora scan must not keep the Lab button disabled.
-    // The scan does not hold the writer lock during HTTP, and its result is
-    // discarded when this load replaces the descriptor wallet.
+    // A stalled public Esplora scan keeps the crypto worker busy. Exporting
+    // through that worker holds the Lab button disabled until the indexer returns.
     await awaitOnchainLoadQuiescence()
     await awaitOnchainSaveQuiescence()
-    if (getOnchainSyncLifecycleSnapshot().syncPhase === 'syncing') {
-      toast.dismiss(ONCHAIN_BLOCKCHAIN_SCAN_TOAST_ID)
-    }
 
     await withWalletWriterLock(async () => {
-      if (!shouldSkipOutgoingDescriptorSaveOnSyncError()) {
+      const discardedInFlightScan =
+        await discardInFlightOnchainScanBeforeDescriptorSwitch()
+      if (!shouldSkipOutgoingDescriptorSaveOnSyncError() && !discardedInFlightScan) {
         try {
-          const syncInProgress = getOnchainSyncLifecycleSnapshot().syncPhase === 'syncing'
-          const currentChangeset = syncInProgress
-            ? await exportChangesetForPersistenceBypass()
-            : await exportChangesetForPersistence()
+          const currentChangeset = await exportChangesetForPersistence()
           onPhase?.(savingPreviousNetworkMessage(previousNetworkMode))
           await updateDescriptorWalletChangeset({
             walletId: activeWalletId,

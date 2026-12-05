@@ -25,9 +25,12 @@ vi.mock('@/lib/wallet/wallet-secrets-session', () => ({
 const dbMocks = vi.hoisted(() => ({
   generateAndPersistNearZeroSession: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   generateAndPersistNearZeroSession: (...args: unknown[]) =>
     dbMocks.generateAndPersistNearZeroSession(...args),
 }))
@@ -36,8 +39,8 @@ vi.mock('@/components/PasswordStrengthIndicator', () => ({
   PasswordStrengthIndicator: () => <div data-testid="password-strength" />,
 }))
 
-vi.mock('@/components/infomode/InfomodeToggle', () => ({
-  InfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
+vi.mock('@/components/design/DesignInfomodeToggle', () => ({
+  DesignInfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
 }))
 
 describe('SetAppPasswordModal', () => {

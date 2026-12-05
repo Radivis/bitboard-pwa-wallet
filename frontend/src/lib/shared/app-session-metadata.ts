@@ -1,4 +1,4 @@
-import { ensureSchemaAndDataMigrated, getDatabase } from '@/db'
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
 
 /** Settings row key for ISO-8601 last app open (Infomode intro / reminder cadence). */
 export const APP_SETTINGS_LAST_OPENED_AT_KEY = 'app_last_opened_at'

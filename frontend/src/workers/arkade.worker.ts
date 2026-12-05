@@ -1,4 +1,5 @@
-import { expose, wrap, type Remote } from 'comlink'
+import { wrap, type Remote } from 'comlink'
+import { bindPeerPageEndpoint, pageServiceWithoutSecretsPort } from '@/workers/peer-page-endpoint'
 import type {
   EncryptedBlobMessage,
   SecretsChannelService,
@@ -29,9 +30,9 @@ import type {
   ArkadePersistedDashboard,
   ArkadeBatchJoinResult,
   ArkadeBoardingStatus,
-  ArkadeCollaborativeExitFeeEstimate,
-  ArkadeCollaborativeExitFeeEstimateParams,
-  ArkadeCollaborativeExitParams,
+  ArkadeOffboardFeeEstimate,
+  ArkadeOffboardFeeEstimateParams,
+  ArkadeOffboardParams,
   ArkadeCompleteUnilateralExitParams,
   ArkadeDelegateInfo,
   ArkadeExitCandidateDto,
@@ -62,6 +63,7 @@ import type {
   ArkadeWalletScope,
   ArkadeOperatorScheduledSession,
   ArkadeOperatorTrustStatus,
+  ArkadeOffchainReceiveGap,
   ArkadeOperatorConfigDiffResult,
   ArkadeUnilateralExitInProgressDto,
   ArkadeVtxoExitRecordDto,
@@ -513,11 +515,11 @@ async function openSessionImpl(
   }
 }
 
-const arkadeService: ArkadeService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    secretsProxy = wrap<SecretsChannelService>(port)
-  },
+function installArkadeSecretsPort(port: MessagePort): void {
+  secretsProxy = wrap<SecretsChannelService>(port)
+}
 
+const arkadeService: ArkadeService = {
   async setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void> {
     encryptedWalletSecretsHost = host
   },
@@ -752,6 +754,13 @@ const arkadeService: ArkadeService = {
     return address
   },
 
+  async getOffchainReceiveGap() {
+    return invokeWasmArkade(
+      (wasmModule) =>
+        wasmModule.arkade_offchain_receive_gap() as ArkadeOffchainReceiveGap,
+    )
+  },
+
   async getBoardingAddress(): Promise<string> {
     const address = await invokeWasmArkade((wasmModule) => wasmModule.arkade_get_boarding_address())
     try {
@@ -957,13 +966,13 @@ const arkadeService: ArkadeService = {
     )
   },
 
-  async collaborativeExit(
-    params: ArkadeCollaborativeExitParams,
+  async offboard(
+    params: ArkadeOffboardParams,
     onRegistered?: (intent: ArkadePendingBatchIntent) => void,
   ): Promise<ArkadeBatchJoinResult> {
     return runBatchJoinAndPersist(
       (wasmModule, wasmOnRegistered) =>
-        wasmModule.arkade_collaborative_exit(params, wasmOnRegistered),
+        wasmModule.arkade_offboard(params, wasmOnRegistered),
       onRegistered,
     )
   },
@@ -978,14 +987,14 @@ const arkadeService: ArkadeService = {
     return txid
   },
 
-  async getCollaborativeExitFeeEstimate(
-    params: ArkadeCollaborativeExitFeeEstimateParams,
-  ): Promise<ArkadeCollaborativeExitFeeEstimate> {
+  async getArkadeOffboardFeeEstimateView(
+    params: ArkadeOffboardFeeEstimateParams,
+  ): Promise<ArkadeOffboardFeeEstimate> {
     return invokeWasmArkade(
       (wasmModule) =>
-        wasmModule.arkade_get_collaborative_exit_fee_estimate(
+        wasmModule.arkade_get_offboard_fee_estimate(
           params,
-        ) as Promise<ArkadeCollaborativeExitFeeEstimate>,
+        ) as Promise<ArkadeOffboardFeeEstimate>,
     )
   },
 
@@ -1130,4 +1139,7 @@ const arkadeService: ArkadeService = {
   },
 }
 
-expose(arkadeService)
+bindPeerPageEndpoint({
+  pageService: pageServiceWithoutSecretsPort(arkadeService),
+  installSecretsPort: installArkadeSecretsPort,
+})

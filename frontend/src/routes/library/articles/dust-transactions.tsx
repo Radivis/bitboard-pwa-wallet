@@ -5,6 +5,7 @@ export const article: LibraryArticle = {
   slug: 'dust-transactions',
   title: 'Dust Transactions',
   tagIds: ['bitcoin', 'blockchain', 'wallets'],
+  level: 3,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
@@ -23,9 +24,10 @@ export const article: LibraryArticle = {
           type, it may be rejected as non-standard.
         </p>
         <p>
-          A common reference for native SegWit single-signature outputs is around{' '}
+          A common reference for legacy single-signature outputs is{' '}
           <strong>546 satoshis</strong>—often cited as a &quot;minimum output&quot; for simple cases.
           It is a useful rule of thumb, not a universal constant. See{' '}
+          <ArticleLink slug="dust-limit">Dust Limit</ArticleLink>,{' '}
           <ArticleLink slug="what-is-a-utxo">UTXO</ArticleLink> and{' '}
           <ArticleLink slug="transaction-outputs-as-hidden-safes">
             Transaction outputs as hidden safes
@@ -49,7 +51,7 @@ export const article: LibraryArticle = {
         </p>
       </ArticleSection>
 
-      <ArticleSection title="How Bitboard Wallet Handles This">
+      <ArticleSection title="How Bitcoin Codex Handles This">
         <p>
           For clarity and predictable behavior, Bitboard uses a <strong>fixed dust floor</strong> of
           546 sats for send previews, lab simulations, and related messages. This keeps the UX

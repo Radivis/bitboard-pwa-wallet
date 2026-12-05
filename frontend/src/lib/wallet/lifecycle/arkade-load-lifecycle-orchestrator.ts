@@ -1,4 +1,5 @@
-import { getDatabase, getWalletSecretsEncrypted } from '@/db'
+import { getDatabase } from '@/db/database'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import { clearArkadeDashboardStore } from '@/lib/arkade/arkade-persistence-store-sync'
 import {
   findActiveArkadeAccountSummary,

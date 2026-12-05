@@ -1,4 +1,4 @@
-import { awaitInFlightWalletSecretsWrites } from '@/db'
+import { awaitInFlightWalletSecretsWrites } from '@/db/wallet-secrets-write-tracker'
 import { reportArkadeSessionOpenError } from '@/lib/arkade/arkade-session-open-error-toast'
 import { tearDownArkadeWorkerAndClientState } from '@/lib/arkade/arkade-session-teardown'
 import { isArkadeSupportedNetworkMode } from '@/lib/arkade/arkade-endpoints'
