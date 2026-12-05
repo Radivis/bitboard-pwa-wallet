@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { List } from 'lucide-react'
+import { Info, List } from 'lucide-react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { ArkadeSessionGate } from '@/components/arkade/ArkadeSessionGate'
 import { ArkadeOverviewInfomodeContent } from '@/components/arkade/infomode/ArkadeOverviewInfomodeContent'
@@ -94,6 +94,12 @@ export function ArkadePanel() {
             <Link to="/wallet/arkade/vtxos">
               <List aria-hidden />
               View VTXOs
+            </Link>
+          </DesignButton>
+          <DesignButton type="button" appearance="tertiary" asChild>
+            <Link to="/wallet/arkade/operator-info">
+              <Info aria-hidden />
+              Operator info
             </Link>
           </DesignButton>
           <ArkadeExitSection />

@@ -7,7 +7,18 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
     ...actual,
-    Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
+    Link: ({
+      children,
+      to,
+      ...props
+    }: {
+      children: React.ReactNode
+      to?: string
+    }) => (
+      <a href={to ?? '#'} {...props}>
+        {children}
+      </a>
+    ),
   }
 })
 
@@ -150,6 +161,10 @@ describe('ArkadePanel', () => {
     expect(screen.queryByTestId('arkade-operator-batch-window-unavailable')).not.toBeInTheDocument()
     const renew = screen.getByRole('button', { name: 'Renew VTXOs now' })
     const viewVtxos = screen.getByRole('link', { name: 'View VTXOs' })
+    const operatorInfo = screen.getByRole('link', { name: 'Operator info' })
+    expect(operatorInfo).toHaveAttribute('data-type', 'tertiary')
+    expect(operatorInfo).toHaveAttribute('href', '/wallet/arkade/operator-info')
+    expect(viewVtxos.compareDocumentPosition(operatorInfo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(viewVtxos.querySelector('svg')).toBeInTheDocument()
     const autonomous = screen.getByTestId('arkade-autonomous-mode-switch')
     expect(renew.compareDocumentPosition(viewVtxos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

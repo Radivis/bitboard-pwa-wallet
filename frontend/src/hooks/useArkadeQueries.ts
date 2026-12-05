@@ -19,6 +19,7 @@ import {
   arkadeExitCandidatesQueryKey,
   arkadeHistoryQueryKey,
   arkadeOperatorConfigDiffQueryKey,
+  arkadeOperatorInfoViewQueryKey,
   arkadeOperatorScheduledSessionQueryKey,
   arkadeOperatorTrustStatusQueryKey,
   arkadeRecoverableVtxoFeeQueryKey,
@@ -1528,6 +1529,9 @@ async function invalidateOperatorTrustQueries(
   await queryClient.invalidateQueries({
     queryKey: arkadeOperatorConfigDiffQueryKey({ walletId, networkMode, arkadeAccountId }),
   })
+  await queryClient.invalidateQueries({
+    queryKey: arkadeOperatorInfoViewQueryKey({ walletId, networkMode, arkadeAccountId }),
+  })
 }
 
 export function useOperatorTrustStatusQuery() {
@@ -1546,6 +1550,24 @@ export function useOperatorTrustStatusQuery() {
     queryFn: () =>
       withReadyArkadeWorker(() => getArkadeWorker().getOperatorTrustStatus()),
     staleTime: ARKADE_SESSION_POLL_STALE_MS,
+  })
+}
+
+export function useOperatorInfoViewQuery() {
+  const { networkMode, activeWalletId, activeArkadeAccountId, sessionReady } =
+    useArkadeQueryBase()
+
+  return useQuery({
+    queryKey: walletScopedQueryKey(
+      activeWalletId,
+      networkMode,
+      activeArkadeAccountId,
+      arkadeOperatorInfoViewQueryKey,
+      'operator-info-view',
+    ),
+    enabled: sessionReady,
+    queryFn: () => withReadyArkadeWorker(() => getArkadeWorker().getOperatorInfoView()),
+    staleTime: ARKADE_SLOW_METADATA_STALE_MS,
   })
 }
 

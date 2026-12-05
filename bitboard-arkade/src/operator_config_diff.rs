@@ -1,45 +1,6 @@
-use crate::api_types::OperatorConfigDiffEntryDto;
+use crate::api_types::{OperatorConfigDiffEntryDto, OperatorInfoFieldDto, OperatorInfoViewDto};
 use crate::cached_operator_info::CachedOperatorInfoRecord;
 use serde::Serialize;
-
-fn push_if_changed(
-    entries: &mut Vec<OperatorConfigDiffEntryDto>,
-    field_key: &str,
-    field_label: &str,
-    accepted: &str,
-    pending: &str,
-) {
-    if accepted != pending {
-        entries.push(OperatorConfigDiffEntryDto {
-            field_key: field_key.to_string(),
-            field_label: field_label.to_string(),
-            accepted_value: accepted.to_string(),
-            pending_value: pending.to_string(),
-        });
-    }
-}
-
-fn push_option_u64(
-    entries: &mut Vec<OperatorConfigDiffEntryDto>,
-    field_key: &str,
-    field_label: &str,
-    accepted: Option<u64>,
-    pending: Option<u64>,
-) {
-    let accepted_text = accepted
-        .map(|value| value.to_string())
-        .unwrap_or_else(|| "—".to_string());
-    let pending_text = pending
-        .map(|value| value.to_string())
-        .unwrap_or_else(|| "—".to_string());
-    push_if_changed(
-        entries,
-        field_key,
-        field_label,
-        &accepted_text,
-        &pending_text,
-    );
-}
 
 fn option_to_json_text<T: Serialize>(value: &Option<T>) -> String {
     match value {
@@ -48,190 +9,150 @@ fn option_to_json_text<T: Serialize>(value: &Option<T>) -> String {
     }
 }
 
-fn push_option_json_if_changed<T: Serialize>(
-    entries: &mut Vec<OperatorConfigDiffEntryDto>,
-    field_key: &str,
-    field_label: &str,
-    accepted: &Option<T>,
-    pending: &Option<T>,
-) {
-    let accepted_text = option_to_json_text(accepted);
-    let pending_text = option_to_json_text(pending);
-    push_if_changed(
-        entries,
-        field_key,
-        field_label,
-        &accepted_text,
-        &pending_text,
-    );
+fn display_field(field_key: &str, field_label: &str, value: String) -> OperatorInfoFieldDto {
+    OperatorInfoFieldDto {
+        field_key: field_key.to_string(),
+        field_label: field_label.to_string(),
+        value,
+    }
+}
+
+fn option_u64_text(value: Option<u64>) -> String {
+    value
+        .map(|amount| amount.to_string())
+        .unwrap_or_else(|| "—".to_string())
+}
+
+fn json_text<T: Serialize>(value: &T, fallback: &str) -> String {
+    serde_json::to_string(value).unwrap_or_else(|_| fallback.to_string())
+}
+
+/// Every display field of one cached operator record, in stable order.
+pub fn operator_info_fields(record: &CachedOperatorInfoRecord) -> Vec<OperatorInfoFieldDto> {
+    vec![
+        display_field("digest", "Config digest", record.digest.clone()),
+        display_field("version", "Server version", record.version.clone()),
+        display_field(
+            "signer_pk_hex",
+            "Operator signer",
+            record.signer_pk_hex.clone(),
+        ),
+        display_field(
+            "forfeit_pk_hex",
+            "Forfeit key",
+            record.forfeit_pk_hex.clone(),
+        ),
+        display_field(
+            "forfeit_address",
+            "Forfeit address",
+            record.forfeit_address.clone(),
+        ),
+        display_field(
+            "checkpoint_tapscript_hex",
+            "Checkpoint tapscript",
+            record.checkpoint_tapscript_hex.clone(),
+        ),
+        display_field("network", "Network", record.network.clone()),
+        display_field(
+            "session_duration",
+            "Session duration (seconds)",
+            record.session_duration.to_string(),
+        ),
+        display_field(
+            "unilateral_exit_delay_consensus",
+            "Unilateral exit delay (blocks)",
+            record.unilateral_exit_delay_consensus.to_string(),
+        ),
+        display_field(
+            "boarding_exit_delay_consensus",
+            "Boarding exit delay (blocks)",
+            record.boarding_exit_delay_consensus.to_string(),
+        ),
+        display_field(
+            "utxo_min_amount_sats",
+            "UTXO min (sats)",
+            option_u64_text(record.utxo_min_amount_sats),
+        ),
+        display_field(
+            "utxo_max_amount_sats",
+            "UTXO max (sats)",
+            option_u64_text(record.utxo_max_amount_sats),
+        ),
+        display_field(
+            "vtxo_min_amount_sats",
+            "VTXO min (sats)",
+            option_u64_text(record.vtxo_min_amount_sats),
+        ),
+        display_field(
+            "vtxo_max_amount_sats",
+            "VTXO max (sats)",
+            option_u64_text(record.vtxo_max_amount_sats),
+        ),
+        display_field("dust_sats", "Dust (sats)", record.dust_sats.to_string()),
+        display_field(
+            "max_tx_weight",
+            "Max transaction weight",
+            record.max_tx_weight.to_string(),
+        ),
+        display_field(
+            "max_op_return_outputs",
+            "Max OP_RETURN outputs",
+            record.max_op_return_outputs.to_string(),
+        ),
+        display_field("fees", "Fee schedule", option_to_json_text(&record.fees)),
+        display_field(
+            "scheduled_session",
+            "Operator batch schedule",
+            option_to_json_text(&record.scheduled_session),
+        ),
+        display_field(
+            "deprecated_signers",
+            "Deprecated signers",
+            json_text(&record.deprecated_signers, "[]"),
+        ),
+        display_field(
+            "service_status",
+            "Service status",
+            json_text(&record.service_status, "{}"),
+        ),
+    ]
+}
+
+pub fn operator_info_view(
+    accepted: Option<&CachedOperatorInfoRecord>,
+    pending: Option<&CachedOperatorInfoRecord>,
+    operator_trust_pending: bool,
+) -> OperatorInfoViewDto {
+    let pending_fields = if operator_trust_pending {
+        pending.map(operator_info_fields)
+    } else {
+        None
+    };
+    OperatorInfoViewDto {
+        accepted_fields: accepted.map(operator_info_fields).unwrap_or_default(),
+        pending_fields,
+    }
 }
 
 pub fn operator_config_diff(
     accepted: &CachedOperatorInfoRecord,
     pending: &CachedOperatorInfoRecord,
 ) -> Vec<OperatorConfigDiffEntryDto> {
-    let mut entries = Vec::new();
-
-    push_if_changed(
-        &mut entries,
-        "digest",
-        "Config digest",
-        &accepted.digest,
-        &pending.digest,
-    );
-    push_if_changed(
-        &mut entries,
-        "version",
-        "Server version",
-        &accepted.version,
-        &pending.version,
-    );
-    push_if_changed(
-        &mut entries,
-        "signer_pk_hex",
-        "Operator signer",
-        &accepted.signer_pk_hex,
-        &pending.signer_pk_hex,
-    );
-    push_if_changed(
-        &mut entries,
-        "forfeit_pk_hex",
-        "Forfeit key",
-        &accepted.forfeit_pk_hex,
-        &pending.forfeit_pk_hex,
-    );
-    push_if_changed(
-        &mut entries,
-        "forfeit_address",
-        "Forfeit address",
-        &accepted.forfeit_address,
-        &pending.forfeit_address,
-    );
-    push_if_changed(
-        &mut entries,
-        "checkpoint_tapscript_hex",
-        "Checkpoint tapscript",
-        &accepted.checkpoint_tapscript_hex,
-        &pending.checkpoint_tapscript_hex,
-    );
-    push_if_changed(
-        &mut entries,
-        "network",
-        "Network",
-        &accepted.network,
-        &pending.network,
-    );
-    push_if_changed(
-        &mut entries,
-        "session_duration",
-        "Session duration (seconds)",
-        &accepted.session_duration.to_string(),
-        &pending.session_duration.to_string(),
-    );
-    push_if_changed(
-        &mut entries,
-        "unilateral_exit_delay_consensus",
-        "Unilateral exit delay (blocks)",
-        &accepted.unilateral_exit_delay_consensus.to_string(),
-        &pending.unilateral_exit_delay_consensus.to_string(),
-    );
-    push_if_changed(
-        &mut entries,
-        "boarding_exit_delay_consensus",
-        "Boarding exit delay (blocks)",
-        &accepted.boarding_exit_delay_consensus.to_string(),
-        &pending.boarding_exit_delay_consensus.to_string(),
-    );
-    push_option_u64(
-        &mut entries,
-        "utxo_min_amount_sats",
-        "UTXO min (sats)",
-        accepted.utxo_min_amount_sats,
-        pending.utxo_min_amount_sats,
-    );
-    push_option_u64(
-        &mut entries,
-        "utxo_max_amount_sats",
-        "UTXO max (sats)",
-        accepted.utxo_max_amount_sats,
-        pending.utxo_max_amount_sats,
-    );
-    push_option_u64(
-        &mut entries,
-        "vtxo_min_amount_sats",
-        "VTXO min (sats)",
-        accepted.vtxo_min_amount_sats,
-        pending.vtxo_min_amount_sats,
-    );
-    push_option_u64(
-        &mut entries,
-        "vtxo_max_amount_sats",
-        "VTXO max (sats)",
-        accepted.vtxo_max_amount_sats,
-        pending.vtxo_max_amount_sats,
-    );
-    push_if_changed(
-        &mut entries,
-        "dust_sats",
-        "Dust (sats)",
-        &accepted.dust_sats.to_string(),
-        &pending.dust_sats.to_string(),
-    );
-    push_if_changed(
-        &mut entries,
-        "max_tx_weight",
-        "Max transaction weight",
-        &accepted.max_tx_weight.to_string(),
-        &pending.max_tx_weight.to_string(),
-    );
-    push_if_changed(
-        &mut entries,
-        "max_op_return_outputs",
-        "Max OP_RETURN outputs",
-        &accepted.max_op_return_outputs.to_string(),
-        &pending.max_op_return_outputs.to_string(),
-    );
-
-    push_option_json_if_changed(
-        &mut entries,
-        "fees",
-        "Fee schedule",
-        &accepted.fees,
-        &pending.fees,
-    );
-    push_option_json_if_changed(
-        &mut entries,
-        "scheduled_session",
-        "Operator batch schedule",
-        &accepted.scheduled_session,
-        &pending.scheduled_session,
-    );
-
-    let accepted_deprecated =
-        serde_json::to_string(&accepted.deprecated_signers).unwrap_or_else(|_| "[]".to_string());
-    let pending_deprecated =
-        serde_json::to_string(&pending.deprecated_signers).unwrap_or_else(|_| "[]".to_string());
-    push_if_changed(
-        &mut entries,
-        "deprecated_signers",
-        "Deprecated signers",
-        &accepted_deprecated,
-        &pending_deprecated,
-    );
-
-    let accepted_services =
-        serde_json::to_string(&accepted.service_status).unwrap_or_else(|_| "{}".to_string());
-    let pending_services =
-        serde_json::to_string(&pending.service_status).unwrap_or_else(|_| "{}".to_string());
-    push_if_changed(
-        &mut entries,
-        "service_status",
-        "Service status",
-        &accepted_services,
-        &pending_services,
-    );
-
-    entries
+    operator_info_fields(accepted)
+        .into_iter()
+        .zip(operator_info_fields(pending))
+        .filter_map(|(accepted_field, pending_field)| {
+            if accepted_field.value == pending_field.value {
+                return None;
+            }
+            Some(OperatorConfigDiffEntryDto {
+                field_key: accepted_field.field_key,
+                field_label: accepted_field.field_label,
+                accepted_value: accepted_field.value,
+                pending_value: pending_field.value,
+            })
+        })
+        .collect()
 }
 
 /// Returns true when operator sync must not persist snapshot / accepted cache.
@@ -412,5 +333,63 @@ mod tests {
             Some(&accepted),
             "digest-a"
         ));
+    }
+
+    #[test]
+    fn operator_info_view_lists_every_cached_field_and_pending_only_while_trust_is_pending() {
+        let accepted = sample_cached("digest-a", 144);
+        let mut pending = sample_cached("digest-b", 288);
+        pending.session_duration = 900;
+        let settled = operator_info_view(Some(&accepted), Some(&pending), false);
+        assert!(settled.pending_fields.is_none());
+        let keys: Vec<&str> = settled
+            .accepted_fields
+            .iter()
+            .map(|field| field.field_key.as_str())
+            .collect();
+        let expected_keys = [
+            "digest",
+            "version",
+            "signer_pk_hex",
+            "forfeit_pk_hex",
+            "forfeit_address",
+            "checkpoint_tapscript_hex",
+            "network",
+            "session_duration",
+            "unilateral_exit_delay_consensus",
+            "boarding_exit_delay_consensus",
+            "utxo_min_amount_sats",
+            "utxo_max_amount_sats",
+            "vtxo_min_amount_sats",
+            "vtxo_max_amount_sats",
+            "dust_sats",
+            "max_tx_weight",
+            "max_op_return_outputs",
+            "fees",
+            "scheduled_session",
+            "deprecated_signers",
+            "service_status",
+        ];
+        assert_eq!(keys, expected_keys);
+        let delay = settled
+            .accepted_fields
+            .iter()
+            .find(|field| field.field_key == "unilateral_exit_delay_consensus")
+            .expect("accepted delay");
+        assert_eq!(delay.value, "144");
+
+        let reviewing = operator_info_view(Some(&accepted), Some(&pending), true);
+        let pending_fields = reviewing.pending_fields.expect("pending fields");
+        assert_eq!(pending_fields.len(), expected_keys.len());
+        let pending_delay = pending_fields
+            .iter()
+            .find(|field| field.field_key == "unilateral_exit_delay_consensus")
+            .expect("pending delay");
+        assert_eq!(pending_delay.value, "288");
+        assert!(
+            operator_info_view(None, Some(&pending), false)
+                .accepted_fields
+                .is_empty()
+        );
     }
 }

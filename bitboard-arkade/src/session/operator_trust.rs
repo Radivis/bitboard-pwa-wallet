@@ -1,5 +1,5 @@
 use crate::api_types::{
-    OperatorConfigDiffResultDto, OperatorSyncResultDto, OperatorTrustStatusDto,
+    OperatorConfigDiffResultDto, OperatorInfoViewDto, OperatorSyncResultDto, OperatorTrustStatusDto,
 };
 use crate::cached_operator_info::CachedOperatorInfoRecord;
 use crate::error::{ArkResult, ArkWasmError};
@@ -36,6 +36,14 @@ impl ArkadeSession {
         Ok(OperatorConfigDiffResultDto {
             entries: operator_config_diff(&accepted, &pending),
         })
+    }
+
+    pub fn operator_info_view(&self) -> OperatorInfoViewDto {
+        crate::operator_config_diff::operator_info_view(
+            self.wallet_db.cached_operator_info().as_ref(),
+            self.wallet_db.pending_operator_info().as_ref(),
+            self.wallet_db.operator_trust_pending(),
+        )
     }
 
     pub async fn accept_pending_operator_config(&self) -> ArkResult<OperatorSyncResultDto> {

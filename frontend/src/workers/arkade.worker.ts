@@ -65,6 +65,7 @@ import type {
   ArkadeOperatorTrustStatus,
   ArkadeOffchainReceiveGap,
   ArkadeOperatorConfigDiffResult,
+  ArkadeOperatorInfoView,
   ArkadeUnilateralExitInProgressDto,
   ArkadeVtxoExitRecordDto,
   ArkadeAutonomousModeStatus,
@@ -637,6 +638,11 @@ const arkadeService: ArkadeService = {
   async getOperatorConfigDiff(): Promise<ArkadeOperatorConfigDiffResult> {
     const diff = await invokeWasmArkade((wasmModule) => wasmModule.arkade_operator_config_diff())
     return diff as ArkadeOperatorConfigDiffResult
+  },
+
+  async getOperatorInfoView(): Promise<ArkadeOperatorInfoView> {
+    const view = await invokeWasmArkade((wasmModule) => wasmModule.arkade_operator_info_view())
+    return view as ArkadeOperatorInfoView
   },
 
   async acceptPendingOperatorConfig(): Promise<void> {

@@ -56,6 +56,7 @@ import { Route as WalletArkadeBoardRouteImport } from './routes/wallet/arkade/bo
 import { Route as WalletArkadeCollaborativeExitRouteImport } from './routes/wallet/arkade/collaborative-exit'
 import { Route as WalletArkadeCompleteUnilateralExitRouteImport } from './routes/wallet/arkade/complete-unilateral-exit'
 import { Route as WalletArkadeOffboardRouteImport } from './routes/wallet/arkade/offboard'
+import { Route as WalletArkadeOperatorInfoRouteImport } from './routes/wallet/arkade/operator-info'
 import { Route as WalletArkadeUnilateralExitRouteImport } from './routes/wallet/arkade/unilateral-exit'
 import { Route as WalletArkadeVtxosRouteImport } from './routes/wallet/arkade/vtxos'
 import { Route as WalletBarkBoardRouteImport } from './routes/wallet/bark/board'
@@ -308,6 +309,12 @@ const WalletArkadeOffboardRoute = WalletArkadeOffboardRouteImport.update({
   path: '/arkade/offboard',
   getParentRoute: () => WalletRoute,
 } as any)
+const WalletArkadeOperatorInfoRoute =
+  WalletArkadeOperatorInfoRouteImport.update({
+    id: '/arkade/operator-info',
+    path: '/arkade/operator-info',
+    getParentRoute: () => WalletRoute,
+  } as any)
 const WalletArkadeUnilateralExitRoute =
   WalletArkadeUnilateralExitRouteImport.update({
     id: '/arkade/unilateral-exit',
@@ -398,6 +405,7 @@ export interface FileRoutesByFullPath {
   '/wallet/arkade/collaborative-exit': typeof WalletArkadeCollaborativeExitRoute
   '/wallet/arkade/complete-unilateral-exit': typeof WalletArkadeCompleteUnilateralExitRoute
   '/wallet/arkade/offboard': typeof WalletArkadeOffboardRoute
+  '/wallet/arkade/operator-info': typeof WalletArkadeOperatorInfoRoute
   '/wallet/arkade/unilateral-exit': typeof WalletArkadeUnilateralExitRoute
   '/wallet/arkade/vtxos': typeof WalletArkadeVtxosRoute
   '/wallet/bark/board': typeof WalletBarkBoardRoute
@@ -446,6 +454,7 @@ export interface FileRoutesByTo {
   '/wallet/arkade/collaborative-exit': typeof WalletArkadeCollaborativeExitRoute
   '/wallet/arkade/complete-unilateral-exit': typeof WalletArkadeCompleteUnilateralExitRoute
   '/wallet/arkade/offboard': typeof WalletArkadeOffboardRoute
+  '/wallet/arkade/operator-info': typeof WalletArkadeOperatorInfoRoute
   '/wallet/arkade/unilateral-exit': typeof WalletArkadeUnilateralExitRoute
   '/wallet/arkade/vtxos': typeof WalletArkadeVtxosRoute
   '/wallet/bark/board': typeof WalletBarkBoardRoute
@@ -504,6 +513,7 @@ export interface FileRoutesById {
   '/wallet/arkade/collaborative-exit': typeof WalletArkadeCollaborativeExitRoute
   '/wallet/arkade/complete-unilateral-exit': typeof WalletArkadeCompleteUnilateralExitRoute
   '/wallet/arkade/offboard': typeof WalletArkadeOffboardRoute
+  '/wallet/arkade/operator-info': typeof WalletArkadeOperatorInfoRoute
   '/wallet/arkade/unilateral-exit': typeof WalletArkadeUnilateralExitRoute
   '/wallet/arkade/vtxos': typeof WalletArkadeVtxosRoute
   '/wallet/bark/board': typeof WalletBarkBoardRoute
@@ -563,6 +573,7 @@ export interface FileRouteTypes {
     | '/wallet/arkade/collaborative-exit'
     | '/wallet/arkade/complete-unilateral-exit'
     | '/wallet/arkade/offboard'
+    | '/wallet/arkade/operator-info'
     | '/wallet/arkade/unilateral-exit'
     | '/wallet/arkade/vtxos'
     | '/wallet/bark/board'
@@ -611,6 +622,7 @@ export interface FileRouteTypes {
     | '/wallet/arkade/collaborative-exit'
     | '/wallet/arkade/complete-unilateral-exit'
     | '/wallet/arkade/offboard'
+    | '/wallet/arkade/operator-info'
     | '/wallet/arkade/unilateral-exit'
     | '/wallet/arkade/vtxos'
     | '/wallet/bark/board'
@@ -668,6 +680,7 @@ export interface FileRouteTypes {
     | '/wallet/arkade/collaborative-exit'
     | '/wallet/arkade/complete-unilateral-exit'
     | '/wallet/arkade/offboard'
+    | '/wallet/arkade/operator-info'
     | '/wallet/arkade/unilateral-exit'
     | '/wallet/arkade/vtxos'
     | '/wallet/bark/board'
@@ -1022,6 +1035,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WalletArkadeOffboardRouteImport
       parentRoute: typeof WalletRoute
     }
+    '/wallet/arkade/operator-info': {
+      id: '/wallet/arkade/operator-info'
+      path: '/arkade/operator-info'
+      fullPath: '/wallet/arkade/operator-info'
+      preLoaderRoute: typeof WalletArkadeOperatorInfoRouteImport
+      parentRoute: typeof WalletRoute
+    }
     '/wallet/arkade/unilateral-exit': {
       id: '/wallet/arkade/unilateral-exit'
       path: '/arkade/unilateral-exit'
@@ -1234,6 +1254,7 @@ interface WalletRouteChildren {
   WalletArkadeCollaborativeExitRoute: typeof WalletArkadeCollaborativeExitRoute
   WalletArkadeCompleteUnilateralExitRoute: typeof WalletArkadeCompleteUnilateralExitRoute
   WalletArkadeOffboardRoute: typeof WalletArkadeOffboardRoute
+  WalletArkadeOperatorInfoRoute: typeof WalletArkadeOperatorInfoRoute
   WalletArkadeUnilateralExitRoute: typeof WalletArkadeUnilateralExitRoute
   WalletArkadeVtxosRoute: typeof WalletArkadeVtxosRoute
   WalletBarkBoardRoute: typeof WalletBarkBoardRoute
@@ -1253,6 +1274,7 @@ const WalletRouteChildren: WalletRouteChildren = {
   WalletArkadeCompleteUnilateralExitRoute:
     WalletArkadeCompleteUnilateralExitRoute,
   WalletArkadeOffboardRoute: WalletArkadeOffboardRoute,
+  WalletArkadeOperatorInfoRoute: WalletArkadeOperatorInfoRoute,
   WalletArkadeUnilateralExitRoute: WalletArkadeUnilateralExitRoute,
   WalletArkadeVtxosRoute: WalletArkadeVtxosRoute,
   WalletBarkBoardRoute: WalletBarkBoardRoute,

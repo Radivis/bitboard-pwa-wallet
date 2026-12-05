@@ -44,6 +44,7 @@ import type {
 } from '@/workers/arkade-api'
 import {
   arkadeOperatorConfigDiffQueryKey,
+  arkadeOperatorInfoViewQueryKey,
   arkadeOperatorTrustStatusQueryKey,
 } from '@/lib/arkade/arkade-query-keys'
 import {
@@ -196,6 +197,9 @@ async function invalidateOperatorTrustQueriesForScope(scope: ArkadeRailScope): P
   })
   await appQueryClient.invalidateQueries({
     queryKey: arkadeOperatorConfigDiffQueryKey({ walletId: scope.walletId, networkMode: scope.networkMode, arkadeAccountId: scope.arkadeAccountId }),
+  })
+  await appQueryClient.invalidateQueries({
+    queryKey: arkadeOperatorInfoViewQueryKey({ walletId: scope.walletId, networkMode: scope.networkMode, arkadeAccountId: scope.arkadeAccountId }),
   })
 }
 
