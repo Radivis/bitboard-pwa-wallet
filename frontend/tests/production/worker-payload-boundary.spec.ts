@@ -100,6 +100,7 @@ async function readLightningFixture(page: Page, fixtureBlob: WalletFixtureBlob) 
     const encryption = (observedWindow.__encryptionObserverClient ??=
       comlink.wrap<EncryptionService>(worker))
     const railChannel = new MessageChannel()
+    const cancelChannel = new MessageChannel()
     const publicRailPort = railChannel.port2
     const callbackChannel = new MessageChannel()
     const transcript: { path: string[]; data: string; receivedPorts: number }[] = []
@@ -141,6 +142,7 @@ async function readLightningFixture(page: Page, fixtureBlob: WalletFixtureBlob) 
       await encryption.attachPeerWorker(
         'lightning',
         comlink.transfer(railChannel.port1, [railChannel.port1]),
+        comlink.transfer(cancelChannel.port1, [cancelChannel.port1]),
       )
       // Same Comlink proxy transfer as the production host, with a retained page endpoint
       // so this test can observe inbound callbacks without monkey-patching their contents.

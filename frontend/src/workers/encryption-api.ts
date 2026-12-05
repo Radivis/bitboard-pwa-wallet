@@ -34,9 +34,15 @@ export interface EncryptionService {
   /**
    * Spawns `peer` and keeps the secrets port inside this worker.
    * `pagePort` goes to the child as its public API endpoint. The page keeps the other end.
+   * `cancelPort` rejects this call as soon as the page posts on it. That post is not a
+   * Comlink call, so it can run while this method is still waiting for the child.
    * After a failed attach the page needs a new channel: `pagePort` went to the failed child.
    */
-  attachPeerWorker(peer: HostedPeerKind, pagePort: MessagePort): Promise<void>
+  attachPeerWorker(
+    peer: HostedPeerKind,
+    pagePort: MessagePort,
+    cancelPort: MessagePort,
+  ): Promise<void>
   terminatePeerWorker(peer: HostedPeerKind): Promise<void>
   beginSecretsSession(password: string): Promise<void>
   endSecretsSession(): Promise<void>

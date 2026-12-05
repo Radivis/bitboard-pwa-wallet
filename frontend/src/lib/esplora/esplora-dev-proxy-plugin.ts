@@ -31,6 +31,11 @@ const PREFERRED_HOST_DOWN_CODES = new Set([
   'EAI_AGAIN',
   'EHOSTUNREACH',
   'ETIMEDOUT',
+  // Node's bundled CA store rejects some public chains on CI runners.
+  // That host cannot serve the scan; the Blockstream mirror may.
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'CERT_HAS_EXPIRED',
 ])
 
 const skipPreferredHostUntilMs = new Map<string, number>()

@@ -81,6 +81,7 @@ import {
   getOnchainSyncLifecycleSnapshot,
   orchestrateOnchainPostUnlockSync,
   orchestrateOnchainSyncThenSave,
+  configureOnchainSyncForLoadedRail,
   isOnchainSyncInFlight,
   resetOnchainSyncLifecycleStateForTests,
   syncOnchainSyncLifecycleWithLockPhase,
@@ -229,6 +230,44 @@ describe('onchain-sync-lifecycle-orchestrator', () => {
     expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('sync-error')
     expect(orchestrateOnchainSave).not.toHaveBeenCalled()
     expect(refreshWalletStoreFromLoadedBdk).toHaveBeenCalled()
+  })
+
+  it('keeps sync-error when the loaded rail is the same descriptor', async () => {
+    syncActiveWalletAndUpdateState.mockRejectedValue(new Error('esplora down'))
+    await expect(orchestrateOnchainSyncThenSave(syncParams)).rejects.toThrow('esplora down')
+
+    configureOnchainSyncForLoadedRail({
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+
+    expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('sync-error')
+    expect(getOnchainSyncLifecycleSnapshot().errorMessage).toContain('esplora down')
+  })
+
+  it('drops a sync-error that belongs to a different descriptor', async () => {
+    syncActiveWalletAndUpdateState.mockRejectedValue(new Error('esplora down'))
+    await expect(orchestrateOnchainSyncThenSave(syncParams)).rejects.toThrow('esplora down')
+
+    configureOnchainSyncForLoadedRail({
+      walletId: 1,
+      networkMode: 'regtest',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+
+    expect(getOnchainSyncLifecycleSnapshot()).toEqual({
+      syncPhase: 'not-syncing',
+      descriptorScope: {
+        walletId: 1,
+        networkMode: 'regtest',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      },
+      errorMessage: null,
+    })
   })
 
   it('abandon drops an in-flight scan without a sync-error', async () => {

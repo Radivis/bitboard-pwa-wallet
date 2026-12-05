@@ -13,6 +13,7 @@ description = "REST transport client for the Arkade operator"
 ark-core = { path = "../ark-core", version = "0.12.0" }
 base64 = "0.22.1"
 bytes = "1"
+eventsource-stream = "0.2.3"
 bitcoin = { version = "0.32.7", default-features = false }
 futures = { version = "0.3" }
 reqwest = { version = "^0.12", default-features = false, features = ["json", "multipart", "stream"] }
@@ -22,7 +23,6 @@ serde_repr = "^0.1"
 tracing = "0.1.37"
 url = "^2.5"
 urlencoding = "^2.1"
-uuid = { version = "^1.8", default-features = false, features = ["serde", "v4", "js"] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 getrandom = { version = "0.2", features = ["wasm-bindgen", "js"] }

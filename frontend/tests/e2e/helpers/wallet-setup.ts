@@ -135,6 +135,7 @@ export async function importWalletViaUI(
 ) {
   await page.goto('/setup')
   await page.getByRole('button', { name: 'Import Wallet' }).click()
+  await page.waitForURL(/\/setup\/import(?:\/|\?|$)/)
 
   await dismissSetAppPasswordModalIfPresent(page, password)
   await dismissSetupUnlockIfPresent(page, password)
@@ -152,15 +153,17 @@ export async function importWalletViaUI(
 }
 
 /**
- * Lock replaces the wallet page, then redirects to Start. "Management" can
- * disappear on the first of those two steps, while the URL is still a wallet
- * route. Wait until that redirect has committed.
+ * Lock replaces the wallet page, then leaves wallet routes. The privacy notice
+ * is that signal. A wallet that has not finished the introduction is then sent
+ * from Start to `/guides/introduction`, with the notice still visible.
  */
 export async function waitForWalletLockRedirectToStart(page: Page): Promise<void> {
   await expect(
     page.getByRole('region', { name: 'Wallet lock privacy notice' }),
   ).toBeVisible({ timeout: 15_000 })
-  await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe('/')
+  await expect
+    .poll(() => !new URL(page.url()).pathname.startsWith('/wallet'), { timeout: 15_000 })
+    .toBe(true)
 }
 
 export async function expectWalletUnlockDialog(page: Page): Promise<void> {

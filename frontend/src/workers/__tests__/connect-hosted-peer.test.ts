@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { openHostedPeer, type HostedPeerChild } from '@/workers/connect-hosted-peer'
+import {
+  awaitHostedPeerReady,
+  openHostedPeer,
+  type HostedPeerChild,
+} from '@/workers/connect-hosted-peer'
 import { PEER_INIT_KIND, PEER_READY_KIND } from '@/workers/peer-page-endpoint'
 
 interface RecordedInit {
@@ -123,6 +127,27 @@ describe('openHostedPeer', () => {
     })
     page.port2.postMessage('public-call')
     await expect(apiRoundTrip).resolves.toBe('public-call')
+  })
+
+  it('a cancel message rejects a pending attach without waiting out the ready timeout', async () => {
+    const page = new MessageChannel()
+    const cancel = new MessageChannel()
+    const loading = fakeChild({ silent: true })
+    const session = openHostedPeer({
+      peer: 'crypto',
+      pagePort: page.port1,
+      spawn: () => loading.child,
+      exposeSecrets: () => {},
+      readyTimeoutMs: SLOW_READY_TIMEOUT_MS,
+    })
+
+    const pending = awaitHostedPeerReady({ session, cancelPort: cancel.port1 })
+    cancel.port2.postMessage('hosted-peer-attach-cancel')
+
+    await expect(rejectionWithin(pending, PROMPT_SETTLE_MS)).resolves.toBe(
+      'Crypto worker failed to start: attach was cancelled',
+    )
+    expect(loading.wasTerminated()).toBe(true)
   })
 
   it('terminate rejects a pending attach at once', async () => {
