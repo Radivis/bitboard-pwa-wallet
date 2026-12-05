@@ -9,90 +9,65 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WalletRouteImport } from './routes/wallet'
-import { Route as SetupRouteImport } from './routes/setup'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as LibraryRouteImport } from './routes/library'
-import { Route as LabRouteImport } from './routes/lab'
-import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as WalletIndexRouteImport } from './routes/wallet/index'
-import { Route as SetupIndexRouteImport } from './routes/setup/index'
-import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as LibraryIndexRouteImport } from './routes/library/index'
-import { Route as LabIndexRouteImport } from './routes/lab/index'
+import { Route as GuidesRouteImport } from './routes/guides'
+import { Route as LabRouteImport } from './routes/lab'
+import { Route as LibraryRouteImport } from './routes/library'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SetupRouteImport } from './routes/setup'
+import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as GuidesIndexRouteImport } from './routes/guides/index'
-import { Route as WalletWalletsRouteImport } from './routes/wallet/wallets'
-import { Route as WalletSendRouteImport } from './routes/wallet/send'
-import { Route as WalletReceiveRouteImport } from './routes/wallet/receive'
-import { Route as WalletManagementRouteImport } from './routes/wallet/management'
-import { Route as SetupImportRouteImport } from './routes/setup/import'
-import { Route as SetupCreateRouteImport } from './routes/setup/create'
-import { Route as SettingsSecurityRouteImport } from './routes/settings/security'
-import { Route as SettingsFeaturesRouteImport } from './routes/settings/features'
-import { Route as SettingsAboutRouteImport } from './routes/settings/about'
-import { Route as LibraryTagsRouteImport } from './routes/library/tags'
-import { Route as LibraryHistoryRouteImport } from './routes/library/history'
-import { Route as LabTransactionsRouteImport } from './routes/lab/transactions'
-import { Route as LabLayer2RouteImport } from './routes/lab/layer-2'
-import { Route as LabControlRouteImport } from './routes/lab/control'
-import { Route as LabBlocksRouteImport } from './routes/lab/blocks'
-import { Route as GuidesIntroductionRouteImport } from './routes/guides/introduction'
 import { Route as GuidesHowToGetBitcoinRouteImport } from './routes/guides/how-to-get-bitcoin'
-import { Route as GuidesIntroductionIndexRouteImport } from './routes/guides/introduction/index'
+import { Route as GuidesIntroductionRouteImport } from './routes/guides/introduction'
+import { Route as LabIndexRouteImport } from './routes/lab/index'
+import { Route as LabBlocksRouteImport } from './routes/lab/blocks'
+import { Route as LabControlRouteImport } from './routes/lab/control'
+import { Route as LabLayer2RouteImport } from './routes/lab/layer-2'
+import { Route as LabTransactionsRouteImport } from './routes/lab/transactions'
+import { Route as LibraryIndexRouteImport } from './routes/library/index'
+import { Route as LibraryHistoryRouteImport } from './routes/library/history'
+import { Route as LibraryTagsRouteImport } from './routes/library/tags'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as SettingsAboutRouteImport } from './routes/settings/about'
+import { Route as SettingsFeaturesRouteImport } from './routes/settings/features'
+import { Route as SettingsSecurityRouteImport } from './routes/settings/security'
+import { Route as SetupIndexRouteImport } from './routes/setup/index'
+import { Route as SetupCreateRouteImport } from './routes/setup/create'
+import { Route as SetupImportRouteImport } from './routes/setup/import'
+import { Route as WalletIndexRouteImport } from './routes/wallet/index'
+import { Route as WalletManagementRouteImport } from './routes/wallet/management'
+import { Route as WalletReceiveRouteImport } from './routes/wallet/receive'
+import { Route as WalletSendRouteImport } from './routes/wallet/send'
+import { Route as WalletWalletsRouteImport } from './routes/wallet/wallets'
 import { Route as GuidesHowToGetBitcoinIndexRouteImport } from './routes/guides/how-to-get-bitcoin/index'
-import { Route as WalletBarkVtxosRouteImport } from './routes/wallet/bark/vtxos'
-import { Route as WalletBarkOffboardRouteImport } from './routes/wallet/bark/offboard'
-import { Route as WalletBarkEmergencyExitRouteImport } from './routes/wallet/bark/emergency-exit'
-import { Route as WalletBarkBoardRouteImport } from './routes/wallet/bark/board'
-import { Route as WalletArkadeVtxosRouteImport } from './routes/wallet/arkade/vtxos'
-import { Route as WalletArkadeUnilateralExitRouteImport } from './routes/wallet/arkade/unilateral-exit'
-import { Route as WalletArkadeOffboardRouteImport } from './routes/wallet/arkade/offboard'
-import { Route as WalletArkadeCompleteUnilateralExitRouteImport } from './routes/wallet/arkade/complete-unilateral-exit'
-import { Route as WalletArkadeCollaborativeExitRouteImport } from './routes/wallet/arkade/collaborative-exit'
-import { Route as WalletArkadeBoardRouteImport } from './routes/wallet/arkade/board'
-import { Route as LibraryArticlesSlugRouteImport } from './routes/library/articles.$slug'
-import { Route as LabTxTxidRouteImport } from './routes/lab/tx.$txid'
-import { Route as LabBlockCurrentRouteImport } from './routes/lab/block.current'
-import { Route as LabBlockHeightRouteImport } from './routes/lab/block.$height'
-import { Route as GuidesIntroductionWalletRouteImport } from './routes/guides/introduction/wallet'
-import { Route as GuidesIntroductionSettingsRouteImport } from './routes/guides/introduction/settings'
-import { Route as GuidesIntroductionLibraryRouteImport } from './routes/guides/introduction/library'
-import { Route as GuidesIntroductionLabRouteImport } from './routes/guides/introduction/lab'
-import { Route as GuidesIntroductionGuidesRouteImport } from './routes/guides/introduction/guides'
 import { Route as GuidesHowToGetBitcoinExchangesRouteImport } from './routes/guides/how-to-get-bitcoin/exchanges'
+import { Route as GuidesIntroductionIndexRouteImport } from './routes/guides/introduction/index'
+import { Route as GuidesIntroductionGuidesRouteImport } from './routes/guides/introduction/guides'
+import { Route as GuidesIntroductionLabRouteImport } from './routes/guides/introduction/lab'
+import { Route as GuidesIntroductionLibraryRouteImport } from './routes/guides/introduction/library'
+import { Route as GuidesIntroductionSettingsRouteImport } from './routes/guides/introduction/settings'
+import { Route as GuidesIntroductionWalletRouteImport } from './routes/guides/introduction/wallet'
+import { Route as LabBlockHeightRouteImport } from './routes/lab/block.$height'
+import { Route as LabBlockCurrentRouteImport } from './routes/lab/block.current'
+import { Route as LabTxTxidRouteImport } from './routes/lab/tx.$txid'
+import { Route as LibraryArticlesSlugRouteImport } from './routes/library/articles.$slug'
+import { Route as WalletArkadeBoardRouteImport } from './routes/wallet/arkade/board'
+import { Route as WalletArkadeCollaborativeExitRouteImport } from './routes/wallet/arkade/collaborative-exit'
+import { Route as WalletArkadeCompleteUnilateralExitRouteImport } from './routes/wallet/arkade/complete-unilateral-exit'
+import { Route as WalletArkadeOffboardRouteImport } from './routes/wallet/arkade/offboard'
+import { Route as WalletArkadeUnilateralExitRouteImport } from './routes/wallet/arkade/unilateral-exit'
+import { Route as WalletArkadeVtxosRouteImport } from './routes/wallet/arkade/vtxos'
+import { Route as WalletBarkBoardRouteImport } from './routes/wallet/bark/board'
+import { Route as WalletBarkEmergencyExitRouteImport } from './routes/wallet/bark/emergency-exit'
+import { Route as WalletBarkOffboardRouteImport } from './routes/wallet/bark/offboard'
+import { Route as WalletBarkVtxosRouteImport } from './routes/wallet/bark/vtxos'
 import { Route as GuidesHowToGetBitcoinExchangesIndexRouteImport } from './routes/guides/how-to-get-bitcoin/exchanges/index'
 import { Route as GuidesHowToGetBitcoinExchangesStepRouteImport } from './routes/guides/how-to-get-bitcoin/exchanges/$step'
 
-const WalletRoute = WalletRouteImport.update({
-  id: '/wallet',
-  path: '/wallet',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SetupRoute = SetupRouteImport.update({
-  id: '/setup',
-  path: '/setup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LibraryRoute = LibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabRoute = LabRouteImport.update({
-  id: '/lab',
-  path: '/lab',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuidesRoute = GuidesRouteImport.update({
@@ -100,119 +75,39 @@ const GuidesRoute = GuidesRouteImport.update({
   path: '/guides',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const LabRoute = LabRouteImport.update({
+  id: '/lab',
+  path: '/lab',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WalletIndexRoute = WalletIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => WalletRoute,
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const SetupIndexRoute = SetupIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SetupRoute,
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsRoute,
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const LibraryIndexRoute = LibraryIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LibraryRoute,
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const LabIndexRoute = LabIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LabRoute,
+const WalletRoute = WalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const GuidesIndexRoute = GuidesIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => GuidesRoute,
-} as any)
-const WalletWalletsRoute = WalletWalletsRouteImport.update({
-  id: '/wallets',
-  path: '/wallets',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletSendRoute = WalletSendRouteImport.update({
-  id: '/send',
-  path: '/send',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletReceiveRoute = WalletReceiveRouteImport.update({
-  id: '/receive',
-  path: '/receive',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletManagementRoute = WalletManagementRouteImport.update({
-  id: '/management',
-  path: '/management',
-  getParentRoute: () => WalletRoute,
-} as any)
-const SetupImportRoute = SetupImportRouteImport.update({
-  id: '/import',
-  path: '/import',
-  getParentRoute: () => SetupRoute,
-} as any)
-const SetupCreateRoute = SetupCreateRouteImport.update({
-  id: '/create',
-  path: '/create',
-  getParentRoute: () => SetupRoute,
-} as any)
-const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
-  id: '/security',
-  path: '/security',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsFeaturesRoute = SettingsFeaturesRouteImport.update({
-  id: '/features',
-  path: '/features',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsAboutRoute = SettingsAboutRouteImport.update({
-  id: '/about',
-  path: '/about',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const LibraryTagsRoute = LibraryTagsRouteImport.update({
-  id: '/tags',
-  path: '/tags',
-  getParentRoute: () => LibraryRoute,
-} as any)
-const LibraryHistoryRoute = LibraryHistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => LibraryRoute,
-} as any)
-const LabTransactionsRoute = LabTransactionsRouteImport.update({
-  id: '/transactions',
-  path: '/transactions',
-  getParentRoute: () => LabRoute,
-} as any)
-const LabLayer2Route = LabLayer2RouteImport.update({
-  id: '/layer-2',
-  path: '/layer-2',
-  getParentRoute: () => LabRoute,
-} as any)
-const LabControlRoute = LabControlRouteImport.update({
-  id: '/control',
-  path: '/control',
-  getParentRoute: () => LabRoute,
-} as any)
-const LabBlocksRoute = LabBlocksRouteImport.update({
-  id: '/blocks',
-  path: '/blocks',
-  getParentRoute: () => LabRoute,
-} as any)
-const GuidesIntroductionRoute = GuidesIntroductionRouteImport.update({
-  id: '/introduction',
-  path: '/introduction',
   getParentRoute: () => GuidesRoute,
 } as any)
 const GuidesHowToGetBitcoinRoute = GuidesHowToGetBitcoinRouteImport.update({
@@ -220,10 +115,110 @@ const GuidesHowToGetBitcoinRoute = GuidesHowToGetBitcoinRouteImport.update({
   path: '/how-to-get-bitcoin',
   getParentRoute: () => GuidesRoute,
 } as any)
-const GuidesIntroductionIndexRoute = GuidesIntroductionIndexRouteImport.update({
+const GuidesIntroductionRoute = GuidesIntroductionRouteImport.update({
+  id: '/introduction',
+  path: '/introduction',
+  getParentRoute: () => GuidesRoute,
+} as any)
+const LabIndexRoute = LabIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => GuidesIntroductionRoute,
+  getParentRoute: () => LabRoute,
+} as any)
+const LabBlocksRoute = LabBlocksRouteImport.update({
+  id: '/blocks',
+  path: '/blocks',
+  getParentRoute: () => LabRoute,
+} as any)
+const LabControlRoute = LabControlRouteImport.update({
+  id: '/control',
+  path: '/control',
+  getParentRoute: () => LabRoute,
+} as any)
+const LabLayer2Route = LabLayer2RouteImport.update({
+  id: '/layer-2',
+  path: '/layer-2',
+  getParentRoute: () => LabRoute,
+} as any)
+const LabTransactionsRoute = LabTransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
+  getParentRoute: () => LabRoute,
+} as any)
+const LibraryIndexRoute = LibraryIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LibraryRoute,
+} as any)
+const LibraryHistoryRoute = LibraryHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => LibraryRoute,
+} as any)
+const LibraryTagsRoute = LibraryTagsRouteImport.update({
+  id: '/tags',
+  path: '/tags',
+  getParentRoute: () => LibraryRoute,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAboutRoute = SettingsAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsFeaturesRoute = SettingsFeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SetupIndexRoute = SetupIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SetupRoute,
+} as any)
+const SetupCreateRoute = SetupCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => SetupRoute,
+} as any)
+const SetupImportRoute = SetupImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => SetupRoute,
+} as any)
+const WalletIndexRoute = WalletIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletManagementRoute = WalletManagementRouteImport.update({
+  id: '/management',
+  path: '/management',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletReceiveRoute = WalletReceiveRouteImport.update({
+  id: '/receive',
+  path: '/receive',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletSendRoute = WalletSendRouteImport.update({
+  id: '/send',
+  path: '/send',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletWalletsRoute = WalletWalletsRouteImport.update({
+  id: '/wallets',
+  path: '/wallets',
+  getParentRoute: () => WalletRoute,
 } as any)
 const GuidesHowToGetBitcoinIndexRoute =
   GuidesHowToGetBitcoinIndexRouteImport.update({
@@ -231,100 +226,15 @@ const GuidesHowToGetBitcoinIndexRoute =
     path: '/',
     getParentRoute: () => GuidesHowToGetBitcoinRoute,
   } as any)
-const WalletBarkVtxosRoute = WalletBarkVtxosRouteImport.update({
-  id: '/bark/vtxos',
-  path: '/bark/vtxos',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletBarkOffboardRoute = WalletBarkOffboardRouteImport.update({
-  id: '/bark/offboard',
-  path: '/bark/offboard',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletBarkEmergencyExitRoute = WalletBarkEmergencyExitRouteImport.update({
-  id: '/bark/emergency-exit',
-  path: '/bark/emergency-exit',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletBarkBoardRoute = WalletBarkBoardRouteImport.update({
-  id: '/bark/board',
-  path: '/bark/board',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletArkadeVtxosRoute = WalletArkadeVtxosRouteImport.update({
-  id: '/arkade/vtxos',
-  path: '/arkade/vtxos',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletArkadeUnilateralExitRoute =
-  WalletArkadeUnilateralExitRouteImport.update({
-    id: '/arkade/unilateral-exit',
-    path: '/arkade/unilateral-exit',
-    getParentRoute: () => WalletRoute,
+const GuidesHowToGetBitcoinExchangesRoute =
+  GuidesHowToGetBitcoinExchangesRouteImport.update({
+    id: '/exchanges',
+    path: '/exchanges',
+    getParentRoute: () => GuidesHowToGetBitcoinRoute,
   } as any)
-const WalletArkadeOffboardRoute = WalletArkadeOffboardRouteImport.update({
-  id: '/arkade/offboard',
-  path: '/arkade/offboard',
-  getParentRoute: () => WalletRoute,
-} as any)
-const WalletArkadeCompleteUnilateralExitRoute =
-  WalletArkadeCompleteUnilateralExitRouteImport.update({
-    id: '/arkade/complete-unilateral-exit',
-    path: '/arkade/complete-unilateral-exit',
-    getParentRoute: () => WalletRoute,
-  } as any)
-const WalletArkadeCollaborativeExitRoute =
-  WalletArkadeCollaborativeExitRouteImport.update({
-    id: '/arkade/collaborative-exit',
-    path: '/arkade/collaborative-exit',
-    getParentRoute: () => WalletRoute,
-  } as any)
-const WalletArkadeBoardRoute = WalletArkadeBoardRouteImport.update({
-  id: '/arkade/board',
-  path: '/arkade/board',
-  getParentRoute: () => WalletRoute,
-} as any)
-const LibraryArticlesSlugRoute = LibraryArticlesSlugRouteImport.update({
-  id: '/articles/$slug',
-  path: '/articles/$slug',
-  getParentRoute: () => LibraryRoute,
-} as any)
-const LabTxTxidRoute = LabTxTxidRouteImport.update({
-  id: '/tx/$txid',
-  path: '/tx/$txid',
-  getParentRoute: () => LabRoute,
-} as any)
-const LabBlockCurrentRoute = LabBlockCurrentRouteImport.update({
-  id: '/block/current',
-  path: '/block/current',
-  getParentRoute: () => LabRoute,
-} as any)
-const LabBlockHeightRoute = LabBlockHeightRouteImport.update({
-  id: '/block/$height',
-  path: '/block/$height',
-  getParentRoute: () => LabRoute,
-} as any)
-const GuidesIntroductionWalletRoute =
-  GuidesIntroductionWalletRouteImport.update({
-    id: '/wallet',
-    path: '/wallet',
-    getParentRoute: () => GuidesIntroductionRoute,
-  } as any)
-const GuidesIntroductionSettingsRoute =
-  GuidesIntroductionSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => GuidesIntroductionRoute,
-  } as any)
-const GuidesIntroductionLibraryRoute =
-  GuidesIntroductionLibraryRouteImport.update({
-    id: '/library',
-    path: '/library',
-    getParentRoute: () => GuidesIntroductionRoute,
-  } as any)
-const GuidesIntroductionLabRoute = GuidesIntroductionLabRouteImport.update({
-  id: '/lab',
-  path: '/lab',
+const GuidesIntroductionIndexRoute = GuidesIntroductionIndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => GuidesIntroductionRoute,
 } as any)
 const GuidesIntroductionGuidesRoute =
@@ -333,12 +243,102 @@ const GuidesIntroductionGuidesRoute =
     path: '/guides',
     getParentRoute: () => GuidesIntroductionRoute,
   } as any)
-const GuidesHowToGetBitcoinExchangesRoute =
-  GuidesHowToGetBitcoinExchangesRouteImport.update({
-    id: '/exchanges',
-    path: '/exchanges',
-    getParentRoute: () => GuidesHowToGetBitcoinRoute,
+const GuidesIntroductionLabRoute = GuidesIntroductionLabRouteImport.update({
+  id: '/lab',
+  path: '/lab',
+  getParentRoute: () => GuidesIntroductionRoute,
+} as any)
+const GuidesIntroductionLibraryRoute =
+  GuidesIntroductionLibraryRouteImport.update({
+    id: '/library',
+    path: '/library',
+    getParentRoute: () => GuidesIntroductionRoute,
   } as any)
+const GuidesIntroductionSettingsRoute =
+  GuidesIntroductionSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => GuidesIntroductionRoute,
+  } as any)
+const GuidesIntroductionWalletRoute =
+  GuidesIntroductionWalletRouteImport.update({
+    id: '/wallet',
+    path: '/wallet',
+    getParentRoute: () => GuidesIntroductionRoute,
+  } as any)
+const LabBlockHeightRoute = LabBlockHeightRouteImport.update({
+  id: '/block/$height',
+  path: '/block/$height',
+  getParentRoute: () => LabRoute,
+} as any)
+const LabBlockCurrentRoute = LabBlockCurrentRouteImport.update({
+  id: '/block/current',
+  path: '/block/current',
+  getParentRoute: () => LabRoute,
+} as any)
+const LabTxTxidRoute = LabTxTxidRouteImport.update({
+  id: '/tx/$txid',
+  path: '/tx/$txid',
+  getParentRoute: () => LabRoute,
+} as any)
+const LibraryArticlesSlugRoute = LibraryArticlesSlugRouteImport.update({
+  id: '/articles/$slug',
+  path: '/articles/$slug',
+  getParentRoute: () => LibraryRoute,
+} as any)
+const WalletArkadeBoardRoute = WalletArkadeBoardRouteImport.update({
+  id: '/arkade/board',
+  path: '/arkade/board',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletArkadeCollaborativeExitRoute =
+  WalletArkadeCollaborativeExitRouteImport.update({
+    id: '/arkade/collaborative-exit',
+    path: '/arkade/collaborative-exit',
+    getParentRoute: () => WalletRoute,
+  } as any)
+const WalletArkadeCompleteUnilateralExitRoute =
+  WalletArkadeCompleteUnilateralExitRouteImport.update({
+    id: '/arkade/complete-unilateral-exit',
+    path: '/arkade/complete-unilateral-exit',
+    getParentRoute: () => WalletRoute,
+  } as any)
+const WalletArkadeOffboardRoute = WalletArkadeOffboardRouteImport.update({
+  id: '/arkade/offboard',
+  path: '/arkade/offboard',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletArkadeUnilateralExitRoute =
+  WalletArkadeUnilateralExitRouteImport.update({
+    id: '/arkade/unilateral-exit',
+    path: '/arkade/unilateral-exit',
+    getParentRoute: () => WalletRoute,
+  } as any)
+const WalletArkadeVtxosRoute = WalletArkadeVtxosRouteImport.update({
+  id: '/arkade/vtxos',
+  path: '/arkade/vtxos',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletBarkBoardRoute = WalletBarkBoardRouteImport.update({
+  id: '/bark/board',
+  path: '/bark/board',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletBarkEmergencyExitRoute = WalletBarkEmergencyExitRouteImport.update({
+  id: '/bark/emergency-exit',
+  path: '/bark/emergency-exit',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletBarkOffboardRoute = WalletBarkOffboardRouteImport.update({
+  id: '/bark/offboard',
+  path: '/bark/offboard',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletBarkVtxosRoute = WalletBarkVtxosRouteImport.update({
+  id: '/bark/vtxos',
+  path: '/bark/vtxos',
+  getParentRoute: () => WalletRoute,
+} as any)
 const GuidesHowToGetBitcoinExchangesIndexRoute =
   GuidesHowToGetBitcoinExchangesIndexRouteImport.update({
     id: '/',
@@ -693,46 +693,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/wallet': {
-      id: '/wallet'
-      path: '/wallet'
-      fullPath: '/wallet'
-      preLoaderRoute: typeof WalletRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/setup': {
-      id: '/setup'
-      path: '/setup'
-      fullPath: '/setup'
-      preLoaderRoute: typeof SetupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/library': {
-      id: '/library'
-      path: '/library'
-      fullPath: '/library'
-      preLoaderRoute: typeof LibraryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab': {
-      id: '/lab'
-      path: '/lab'
-      fullPath: '/lab'
-      preLoaderRoute: typeof LabRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guides': {
@@ -742,165 +707,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/lab': {
+      id: '/lab'
+      path: '/lab'
+      fullPath: '/lab'
+      preLoaderRoute: typeof LabRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/wallet/': {
-      id: '/wallet/'
-      path: '/'
-      fullPath: '/wallet/'
-      preLoaderRoute: typeof WalletIndexRouteImport
-      parentRoute: typeof WalletRoute
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/setup/': {
-      id: '/setup/'
-      path: '/'
-      fullPath: '/setup/'
-      preLoaderRoute: typeof SetupIndexRouteImport
-      parentRoute: typeof SetupRoute
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/settings/': {
-      id: '/settings/'
-      path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
-      parentRoute: typeof SettingsRoute
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/library/': {
-      id: '/library/'
-      path: '/'
-      fullPath: '/library/'
-      preLoaderRoute: typeof LibraryIndexRouteImport
-      parentRoute: typeof LibraryRoute
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/lab/': {
-      id: '/lab/'
-      path: '/'
-      fullPath: '/lab/'
-      preLoaderRoute: typeof LabIndexRouteImport
-      parentRoute: typeof LabRoute
+    '/wallet': {
+      id: '/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof WalletRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/guides/': {
       id: '/guides/'
       path: '/'
       fullPath: '/guides/'
       preLoaderRoute: typeof GuidesIndexRouteImport
-      parentRoute: typeof GuidesRoute
-    }
-    '/wallet/wallets': {
-      id: '/wallet/wallets'
-      path: '/wallets'
-      fullPath: '/wallet/wallets'
-      preLoaderRoute: typeof WalletWalletsRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/send': {
-      id: '/wallet/send'
-      path: '/send'
-      fullPath: '/wallet/send'
-      preLoaderRoute: typeof WalletSendRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/receive': {
-      id: '/wallet/receive'
-      path: '/receive'
-      fullPath: '/wallet/receive'
-      preLoaderRoute: typeof WalletReceiveRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/management': {
-      id: '/wallet/management'
-      path: '/management'
-      fullPath: '/wallet/management'
-      preLoaderRoute: typeof WalletManagementRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/setup/import': {
-      id: '/setup/import'
-      path: '/import'
-      fullPath: '/setup/import'
-      preLoaderRoute: typeof SetupImportRouteImport
-      parentRoute: typeof SetupRoute
-    }
-    '/setup/create': {
-      id: '/setup/create'
-      path: '/create'
-      fullPath: '/setup/create'
-      preLoaderRoute: typeof SetupCreateRouteImport
-      parentRoute: typeof SetupRoute
-    }
-    '/settings/security': {
-      id: '/settings/security'
-      path: '/security'
-      fullPath: '/settings/security'
-      preLoaderRoute: typeof SettingsSecurityRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/features': {
-      id: '/settings/features'
-      path: '/features'
-      fullPath: '/settings/features'
-      preLoaderRoute: typeof SettingsFeaturesRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/about': {
-      id: '/settings/about'
-      path: '/about'
-      fullPath: '/settings/about'
-      preLoaderRoute: typeof SettingsAboutRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/library/tags': {
-      id: '/library/tags'
-      path: '/tags'
-      fullPath: '/library/tags'
-      preLoaderRoute: typeof LibraryTagsRouteImport
-      parentRoute: typeof LibraryRoute
-    }
-    '/library/history': {
-      id: '/library/history'
-      path: '/history'
-      fullPath: '/library/history'
-      preLoaderRoute: typeof LibraryHistoryRouteImport
-      parentRoute: typeof LibraryRoute
-    }
-    '/lab/transactions': {
-      id: '/lab/transactions'
-      path: '/transactions'
-      fullPath: '/lab/transactions'
-      preLoaderRoute: typeof LabTransactionsRouteImport
-      parentRoute: typeof LabRoute
-    }
-    '/lab/layer-2': {
-      id: '/lab/layer-2'
-      path: '/layer-2'
-      fullPath: '/lab/layer-2'
-      preLoaderRoute: typeof LabLayer2RouteImport
-      parentRoute: typeof LabRoute
-    }
-    '/lab/control': {
-      id: '/lab/control'
-      path: '/control'
-      fullPath: '/lab/control'
-      preLoaderRoute: typeof LabControlRouteImport
-      parentRoute: typeof LabRoute
-    }
-    '/lab/blocks': {
-      id: '/lab/blocks'
-      path: '/blocks'
-      fullPath: '/lab/blocks'
-      preLoaderRoute: typeof LabBlocksRouteImport
-      parentRoute: typeof LabRoute
-    }
-    '/guides/introduction': {
-      id: '/guides/introduction'
-      path: '/introduction'
-      fullPath: '/guides/introduction'
-      preLoaderRoute: typeof GuidesIntroductionRouteImport
       parentRoute: typeof GuidesRoute
     }
     '/guides/how-to-get-bitcoin': {
@@ -910,12 +763,152 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesHowToGetBitcoinRouteImport
       parentRoute: typeof GuidesRoute
     }
-    '/guides/introduction/': {
-      id: '/guides/introduction/'
+    '/guides/introduction': {
+      id: '/guides/introduction'
+      path: '/introduction'
+      fullPath: '/guides/introduction'
+      preLoaderRoute: typeof GuidesIntroductionRouteImport
+      parentRoute: typeof GuidesRoute
+    }
+    '/lab/': {
+      id: '/lab/'
       path: '/'
-      fullPath: '/guides/introduction/'
-      preLoaderRoute: typeof GuidesIntroductionIndexRouteImport
-      parentRoute: typeof GuidesIntroductionRoute
+      fullPath: '/lab/'
+      preLoaderRoute: typeof LabIndexRouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/lab/blocks': {
+      id: '/lab/blocks'
+      path: '/blocks'
+      fullPath: '/lab/blocks'
+      preLoaderRoute: typeof LabBlocksRouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/lab/control': {
+      id: '/lab/control'
+      path: '/control'
+      fullPath: '/lab/control'
+      preLoaderRoute: typeof LabControlRouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/lab/layer-2': {
+      id: '/lab/layer-2'
+      path: '/layer-2'
+      fullPath: '/lab/layer-2'
+      preLoaderRoute: typeof LabLayer2RouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/lab/transactions': {
+      id: '/lab/transactions'
+      path: '/transactions'
+      fullPath: '/lab/transactions'
+      preLoaderRoute: typeof LabTransactionsRouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/library/': {
+      id: '/library/'
+      path: '/'
+      fullPath: '/library/'
+      preLoaderRoute: typeof LibraryIndexRouteImport
+      parentRoute: typeof LibraryRoute
+    }
+    '/library/history': {
+      id: '/library/history'
+      path: '/history'
+      fullPath: '/library/history'
+      preLoaderRoute: typeof LibraryHistoryRouteImport
+      parentRoute: typeof LibraryRoute
+    }
+    '/library/tags': {
+      id: '/library/tags'
+      path: '/tags'
+      fullPath: '/library/tags'
+      preLoaderRoute: typeof LibraryTagsRouteImport
+      parentRoute: typeof LibraryRoute
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/about': {
+      id: '/settings/about'
+      path: '/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof SettingsAboutRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/features': {
+      id: '/settings/features'
+      path: '/features'
+      fullPath: '/settings/features'
+      preLoaderRoute: typeof SettingsFeaturesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/security': {
+      id: '/settings/security'
+      path: '/security'
+      fullPath: '/settings/security'
+      preLoaderRoute: typeof SettingsSecurityRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/setup/': {
+      id: '/setup/'
+      path: '/'
+      fullPath: '/setup/'
+      preLoaderRoute: typeof SetupIndexRouteImport
+      parentRoute: typeof SetupRoute
+    }
+    '/setup/create': {
+      id: '/setup/create'
+      path: '/create'
+      fullPath: '/setup/create'
+      preLoaderRoute: typeof SetupCreateRouteImport
+      parentRoute: typeof SetupRoute
+    }
+    '/setup/import': {
+      id: '/setup/import'
+      path: '/import'
+      fullPath: '/setup/import'
+      preLoaderRoute: typeof SetupImportRouteImport
+      parentRoute: typeof SetupRoute
+    }
+    '/wallet/': {
+      id: '/wallet/'
+      path: '/'
+      fullPath: '/wallet/'
+      preLoaderRoute: typeof WalletIndexRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/management': {
+      id: '/wallet/management'
+      path: '/management'
+      fullPath: '/wallet/management'
+      preLoaderRoute: typeof WalletManagementRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/receive': {
+      id: '/wallet/receive'
+      path: '/receive'
+      fullPath: '/wallet/receive'
+      preLoaderRoute: typeof WalletReceiveRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/send': {
+      id: '/wallet/send'
+      path: '/send'
+      fullPath: '/wallet/send'
+      preLoaderRoute: typeof WalletSendRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/wallets': {
+      id: '/wallet/wallets'
+      path: '/wallets'
+      fullPath: '/wallet/wallets'
+      preLoaderRoute: typeof WalletWalletsRouteImport
+      parentRoute: typeof WalletRoute
     }
     '/guides/how-to-get-bitcoin/': {
       id: '/guides/how-to-get-bitcoin/'
@@ -924,130 +917,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesHowToGetBitcoinIndexRouteImport
       parentRoute: typeof GuidesHowToGetBitcoinRoute
     }
-    '/wallet/bark/vtxos': {
-      id: '/wallet/bark/vtxos'
-      path: '/bark/vtxos'
-      fullPath: '/wallet/bark/vtxos'
-      preLoaderRoute: typeof WalletBarkVtxosRouteImport
-      parentRoute: typeof WalletRoute
+    '/guides/how-to-get-bitcoin/exchanges': {
+      id: '/guides/how-to-get-bitcoin/exchanges'
+      path: '/exchanges'
+      fullPath: '/guides/how-to-get-bitcoin/exchanges'
+      preLoaderRoute: typeof GuidesHowToGetBitcoinExchangesRouteImport
+      parentRoute: typeof GuidesHowToGetBitcoinRoute
     }
-    '/wallet/bark/offboard': {
-      id: '/wallet/bark/offboard'
-      path: '/bark/offboard'
-      fullPath: '/wallet/bark/offboard'
-      preLoaderRoute: typeof WalletBarkOffboardRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/bark/emergency-exit': {
-      id: '/wallet/bark/emergency-exit'
-      path: '/bark/emergency-exit'
-      fullPath: '/wallet/bark/emergency-exit'
-      preLoaderRoute: typeof WalletBarkEmergencyExitRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/bark/board': {
-      id: '/wallet/bark/board'
-      path: '/bark/board'
-      fullPath: '/wallet/bark/board'
-      preLoaderRoute: typeof WalletBarkBoardRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/arkade/vtxos': {
-      id: '/wallet/arkade/vtxos'
-      path: '/arkade/vtxos'
-      fullPath: '/wallet/arkade/vtxos'
-      preLoaderRoute: typeof WalletArkadeVtxosRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/arkade/unilateral-exit': {
-      id: '/wallet/arkade/unilateral-exit'
-      path: '/arkade/unilateral-exit'
-      fullPath: '/wallet/arkade/unilateral-exit'
-      preLoaderRoute: typeof WalletArkadeUnilateralExitRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/arkade/offboard': {
-      id: '/wallet/arkade/offboard'
-      path: '/arkade/offboard'
-      fullPath: '/wallet/arkade/offboard'
-      preLoaderRoute: typeof WalletArkadeOffboardRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/arkade/complete-unilateral-exit': {
-      id: '/wallet/arkade/complete-unilateral-exit'
-      path: '/arkade/complete-unilateral-exit'
-      fullPath: '/wallet/arkade/complete-unilateral-exit'
-      preLoaderRoute: typeof WalletArkadeCompleteUnilateralExitRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/arkade/collaborative-exit': {
-      id: '/wallet/arkade/collaborative-exit'
-      path: '/arkade/collaborative-exit'
-      fullPath: '/wallet/arkade/collaborative-exit'
-      preLoaderRoute: typeof WalletArkadeCollaborativeExitRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/wallet/arkade/board': {
-      id: '/wallet/arkade/board'
-      path: '/arkade/board'
-      fullPath: '/wallet/arkade/board'
-      preLoaderRoute: typeof WalletArkadeBoardRouteImport
-      parentRoute: typeof WalletRoute
-    }
-    '/library/articles/$slug': {
-      id: '/library/articles/$slug'
-      path: '/articles/$slug'
-      fullPath: '/library/articles/$slug'
-      preLoaderRoute: typeof LibraryArticlesSlugRouteImport
-      parentRoute: typeof LibraryRoute
-    }
-    '/lab/tx/$txid': {
-      id: '/lab/tx/$txid'
-      path: '/tx/$txid'
-      fullPath: '/lab/tx/$txid'
-      preLoaderRoute: typeof LabTxTxidRouteImport
-      parentRoute: typeof LabRoute
-    }
-    '/lab/block/current': {
-      id: '/lab/block/current'
-      path: '/block/current'
-      fullPath: '/lab/block/current'
-      preLoaderRoute: typeof LabBlockCurrentRouteImport
-      parentRoute: typeof LabRoute
-    }
-    '/lab/block/$height': {
-      id: '/lab/block/$height'
-      path: '/block/$height'
-      fullPath: '/lab/block/$height'
-      preLoaderRoute: typeof LabBlockHeightRouteImport
-      parentRoute: typeof LabRoute
-    }
-    '/guides/introduction/wallet': {
-      id: '/guides/introduction/wallet'
-      path: '/wallet'
-      fullPath: '/guides/introduction/wallet'
-      preLoaderRoute: typeof GuidesIntroductionWalletRouteImport
-      parentRoute: typeof GuidesIntroductionRoute
-    }
-    '/guides/introduction/settings': {
-      id: '/guides/introduction/settings'
-      path: '/settings'
-      fullPath: '/guides/introduction/settings'
-      preLoaderRoute: typeof GuidesIntroductionSettingsRouteImport
-      parentRoute: typeof GuidesIntroductionRoute
-    }
-    '/guides/introduction/library': {
-      id: '/guides/introduction/library'
-      path: '/library'
-      fullPath: '/guides/introduction/library'
-      preLoaderRoute: typeof GuidesIntroductionLibraryRouteImport
-      parentRoute: typeof GuidesIntroductionRoute
-    }
-    '/guides/introduction/lab': {
-      id: '/guides/introduction/lab'
-      path: '/lab'
-      fullPath: '/guides/introduction/lab'
-      preLoaderRoute: typeof GuidesIntroductionLabRouteImport
+    '/guides/introduction/': {
+      id: '/guides/introduction/'
+      path: '/'
+      fullPath: '/guides/introduction/'
+      preLoaderRoute: typeof GuidesIntroductionIndexRouteImport
       parentRoute: typeof GuidesIntroductionRoute
     }
     '/guides/introduction/guides': {
@@ -1057,12 +938,131 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesIntroductionGuidesRouteImport
       parentRoute: typeof GuidesIntroductionRoute
     }
-    '/guides/how-to-get-bitcoin/exchanges': {
-      id: '/guides/how-to-get-bitcoin/exchanges'
-      path: '/exchanges'
-      fullPath: '/guides/how-to-get-bitcoin/exchanges'
-      preLoaderRoute: typeof GuidesHowToGetBitcoinExchangesRouteImport
-      parentRoute: typeof GuidesHowToGetBitcoinRoute
+    '/guides/introduction/lab': {
+      id: '/guides/introduction/lab'
+      path: '/lab'
+      fullPath: '/guides/introduction/lab'
+      preLoaderRoute: typeof GuidesIntroductionLabRouteImport
+      parentRoute: typeof GuidesIntroductionRoute
+    }
+    '/guides/introduction/library': {
+      id: '/guides/introduction/library'
+      path: '/library'
+      fullPath: '/guides/introduction/library'
+      preLoaderRoute: typeof GuidesIntroductionLibraryRouteImport
+      parentRoute: typeof GuidesIntroductionRoute
+    }
+    '/guides/introduction/settings': {
+      id: '/guides/introduction/settings'
+      path: '/settings'
+      fullPath: '/guides/introduction/settings'
+      preLoaderRoute: typeof GuidesIntroductionSettingsRouteImport
+      parentRoute: typeof GuidesIntroductionRoute
+    }
+    '/guides/introduction/wallet': {
+      id: '/guides/introduction/wallet'
+      path: '/wallet'
+      fullPath: '/guides/introduction/wallet'
+      preLoaderRoute: typeof GuidesIntroductionWalletRouteImport
+      parentRoute: typeof GuidesIntroductionRoute
+    }
+    '/lab/block/$height': {
+      id: '/lab/block/$height'
+      path: '/block/$height'
+      fullPath: '/lab/block/$height'
+      preLoaderRoute: typeof LabBlockHeightRouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/lab/block/current': {
+      id: '/lab/block/current'
+      path: '/block/current'
+      fullPath: '/lab/block/current'
+      preLoaderRoute: typeof LabBlockCurrentRouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/lab/tx/$txid': {
+      id: '/lab/tx/$txid'
+      path: '/tx/$txid'
+      fullPath: '/lab/tx/$txid'
+      preLoaderRoute: typeof LabTxTxidRouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/library/articles/$slug': {
+      id: '/library/articles/$slug'
+      path: '/articles/$slug'
+      fullPath: '/library/articles/$slug'
+      preLoaderRoute: typeof LibraryArticlesSlugRouteImport
+      parentRoute: typeof LibraryRoute
+    }
+    '/wallet/arkade/board': {
+      id: '/wallet/arkade/board'
+      path: '/arkade/board'
+      fullPath: '/wallet/arkade/board'
+      preLoaderRoute: typeof WalletArkadeBoardRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/arkade/collaborative-exit': {
+      id: '/wallet/arkade/collaborative-exit'
+      path: '/arkade/collaborative-exit'
+      fullPath: '/wallet/arkade/collaborative-exit'
+      preLoaderRoute: typeof WalletArkadeCollaborativeExitRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/arkade/complete-unilateral-exit': {
+      id: '/wallet/arkade/complete-unilateral-exit'
+      path: '/arkade/complete-unilateral-exit'
+      fullPath: '/wallet/arkade/complete-unilateral-exit'
+      preLoaderRoute: typeof WalletArkadeCompleteUnilateralExitRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/arkade/offboard': {
+      id: '/wallet/arkade/offboard'
+      path: '/arkade/offboard'
+      fullPath: '/wallet/arkade/offboard'
+      preLoaderRoute: typeof WalletArkadeOffboardRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/arkade/unilateral-exit': {
+      id: '/wallet/arkade/unilateral-exit'
+      path: '/arkade/unilateral-exit'
+      fullPath: '/wallet/arkade/unilateral-exit'
+      preLoaderRoute: typeof WalletArkadeUnilateralExitRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/arkade/vtxos': {
+      id: '/wallet/arkade/vtxos'
+      path: '/arkade/vtxos'
+      fullPath: '/wallet/arkade/vtxos'
+      preLoaderRoute: typeof WalletArkadeVtxosRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/bark/board': {
+      id: '/wallet/bark/board'
+      path: '/bark/board'
+      fullPath: '/wallet/bark/board'
+      preLoaderRoute: typeof WalletBarkBoardRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/bark/emergency-exit': {
+      id: '/wallet/bark/emergency-exit'
+      path: '/bark/emergency-exit'
+      fullPath: '/wallet/bark/emergency-exit'
+      preLoaderRoute: typeof WalletBarkEmergencyExitRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/bark/offboard': {
+      id: '/wallet/bark/offboard'
+      path: '/bark/offboard'
+      fullPath: '/wallet/bark/offboard'
+      preLoaderRoute: typeof WalletBarkOffboardRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/bark/vtxos': {
+      id: '/wallet/bark/vtxos'
+      path: '/bark/vtxos'
+      fullPath: '/wallet/bark/vtxos'
+      preLoaderRoute: typeof WalletBarkVtxosRouteImport
+      parentRoute: typeof WalletRoute
     }
     '/guides/how-to-get-bitcoin/exchanges/': {
       id: '/guides/how-to-get-bitcoin/exchanges/'

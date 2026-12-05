@@ -7,6 +7,7 @@ import { labOpLoadChainFromDatabase } from '@/lib/lab/lab-worker-operations'
 import { getLabWorker, initLabWorkerWithState } from '@/workers/lab-factory'
 import { runLabOp } from '@/lib/lab/lab-coordinator'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
+import { labLayoutQueryGate } from '@/lib/lab/lab-layout-query-gate'
 import { runLabRouteBeforeLoad } from '@/lib/lab/lab-route-before-load'
 import { DesignCardDescription } from '@/components/design/DesignCard'
 
@@ -33,7 +34,9 @@ function LabRoutePending() {
 function LabLayout() {
   const networkMode = useWalletStore((walletState) => walletState.networkMode)
   const { labAutoSwitchFailed } = Route.useRouteContext()
-  const { isPending, isError, error, refetch } = useLabChainStateQuery()
+  const labChainQuery = useLabChainStateQuery()
+  const { error, refetch } = labChainQuery
+  const labChainGate = labLayoutQueryGate(labChainQuery)
 
   useEffect(() => {
     if (networkMode !== 'lab' || !import.meta.env.DEV) return
@@ -88,7 +91,7 @@ function LabLayout() {
     )
   }
 
-  if (isPending) {
+  if (labChainGate === 'loading') {
     return (
       <div className="space-y-6">
         <DesignCardDescription>Loading lab...</DesignCardDescription>
@@ -96,7 +99,7 @@ function LabLayout() {
     )
   }
 
-  if (isError) {
+  if (labChainGate === 'error') {
     return (
       <div className="space-y-6">
         <p className="text-destructive">

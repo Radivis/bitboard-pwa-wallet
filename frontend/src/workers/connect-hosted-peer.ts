@@ -3,6 +3,9 @@ import { hostedPeerLabel, type HostedPeerKind } from '@/workers/hosted-peer-kind
 
 const DEFAULT_PEER_READY_TIMEOUT_MS = 30_000
 
+/** Posted on the attach cancel port. Any message cancels; this names the intent. */
+export const HOSTED_PEER_ATTACH_CANCEL = 'hosted-peer-attach-cancel'
+
 export interface HostedPeerChild {
   postMessage(message: PeerInitMessage, transfer: Transferable[]): void
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void
@@ -98,5 +101,29 @@ export function openHostedPeer(params: {
       cancelPendingReady?.()
       shutdown()
     },
+  }
+}
+
+/**
+ * Waits until the child reports ready. A message on `cancelPort` cancels that wait
+ * immediately. The page posts it from `terminate`, and the port event runs while this
+ * function is awaiting. Comlink cannot deliver `terminatePeerWorker` until this
+ * returns, so the port is what stops a killed attach from holding the worker.
+ */
+export async function awaitHostedPeerReady(params: {
+  session: HostedPeerSession
+  cancelPort: MessagePort
+}): Promise<void> {
+  const { session, cancelPort } = params
+  const onCancel = () => {
+    session.terminate()
+  }
+  cancelPort.addEventListener('message', onCancel)
+  cancelPort.start()
+  try {
+    await session.ready
+  } finally {
+    cancelPort.removeEventListener('message', onCancel)
+    cancelPort.close()
   }
 }

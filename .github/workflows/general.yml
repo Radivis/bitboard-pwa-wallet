@@ -152,6 +152,11 @@ jobs:
     needs: version
     # Noble package pin in install-protobuf-compiler; ubuntu-latest may leave 24.04.
     runs-on: ubuntu-24.04
+    env:
+      # Official Node trusts its bundled Mozilla snapshot, which rejects some
+      # public Esplora chains on GitHub-hosted runners. The dev-server proxy
+      # then fails the testnet scan before Regtest is selected.
+      NODE_USE_SYSTEM_CA: "1"
     steps:
       - uses: actions/checkout@v4
         with:

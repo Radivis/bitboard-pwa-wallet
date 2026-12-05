@@ -20,6 +20,14 @@ describe('isEsploraPreferredHostDownError', () => {
     ).toBe(true)
   })
 
+  it('treats a TLS issuer failure as a dead preferred host', () => {
+    expect(
+      isEsploraPreferredHostDownError(
+        Object.assign(new Error('issuer'), { code: 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY' }),
+      ),
+    ).toBe(true)
+  })
+
   it('keeps a slow response on the preferred host', () => {
     expect(
       isEsploraPreferredHostDownError(

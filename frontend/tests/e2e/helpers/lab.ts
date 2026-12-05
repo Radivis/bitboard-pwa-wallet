@@ -59,9 +59,10 @@ export async function resetLab(page: Page): Promise<void> {
 
   await page.getByRole('group', { name: 'Control sections' }).getByRole('button', { name: 'Data' }).click()
   await page.getByRole('button', { name: 'Reset lab' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Reset lab' }).click()
-  await expect(page.getByRole('dialog')).not.toBeVisible()
+  const resetDialog = page.getByRole('dialog', { name: 'Reset lab?' })
+  await expect(resetDialog).toBeVisible()
+  await resetDialog.getByRole('button', { name: 'Reset lab' }).click()
+  await expect(resetDialog).toBeHidden()
 
   await page.getByRole('navigation', { name: 'Lab', exact: true }).getByRole('link', { name: 'Blocks' }).click()
   await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible({ timeout: 15000 })

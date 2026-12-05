@@ -113,7 +113,11 @@ function requireSessionPassword(): string {
 
 export function getMockEncryptionWorker() {
   return {
-    attachPeerWorker: async (_peer: string, _pagePort: MessagePort): Promise<void> => {},
+    attachPeerWorker: async (
+      _peer: string,
+      _pagePort: MessagePort,
+      _cancelPort: MessagePort,
+    ): Promise<void> => {},
     terminatePeerWorker: async (_peer: string): Promise<void> => {},
 
     async beginSecretsSession(password: string): Promise<void> {

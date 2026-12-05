@@ -309,7 +309,7 @@ function BalanceDesignCard({
               <>
                 <RailSyncErrorBanner
                   rail="onchain"
-                  syncPhase={onchainSyncSnapshot.syncPhase}
+                  syncPhase={onchainRail.syncPhase}
                   loadPhase={onchainLoadSnapshot.loadPhase}
                   errorMessage={onchainSyncSnapshot.errorMessage}
                   onRetry={() => onchainIncrementalSync.mutate()}

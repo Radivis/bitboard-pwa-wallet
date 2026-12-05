@@ -219,14 +219,29 @@ export function detachOnchainSyncSnapshotIfDifferentWallet(nextWalletId: number)
   })
 }
 
+function syncSnapshotMatchesDescriptor(scope: OnchainRailDescriptorScope): boolean {
+  const current = snapshot.descriptorScope
+  if (current == null) return false
+  return (
+    current.walletId === scope.walletId &&
+    current.networkMode === scope.networkMode &&
+    current.addressType === scope.addressType &&
+    current.accountId === scope.accountId
+  )
+}
+
+/**
+ * A sync-error from the descriptor being left (a public Esplora outage, for
+ * example) must not stay on the rail after the loaded descriptor changes.
+ * The same descriptor keeps its error so a retry still explains the failure.
+ */
 export function configureOnchainSyncForLoadedRail(scope: OnchainRailDescriptorScope): void {
   if (scope.networkMode === 'lab') {
     return
   }
-  const configuredForThisWallet =
-    snapshot.syncPhase !== 'not-configured' &&
-    snapshot.descriptorScope?.walletId === scope.walletId
-  if (configuredForThisWallet) {
+  const configuredForThisDescriptor =
+    snapshot.syncPhase !== 'not-configured' && syncSnapshotMatchesDescriptor(scope)
+  if (configuredForThisDescriptor) {
     return
   }
   setSnapshot({

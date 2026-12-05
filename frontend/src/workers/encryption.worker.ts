@@ -1,6 +1,6 @@
 import { expose } from 'comlink'
 import type { HostedPeerSession } from '@/workers/connect-hosted-peer'
-import { openHostedPeer } from '@/workers/connect-hosted-peer'
+import { awaitHostedPeerReady, openHostedPeer } from '@/workers/connect-hosted-peer'
 import { hostedPeerLabel, isHostedPeerKind, type HostedPeerKind } from '@/workers/hosted-peer-kind'
 import { spawnHostedPeer } from '@/workers/hosted-peer-spawn'
 import type { EncryptionService } from './encryption-api'
@@ -117,7 +117,11 @@ function spawnPeer(peer: HostedPeerKind) {
 }
 
 const encryptionService: EncryptionService = {
-  async attachPeerWorker(peer: HostedPeerKind, pagePort: MessagePort): Promise<void> {
+  async attachPeerWorker(
+    peer: HostedPeerKind,
+    pagePort: MessagePort,
+    cancelPort: MessagePort,
+  ): Promise<void> {
     const hostedPeer = requireHostedPeerKind(peer)
     hostedPeers.get(hostedPeer)?.terminate()
     const session = openHostedPeer({
@@ -129,7 +133,14 @@ const encryptionService: EncryptionService = {
       },
     })
     hostedPeers.set(hostedPeer, session)
-    await session.ready
+    try {
+      await awaitHostedPeerReady({ session, cancelPort })
+    } catch (error) {
+      if (hostedPeers.get(hostedPeer) === session) {
+        hostedPeers.delete(hostedPeer)
+      }
+      throw error
+    }
   },
 
   async terminatePeerWorker(peer: HostedPeerKind): Promise<void> {

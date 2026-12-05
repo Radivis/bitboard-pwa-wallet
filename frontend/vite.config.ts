@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import { readBitboardWalletVersion } from './common/bitboard-wallet-version.ts'
 import { arkOperatorViteProxyEntries } from './src/lib/arkade/arkade-operator-proxy.ts'
+import { devServerFlagResponseHeaders } from './src/lib/e2e/dev-server-flag-headers.ts'
 import { e2eArkadeOperatorMockPlugin } from './src/lib/arkade/e2e/vite-e2e-arkade-operator-mock-plugin.ts'
 import { esploraDevProxyPlugin } from './src/lib/esplora/esplora-dev-proxy-plugin.ts'
 import { esploraViteProxyEntries } from './src/lib/esplora/esplora-service-whitelist.ts'
@@ -211,6 +212,10 @@ export default defineConfig({
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(readBitboardWalletVersion()),
   },
   plugins: [
+    // vite-plugin-wasm embeds WASM as a data URL only when a plugin named
+    // "vitest" is present. Vitest 5 no longer registers that name, so jsdom
+    // fetch() receives a root-relative .wasm path and throws ERR_INVALID_URL.
+    ...(process.env.VITEST ? [{ name: 'vitest' }] : []),
     rejectArgon2CiInProductionBuild(),
     lnurlViteDevProxyPlugin(),
     barkServerNoticeVitePlugin(),
@@ -333,6 +338,7 @@ export default defineConfig({
     strictPort: process.env.E2E_DEV_SERVER_PORT != null && process.env.E2E_DEV_SERVER_PORT !== '',
     headers: {
       'Content-Security-Policy-Report-Only': walletContentSecurityPolicy(),
+      ...devServerFlagResponseHeaders(process.env),
     },
     proxy: {
       ...arkOperatorDevProxy,
@@ -352,7 +358,10 @@ export default defineConfig({
   worker: {
     format: 'es',
     // Vite 8 (Rolldown) bundles workers separately; wasm imports need the plugin here too.
-    plugins: () => [wasm()],
+    plugins: () => [
+      ...(process.env.VITEST ? [{ name: 'vitest' }] : []),
+      wasm(),
+    ],
   },
   build: {
     // Default Rollup output uses content-hashed filenames under `assets/`; those pair with long Cache-Control on Vercel.

@@ -1,57 +1,13 @@
-//! Incremental Server-Sent Events (SSE) parser for long-lived HTTP streams.
+//! Incremental Server-Sent Events (SSE) adapter for long-lived HTTP streams.
 //!
-//! HTTP clients may deliver partial lines across multiple chunks; the previous
-//! implementation treated each chunk as a complete event and dropped or mis-parsed
-//! payloads split across reads (common in browser/WASM streaming).
+//! Browser fetch delivers partial lines across chunks. [`eventsource_stream`] reassembles
+//! those chunks into one `data:` payload per event. Callers parse the JSON themselves.
 
-use crate::Error;
+use eventsource_stream::Eventsource;
 use futures::Stream;
 use futures::StreamExt;
-use std::collections::VecDeque;
 
-/// Accumulates SSE `data:` lines until a blank line terminates an event.
-#[derive(Default)]
-pub(crate) struct SseEventParser {
-    line_buffer: String,
-    pending_data_lines: Vec<String>,
-}
-
-impl SseEventParser {
-    pub fn push_chunk(&mut self, chunk: &[u8]) -> Vec<String> {
-        self.line_buffer.push_str(&String::from_utf8_lossy(chunk));
-
-        let mut payloads = Vec::new();
-
-        while let Some(newline_index) = self.line_buffer.find('\n') {
-            let mut line = self.line_buffer[..newline_index].to_string();
-            self.line_buffer.drain(..=newline_index);
-
-            if line.ends_with('\r') {
-                line.pop();
-            }
-
-            if line.is_empty() {
-                if !self.pending_data_lines.is_empty() {
-                    payloads.push(self.pending_data_lines.join("\n"));
-                    self.pending_data_lines.clear();
-                }
-                continue;
-            }
-
-            if line.starts_with(':') {
-                continue;
-            }
-
-            if let Some(data) = line.strip_prefix("data: ") {
-                self.pending_data_lines.push(data.to_string());
-            } else if let Some(data) = line.strip_prefix("data:") {
-                self.pending_data_lines.push(data.to_string());
-            }
-        }
-
-        payloads
-    }
-}
+use crate::Error;
 
 /// Map a byte stream of SSE frames into UTF-8 JSON payload strings (one per event).
 pub(crate) fn sse_json_payload_stream<S>(
@@ -60,30 +16,29 @@ pub(crate) fn sse_json_payload_stream<S>(
 where
     S: Stream<Item = Result<bytes::Bytes, reqwest::Error>> + Unpin,
 {
-    Box::pin(futures::stream::unfold(
-        (
-            byte_stream,
-            SseEventParser::default(),
-            VecDeque::<String>::new(),
-        ),
-        |(mut byte_stream, mut parser, mut pending)| async move {
-            loop {
-                if let Some(payload) = pending.pop_front() {
-                    return Some((Ok(payload), (byte_stream, parser, pending)));
-                }
+    Box::pin(
+        byte_stream
+            .eventsource()
+            .map(|result| result.map(|event| event.data).map_err(Error::request)),
+    )
+}
 
-                match byte_stream.next().await {
-                    Some(Ok(bytes)) => {
-                        for payload in parser.push_chunk(bytes.as_ref()) {
-                            pending.push_back(payload);
-                        }
-                    }
-                    Some(Err(error)) => {
-                        return Some((Err(Error::request(error)), (byte_stream, parser, pending)));
-                    }
-                    None => return None,
-                }
-            }
-        },
-    ))
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+    use bytes::Bytes;
+    use futures::StreamExt;
+
+    #[tokio::test]
+    async fn split_data_line_yields_one_payload() {
+        let chunks = futures::stream::iter([
+            Ok::<_, reqwest::Error>(Bytes::from_static(b"data: {\"a\":")),
+            Ok(Bytes::from_static(b"1}\n\n")),
+        ]);
+
+        let mut payloads = sse_json_payload_stream(chunks);
+        let payload = payloads.next().await.expect("one event").expect("payload");
+        assert_eq!(payload, r#"{"a":1}"#);
+        assert!(payloads.next().await.is_none());
+    }
 }
