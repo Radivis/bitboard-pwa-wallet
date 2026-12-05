@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import { readBitboardWalletVersion } from './common/bitboard-wallet-version.ts'
 import { arkOperatorViteProxyEntries } from './src/lib/arkade/arkade-operator-proxy.ts'
+import { devServerFlagResponseHeaders } from './src/lib/e2e/dev-server-flag-headers.ts'
 import { e2eArkadeOperatorMockPlugin } from './src/lib/arkade/e2e/vite-e2e-arkade-operator-mock-plugin.ts'
 import { esploraDevProxyPlugin } from './src/lib/esplora/esplora-dev-proxy-plugin.ts'
 import { esploraViteProxyEntries } from './src/lib/esplora/esplora-service-whitelist.ts'
@@ -337,6 +338,7 @@ export default defineConfig({
     strictPort: process.env.E2E_DEV_SERVER_PORT != null && process.env.E2E_DEV_SERVER_PORT !== '',
     headers: {
       'Content-Security-Policy-Report-Only': walletContentSecurityPolicy(),
+      ...devServerFlagResponseHeaders(process.env),
     },
     proxy: {
       ...arkOperatorDevProxy,
@@ -352,18 +354,6 @@ export default defineConfig({
   },
   optimizeDeps: {
     exclude: ['kysely-wasqlite-worker'],
-    // Workers are created after the page is open. Discovering their packages then
-    // reloads the dev server and drops in-progress E2E dialogs and forms.
-    entries: [
-      'index.html',
-      'src/workers/encryption.worker.ts',
-      'src/workers/crypto.worker.ts',
-      'src/workers/arkade.worker.ts',
-      'src/workers/bark.worker.ts',
-      'src/workers/lightning/worker.ts',
-      'src/workers/lab.worker.ts',
-    ],
-    include: ['@getalby/sdk', '@getalby/lightning-tools'],
   },
   worker: {
     format: 'es',
