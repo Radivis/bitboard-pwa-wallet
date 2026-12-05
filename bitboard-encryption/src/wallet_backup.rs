@@ -4,7 +4,7 @@
 use base64::Engine;
 use core::convert::TryFrom;
 use ml_dsa::{
-    KeyGen, MlDsa65, Seed,
+    MlDsa65, Seed, SigningKey,
     signature::{Keypair, Signer, Verifier},
 };
 use serde::{Deserialize, Serialize};
@@ -71,7 +71,7 @@ fn keypair_from_password(
     }
     let mut seed = Seed::default();
     seed.copy_from_slice(&key_bytes);
-    Ok(MlDsa65::from_seed(&seed))
+    Ok(SigningKey::<MlDsa65>::from_seed(&seed))
 }
 
 /// Builds manifest JSON and signs `double_sha256(sqlite_bytes)` with ML-DSA-65 (deterministic).

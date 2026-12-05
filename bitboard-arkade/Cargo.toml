@@ -22,7 +22,8 @@ bitcoin = { version = "0.32", default-features = false, features = ["std", "rand
 ark-core = "0.12.0"
 ark-fees = "0.12.0"
 ark-bdk-wallet = { path = "../third_party/ark-bdk-wallet" }
-ark-delegator = "0.12.0"
+# Exact pin: 0.12.1 depends on crates.io ark-core 0.12.1, beside the vendored 0.12.0.
+ark-delegator = "=0.12.0"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies.bitboard-wasm-sleep]
 path = "../bitboard-wasm-sleep"
