@@ -23,7 +23,6 @@ serde_repr = "^0.1"
 tracing = "0.1.37"
 url = "^2.5"
 urlencoding = "^2.1"
-uuid = { version = "^1.8", default-features = false, features = ["serde", "v4", "js"] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 getrandom = { version = "0.2", features = ["wasm-bindgen", "js"] }

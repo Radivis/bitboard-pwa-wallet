@@ -22,8 +22,6 @@ futures = "0.3.31"
 jiff = "0.2.1"
 lightning-invoice = { version = "0.33.2", features = ["serde"] }
 musig = { package = "secp256k1", version = "0.33", features = ["serde"] }
-prost = "0.13.3"
-prost-types = "0.13.3"
 rand = "0.8"
 reqwest = { version = "0.12", features = ["json"] }
 rusqlite = { version = "0.32", features = ["bundled"], optional = true }
