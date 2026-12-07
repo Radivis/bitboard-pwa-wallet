@@ -1,65 +1,39 @@
-import { Loader2 } from 'lucide-react'
 import { DesignBanner } from '@/components/design/DesignBanner'
-import { OperatorConfigDiffViewer } from '@/components/wallet/OperatorConfigDiffViewer'
-import { OperatorConfigTrustModal } from '@/components/wallet/OperatorConfigTrustModal'
-import {
-  useAcceptOperatorConfigMutation,
-  useOperatorConfigDiffQuery,
-  useOperatorTrustStatusQuery,
-  useReviewOperatorConfigInAutonomousMutation,
-} from '@/hooks/useArkadeQueries'
+import { useOperatorTrustStatusQuery } from '@/hooks/useArkadeQueries'
+import { ARKADE_OPERATOR_INFO_PATH } from '@/components/wallet/ArkadeOperatorInfoRedirect'
+
+const OPERATOR_INFO_NOTICE_LINK = {
+  label: 'Review operator info',
+  to: ARKADE_OPERATOR_INFO_PATH,
+  testId: 'arkade-operator-info-notice-link',
+} as const
 
 export function ArkadeOperatorTrustGate() {
   const trustStatusQuery = useOperatorTrustStatusQuery()
   const trustStatus = trustStatusQuery.data
-  const showModal =
-    trustStatus?.operatorTrustPending === true && trustStatus.reviewingInAutonomous !== true
-  const showReviewBanner = trustStatus?.reviewingInAutonomous === true
-  const diffQuery = useOperatorConfigDiffQuery(
-    trustStatus?.operatorTrustPending === true,
-  )
-  const reviewMutation = useReviewOperatorConfigInAutonomousMutation()
-  const acceptMutation = useAcceptOperatorConfigMutation()
-  const pending = reviewMutation.isPending || acceptMutation.isPending
+  if (trustStatus?.operatorTrustPending !== true) return null
+
+  if (trustStatus.reviewingInAutonomous === true) {
+    return (
+      <DesignBanner
+        role="status"
+        status="warning"
+        data-testid="arkade-operator-trust-review-banner"
+        title="Operator configuration review in progress"
+        description="Autonomous mode is active with your last trusted operator settings. Open operator info to compare the versions or accept the ASP changes when you are ready to resume regular sync."
+        primaryAction={OPERATOR_INFO_NOTICE_LINK}
+      />
+    )
+  }
 
   return (
-    <>
-      <OperatorConfigTrustModal open={showModal} />
-      {showReviewBanner ? (
-        <DesignBanner
-          role="status"
-          status="warning"
-          data-testid="arkade-operator-trust-review-banner"
-          title="Operator configuration review in progress"
-          description="Autonomous mode is active with your last trusted operator settings. Continue reviewing offline or accept the ASP changes when you are ready to resume regular sync."
-          optionalContent={
-            diffQuery.isLoading ? (
-              <div className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                Loading configuration diff…
-              </div>
-            ) : diffQuery.data ? (
-              <OperatorConfigDiffViewer entries={diffQuery.data.entries} />
-            ) : null
-          }
-          primaryAction={{
-            label: 'Trust Arkade operator and accept changes',
-            disabled: pending,
-            onClick: () => acceptMutation.mutate(),
-            icon: acceptMutation.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : undefined,
-          }}
-          secondaryAction={{
-            label: 'Continue review safely in autonomous mode',
-            disabled: pending,
-            onClick: () => reviewMutation.mutate(),
-            icon: reviewMutation.isPending ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : undefined,
-          }}
-        />
-      ) : null}
-    </>
+    <DesignBanner
+      role="status"
+      status="warning"
+      data-testid="arkade-operator-trust-pending-banner"
+      title="Operator configuration changed"
+      description="Your Arkade service provider published new operator terms or configuration. Bitcoin Codex does not save operator data while the change is unreviewed. Open operator info to compare it with the configuration you trusted."
+      primaryAction={OPERATOR_INFO_NOTICE_LINK}
+    />
   )
 }

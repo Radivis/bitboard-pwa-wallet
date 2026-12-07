@@ -7,7 +7,18 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
     ...actual,
-    Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
+    Link: ({
+      children,
+      to,
+      ...props
+    }: {
+      children: React.ReactNode
+      to?: string
+    }) => (
+      <a href={to ?? '#'} {...props}>
+        {children}
+      </a>
+    ),
   }
 })
 
@@ -75,6 +86,10 @@ const vtxoExpiryQueryMock = vi.hoisted(() =>
   ),
 )
 
+const operatorTrustState = vi.hoisted(() => ({
+  operatorTrustPending: false,
+}))
+
 vi.mock('@/hooks/useArkadeQueries', () => ({
   useArkadeBalanceQuery: () => ({ isLoading: false, data: { confirmedSats: 1, totalSats: 1 } }),
   useArkadeRecoverableVtxoFeeQuery: () => ({ isLoading: false, data: null }),
@@ -102,7 +117,10 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
   useArkadeCancelPendingBatchIntentMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useArkadeRetryPendingBatchIntentMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useOperatorTrustStatusQuery: () => ({
-    data: { operatorTrustPending: false, reviewingInAutonomous: false },
+    data: {
+      operatorTrustPending: operatorTrustState.operatorTrustPending,
+      reviewingInAutonomous: false,
+    },
   }),
   useOperatorConfigDiffQuery: () => ({ isLoading: false, data: { entries: [] } }),
   useReviewOperatorConfigInAutonomousMutation: () => ({ mutate: vi.fn(), isPending: false }),
@@ -128,6 +146,7 @@ vi.mock('@/components/wallet/ArkadeExitSection', () => ({
 
 describe('ArkadePanel', () => {
   beforeEach(() => {
+    operatorTrustState.operatorTrustPending = false
     arkadeLoadSnapshot.loadPhase = 'loaded'
     arkadeLoadSnapshot.errorMessage = null
     vtxoExpiryQueryMock.mockReturnValue({
@@ -150,10 +169,23 @@ describe('ArkadePanel', () => {
     expect(screen.queryByTestId('arkade-operator-batch-window-unavailable')).not.toBeInTheDocument()
     const renew = screen.getByRole('button', { name: 'Renew VTXOs now' })
     const viewVtxos = screen.getByRole('link', { name: 'View VTXOs' })
+    const operatorInfo = screen.getByRole('link', { name: 'Operator info' })
+    expect(operatorInfo).toHaveAttribute('data-type', 'tertiary')
+    expect(operatorInfo).toHaveAttribute('href', '/wallet/arkade/operator-info')
+    expect(viewVtxos.compareDocumentPosition(operatorInfo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(viewVtxos.querySelector('svg')).toBeInTheDocument()
     const autonomous = screen.getByTestId('arkade-autonomous-mode-switch')
     expect(renew.compareDocumentPosition(viewVtxos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(renew.compareDocumentPosition(autonomous) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('makes Operator info primary while a review is pending', () => {
+    operatorTrustState.operatorTrustPending = true
+    renderWithProviders(<ArkadePanel />)
+    expect(screen.getByRole('link', { name: 'Operator info' })).toHaveAttribute(
+      'data-type',
+      'primary',
+    )
   })
 
   it('keeps Renew VTXOs now secondary when nothing is due to renew', () => {

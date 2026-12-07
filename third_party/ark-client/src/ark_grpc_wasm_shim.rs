@@ -258,6 +258,10 @@ impl Client {
         self.inner.get_info().await.map_err(map_rest_error)
     }
 
+    pub fn last_get_info_body(&self) -> Option<serde_json::Value> {
+        self.inner.last_get_info_body()
+    }
+
     pub async fn list_vtxos(&self, request: GetVtxosRequest) -> Result<ListVtxosResponse, Error> {
         self.inner.list_vtxos(request).await.map_err(map_rest_error)
     }
@@ -310,7 +314,10 @@ impl Client {
 
     pub fn set_info_refresh_hook(
         &mut self,
-        hook: impl Fn(server::Info) -> Result<(), Box<dyn std::error::Error + Send + Sync + 'static>>
+        hook: impl Fn(
+                server::Info,
+                Option<serde_json::Value>,
+            ) -> Result<(), Box<dyn std::error::Error + Send + Sync + 'static>>
             + Send
             + Sync
             + 'static,

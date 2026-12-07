@@ -395,9 +395,34 @@ function regtestComposeArgs(): string[] {
   return args
 }
 
+type OperatorTrustRegtestDelays = {
+  sessionDuration: number
+  unilateralExitDelay: number
+  boardingExitDelay: number
+}
+
+type ArkdOperatorDelayFields = {
+  sessionDuration?: string
+  unilateralExitDelay?: string
+  boardingExitDelay?: string
+}
+
+/**
+ * Restart arkd when it is already on the baseline delays. A failed attempt leaves arkd on the
+ * mismatch config, and `docker restart` keeps that config, so a retry recreates baseline instead.
+ */
+export async function ensureRegtestOperatorTrustBaseline(): Promise<void> {
+  const observed = await readRegtestArkdOperatorDelays()
+  if (observed != null && operatorDelaysMatch(observed, OPERATOR_TRUST_REGTEST_BASELINE)) {
+    await restartArkadeOperator()
+    return
+  }
+  await recreateRegtestArkdWithOperatorDelays(OPERATOR_TRUST_REGTEST_BASELINE)
+}
+
 /**
  * Recreate arkd with three getInfo fields changed so operator digest mismatches the wallet's
- * accepted cache. Preserves arkd-wallet and signer; only the arkd process env changes.
+ * accepted cache.
  *
  * arkd persists operator config in its SQLite datadir on first boot — env overrides alone do
  * not change getInfo after the server has initialized. This helper stops arkd, wipes
@@ -406,21 +431,25 @@ function regtestComposeArgs(): string[] {
  * Call only after the wallet has synced and accepted the baseline operator config.
  */
 export async function applyRegtestOperatorConfigTrustMismatch(): Promise<void> {
-  const mismatchEnv = {
+  await recreateRegtestArkdWithOperatorDelays(OPERATOR_TRUST_REGTEST_MISMATCH)
+}
+
+async function recreateRegtestArkdWithOperatorDelays(
+  delays: OperatorTrustRegtestDelays,
+): Promise<void> {
+  const operatorEnv = {
     ...process.env,
     ARKD_VTXO_TREE_EXPIRY: process.env.ARKD_VTXO_TREE_EXPIRY ?? '200',
-    ARKD_PUBLIC_UNILATERAL_EXIT_DELAY: String(
-      OPERATOR_TRUST_REGTEST_MISMATCH.unilateralExitDelay,
-    ),
+    ARKD_PUBLIC_UNILATERAL_EXIT_DELAY: String(delays.unilateralExitDelay),
     ARKD_CHECKPOINT_EXIT_DELAY: process.env.ARKD_CHECKPOINT_EXIT_DELAY ?? '10',
-    ARKD_SESSION_DURATION: String(OPERATOR_TRUST_REGTEST_MISMATCH.sessionDuration),
-    ARKD_UNILATERAL_EXIT_DELAY: String(OPERATOR_TRUST_REGTEST_MISMATCH.unilateralExitDelay),
-    ARKD_BOARDING_EXIT_DELAY: String(OPERATOR_TRUST_REGTEST_MISMATCH.boardingExitDelay),
+    ARKD_SESSION_DURATION: String(delays.sessionDuration),
+    ARKD_UNILATERAL_EXIT_DELAY: String(delays.unilateralExitDelay),
+    ARKD_BOARDING_EXIT_DELAY: String(delays.boardingExitDelay),
   }
 
   await execFileAsync('docker', [...regtestComposeArgs(), 'stop', 'arkd'], {
     cwd: REPO_ROOT,
-    env: mismatchEnv,
+    env: operatorEnv,
     maxBuffer: 10 * 1024 * 1024,
   })
 
@@ -440,15 +469,11 @@ export async function applyRegtestOperatorConfigTrustMismatch(): Promise<void> {
     { maxBuffer: 10 * 1024 * 1024 },
   )
 
-  await execFileAsync(
-    'docker',
-    [...regtestComposeArgs(), 'up', '-d', 'arkd'],
-    {
-      cwd: REPO_ROOT,
-      env: mismatchEnv,
-      maxBuffer: 10 * 1024 * 1024,
-    },
-  )
+  await execFileAsync('docker', [...regtestComposeArgs(), 'up', '-d', 'arkd'], {
+    cwd: REPO_ROOT,
+    env: operatorEnv,
+    maxBuffer: 10 * 1024 * 1024,
+  })
 
   const { waitForArkadeRegtestHealthy } = await import(
     '../../../../scripts/arkade-regtest-health.mjs'
@@ -456,37 +481,41 @@ export async function applyRegtestOperatorConfigTrustMismatch(): Promise<void> {
   await waitForArkadeRegtestHealthy({ timeoutMs: ARKD_CONFIG_CHANGE_HEALTH_TIMEOUT_MS })
 
   await reapplyRegtestArkdIntentFees()
-
-  await assertRegtestArkdOperatorTrustMismatchConfig()
+  await assertRegtestArkdOperatorDelays(delays)
 }
 
-async function assertRegtestArkdOperatorTrustMismatchConfig(): Promise<void> {
+async function readRegtestArkdOperatorDelays(): Promise<ArkdOperatorDelayFields | null> {
+  try {
+    const res = await fetch('http://localhost:7070/v1/info')
+    if (!res.ok) return null
+    return (await res.json()) as ArkdOperatorDelayFields
+  } catch {
+    return null
+  }
+}
+
+function operatorDelaysMatch(
+  observed: ArkdOperatorDelayFields,
+  expected: OperatorTrustRegtestDelays,
+): boolean {
+  return (
+    observed.sessionDuration === String(expected.sessionDuration) &&
+    observed.unilateralExitDelay === String(expected.unilateralExitDelay) &&
+    observed.boardingExitDelay === String(expected.boardingExitDelay)
+  )
+}
+
+async function assertRegtestArkdOperatorDelays(
+  expectedDelays: OperatorTrustRegtestDelays,
+): Promise<void> {
   const res = await fetch('http://localhost:7070/v1/info')
   if (!res.ok) {
     throw new Error(`arkd /v1/info failed (${res.status}) after operator config change`)
   }
-  const info = (await res.json()) as {
-    sessionDuration?: string
-    unilateralExitDelay?: string
-    boardingExitDelay?: string
-  }
-  const observed = {
-    sessionDuration: info.sessionDuration,
-    unilateralExitDelay: info.unilateralExitDelay,
-    boardingExitDelay: info.boardingExitDelay,
-  }
-  const expected = {
-    sessionDuration: String(OPERATOR_TRUST_REGTEST_MISMATCH.sessionDuration),
-    unilateralExitDelay: String(OPERATOR_TRUST_REGTEST_MISMATCH.unilateralExitDelay),
-    boardingExitDelay: String(OPERATOR_TRUST_REGTEST_MISMATCH.boardingExitDelay),
-  }
-  if (
-    observed.sessionDuration !== expected.sessionDuration ||
-    observed.unilateralExitDelay !== expected.unilateralExitDelay ||
-    observed.boardingExitDelay !== expected.boardingExitDelay
-  ) {
+  const observed = (await res.json()) as ArkdOperatorDelayFields
+  if (!operatorDelaysMatch(observed, expectedDelays)) {
     throw new Error(
-      `arkd operator config mismatch not applied (observed ${JSON.stringify(observed)}, expected ${JSON.stringify(expected)})`,
+      `arkd operator config not applied (observed ${JSON.stringify(observed)}, expected session ${expectedDelays.sessionDuration}, unilateral ${expectedDelays.unilateralExitDelay}, boarding ${expectedDelays.boardingExitDelay})`,
     )
   }
 }

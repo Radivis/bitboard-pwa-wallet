@@ -1,14 +1,31 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
-import { OperatorConfigTrustModal } from '@/components/wallet/OperatorConfigTrustModal'
 import { ArkadeOperatorTrustGate } from '@/components/wallet/ArkadeOperatorTrustGate'
 import { ArkadeAutonomousModeSwitch } from '@/components/wallet/ArkadeAutonomousModeSwitch'
+import { ARKADE_OPERATOR_INFO_PATH } from '@/components/wallet/ArkadeOperatorInfoRedirect'
 
-const reviewMutate = vi.fn()
-const acceptMutate = vi.fn()
 let operatorTrustReviewingInAutonomous = false
+let autonomousModeActive = true
+
+vi.mock('@tanstack/react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tanstack/react-router')>()
+  return {
+    ...actual,
+    Link: ({
+      children,
+      to,
+      ...props
+    }: {
+      children: React.ReactNode
+      to?: string
+    }) => (
+      <a href={to ?? '#'} {...props}>
+        {children}
+      </a>
+    ),
+  }
+})
 
 vi.mock('@/hooks/useArkadeQueries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useArkadeQueries')>()
@@ -21,30 +38,9 @@ vi.mock('@/hooks/useArkadeQueries', async (importOriginal) => {
       },
       isLoading: false,
     }),
-    useOperatorConfigDiffQuery: () => ({
-      isLoading: false,
-      data: {
-        entries: [
-          {
-            fieldKey: 'digest',
-            fieldLabel: 'Config digest',
-            acceptedValue: 'digest-a',
-            pendingValue: 'digest-b',
-          },
-        ],
-      },
-    }),
-    useReviewOperatorConfigInAutonomousMutation: () => ({
-      mutate: reviewMutate,
-      isPending: false,
-    }),
-    useAcceptOperatorConfigMutation: () => ({
-      mutate: acceptMutate,
-      isPending: false,
-    }),
     useArkadeAutonomousModeStatusQuery: () => ({
       data: {
-        active: true,
+        active: autonomousModeActive,
         eligibleCount: 1,
         materialsReadyCount: 1,
         materialsMissingCount: 0,
@@ -62,62 +58,68 @@ vi.mock('@/hooks/useArkadeQueries', async (importOriginal) => {
 })
 
 describe('Operator config trust UI', () => {
-  it('shows exactly two modal actions with review as the primary default', () => {
+  it('links the pending notice to operator info without accept', () => {
     operatorTrustReviewingInAutonomous = false
-    renderWithProviders(<OperatorConfigTrustModal open />)
+    renderWithProviders(<ArkadeOperatorTrustGate />)
 
-    const reviewButton = screen.getByRole('button', {
-      name: 'Review changes safely in autonomous mode',
-    })
-    const acceptButton = screen.getByRole('button', {
-      name: 'Trust Arkade operator and accept changes',
-    })
-    expect(reviewButton).toBeInTheDocument()
-    expect(acceptButton).toBeInTheDocument()
-    expect(reviewButton).toHaveFocus()
+    expect(screen.getByTestId('arkade-operator-trust-pending-banner')).toBeInTheDocument()
+    expect(screen.getByText('Operator configuration changed')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Review operator info' })).toHaveAttribute(
+      'href',
+      ARKADE_OPERATOR_INFO_PATH,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Trust Arkade operator and accept changes' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Review changes safely in autonomous mode' }),
+    ).not.toBeInTheDocument()
   })
 
-  it('routes modal actions to review and accept mutations', async () => {
+  it('does not claim that sync is paused before review in autonomous mode', () => {
     operatorTrustReviewingInAutonomous = false
-    const user = userEvent.setup()
-    renderWithProviders(<OperatorConfigTrustModal open />)
+    renderWithProviders(<ArkadeOperatorTrustGate />)
 
-    await user.click(
-      screen.getByRole('button', { name: 'Review changes safely in autonomous mode' }),
+    const pendingNotice = screen.getByTestId('arkade-operator-trust-pending-banner')
+    expect(pendingNotice).not.toHaveTextContent(/sync is paused/i)
+    expect(pendingNotice).toHaveTextContent(
+      'Bitcoin Codex does not save operator data while the change is unreviewed.',
     )
-    expect(reviewMutate).toHaveBeenCalled()
-
-    await user.click(
-      screen.getByRole('button', { name: 'Trust Arkade operator and accept changes' }),
-    )
-    expect(acceptMutate).toHaveBeenCalled()
   })
 
-  it('shows two review-banner actions including continue review in autonomous mode', async () => {
+  it('links the autonomous review notice to operator info without accept', () => {
     operatorTrustReviewingInAutonomous = true
-    reviewMutate.mockClear()
-    acceptMutate.mockClear()
-    const user = userEvent.setup()
     renderWithProviders(<ArkadeOperatorTrustGate />)
 
     expect(screen.getByTestId('arkade-operator-trust-review-banner')).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Continue review safely in autonomous mode' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Trust Arkade operator and accept changes' }),
-    ).toBeInTheDocument()
-
-    await user.click(
-      screen.getByRole('button', { name: 'Continue review safely in autonomous mode' }),
+    expect(screen.getByText('Operator configuration review in progress')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Review operator info' })).toHaveAttribute(
+      'href',
+      ARKADE_OPERATOR_INFO_PATH,
     )
-    expect(reviewMutate).toHaveBeenCalled()
+    expect(
+      screen.queryByRole('button', { name: 'Trust Arkade operator and accept changes' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Continue review safely in autonomous mode' }),
+    ).not.toBeInTheDocument()
   })
 
   it('disables autonomous switch off while operator trust is pending', () => {
+    autonomousModeActive = true
     renderWithProviders(<ArkadeAutonomousModeSwitch />)
     expect(screen.getByRole('button', { name: 'Off' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'On' })).toBeDisabled()
     expect(screen.getByText(/accept operator changes before leaving autonomous mode/i)).toBeInTheDocument()
+  })
+
+  it('can turn autonomous mode on while operator trust is pending', () => {
+    autonomousModeActive = false
+    renderWithProviders(<ArkadeAutonomousModeSwitch />)
+
+    expect(screen.getByRole('button', { name: 'On' })).toBeEnabled()
+    expect(
+      screen.queryByText(/resolve pending operator configuration changes/i),
+    ).not.toBeInTheDocument()
   })
 })

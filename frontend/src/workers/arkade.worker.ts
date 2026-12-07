@@ -65,6 +65,7 @@ import type {
   ArkadeOperatorTrustStatus,
   ArkadeOffchainReceiveGap,
   ArkadeOperatorConfigDiffResult,
+  ArkadeOperatorInfoView,
   ArkadeUnilateralExitInProgressDto,
   ArkadeVtxoExitRecordDto,
   ArkadeAutonomousModeStatus,
@@ -77,10 +78,7 @@ import type {
   OpenArkadeSessionResult,
 } from '@/workers/arkade-api'
 
-import {
-  persistAfterCriticalWithLightOperatorSync,
-  shouldScheduleBackgroundFullVtxoReconcile,
-} from '@/lib/arkade/arkade-operator-sync-policy'
+import { persistAfterCriticalWithLightOperatorSync } from '@/lib/arkade/arkade-operator-sync-policy'
 import {
   backgroundMaintenanceDeferral,
   backgroundMaintenanceFinishedOutcome,
@@ -346,8 +344,20 @@ function scheduleBackgroundKeyDiscoverySingleFlight(includeFullReconcile: boolea
   runBackgroundMaintenanceSingleFlight()
 }
 
-function scheduleBackgroundFullFromSyncResult(result: ArkadeOperatorSyncResult): void {
-  if (shouldScheduleBackgroundFullVtxoReconcile(result.fullReconcileDue)) {
+/** Runs background work deferred while autonomous mode was on, then a due full list. */
+function scheduleBackgroundWorkAfterLeavingAutonomousMode(
+  result: ArkadeOperatorSyncResult | undefined,
+): void {
+  const followUp = backgroundWorkAfterLeavingAutonomousMode({
+    discoveryWasDeferred: discoveryDeferredUntilAutonomousEnds,
+    fullReconcileWasDeferred: fullReconcileDeferredUntilAutonomousEnds,
+    fullReconcileDue: result?.fullReconcileDue,
+  })
+  discoveryDeferredUntilAutonomousEnds = false
+  fullReconcileDeferredUntilAutonomousEnds = false
+  if (followUp.scheduleKeyDiscovery) {
+    scheduleBackgroundKeyDiscoverySingleFlight(followUp.includeFullReconcile)
+  } else if (followUp.scheduleFullReconcileOnly) {
     scheduleBackgroundFullVtxoReconcileSingleFlight()
   }
 }
@@ -602,22 +612,15 @@ const arkadeService: ArkadeService = {
   },
 
   async exitAutonomousMode(): Promise<void> {
-    const result = (await invokeWasmArkade((wasmModule) =>
-      wasmModule.arkade_exit_autonomous_mode(),
-    )) as ArkadeOperatorSyncResult
-    await flushSdkPersistenceNowOrThrow()
-    const followUp = backgroundWorkAfterLeavingAutonomousMode({
-      discoveryWasDeferred: discoveryDeferredUntilAutonomousEnds,
-      fullReconcileWasDeferred: fullReconcileDeferredUntilAutonomousEnds,
-      fullReconcileDue: result?.fullReconcileDue,
-    })
-    discoveryDeferredUntilAutonomousEnds = false
-    fullReconcileDeferredUntilAutonomousEnds = false
-    if (followUp.scheduleKeyDiscovery) {
-      scheduleBackgroundKeyDiscoverySingleFlight(followUp.includeFullReconcile)
-    } else if (followUp.scheduleFullReconcileOnly) {
-      scheduleBackgroundFullVtxoReconcileSingleFlight()
+    let result: ArkadeOperatorSyncResult
+    try {
+      result = (await invokeWasmArkade((wasmModule) =>
+        wasmModule.arkade_exit_autonomous_mode(),
+      )) as ArkadeOperatorSyncResult
+    } finally {
+      await flushSdkPersistenceNowOrThrow()
     }
+    scheduleBackgroundWorkAfterLeavingAutonomousMode(result)
   },
 
   async getAutonomousModeStatus(): Promise<ArkadeAutonomousModeStatus> {
@@ -639,12 +642,21 @@ const arkadeService: ArkadeService = {
     return diff as ArkadeOperatorConfigDiffResult
   },
 
+  async getOperatorInfoView(): Promise<ArkadeOperatorInfoView> {
+    const view = await invokeWasmArkade((wasmModule) => wasmModule.arkade_operator_info_view())
+    return view as ArkadeOperatorInfoView
+  },
+
   async acceptPendingOperatorConfig(): Promise<void> {
-    const result = (await invokeWasmArkade((wasmModule) =>
-      wasmModule.arkade_accept_pending_operator_config(),
-    )) as ArkadeOperatorSyncResult
-    await flushSdkPersistenceNowOrThrow()
-    scheduleBackgroundFullFromSyncResult(result ?? {})
+    let result: ArkadeOperatorSyncResult
+    try {
+      result = (await invokeWasmArkade((wasmModule) =>
+        wasmModule.arkade_accept_pending_operator_config(),
+      )) as ArkadeOperatorSyncResult
+    } finally {
+      await flushSdkPersistenceNowOrThrow()
+    }
+    scheduleBackgroundWorkAfterLeavingAutonomousMode(result)
   },
 
   async reviewOperatorConfigInAutonomousMode(): Promise<void> {

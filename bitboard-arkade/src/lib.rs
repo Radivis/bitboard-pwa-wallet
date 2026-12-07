@@ -318,6 +318,13 @@ pub fn arkade_operator_config_diff() -> Result<JsValue, JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn arkade_operator_info_view() -> Result<JsValue, JsValue> {
+    map_js_error(with_session(|session| {
+        to_js_value(session.operator_info_view())
+    }))
+}
+
+#[wasm_bindgen]
 pub async fn arkade_accept_pending_operator_config() -> Result<JsValue, JsValue> {
     map_js_async(async {
         let result =

@@ -121,6 +121,8 @@ export async function waitForArkadeSyncIdle(
   })
 }
 
+const ARKADE_RAIL_SYNC_OBSERVED_FLAG = '__e2eObservedArkadeRailSync'
+
 /** Clicks per-rail Sync Arkade and waits until operator sync finishes. */
 export async function triggerArkadeRailSync(
   page: Page,
@@ -141,15 +143,27 @@ export async function triggerArkadeRailSync(
     )
   }).toPass({ timeout })
   await expect(syncButton).toBeEnabled({ timeout })
+  await page.evaluate((flagName) => {
+    delete (window as unknown as Record<string, unknown>)[flagName]
+  }, ARKADE_RAIL_SYNC_OBSERVED_FLAG)
   await syncButton.click()
-  await expect(async () => {
-    const syncPhase = await page
-      .getByTestId('dashboard-arkade-balance-card')
-      .getAttribute('data-rail-arkade-sync')
-    if (syncPhase !== 'not-syncing') {
-      throw new Error(`Arkade sync still in progress: ${syncPhase ?? 'unknown'}`)
-    }
-  }).toPass({ timeout })
+  // A node-side poll can read `not-syncing` before React paints `syncing` and
+  // return while the click's sync is still running. Observe the phase inside
+  // the page so the wait covers the whole sync.
+  await page.waitForFunction(
+    (flagName) => {
+      const syncPhase = document
+        .querySelector('[data-testid="dashboard-arkade-balance-card"]')
+        ?.getAttribute('data-rail-arkade-sync')
+      const pageWindow = window as unknown as Record<string, unknown>
+      if (syncPhase != null && syncPhase !== 'not-syncing') {
+        pageWindow[flagName] = true
+      }
+      return pageWindow[flagName] === true && syncPhase === 'not-syncing'
+    },
+    ARKADE_RAIL_SYNC_OBSERVED_FLAG,
+    { timeout },
+  )
 }
 
 /** Live WASM SDK persistence JSON (e.g. Rust regtest boarded-wallet fixture export). */

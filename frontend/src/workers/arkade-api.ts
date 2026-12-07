@@ -59,6 +59,17 @@ export interface ArkadeOperatorConfigDiffResult {
   entries: ArkadeOperatorConfigDiffEntry[]
 }
 
+export interface ArkadeOperatorInfoField {
+  fieldKey: string
+  fieldLabel: string
+  value: string
+}
+
+export interface ArkadeOperatorInfoView {
+  acceptedFields: ArkadeOperatorInfoField[]
+  pendingFields?: ArkadeOperatorInfoField[]
+}
+
 export interface ArkadeOffchainReceiveGap {
   revealed: boolean
   index: number
@@ -621,6 +632,7 @@ export interface ArkadeService {
   ): void
   getOperatorTrustStatus(): Promise<ArkadeOperatorTrustStatus>
   getOperatorConfigDiff(): Promise<ArkadeOperatorConfigDiffResult>
+  getOperatorInfoView(): Promise<ArkadeOperatorInfoView>
   acceptPendingOperatorConfig(): Promise<void>
   reviewOperatorConfigInAutonomousMode(): Promise<void>
   enterAutonomousMode(): Promise<void>

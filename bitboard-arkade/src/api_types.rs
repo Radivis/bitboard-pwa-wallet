@@ -214,6 +214,22 @@ pub struct OperatorConfigDiffResultDto {
     pub entries: Vec<OperatorConfigDiffEntryDto>,
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct OperatorInfoFieldDto {
+    pub field_key: String,
+    pub field_label: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct OperatorInfoViewDto {
+    pub accepted_fields: Vec<OperatorInfoFieldDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pending_fields: Option<Vec<OperatorInfoFieldDto>>,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OperatorScheduledSessionDto {

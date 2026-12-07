@@ -64,6 +64,7 @@ mod tests {
             period: 3_600,
             duration: 1_000,
             fees: None,
+            new_parameters: Vec::new(),
         };
         let active = map_operator_scheduled_session_dto(&record, 1_500);
         assert!(active.in_progress);

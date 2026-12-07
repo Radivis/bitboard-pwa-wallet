@@ -35,6 +35,7 @@ import { WalletTopBar } from '@/components/WalletTopBar'
 import { useWallets } from '@/db/hooks'
 import { prepareActiveWalletSwitch } from '@/lib/wallet/prepare-active-wallet-switch'
 import { BarkExitSeizureBanner } from '@/components/bark/BarkExitSeizureBanner'
+import { ArkadeOperatorInfoReviewModal } from '@/components/wallet/ArkadeOperatorInfoRedirect'
 import { useNetworkModeSelection } from '@/hooks/useNetworkModeSelection'
 import { useNetworkConnectivityStore } from '@/stores/networkConnectivityStore'
 import { NearZeroSecurityBanner } from '@/components/NearZeroSecurityBanner'
@@ -518,6 +519,7 @@ export function WalletLayout({ children }: WalletLayoutProps) {
       <NearZeroSecurityBanner />
       <NoMnemonicBackupBanner />
       <BarkExitSeizureBanner />
+      <ArkadeOperatorInfoReviewModal />
 
       <main
         className={cn(

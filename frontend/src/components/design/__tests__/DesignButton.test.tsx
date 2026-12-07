@@ -70,13 +70,21 @@ describe('DesignButton', () => {
     expect(screen.getByRole('button', { name: 'Later' })).toBeDisabled()
   })
 
-  it('caps width at 600px unless a caller sets a smaller max width', () => {
+  it('caps width at 320px and lets the label wrap unless a caller sets another max width', () => {
     const { rerender } = render(<DesignButton>Save</DesignButton>)
-    expect(screen.getByRole('button', { name: 'Save' }).className).toContain('max-w-[600px]')
+    const button = screen.getByRole('button', { name: 'Save' })
+    const classes = button.className.split(' ')
+    expect(classes).toContain('max-w-[320px]')
+    expect(classes).toContain('whitespace-normal')
+    expect(classes).toContain('h-auto')
+    expect(classes).toContain('min-h-12')
+    expect(classes).not.toContain('h-12')
+    expect(classes).not.toContain('whitespace-nowrap')
+    expect(classes).not.toContain('max-w-[600px]')
 
     rerender(<DesignButton className="max-w-[18.625rem]">Save</DesignButton>)
     const narrowed = screen.getByRole('button', { name: 'Save' })
     expect(narrowed.className).toContain('max-w-[18.625rem]')
-    expect(narrowed.className).not.toContain('max-w-[600px]')
+    expect(narrowed.className).not.toContain('max-w-[320px]')
   })
 })

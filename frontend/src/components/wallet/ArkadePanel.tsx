@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { List } from 'lucide-react'
+import { Info, List } from 'lucide-react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { ArkadeSessionGate } from '@/components/arkade/ArkadeSessionGate'
 import { ArkadeOverviewInfomodeContent } from '@/components/arkade/infomode/ArkadeOverviewInfomodeContent'
@@ -19,7 +19,10 @@ import { ArkadeSignerMigrationBanner } from '@/components/wallet/ArkadeSignerMig
 import { ArkadePendingRecoveryDueToExpiredSignerBanner } from '@/components/wallet/ArkadePendingRecoveryDueToExpiredSignerBanner'
 import { ArkadeRecoverableVtxoBanner } from '@/components/wallet/ArkadeRecoverableVtxoBanner'
 import { RailSyncWarningBanner } from '@/components/wallet/RailSyncWarningBanner'
-import { useArkadeAutonomousModeActive } from '@/hooks/useArkadeQueries'
+import {
+  useArkadeAutonomousModeActive,
+  useOperatorTrustStatusQuery,
+} from '@/hooks/useArkadeQueries'
 import {
   useArkadeLoadLifecycleSnapshot,
   useArkadeRailSnapshot,
@@ -41,6 +44,8 @@ export function ArkadePanel() {
   const arkadeSyncSnapshot = useArkadeSyncLifecycleSnapshot()
   const arkadeManualSync = useArkadeManualSyncMutation()
   const autonomousModeActive = useArkadeAutonomousModeActive()
+  const operatorReviewPending =
+    useOperatorTrustStatusQuery().data?.operatorTrustPending === true
 
   if (!show) return null
 
@@ -94,6 +99,16 @@ export function ArkadePanel() {
             <Link to="/wallet/arkade/vtxos">
               <List aria-hidden />
               View VTXOs
+            </Link>
+          </DesignButton>
+          <DesignButton
+            type="button"
+            appearance={operatorReviewPending ? 'primary' : 'tertiary'}
+            asChild
+          >
+            <Link to="/wallet/arkade/operator-info">
+              <Info aria-hidden />
+              Operator info
             </Link>
           </DesignButton>
           <ArkadeExitSection />

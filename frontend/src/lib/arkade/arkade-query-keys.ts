@@ -161,6 +161,12 @@ export const arkadeOperatorConfigDiffQueryKey = (walletKey: ArkadeWalletKey) =>
     'operator-config-diff',
   ] as const
 
+export const arkadeOperatorInfoViewQueryKey = (walletKey: ArkadeWalletKey) =>
+  [
+    ...arkadeWalletKeyPrefix(walletKey),
+    'operator-info-view',
+  ] as const
+
 export const arkadeUnilateralExitCompletionFeeQueryKey = (
   walletKey: ArkadeWalletKey,
   vtxoOutpoints: ArkadeVtxoOutpoint[],

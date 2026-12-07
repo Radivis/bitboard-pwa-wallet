@@ -399,9 +399,12 @@ pub async fn ark_service_get_event_stream(
 }
 
 /// GetInfo returns information and parameters of the server.
+///
+/// The raw JSON body is returned alongside the typed response so unrecognized
+/// parameters can be kept after Serde drops unknown keys.
 pub async fn ark_service_get_info(
     configuration: &configuration::Configuration,
-) -> Result<models::GetInfoResponse, Error<ArkServiceGetInfoError>> {
+) -> Result<(models::GetInfoResponse, serde_json::Value), Error<ArkServiceGetInfoError>> {
     let uri_str = format!("{}/v1/info", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
@@ -423,7 +426,12 @@ pub async fn ark_service_get_info(
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
         match content_type {
-            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Json => {
+                let body: serde_json::Value =
+                    serde_json::from_str(&content).map_err(Error::from)?;
+                let response = serde_json::from_value(body.clone()).map_err(Error::from)?;
+                Ok((response, body))
+            }
             ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::GetInfoResponse`"))),
             ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::GetInfoResponse`")))),
         }

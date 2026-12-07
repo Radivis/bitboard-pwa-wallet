@@ -2,7 +2,7 @@ export const designFocusClassName =
   'outline-none focus-visible:ring-2 focus-visible:ring-[var(--design-focus-ring)]'
 
 /** Ceiling for a labeled design button. A caller max-width still wins through `cn()`. */
-export const designButtonMaxWidthClassName = 'max-w-[600px]'
+export const designButtonMaxWidthClassName = 'max-w-[320px]'
 
 /** Centered column for a vertical stack of buttons. Narrower parents still shrink it. */
 export const designButtonGroupClassName =

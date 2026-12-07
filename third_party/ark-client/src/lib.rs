@@ -509,6 +509,8 @@ pub struct Client<B, W, S> {
 
 struct ServerState {
     server_info: server::Info,
+    /// Raw `/v1/info` JSON from the last WASM refresh. Native gRPC has none.
+    get_info_body: Option<serde_json::Value>,
     fee_estimator: ark_fees::Estimator,
     server_info_refreshed_at: MonotonicInstant,
     contract_manager: Mutex<ContractManager>,
@@ -925,6 +927,7 @@ where
         contract_manager.register_builtins()?;
         let state = Arc::new(RwLock::new(ServerState {
             server_info,
+            get_info_body: None,
             fee_estimator,
             server_info_refreshed_at: MonotonicInstant::now(),
             contract_manager: Mutex::new(contract_manager),
@@ -987,6 +990,7 @@ where
         let server_info = timeout_op(self.timeout, self.network_client.get_info())
             .await
             .context("Failed to get Ark server info")??;
+        let get_info_body = refreshed_get_info_body(&self.network_client);
 
         tracing::debug!(ark_server_url = ?self.network_client, "Connected to Ark server");
 
@@ -995,16 +999,13 @@ where
         contract_manager.register_builtins()?;
         let state = Arc::new(RwLock::new(ServerState {
             server_info: server_info.clone(),
+            get_info_body,
             fee_estimator,
             server_info_refreshed_at: MonotonicInstant::now(),
             contract_manager: Mutex::new(contract_manager),
         }));
         let hook_state = state.clone();
-        self.network_client
-            .set_info_refresh_hook(move |server_info| {
-                update_server_state(&hook_state, server_info)
-                    .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
-            });
+        install_info_refresh_hook(&mut self.network_client, hook_state);
 
         let client = Client {
             inner: self,
@@ -1125,15 +1126,49 @@ fn build_fee_estimator(server_info: &server::Info) -> Result<ark_fees::Estimator
 fn update_server_state(
     state: &Arc<RwLock<ServerState>>,
     server_info: server::Info,
+    get_info_body: Option<serde_json::Value>,
 ) -> Result<(), Error> {
     let fee_estimator = build_fee_estimator(&server_info)?;
     let mut state = state
         .write()
         .map_err(|_| Error::ad_hoc("client server state lock poisoned"))?;
     state.server_info = server_info;
+    state.get_info_body = get_info_body;
     state.fee_estimator = fee_estimator;
     state.server_info_refreshed_at = MonotonicInstant::now();
     Ok(())
+}
+
+fn refreshed_get_info_body(network_client: &ark_grpc::Client) -> Option<serde_json::Value> {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    {
+        return network_client.last_get_info_body();
+    }
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    {
+        let _ = network_client;
+        None
+    }
+}
+
+fn install_info_refresh_hook(
+    network_client: &mut ark_grpc::Client,
+    hook_state: Arc<RwLock<ServerState>>,
+) {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    {
+        network_client.set_info_refresh_hook(move |server_info, get_info_body| {
+            update_server_state(&hook_state, server_info, get_info_body)
+                .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
+        });
+    }
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    {
+        network_client.set_info_refresh_hook(move |server_info| {
+            update_server_state(&hook_state, server_info, None)
+                .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
+        });
+    }
 }
 
 impl<B, W, S> Client<B, W, S>
@@ -1163,9 +1198,14 @@ where
         self.with_server_state(|state| state.server_info.clone())
     }
 
+    /// Raw `/v1/info` body stored with the last refresh. Empty after a cached install.
+    pub fn server_info_body_snapshot(&self) -> Result<Option<serde_json::Value>, Error> {
+        self.with_server_state(|state| state.get_info_body.clone())
+    }
+
     /// Replace the cached operator info without a network refresh.
     pub fn install_cached_server_info(&self, server_info: server::Info) -> Result<(), Error> {
-        update_server_state(&self.state, server_info)
+        update_server_state(&self.state, server_info, None)
     }
 
     fn cached_server_info_if_fresh(&self) -> Result<Option<server::Info>, Error> {
@@ -1203,11 +1243,16 @@ where
     /// Callers must already hold `server_info_refresh_lock`, or otherwise guarantee that
     /// concurrent refreshes are serialized.
     async fn refresh_server_info_unlocked(&self) -> Result<server::Info, Error> {
-        let server_info = timeout_op(self.inner.timeout, self.network_client().get_info())
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let mut network_client = self.network_client();
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let network_client = self.network_client();
+        let server_info = timeout_op(self.inner.timeout, network_client.get_info())
             .await
             .context("Failed to refresh Ark server info")??;
+        let get_info_body = refreshed_get_info_body(&network_client);
 
-        update_server_state(&self.state, server_info.clone())?;
+        update_server_state(&self.state, server_info.clone(), get_info_body)?;
 
         Ok(server_info)
     }
@@ -3216,6 +3261,7 @@ mod digest_guard_tests {
         contract_manager.register_builtins().unwrap();
         let cached_state = Arc::new(RwLock::new(ServerState {
             server_info: initial_info,
+            get_info_body: None,
             fee_estimator: build_fee_estimator(&info_response("stale-digest").try_into().unwrap())
                 .unwrap(),
             server_info_refreshed_at: Instant::now()
@@ -3225,7 +3271,7 @@ mod digest_guard_tests {
         }));
         let hook_state = cached_state.clone();
         inner.set_info_refresh_hook(move |server_info| {
-            update_server_state(&hook_state, server_info)
+            update_server_state(&hook_state, server_info, None)
                 .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
         });
 

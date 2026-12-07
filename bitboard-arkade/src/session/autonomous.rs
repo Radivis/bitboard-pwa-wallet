@@ -1,7 +1,6 @@
 use ark_core::Vtxo;
 
 use crate::api_types::AutonomousModeStatusDto;
-use crate::cached_operator_info::CachedOperatorInfoRecord;
 use crate::error::{ArkResult, ArkWasmError};
 use crate::offchain_snapshot::vtxo_list_from_snapshot;
 
@@ -47,7 +46,7 @@ impl ArkadeSession {
         if !self.autonomous_mode() {
             return Ok(super::sync::operator_sync_result_idle());
         }
-        if self.wallet_db.operator_trust_pending() {
+        if self.stored_operator_trust_is_pending() {
             return Err(ArkWasmError::OperatorTrustPendingBlocksAutonomousExit);
         }
         self.set_autonomous_mode(false);
@@ -81,7 +80,7 @@ impl ArkadeSession {
         let snapshot = self.wallet_db.snapshot().offchain_vtxo_snapshot;
         let (eligible_count, materials_ready_count, materials_missing_count) =
             autonomous_exit_materials_status(snapshot.as_ref());
-        let operator_trust_pending = self.wallet_db.operator_trust_pending();
+        let operator_trust_pending = self.stored_operator_trust_is_pending();
         Ok(AutonomousModeStatusDto {
             active: self.autonomous_mode(),
             eligible_count,
@@ -122,7 +121,7 @@ impl ArkadeSession {
     pub(crate) fn persist_cached_operator_info_from_client(&self) -> ArkResult<()> {
         let server_info = self.client.server_info_snapshot()?;
         self.wallet_db
-            .set_cached_operator_info(CachedOperatorInfoRecord::from_server_info(&server_info));
+            .set_cached_operator_info(self.cached_operator_record_from_server_info(&server_info));
         Ok(())
     }
 }

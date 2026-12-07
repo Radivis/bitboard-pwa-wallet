@@ -208,14 +208,14 @@ Cooperative fund migration uses `migrate_deprecated_signer_vtxos()` (vendored ar
 
 ## Operator digest as terms-of-service gate
 
-The ASP `getInfo` digest is treated as a fingerprint of operator terms and configuration. When it changes relative to the last **accepted** `cached_operator_info`, Bitboard enters `operator_trust_pending`:
+The ASP `getInfo` digest is treated as a fingerprint of operator terms and configuration. When it changes relative to the last **accepted** `cached_operator_info`, Bitboard stores that `getInfo` as `pending_operator_info`. Trust is pending while both records exist and their digests differ:
 
 - **Strong ToS:** operator sync does not persist snapshot, materials, watches, or a new accepted cache until the user explicitly chooses.
-- **Pending staging:** live `getInfo` is stored as `pending_operator_info` for an offline field-level diff.
-- **User choice:** a blocking modal offers (1) trust ASP and accept, or (2) review safely in autonomous mode (default). Review keeps `operator_trust_pending` true, enters autonomous mode with the **accepted** cache, and blocks leaving autonomous until accept.
-- **Reload:** while trust is pending, session open does not overwrite accepted cache from live `getInfo`. If autonomous mode was persisted, restore the review banner (`reviewingInAutonomous`) instead of the blocking modal (`ARK-TRUST-06`). Otherwise the blocking trust modal is shown again until the user chooses accept or review.
+- **Pending staging:** live `getInfo` is stored as `pending_operator_info` for an offline field-level diff. A later live digest that matches the accepted cache drops that pending record on session open and on sync, because there is nothing left to review (`ARK-TRUST-10`).
+- **Review:** a blocking modal enters autonomous mode with the **accepted** cache, and its only action, Review changes, opens the operator info page. Leaving autonomous mode stays blocked until accept. Accept copies the pending record into the accepted cache, drops `pending_operator_info`, and then leaves autonomous mode through the normal exit.
+- **Reload:** while trust is pending, session open does not overwrite accepted cache from live `getInfo`. If autonomous mode was persisted, restore the review banner (`reviewingInAutonomous`) instead of the blocking modal (`ARK-TRUST-06`). Otherwise the blocking modal opens again and enters autonomous mode.
 
-Contracts `ARK-TRUST-01` through `ARK-TRUST-06` in `doc/features/arkade.yaml` define persistence, modal UX, and autonomous exit guards.
+Contracts `ARK-TRUST-01` through `ARK-TRUST-10` in `doc/features/arkade.yaml` define persistence, modal UX, and autonomous exit guards.
 
 ### Recoverable vs pending recovery due to expired signer (manual batch recover)
 

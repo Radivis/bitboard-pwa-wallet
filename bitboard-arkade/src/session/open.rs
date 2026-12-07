@@ -150,9 +150,15 @@ pub(crate) async fn sync_bumper_wallet_allowing_stale(client: &ArkClient) -> boo
 fn apply_live_operator_digest_on_open(
     wallet_db: &JsonPersistenceDb,
     live_server_info: &ark_core::server::Info,
+    live_server_info_body: Option<&serde_json::Value>,
 ) {
-    let trust_pending = wallet_db.operator_trust_pending();
+    wallet_db.drop_pending_operator_info_superseded_by(&live_server_info.digest);
     let accepted = wallet_db.cached_operator_info();
+    let pending = wallet_db.pending_operator_info();
+    let trust_pending = crate::operator_config_diff::stored_operator_trust_pending(
+        accepted.as_ref(),
+        pending.as_ref(),
+    );
     let digest_mismatch = crate::operator_config_diff::operator_digest_mismatch(
         accepted.as_ref(),
         &live_server_info.digest,
@@ -161,18 +167,21 @@ fn apply_live_operator_digest_on_open(
         wallet_db.set_pending_operator_info(
             crate::cached_operator_info::CachedOperatorInfoRecord::from_server_info(
                 live_server_info,
+                live_server_info_body,
             ),
         );
     } else if digest_mismatch && accepted.is_some() {
         wallet_db.stage_operator_trust_pending(
             crate::cached_operator_info::CachedOperatorInfoRecord::from_server_info(
                 live_server_info,
+                live_server_info_body,
             ),
         );
     } else if !digest_mismatch {
         wallet_db.set_cached_operator_info(
             crate::cached_operator_info::CachedOperatorInfoRecord::from_server_info(
                 live_server_info,
+                live_server_info_body,
             ),
         );
     }
@@ -298,7 +307,12 @@ impl ArkadeSession {
                     current_unix_timestamp(),
                 )
                 .map_err(ArkWasmError::Persistence)?;
-                apply_live_operator_digest_on_open(&wallet_db, &server_info);
+                let server_info_body = client.server_info_body_snapshot().ok().flatten();
+                apply_live_operator_digest_on_open(
+                    &wallet_db,
+                    &server_info,
+                    server_info_body.as_ref(),
+                );
                 hint
             }
         };
@@ -399,9 +413,12 @@ impl ArkadeSession {
 #[cfg(test)]
 mod tests {
     use super::{
-        SessionOpenConnectMode, is_retryable_bumper_wallet_sync_error, session_open_connect_mode,
+        SessionOpenConnectMode, apply_live_operator_digest_on_open,
+        is_retryable_bumper_wallet_sync_error, session_open_connect_mode,
     };
     use crate::error::ArkWasmError;
+    use crate::persistence::{JsonPersistenceDb, WalletDbSnapshot};
+    use crate::session::offline_session_fixtures::{offline_server_info, operator_info_record};
 
     #[test]
     fn retryable_bumper_wallet_sync_error_detects_proxy_timeouts() {
@@ -435,5 +452,42 @@ mod tests {
     fn session_open_connect_mode_errors_when_autonomous_without_cache() {
         let error = session_open_connect_mode(true, false).expect_err("missing cache");
         assert!(matches!(error, ArkWasmError::AutonomousOperatorInfoMissing));
+    }
+
+    fn wallet_db_reviewing(accepted_digest: &str, pending_digest: &str) -> JsonPersistenceDb {
+        JsonPersistenceDb::from_snapshot(WalletDbSnapshot {
+            cached_operator_info: Some(operator_info_record(accepted_digest)),
+            pending_operator_info: Some(operator_info_record(pending_digest)),
+            ..WalletDbSnapshot::default()
+        })
+    }
+
+    #[test]
+    fn open_drops_pending_info_when_live_digest_matches_accepted() {
+        let wallet_db = wallet_db_reviewing("digest-a", "digest-b");
+
+        apply_live_operator_digest_on_open(&wallet_db, &offline_server_info("digest-a"), None);
+
+        assert!(wallet_db.pending_operator_info().is_none());
+        assert_eq!(
+            wallet_db.cached_operator_info().expect("accepted").digest,
+            "digest-a"
+        );
+    }
+
+    #[test]
+    fn open_keeps_accepted_info_and_restages_pending_for_a_newer_live_digest() {
+        let wallet_db = wallet_db_reviewing("digest-a", "digest-b");
+
+        apply_live_operator_digest_on_open(&wallet_db, &offline_server_info("digest-c"), None);
+
+        assert_eq!(
+            wallet_db.pending_operator_info().expect("pending").digest,
+            "digest-c"
+        );
+        assert_eq!(
+            wallet_db.cached_operator_info().expect("accepted").digest,
+            "digest-a"
+        );
     }
 }
