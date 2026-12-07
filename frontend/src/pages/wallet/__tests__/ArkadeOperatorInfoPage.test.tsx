@@ -5,7 +5,6 @@ import { ArkadeOperatorInfoPage } from '@/pages/wallet/ArkadeOperatorInfoPage'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import type { ArkadeOperatorInfoField } from '@/workers/arkade-api'
 
-const reviewMutate = vi.hoisted(() => vi.fn())
 const acceptMutate = vi.hoisted(() => vi.fn())
 const trustState = vi.hoisted(() => ({
   operatorTrustPending: false,
@@ -93,10 +92,6 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
     isLoading: infoState.isPending,
     data: infoState.data,
   }),
-  useReviewOperatorConfigInAutonomousMutation: () => ({
-    mutate: reviewMutate,
-    isPending: false,
-  }),
   useAcceptOperatorConfigMutation: () => ({
     mutate: acceptMutate,
     isPending: false,
@@ -105,7 +100,6 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
 
 describe('Arkade operator info page', () => {
   beforeEach(() => {
-    reviewMutate.mockClear()
     acceptMutate.mockClear()
     trustState.operatorTrustPending = false
     trustState.reviewingInAutonomous = false
@@ -122,10 +116,19 @@ describe('Arkade operator info page', () => {
     expect(
       screen.queryByRole('button', { name: 'Trust Arkade operator and accept changes' }),
     ).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to management' })).toHaveAttribute(
-      'href',
-      '/wallet/management',
-    )
+    const backLinks = screen.getAllByRole('link', { name: 'Back to management' })
+    expect(backLinks).toHaveLength(2)
+    const accepted = screen.getByTestId('arkade-operator-info-accepted')
+    expect(
+      backLinks[0].compareDocumentPosition(accepted) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      accepted.compareDocumentPosition(backLinks[1]) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    for (const link of backLinks) {
+      expect(link).toHaveAttribute('href', '/wallet/management')
+      expect(link.querySelector('.lucide-arrow-left')).toBeNull()
+    }
   })
 
   it('says when no operator info is cached yet', () => {
@@ -167,38 +170,44 @@ describe('Arkade operator info page', () => {
     expect(changedTag.className).not.toContain('hover:bg-[var(--design-nav-background-hover)]')
   })
 
-  it('focuses review until autonomous review is chosen, and routes both actions', async () => {
+  it('offers accept at the top and bottom while a change is pending', async () => {
     trustState.operatorTrustPending = true
     infoState.data = { acceptedFields, pendingFields }
     const user = userEvent.setup()
     renderWithProviders(<ArkadeOperatorInfoPage />)
 
-    const reviewButton = screen.getByRole('button', {
-      name: 'Review changes safely in autonomous mode',
-    })
-    const acceptButton = screen.getByRole('button', {
+    expect(
+      screen.queryByRole('button', { name: 'Review changes safely in autonomous mode' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText(/Autonomous mode is on/)).toBeInTheDocument()
+
+    const acceptButtons = screen.getAllByRole('button', {
       name: 'Trust Arkade operator and accept changes',
     })
-    expect(reviewButton).toHaveFocus()
-    expect(acceptButton).toHaveAttribute('data-type', 'secondary')
-
-    await user.click(reviewButton)
-    expect(reviewMutate).toHaveBeenCalled()
-    await user.click(acceptButton)
-    expect(acceptMutate).toHaveBeenCalled()
-  })
-
-  it('does not focus review after autonomous review has started', () => {
-    trustState.operatorTrustPending = true
-    trustState.reviewingInAutonomous = true
-    infoState.data = { acceptedFields, pendingFields }
-    renderWithProviders(<ArkadeOperatorInfoPage />)
-
+    expect(acceptButtons).toHaveLength(2)
+    const leaveLinks = screen.getAllByRole('link', {
+      name: 'Leave changes pending and return to management',
+    })
+    expect(leaveLinks).toHaveLength(2)
+    const differences = screen.getByRole('heading', { name: 'Operator info differences' })
+    const previous = screen.getByRole('heading', { name: 'Previous operator info' })
     expect(
-      screen.getByRole('button', { name: 'Review changes safely in autonomous mode' }),
-    ).not.toHaveFocus()
+      acceptButtons[0].compareDocumentPosition(differences) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     expect(
-      screen.getByRole('button', { name: 'Trust Arkade operator and accept changes' }),
-    ).toBeInTheDocument()
+      previous.compareDocumentPosition(acceptButtons[1]) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    for (const button of acceptButtons) {
+      expect(button).toHaveAttribute('data-type', 'primary')
+      expect(button.querySelector('.lucide-badge-check')).not.toBeNull()
+    }
+    for (const link of leaveLinks) {
+      expect(link).toHaveAttribute('href', '/wallet/management')
+      expect(link.querySelector('.lucide-arrow-left')).not.toBeNull()
+    }
+
+    await user.click(acceptButtons[0])
+    expect(acceptMutate).toHaveBeenCalledTimes(1)
   })
 })

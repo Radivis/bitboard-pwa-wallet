@@ -439,13 +439,20 @@ feature:
         description: Pending getInfo is persisted as pending_operator_info for offline diff review while operator_trust_pending
       - id: ARK-TRUST-03
         description: >-
-          When operator trust becomes pending and the user is not already reviewing in autonomous
-          mode, navigate once per pending digest in this page load to /wallet/arkade/operator-info.
-          Leaving the page does not navigate again. A reload navigates again until they choose
-          review in autonomous mode. The page shows the full incoming operator info above the full
-          previous info, marks changed fields, and offers exactly two choices. Review changes
-          safely in autonomous mode is the default focus until they have chosen it. Trust Arkade
-          operator and accept changes stays the other choice. Accept stays on that page.
+          When operator trust becomes pending and this page load is not already reviewing that
+          digest in autonomous mode, open a blocking modal titled Operator configuration changed.
+          It explains that the operator changed its rules and review is pending, that Arkade
+          needs the operator to co-sign transactions, that unilateral exit still works without the
+          operator but costs more in fees, that Bitcoin Codex has switched to autonomous mode as a
+          safety measure, that autonomous mode stops communication with the operator so sync and
+          Arkade transactions are disabled, and that autonomous mode stays on until the new changes
+          are accepted. Opening the modal enters autonomous mode once
+          for that digest and the modal stays open after that switch. Its only button is Review
+          changes, which closes the modal and navigates to /wallet/arkade/operator-info. Leaving
+          the page does not reopen the modal. A new pending digest opens it again. The operator
+          info page does not offer review in autonomous mode. Trust Arkade operator and accept
+          changes is the primary action there, shown with Leave changes pending and return to
+          management at the top and the bottom of the page. Accept stays on that page.
       - id: ARK-TRUST-04
         description: While operator_trust_pending, exit_autonomous_mode is blocked until accept_pending_operator_config
       - id: ARK-TRUST-05
@@ -453,9 +460,10 @@ feature:
       - id: ARK-TRUST-06
         description: >-
           Session open preserves accepted cached_operator_info while operator_trust_pending (no live
-          getInfo overwrite). When persisted autonomous_mode is also true, do not navigate to the
-          operator info page. Restore a non-blocking management notice (reviewingInAutonomous) that
-          links to /wallet/arkade/operator-info. Accept stays on that page.
+          getInfo overwrite). When persisted autonomous_mode is also true, do not open the operator
+          configuration changed modal. Restore a non-blocking management notice
+          (reviewingInAutonomous) that links to /wallet/arkade/operator-info. Accept stays on that
+          page.
       - id: ARK-TRUST-07
         description: >-
           Operator sync refreshes getInfo immediately before committing an offchain snapshot.
@@ -577,12 +585,14 @@ feature:
         - page title Operator info
         - cached operator info field list when nothing is pending
         - empty copy when no operator info is cached yet
-        - when operator trust is pending, explanation and the two choices from ARK-TRUST-03, then Operator info differences (one DifferenceCard per changed setting: small centered heading, then an old column and a new column each with a small heading above the value), then Incoming operator info above Previous operator info, with changed fields marked
-        - Back to management
+        - when operator trust is pending, an explanation that autonomous mode is already on, then the action cluster, then Operator info differences (one DifferenceCard per changed setting: small centered heading, then an old column and a new column each with a small heading above the value), then Incoming operator info above Previous operator info, with changed fields marked, then the same action cluster again
+        - while a change is pending, the action cluster is Trust Arkade operator and accept changes (primary, badge-check icon) and Leave changes pending and return to management (arrow-left icon)
+        - when nothing is pending, Back to management appears above and below the cached field list
+        - when Arkade is not enabled, a single Back to management link
       - requirements:
         - Contracts ARK-TRUST-03 and ARK-TRUST-06
         - Shown only when isArkadeEnabled and current network supports Arkade
-        - Accept and review in autonomous mode run on this page
+        - Accept runs on this page. Autonomous mode is entered by the blocking modal, not by a control on this page.
     - UnilateralExitControl:
       - description: "Unilateral exit control page"
       - file: frontend/src/pages/wallet/UnilateralExitControlPage.tsx

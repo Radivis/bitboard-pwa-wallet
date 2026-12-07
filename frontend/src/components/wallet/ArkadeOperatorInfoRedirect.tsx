@@ -1,27 +1,101 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
-import { useOperatorTrustStatusQuery } from '@/hooks/useArkadeQueries'
+import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignModal } from '@/components/design/DesignModal'
+import { useOperatorTrustStatusQuery, useReviewOperatorConfigInAutonomousMutation } from '@/hooks/useArkadeQueries'
 
 export const ARKADE_OPERATOR_INFO_PATH = '/wallet/arkade/operator-info'
 
-export function ArkadeOperatorInfoRedirect() {
+export function ArkadeOperatorInfoReviewModal() {
   const navigate = useNavigate()
-  const pathname = useLocation({ select: (location) => location.pathname })
   const trustStatusQuery = useOperatorTrustStatusQuery()
-  const redirectedPendingDigestRef = useRef<string | null>(null)
+  const reviewMutation = useReviewOperatorConfigInAutonomousMutation()
+  const reviewMutate = reviewMutation.mutate
+  const requestedDigestRef = useRef<string | null>(null)
+  const [acknowledgedDigest, setAcknowledgedDigest] = useState<string | null>(null)
+  const [latchedDigest, setLatchedDigest] = useState<string | null>(null)
+  const [digestAlreadyReviewingOnArrival, setDigestAlreadyReviewingOnArrival] = useState<
+    string | null
+  >(null)
+
   const trustStatus = trustStatusQuery.data
-  const operatorTrustPending = trustStatus?.operatorTrustPending === true
   const reviewingInAutonomous = trustStatus?.reviewingInAutonomous === true
-  const pendingDigest = trustStatus?.pendingDigest
+  const pendingDigest =
+    trustStatus?.operatorTrustPending === true &&
+    trustStatus.pendingDigest != null &&
+    trustStatus.pendingDigest.length > 0
+      ? trustStatus.pendingDigest
+      : null
+
+  const arrivingAlreadyReviewing =
+    pendingDigest != null &&
+    reviewingInAutonomous &&
+    latchedDigest == null &&
+    acknowledgedDigest == null &&
+    digestAlreadyReviewingOnArrival == null
+
+  if (arrivingAlreadyReviewing) {
+    setDigestAlreadyReviewingOnArrival(pendingDigest)
+  }
+
+  const skippedBecauseAlreadyReviewing =
+    arrivingAlreadyReviewing || digestAlreadyReviewingOnArrival === pendingDigest
+  const isOpen =
+    pendingDigest != null &&
+    acknowledgedDigest !== pendingDigest &&
+    !skippedBecauseAlreadyReviewing
+
+  if (isOpen && latchedDigest !== pendingDigest) {
+    setLatchedDigest(pendingDigest)
+  }
 
   useEffect(() => {
-    if (!operatorTrustPending || reviewingInAutonomous) return
-    if (pendingDigest == null || pendingDigest.length === 0) return
-    if (redirectedPendingDigestRef.current === pendingDigest) return
-    redirectedPendingDigestRef.current = pendingDigest
-    if (pathname === ARKADE_OPERATOR_INFO_PATH) return
-    void navigate({ to: ARKADE_OPERATOR_INFO_PATH })
-  }, [navigate, operatorTrustPending, pathname, pendingDigest, reviewingInAutonomous])
+    if (!isOpen || pendingDigest == null) return
+    if (requestedDigestRef.current === pendingDigest) return
+    requestedDigestRef.current = pendingDigest
+    reviewMutate()
+  }, [isOpen, pendingDigest, reviewMutate])
 
-  return null
+  function reviewChanges() {
+    if (reviewMutation.isError) {
+      reviewMutate()
+      return
+    }
+    if (pendingDigest != null) {
+      setAcknowledgedDigest(pendingDigest)
+    }
+    setLatchedDigest(null)
+    void navigate({ to: ARKADE_OPERATOR_INFO_PATH })
+  }
+
+  return (
+    <DesignModal
+      isOpen={isOpen}
+      onOpenChange={() => {}}
+      onCancel={() => {}}
+      isBlockDismissed
+      isCloseButtonHidden
+      title="Operator configuration changed"
+      footer={
+        <DesignButton type="button" autoFocus={isOpen} onClick={reviewChanges}>
+          Review changes
+        </DesignButton>
+      }
+    >
+      <ul className="design-type-regular list-disc space-y-2 pl-5">
+        <li>The Arkade operator changed its rules. Review of those changes is pending.</li>
+        <li>Arkade requires the Arkade operator for co-signing transactions.</li>
+        <li>
+          Without the operator&apos;s collaboration, unilateral exit is still possible, but it is
+          costly in transaction fees.
+        </li>
+        <li>Bitcoin Codex has switched to autonomous mode as a safety measure.</li>
+        <li>
+          In autonomous mode there is no communication between Bitcoin Codex and the Arkade
+          operator, so sync and Arkade transactions are disabled.
+        </li>
+        <li>Autonomous mode remains active until the new operator changes are accepted.</li>
+      </ul>
+    </DesignModal>
+  )
 }

@@ -1,16 +1,22 @@
 import { describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import {
   ARKADE_OPERATOR_INFO_PATH,
-  ArkadeOperatorInfoRedirect,
+  ArkadeOperatorInfoReviewModal,
 } from '@/components/wallet/ArkadeOperatorInfoRedirect'
 
 const navigate = vi.hoisted(() => vi.fn())
-const locationState = vi.hoisted(() => ({ pathname: '/wallet/dashboard' }))
+const reviewMutate = vi.hoisted(() => vi.fn())
 const trustState = vi.hoisted(() => ({
   operatorTrustPending: true,
   reviewingInAutonomous: false,
   pendingDigest: 'digest-b' as string | undefined,
+}))
+const reviewState = vi.hoisted(() => ({
+  isError: false,
+  isPending: false,
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -18,8 +24,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   return {
     ...actual,
     useNavigate: () => navigate,
-    useLocation: (options?: { select?: (location: { pathname: string }) => unknown }) =>
-      options?.select != null ? options.select(locationState) : locationState,
   }
 })
 
@@ -32,58 +36,111 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
     },
     isLoading: false,
   }),
+  useReviewOperatorConfigInAutonomousMutation: () => ({
+    mutate: reviewMutate,
+    isPending: reviewState.isPending,
+    isError: reviewState.isError,
+  }),
 }))
 
-describe('Arkade operator info redirect', () => {
-  it('navigates once per pending digest and does not navigate again after the user leaves', () => {
+function renderModal() {
+  return renderWithProviders(<ArkadeOperatorInfoReviewModal />)
+}
+
+describe('Arkade operator info review modal', () => {
+  it('enters autonomous mode once and Review changes navigates without reopening', async () => {
     navigate.mockClear()
-    locationState.pathname = '/wallet/dashboard'
+    reviewMutate.mockClear()
     trustState.operatorTrustPending = true
     trustState.reviewingInAutonomous = false
     trustState.pendingDigest = 'digest-b'
+    reviewState.isError = false
+    const user = userEvent.setup()
 
-    const view = renderWithProviders(<ArkadeOperatorInfoRedirect />)
+    const view = renderModal()
+
+    expect(screen.getByRole('dialog', { name: 'Operator configuration changed' })).toBeInTheDocument()
+    expect(
+      screen.getByText('The Arkade operator changed its rules. Review of those changes is pending.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Arkade requires the Arkade operator for co-signing transactions.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Without the operator's collaboration, unilateral exit is still possible, but it is costly in transaction fees.",
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Bitcoin Codex has switched to autonomous mode as a safety measure.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'In autonomous mode there is no communication between Bitcoin Codex and the Arkade operator, so sync and Arkade transactions are disabled.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Autonomous mode remains active until the new operator changes are accepted.'),
+    ).toBeInTheDocument()
+    expect(reviewMutate).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+
+    trustState.reviewingInAutonomous = true
+    view.rerender(<ArkadeOperatorInfoReviewModal />)
+    expect(screen.getByRole('dialog', { name: 'Operator configuration changed' })).toBeInTheDocument()
+    expect(reviewMutate).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: 'Review changes' }))
     expect(navigate).toHaveBeenCalledTimes(1)
     expect(navigate).toHaveBeenCalledWith({ to: ARKADE_OPERATOR_INFO_PATH })
+    expect(
+      screen.queryByRole('dialog', { name: 'Operator configuration changed' }),
+    ).not.toBeInTheDocument()
 
-    locationState.pathname = '/wallet/management'
-    view.rerender(<ArkadeOperatorInfoRedirect />)
-    expect(navigate).toHaveBeenCalledTimes(1)
+    view.rerender(<ArkadeOperatorInfoReviewModal />)
+    expect(
+      screen.queryByRole('dialog', { name: 'Operator configuration changed' }),
+    ).not.toBeInTheDocument()
 
     trustState.pendingDigest = 'digest-c'
-    locationState.pathname = '/wallet/dashboard'
-    view.rerender(<ArkadeOperatorInfoRedirect />)
-    expect(navigate).toHaveBeenCalledTimes(2)
-    expect(navigate).toHaveBeenLastCalledWith({ to: ARKADE_OPERATOR_INFO_PATH })
+    trustState.reviewingInAutonomous = true
+    view.rerender(<ArkadeOperatorInfoReviewModal />)
+    expect(screen.getByRole('dialog', { name: 'Operator configuration changed' })).toBeInTheDocument()
+    expect(reviewMutate).toHaveBeenCalledTimes(2)
   })
 
-  it('does not navigate when the user is already reviewing in autonomous mode', () => {
+  it('does not open when autonomous review was already persisted', () => {
     navigate.mockClear()
-    locationState.pathname = '/wallet/management'
+    reviewMutate.mockClear()
     trustState.operatorTrustPending = true
     trustState.reviewingInAutonomous = true
     trustState.pendingDigest = 'digest-b'
+    reviewState.isError = false
 
-    const view = renderWithProviders(<ArkadeOperatorInfoRedirect />)
-    expect(navigate).not.toHaveBeenCalled()
+    renderModal()
 
-    locationState.pathname = '/wallet/dashboard'
-    view.rerender(<ArkadeOperatorInfoRedirect />)
+    expect(
+      screen.queryByRole('dialog', { name: 'Operator configuration changed' }),
+    ).not.toBeInTheDocument()
+    expect(reviewMutate).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('remembers a digest already seen on the operator info page', () => {
+  it('keeps the modal open when entering autonomous mode failed', async () => {
     navigate.mockClear()
-    locationState.pathname = ARKADE_OPERATOR_INFO_PATH
+    reviewMutate.mockClear()
     trustState.operatorTrustPending = true
     trustState.reviewingInAutonomous = false
-    trustState.pendingDigest = 'digest-seen'
+    trustState.pendingDigest = 'digest-failed'
+    reviewState.isError = true
+    const user = userEvent.setup()
 
-    const view = renderWithProviders(<ArkadeOperatorInfoRedirect />)
-    expect(navigate).not.toHaveBeenCalled()
+    renderModal()
+    expect(reviewMutate).toHaveBeenCalledTimes(1)
 
-    locationState.pathname = '/wallet/dashboard'
-    view.rerender(<ArkadeOperatorInfoRedirect />)
+    await user.click(screen.getByRole('button', { name: 'Review changes' }))
     expect(navigate).not.toHaveBeenCalled()
+    expect(reviewMutate).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('dialog', { name: 'Operator configuration changed' })).toBeInTheDocument()
   })
 })

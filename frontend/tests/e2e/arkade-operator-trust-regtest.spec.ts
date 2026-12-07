@@ -115,7 +115,38 @@ test.describe('Arkade operator trust regtest @arkade-operator-trust-regtest', ()
       `operator trust not pending after sync: ${JSON.stringify(trustStatusAfterSync)}`,
     ).toBe(true)
 
-    await expect(page).toHaveURL(/\/wallet\/arkade\/operator-info$/, { timeout: 90_000 })
+    const reviewModal = page.getByRole('dialog', { name: 'Operator configuration changed' })
+    await expect(reviewModal).toBeVisible({ timeout: 90_000 })
+    await expect(
+      reviewModal.getByText(
+        'The Arkade operator changed its rules. Review of those changes is pending.',
+      ),
+    ).toBeVisible()
+    await expect(
+      reviewModal.getByText('Arkade requires the Arkade operator for co-signing transactions.'),
+    ).toBeVisible()
+    await expect(
+      reviewModal.getByText(
+        "Without the operator's collaboration, unilateral exit is still possible, but it is costly in transaction fees.",
+      ),
+    ).toBeVisible()
+    await expect(
+      reviewModal.getByText('Bitcoin Codex has switched to autonomous mode as a safety measure.'),
+    ).toBeVisible()
+    await expect(
+      reviewModal.getByText(
+        'In autonomous mode there is no communication between Bitcoin Codex and the Arkade operator, so sync and Arkade transactions are disabled.',
+      ),
+    ).toBeVisible()
+    await expect(
+      reviewModal.getByText(
+        'Autonomous mode remains active until the new operator changes are accepted.',
+      ),
+    ).toBeVisible()
+    await reviewModal.getByRole('button', { name: 'Review changes' }).click()
+
+    await expect(page).toHaveURL(/\/wallet\/arkade\/operator-info$/, { timeout: 30_000 })
+    await expect(reviewModal).not.toBeVisible()
     await expect(page.getByRole('heading', { name: 'Operator info' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Operator info differences' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Incoming operator info' })).toBeVisible()
@@ -186,9 +217,12 @@ test.describe('Arkade operator trust regtest @arkade-operator-trust-regtest', ()
         .getByText('Changed'),
     ).toBeVisible()
 
-    await page
-      .getByRole('button', { name: 'Review changes safely in autonomous mode' })
-      .click()
+    await expect(
+      page.getByRole('button', { name: 'Review changes safely in autonomous mode' }),
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole('button', { name: 'Trust Arkade operator and accept changes' }),
+    ).toHaveCount(2)
 
     await goToArkadeManagementPanel(page)
     await expect(page.getByTestId('arkade-operator-trust-review-banner')).toBeVisible({
@@ -219,6 +253,7 @@ test.describe('Arkade operator trust regtest @arkade-operator-trust-regtest', ()
     await goToArkadeManagementPanel(page)
 
     await expect(page).not.toHaveURL(/\/wallet\/arkade\/operator-info$/)
+    await expect(page.getByRole('dialog', { name: 'Operator configuration changed' })).toHaveCount(0)
     await expect(page.getByTestId('arkade-operator-trust-review-banner')).toBeVisible({
       timeout: 30_000,
     })
@@ -231,7 +266,10 @@ test.describe('Arkade operator trust regtest @arkade-operator-trust-regtest', ()
       .getByRole('link', { name: 'Review operator info' })
       .click()
     await expect(page).toHaveURL(/\/wallet\/arkade\/operator-info$/, { timeout: 30_000 })
-    await page.getByRole('button', { name: 'Trust Arkade operator and accept changes' }).click()
+    await page
+      .getByRole('button', { name: 'Trust Arkade operator and accept changes' })
+      .first()
+      .click()
 
     await goToArkadeManagementPanel(page)
     await expect(page.getByTestId('arkade-operator-trust-review-banner')).not.toBeVisible({
