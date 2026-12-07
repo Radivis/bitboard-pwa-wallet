@@ -44,6 +44,7 @@ export function DesignButton({
       data-selected={showSelected ? 'true' : undefined}
       className={cn(
         designPillClassName,
+        'h-auto min-h-12 max-w-[320px] py-3 text-center whitespace-normal',
         designTypeClassName.button,
         designFocusClassName,
         appearanceClassName[appearance],
