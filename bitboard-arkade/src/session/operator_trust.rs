@@ -55,21 +55,9 @@ impl ArkadeSession {
         let pending = self.wallet_db.pending_operator_info().ok_or_else(|| {
             ArkWasmError::Snapshot("pending operator info missing while trust is pending".into())
         })?;
-        if self.autonomous_mode() {
-            self.exit_autonomous_mode_for_trust_accept().await?;
-        }
-        self.client
-            .refresh_server_info()
-            .await
-            .map_err(ArkWasmError::Client)?;
-        let live_server_info = self.client.server_info_snapshot()?;
-        if pending.digest != live_server_info.digest {
-            self.stage_operator_trust_from_server_info(&live_server_info);
-            return Err(ArkWasmError::OperatorTrustPendingDigestChanged);
-        }
         self.wallet_db.set_cached_operator_info(pending);
         self.wallet_db.clear_operator_trust_state();
-        self.sync_with_operator().await
+        self.exit_autonomous_mode().await
     }
 
     pub async fn review_operator_config_in_autonomous_mode(&self) -> ArkResult<()> {
@@ -80,15 +68,6 @@ impl ArkadeSession {
         }
         self.enter_autonomous_mode().await?;
         Ok(())
-    }
-
-    pub(crate) async fn exit_autonomous_mode_for_trust_accept(&self) -> ArkResult<()> {
-        if !self.autonomous_mode() {
-            return Ok(());
-        }
-        self.set_autonomous_mode(false);
-        self.refresh_operator_info_after_leaving_autonomous(false)
-            .await
     }
 
     pub(crate) fn stage_operator_trust_from_server_info(

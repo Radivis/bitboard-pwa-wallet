@@ -603,10 +603,14 @@ const arkadeService: ArkadeService = {
   },
 
   async exitAutonomousMode(): Promise<void> {
-    const result = (await invokeWasmArkade((wasmModule) =>
-      wasmModule.arkade_exit_autonomous_mode(),
-    )) as ArkadeOperatorSyncResult
-    await flushSdkPersistenceNowOrThrow()
+    let result: ArkadeOperatorSyncResult
+    try {
+      result = (await invokeWasmArkade((wasmModule) =>
+        wasmModule.arkade_exit_autonomous_mode(),
+      )) as ArkadeOperatorSyncResult
+    } finally {
+      await flushSdkPersistenceNowOrThrow()
+    }
     const followUp = backgroundWorkAfterLeavingAutonomousMode({
       discoveryWasDeferred: discoveryDeferredUntilAutonomousEnds,
       fullReconcileWasDeferred: fullReconcileDeferredUntilAutonomousEnds,
@@ -646,10 +650,14 @@ const arkadeService: ArkadeService = {
   },
 
   async acceptPendingOperatorConfig(): Promise<void> {
-    const result = (await invokeWasmArkade((wasmModule) =>
-      wasmModule.arkade_accept_pending_operator_config(),
-    )) as ArkadeOperatorSyncResult
-    await flushSdkPersistenceNowOrThrow()
+    let result: ArkadeOperatorSyncResult
+    try {
+      result = (await invokeWasmArkade((wasmModule) =>
+        wasmModule.arkade_accept_pending_operator_config(),
+      )) as ArkadeOperatorSyncResult
+    } finally {
+      await flushSdkPersistenceNowOrThrow()
+    }
     scheduleBackgroundFullFromSyncResult(result ?? {})
   },
 

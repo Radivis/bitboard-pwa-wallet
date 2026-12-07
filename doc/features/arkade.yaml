@@ -458,9 +458,12 @@ feature:
           changes is the primary action there, shown with Leave changes pending and return to
           management at the top and the bottom of the page. Accept stays on that page.
       - id: ARK-TRUST-04
-        description: While operator_trust_pending, exit_autonomous_mode is blocked until accept_pending_operator_config
+        description: While operator_trust_pending, exit_autonomous_mode is blocked. The Management switch stays unable to turn autonomous mode off
       - id: ARK-TRUST-05
-        description: accept_pending_operator_config refreshes live getInfo, promotes pending only when pending.digest matches live digest, otherwise re-stages pending and keeps operator_trust_pending for operator info page review
+        description: >-
+          Accept copies pending_operator_info into cached_operator_info and clears
+          operator_trust_pending. It does not call getInfo. If that write fails, autonomous mode
+          stays on and the pending review stays in place
       - id: ARK-TRUST-06
         description: >-
           Session open preserves accepted cached_operator_info while operator_trust_pending (no live
@@ -474,6 +477,18 @@ feature:
           When that digest must not be persisted, the snapshot and accepted operator cache are not
           written and pending trust is staged. Background full reconcile reports operatorTrustPending
           instead of success, and the host keeps any existing reconcile warning.
+      - id: ARK-TRUST-08
+        description: >-
+          After a successful accept, the wallet calls the normal exit_autonomous_mode. The
+          Management switch uses that same exit once trust is no longer pending. Exit turns
+          autonomous mode off and then syncs, including refresh_server_info. Accept has no refresh
+          of its own. If autonomous mode is already off, exit does not sync; the dashboard poll does
+      - id: ARK-TRUST-09
+        description: >-
+          A failed exit sync leaves the consented info accepted and autonomous mode off, including
+          after reload. The next successful sync stages a newer live digest as pending, does not
+          overwrite the accepted cache, and does not persist an offchain snapshot. The review modal
+          opens for that new digest
     operator_proxy:
       - id: ARK-PROXY-01
         description: The hosted operator proxy answers 404 Unknown network for a network path segment that is not one of its own upstream keys, including inherited object keys such as __proto__ and constructor, and makes no upstream request
