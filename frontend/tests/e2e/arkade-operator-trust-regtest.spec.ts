@@ -9,9 +9,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { prepareOperatorTrustBaseline } from './helpers/arkade-regtest-scenarios'
 import {
   applyRegtestOperatorConfigTrustMismatch,
+  ensureRegtestOperatorTrustBaseline,
   OPERATOR_TRUST_REGTEST_BASELINE,
   OPERATOR_TRUST_REGTEST_MISMATCH,
-  restartArkadeOperator,
 } from './helpers/regtest'
 import {
   triggerArkadeRailSync,
@@ -70,7 +70,7 @@ test.describe('Arkade operator trust regtest @arkade-operator-trust-regtest', ()
       process.env.VITE_E2E_ARKADE_REGTEST !== 'true',
       'Run with VITE_E2E_ARKADE_REGTEST=true (npm run test:e2e:arkade-regtest-operator-trust).',
     )
-    await restartArkadeOperator()
+    await ensureRegtestOperatorTrustBaseline()
   })
 
   test('E2E-ARK-REG-06 operator trust review in autonomous mode then accept', async ({
@@ -109,14 +109,23 @@ test.describe('Arkade operator trust regtest @arkade-operator-trust-regtest', ()
     await triggerArkadeRailSync(page, 120_000)
     await expectArkadeOperatorSyncSucceeded(page)
 
-    const trustStatusAfterSync = await readOperatorTrustStatusForE2e(page)
-    expect(
-      trustStatusAfterSync.operatorTrustPending,
-      `operator trust not pending after sync: ${JSON.stringify(trustStatusAfterSync)}`,
-    ).toBe(true)
+    await expect(async () => {
+      const trustStatusAfterSync = await readOperatorTrustStatusForE2e(page)
+      expect(
+        trustStatusAfterSync.operatorTrustPending,
+        `operator trust not pending after sync (live digest ${mismatchInfo.digest}): ${JSON.stringify(trustStatusAfterSync)}`,
+      ).toBe(true)
+    }).toPass({ timeout: 30_000 })
 
     const reviewModal = page.getByRole('dialog', { name: 'Operator configuration changed' })
     await expect(reviewModal).toBeVisible({ timeout: 90_000 })
+    await expect(async () => {
+      const trustStatusWhileReviewing = await readOperatorTrustStatusForE2e(page)
+      expect(
+        trustStatusWhileReviewing.reviewingInAutonomous,
+        `review stays disabled until autonomous mode is on: ${JSON.stringify(trustStatusWhileReviewing)}`,
+      ).toBe(true)
+    }).toPass({ timeout: 90_000 })
     await expect(
       reviewModal.getByText(
         'The Arkade operator changed its rules. Review of those changes is pending.',
@@ -147,7 +156,7 @@ test.describe('Arkade operator trust regtest @arkade-operator-trust-regtest', ()
 
     await expect(page).toHaveURL(/\/wallet\/arkade\/operator-info$/, { timeout: 30_000 })
     await expect(reviewModal).not.toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Operator info' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Operator info', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Operator info differences' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Incoming operator info' })).toBeVisible()
     const differencesHeading = page.getByRole('heading', { name: 'Operator info differences' })
