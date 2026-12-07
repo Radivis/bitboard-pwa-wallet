@@ -1,6 +1,6 @@
 # Persistence architecture overview
 
-Bitboard stores durable state in **SQLite over OPFS** (Origin Private File System), not IndexedDB. Sensitive wallet data is encrypted at rest; WASM workers hold ephemeral runtime state that is flushed back to SQLite through per-rail lifecycle orchestrators.
+Bitcoin Codex stores durable state in **SQLite over OPFS** (Origin Private File System), not IndexedDB. Sensitive wallet data is encrypted at rest; WASM workers hold ephemeral runtime state that is flushed back to SQLite through per-rail lifecycle orchestrators.
 
 This folder documents **what** is persisted, **where**, and **how** reads and writes are coordinated. For rail load/sync/save orchestration, see [wallet rail lifecycle](../wallet-rail-lifecycle.md). For application-wide data flow, see [application architecture](../../doc/ARCHITECTURE.md).
 
@@ -53,7 +53,7 @@ There is **no IndexedDB fallback**. If OPFS or SQLite is unavailable, the app sh
 
 ### 1. Encrypted wallet secrets (`wallet_secrets`)
 
-The `wallet_secrets` row holds two ciphertexts, both encrypted with the user's wallet password (Argon2id + AES-256-GCM): the mnemonic, and a JSON payload (`WalletSecretsPayload`). Descriptor strings in that payload are public (xpub with key origin and checksum). The mnemonic is what spends. All rail-specific secrets for a Bitboard wallet share the payload blob:
+The `wallet_secrets` row holds two ciphertexts, both encrypted with the user's wallet password (Argon2id + AES-256-GCM): the mnemonic, and a JSON payload (`WalletSecretsPayload`). Descriptor strings in that payload are public (xpub with key origin and checksum). The mnemonic is what spends. All rail-specific secrets for a Bitcoin Codex wallet share the payload blob:
 
 ```typescript
 interface WalletSecretsPayload {

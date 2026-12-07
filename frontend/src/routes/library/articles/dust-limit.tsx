@@ -78,7 +78,7 @@ export const article: LibraryArticle = {
 
       <ArticleSection title="How Bitcoin Codex Handles This">
         <p>
-          Bitboard uses one floor, <strong>546 sats</strong>, for send previews and the Lab. That
+          Bitcoin Codex uses one floor, <strong>546 sats</strong>, for send previews and the Lab. That
           matches the stricter legacy limit, so a payment that clears it also clears the lower
           SegWit and Taproot thresholds at the default relay rate. Lab random transactions draw an
           amount from a log-normal distribution. A draw below this floor is discarded and rolled

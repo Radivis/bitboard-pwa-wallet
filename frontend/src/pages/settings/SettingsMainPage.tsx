@@ -111,7 +111,7 @@ export function SettingsMainPage() {
         <InfomodeWrapper
           infoId="settings-address-type-card"
           infoTitle="Address type"
-          infoText="This setting controls how Bitboard derives new receiving addresses from your seed—Taproot (BIP86) versus SegWit (BIP84). Both are standard and secure; they produce different address shapes. Changing it does not delete money you already received on the other style, but day-to-day you usually stick to one type for simplicity."
+          infoText="This setting controls how Bitcoin Codex derives new receiving addresses from your seed—Taproot (BIP86) versus SegWit (BIP84). Both are standard and secure; they produce different address shapes. Changing it does not delete money you already received on the other style, but day-to-day you usually stick to one type for simplicity."
           className="rounded-xl"
         >
           <DesignCard>

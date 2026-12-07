@@ -397,7 +397,7 @@ export function ReceivePage() {
             <InfomodeWrapper
               infoId="receive-generate-new-address-button"
               infoTitle="Generate new address"
-              infoText="When you tap this, Bitboard advances an internal index and derives the next unused address from your wallet’s master key along the standard path for your address type (BIP86 for Taproot, BIP84 for SegWit). Nothing is “random” in the sense of losing it later: the new address is the next slot in a deterministic list, so your seed phrase can always recreate every address you have ever generated, in order. Older addresses you already shared still receive funds; generating a new one is mainly for privacy and for keeping track of separate payments."
+              infoText="When you tap this, Bitcoin Codex advances an internal index and derives the next unused address from your wallet’s master key along the standard path for your address type (BIP86 for Taproot, BIP84 for SegWit). Nothing is “random” in the sense of losing it later: the new address is the next slot in a deterministic list, so your seed phrase can always recreate every address you have ever generated, in order. Older addresses you already shared still receive funds; generating a new one is mainly for privacy and for keeping track of separate payments."
             >
               <DesignButton
                 appearance={buttonEmphasis.generate}

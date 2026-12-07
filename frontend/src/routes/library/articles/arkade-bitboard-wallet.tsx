@@ -15,7 +15,7 @@ export const article: LibraryArticle = {
       <ArticleSection title="In a Nutshell">
         <p>
           Arkade is an offchain Bitcoin layer using <strong>virtual balance units (VTXOs)</strong>.
-          Bitboard uses the same BIP39 mnemonic as your on-chain wallet, but Arkade addresses (
+          Bitcoin Codex uses the same BIP39 mnemonic as your on-chain wallet, but Arkade addresses (
           <code className="design-type-addresses">ark1</code> / <code className="design-type-addresses">tark1</code>) are
           separate from your <code className="design-type-addresses">bc1</code> receive address.
         </p>
@@ -61,7 +61,7 @@ export const article: LibraryArticle = {
 
       <ArticleSection title="Delegator">
         <p>
-          VTXOs expire unless renewed. Bitboard can use a Fulmine delegator (per network) so
+          VTXOs expire unless renewed. Bitcoin Codex can use a Fulmine delegator (per network) so
           renewal runs while the app is closed. The delegator only submits presigned renewals—it
           never holds your mnemonic. Details in{' '}
           <ArticleLink slug="arkade-vtxo-expiry">VTXO expiry and renewal</ArticleLink>.

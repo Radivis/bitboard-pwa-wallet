@@ -2,7 +2,7 @@
 
 Bitcoin Esplora API client library. Supports plaintext, TLS and Onion servers. Blocking or async.
 
-## Bitboard fork
+## Bitcoin Codex fork
 
 Vendored from [bitcoindevkit/rust-esplora-client](https://github.com/bitcoindevkit/rust-esplora-client) (`release/0.12.x` lineage), applied via `[patch.crates-io]` in the workspace root `Cargo.toml`. Rationale is noted in the workspace `Cargo.toml` comment.
 

@@ -54,8 +54,8 @@ export const article: LibraryArticle = {
 
       <ArticleSection title="How Bitcoin Codex Handles This">
         <p>
-          Bitboard uses <strong>Nostr Wallet Connect</strong> so you can link a Lightning wallet
-          that speaks NIP-47 without Bitboard holding your Lightning keys. Understanding Nostr helps
+          Bitcoin Codex uses <strong>Nostr Wallet Connect</strong> so you can link a Lightning wallet
+          that speaks NIP-47 without Bitcoin Codex holding your Lightning keys. Understanding Nostr helps
           you reason about what the connection string does and why relays appear in the URI.
         </p>
       </ArticleSection>

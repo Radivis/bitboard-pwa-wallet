@@ -1,6 +1,6 @@
 # Lightning persistence
 
-Lightning in Bitboard uses **NWC (Nostr Wallet Connect)**. Connection secrets and cached operator snapshots live in encrypted wallet secrets; the UI store keeps connection selection and invoices in plaintext settings.
+Lightning in Bitcoin Codex uses **NWC (Nostr Wallet Connect)**. Connection secrets and cached operator snapshots live in encrypted wallet secrets; the UI store keeps connection selection and invoices in plaintext settings.
 
 The `bitboard-lightning` WASM crate has **no wallet persistence** — it only exposes helpers such as `generate_node_id()` from LDK `KeysManager` (`bitboard-lightning/src/lib.rs`).
 

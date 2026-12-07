@@ -107,10 +107,10 @@ export function WalletUnlock({
       <>
         <DialogDescription>
           {variant === 'setup'
-            ? 'Enter your Bitboard app password to unlock an existing wallet before you add or import another.'
+            ? 'Enter your Bitcoin Codex app password to unlock an existing wallet before you add or import another.'
             : walletName
-              ? `Enter your Bitboard app password to unlock "${walletName}".`
-              : 'Enter your Bitboard app password to unlock your wallet.'}
+              ? `Enter your Bitcoin Codex app password to unlock "${walletName}".`
+              : 'Enter your Bitcoin Codex app password to unlock your wallet.'}
         </DialogDescription>
 
         <form
@@ -123,13 +123,13 @@ export function WalletUnlock({
           className="space-y-4"
         >
           <div className="space-y-2">
-            <Label htmlFor="unlock-password">Bitboard app password</Label>
+            <Label htmlFor="unlock-password">Bitcoin Codex app password</Label>
             <PasswordInput
               id="unlock-password"
               passwordKind="app"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your Bitboard app password"
+              placeholder="Enter your Bitcoin Codex app password"
               disabled={unlockMutation.isPending}
               autoFocus
             />

@@ -12,7 +12,7 @@ const RAIL_ICON_MARK: Record<ReceiveRail, { selector: string; mark: string }> = 
 
 describe('ReceiveQrCode', () => {
   it.each(Object.keys(RAIL_ICON_MARK) as ReceiveRail[])(
-    'centers the %s rail icon and does not embed the Bitboard logo',
+    'centers the %s rail icon and does not embed the Bitcoin Codex logo',
     (rail) => {
       const { container } = render(<ReceiveQrCode value={`${rail}:payload`} rail={rail} />)
       const railIcon = screen.getByTestId('receive-qr-rail-icon')

@@ -294,7 +294,7 @@ index dc00adf..96e5f9b 100644
  export const ROOT = join(here, '..');
  const BASE = join(ROOT, 'docker', 'compose.base.yml');
  const ARK = join(ROOT, 'docker', 'compose.ark.yml');
-+// Bitboard parent repo (typical submodule layout): ../docker/arkade-regtest.override.yml
++// Bitcoin Codex parent repo (typical submodule layout): ../docker/arkade-regtest.override.yml
 +const PARENT_OVERRIDE = join(ROOT, '..', 'docker', 'arkade-regtest.override.yml');
  
  function baseArgs(profiles = []) {
@@ -489,7 +489,7 @@ index 687eaad..623a533 100644
 -export function dockerExec(container, argv, opts = {}) {
 -  return docker(['exec', container, ...argv], opts);
 +// Run a command inside a container by logical name: `docker exec <container> <argv...>`.
-+// When ARKADE_REGTEST_CONTAINER_PREFIX is set (Bitboard .env.regtest), matches
++// When ARKADE_REGTEST_CONTAINER_PREFIX is set (Bitcoin Codex .env.regtest), matches
 +// docker/arkade-regtest.override.yml container_name values.
 +export function resolveContainerName(logicalName) {
 +  const prefix = process.env.ARKADE_REGTEST_CONTAINER_PREFIX || '';

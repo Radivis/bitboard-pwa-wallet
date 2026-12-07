@@ -1,5 +1,5 @@
 #!/bin/bash
-# Apply Bitboard-specific patches to the arkade-regtest submodule after
+# Apply Bitcoin Codex-specific patches to the arkade-regtest submodule after
 # `git submodule update`. Safe to run multiple times (idempotent checks).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,12 +22,12 @@ compose_has_parent_override() {
 
 if ! compose_has_parent_override; then
   if [[ ! -f "$PATCH" ]]; then
-    echo "ERROR: missing Bitboard patch file at $PATCH"
+    echo "ERROR: missing Bitcoin Codex patch file at $PATCH"
     exit 1
   fi
-  echo "Applying Bitboard patches to arkade-regtest submodule..."
+  echo "Applying Bitcoin Codex patches to arkade-regtest submodule..."
   if ! (cd "$REGTEST" && git apply --check "$PATCH" 2>/dev/null); then
-    echo "ERROR: Bitboard patch does not apply cleanly to regtest submodule."
+    echo "ERROR: Bitcoin Codex patch does not apply cleanly to regtest submodule."
     echo "       Update scripts/patches/arkade-regtest-bitboard.patch or bump the submodule commit."
     exit 1
   fi
@@ -35,8 +35,8 @@ if ! compose_has_parent_override; then
 fi
 
 if ! compose_has_parent_override; then
-  echo "ERROR: compose.mjs missing Bitboard PARENT_OVERRIDE patch after apply."
+  echo "ERROR: compose.mjs missing Bitcoin Codex PARENT_OVERRIDE patch after apply."
   exit 1
 fi
 
-echo "arkade-regtest Bitboard patches present (compose override + container prefix)."
+echo "arkade-regtest Bitcoin Codex patches present (compose override + container prefix)."

@@ -15,7 +15,7 @@ export function AboutSection({ matrixPaused, onMatrixPauseToggle }: AboutSection
       <div className="grid md:grid-cols-2 gap-12 items-center">
         <div>
           <p className="text-lg text-gray-300 leading-relaxed mb-6">
-            Bitboard is designed to take you <span className="text-matrix italic">from zero to clarity</span>. Start
+            Bitcoin Codex is designed to take you <span className="text-matrix italic">from zero to clarity</span>. Start
             instantly in your browser, then seamlessly install it as a native mobile app. Your journey to self-custody
             and Bitcoin mastery starts here!
           </p>

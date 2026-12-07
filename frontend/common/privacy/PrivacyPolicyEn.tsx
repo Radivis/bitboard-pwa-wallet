@@ -13,9 +13,9 @@ export function PrivacyPolicyEn() {
     <>
       <h1>Privacy Policy</h1>
       <p>
-        This privacy policy covers both the Bitboard marketing website (landing page) and the Bitboard
-        Wallet web app (Progressive Web App, “PWA”) as a single document. Sections below explain what
-        applies to the website vs the app.
+        This privacy policy covers both the Bitcoin Codex marketing website (landing page) and the
+        Bitcoin Codex web app (Progressive Web App, “PWA”) as a single document. Sections below explain
+        what applies to the website vs the app.
       </p>
 
       <h2>1. Controller</h2>
@@ -34,7 +34,7 @@ export function PrivacyPolicyEn() {
 
       <h2>2. Hosting</h2>
       <p>
-        The landing page and the Bitboard app are delivered via <strong>Vercel</strong> (
+        The landing page and the Bitcoin Codex app are delivered via <strong>Vercel</strong> (
         <strong>Vercel Inc.</strong>, USA) as a hosting and edge platform.
       </p>
       <p>
@@ -83,9 +83,9 @@ export function PrivacyPolicyEn() {
 
       <h2>4. Wallet app (PWA)</h2>
       <p>
-        The Bitboard app is an integrated Bitcoin learning platform that combines practical wallet
+        The Bitcoin Codex app is an integrated Bitcoin learning platform that combines practical wallet
         management, safe experimentation in the Lab, and a knowledge base (Library) about Bitcoin and
-        Lightning. Bitboard <strong>does not operate a wallet backend</strong> that stores your keys,
+        Lightning. Bitcoin Codex <strong>does not operate a wallet backend</strong> that stores your keys,
         descriptors, or balances: wallet logic and encryption run in your browser, and sensitive app
         data stays on your device.
       </p>
@@ -122,7 +122,7 @@ export function PrivacyPolicyEn() {
       </p>
       <p>
         Use this only if you understand that you need a seed phrase backup or a signed wallet export
-        to recover funds — Bitboard cannot restore deleted local data for you. You can also remove
+        to recover funds — Bitcoin Codex cannot restore deleted local data for you. You can also remove
         local data by clearing site or app data for this origin in your browser; using the in-app
         control is still <strong>strongly recommended</strong> for clear scope and step-by-step
         confirmations.
@@ -206,8 +206,8 @@ export function PrivacyPolicyEn() {
         the server side the provider sees your requests in the clear.{' '}
         <strong>Protocol-level anonymization measures</strong> (for example compact block filters
         that would let your device match chain data locally instead of asking the server per
-        address) are <strong>not</strong> part of Esplora, and Bitboard does not currently layer
-        any such mitigation on top. The <strong>Bitboard wallet itself cannot influence this</strong>;
+        address) are <strong>not</strong> part of Esplora, and Bitcoin Codex does not currently layer
+        any such mitigation on top. The <strong>Bitcoin Codex wallet itself cannot influence this</strong>;
         your choice of endpoint and any additional protections (e.g. an Esplora server you run
         yourself, access via Tor) are up to you.
       </p>
@@ -218,7 +218,7 @@ export function PrivacyPolicyEn() {
         under <strong>Settings → Features</strong> on <strong>mainnet</strong> and{' '}
         <strong>signet</strong>. It lets you hold and move Bitcoin as <strong>virtual balance units
         (VTXOs)</strong> through an <strong>Arkade operator</strong> (also called an ASP — Ark
-        Service Provider) instead of broadcasting every payment on-chain immediately. Bitboard{' '}
+        Service Provider) instead of broadcasting every payment on-chain immediately. Bitcoin Codex{' '}
         <strong>does not custody Arkade funds</strong> and <strong>does not operate an Arkade wallet
         backend</strong> on its servers; Arkade logic runs in your browser like the rest of the
         wallet. Arkade receive identifiers (<code>ark1</code> / <code>tark1</code>) are{' '}
@@ -230,7 +230,7 @@ export function PrivacyPolicyEn() {
         public operators at <strong>arkade.computer</strong> (mainnet),{' '}
         <strong>signet.arkade.sh</strong> (signet), and <strong>mutinynet.arkade.sh</strong> (mutinynet). The operator processes requests needed for
         balance and VTXO sync, Arkade-to-Arkade sends, boarding funds into Arkade, and collaborative
-        exits back to on-chain Bitcoin. Bitboard <strong>does not operate</strong> the Arkade operator.
+        exits back to on-chain Bitcoin. Bitcoin Codex <strong>does not operate</strong> the Arkade operator.
       </p>
       <p>
         From a privacy perspective, the operator can see <strong>connection metadata</strong> (such as
@@ -271,12 +271,12 @@ export function PrivacyPolicyEn() {
         <strong>usage patterns</strong> (for example when your wallet is inactive).
       </p>
       <p>
-        Bitboard <strong>does not currently operate a production delegator service</strong>. Default app
-        builds ship <strong>without</strong> a Bitboard delegator URL; if you renew VTXOs while the app
+        Bitcoin Codex <strong>does not currently operate a production delegator service</strong>. Default app
+        builds ship <strong>without</strong> a Bitcoin Codex delegator URL; if you renew VTXOs while the app
         is open, that uses your <strong>direct connection to the Arkade operator</strong>. Some
         deployments may point the app at a <strong>third-party</strong> delegator via build-time
         configuration; that party&apos;s privacy practices are <strong>not</strong> controlled by
-        Bitboard.
+        Bitcoin Codex.
       </p>
       <p>
         Arkade SDK state — VTXOs, contracts, boarding UTXOs, and Arkade transaction history — is stored
@@ -296,11 +296,11 @@ export function PrivacyPolicyEn() {
       <p>
         <strong>Bark</strong> is a second, <strong>optional</strong> offchain payment layer based on
         the Ark protocol. The Bark wallet software and the Bark Ark servers are developed and operated
-        by <strong>Second</strong>, not by Bitboard. Bark is <strong>off by default</strong>. You can turn it on under <strong>Settings → Features</strong>{' '}
+        by <strong>Second</strong>, not by Bitcoin Codex. Bark is <strong>off by default</strong>. You can turn it on under <strong>Settings → Features</strong>{' '}
         for <strong>mainnet</strong> and <strong>signet</strong>; turning it on asks you to acknowledge
         that the feature is new and that mainnet amounts should stay very small. Like Arkade, Bark holds
         Bitcoin as <strong>VTXOs</strong>, but Bark balances, VTXOs, and history are{' '}
-        <strong>separate</strong> from your on-chain wallet and from Arkade. Bitboard{' '}
+        <strong>separate</strong> from your on-chain wallet and from Arkade. Bitcoin Codex{' '}
         <strong>does not custody Bark funds</strong> and <strong>does not operate a Bark backend</strong>:
         the Bark wallet library runs in your browser, and its keys are derived on your device from your
         wallet&apos;s recovery phrase.
@@ -313,7 +313,7 @@ export function PrivacyPolicyEn() {
         that Bark uses as its own chain source (<strong>mempool.second.tech</strong> on mainnet,{' '}
         <strong>esplora.signet.2nd.dev</strong> on signet). These endpoints are fixed in the app and
         cannot be changed in Settings. For its own chain queries, Bark does <strong>not</strong> use
-        the Esplora server you configure under Settings (Section 5). Bitboard{' '}
+        the Esplora server you configure under Settings (Section 5). Bitcoin Codex{' '}
         <strong>does not operate</strong> either service. The app contacts them after unlock, when you
         sync manually, on the periodic sync interval (if you enable it for Bark), and when you receive,
         send, board, or exit with Bark.
@@ -323,9 +323,9 @@ export function PrivacyPolicyEn() {
         routed through the hosted Vercel proxy. Your browser contacts Second&apos;s servers{' '}
         <strong>directly</strong>, so <strong>Second can see your IP address</strong> and usual
         connection metadata (such as TLS and timing); Vercel does not see this traffic. With every
-        request to the Ark server, the app also sends an <strong>app identifier including the Bitboard
+        request to the Ark server, the app also sends an <strong>app identifier including the Bitcoin Codex
         version</strong> (<code>bitboard/</code> followed by the version number), which tells Second
-        that the request comes from Bitboard.
+        that the request comes from Bitcoin Codex.
       </p>
       <p>
         From a privacy perspective, the Bark Ark server can build a <strong>Bark activity profile</strong>{' '}
@@ -372,14 +372,14 @@ export function PrivacyPolicyEn() {
 
       <h2>8. Nostr Wallet Connect (NWC)</h2>
       <p>
-        For Lightning, Bitboard uses <strong>Nostr Wallet Connect (NWC)</strong> — a standard way to
-        link an <strong>existing</strong> Lightning wallet you already use. Bitboard does not hold your
+        For Lightning, Bitcoin Codex uses <strong>Nostr Wallet Connect (NWC)</strong> — a standard way to
+        link an <strong>existing</strong> Lightning wallet you already use. Bitcoin Codex does not hold your
         Lightning funds on the operator’s servers.
       </p>
       <p>
         When you use NWC, <strong>metadata and operationally necessary content</strong> may be
         processed via <strong>Nostr relays you choose or that your connected wallet specifies</strong>,
-        and by the <strong>operator of the connected Lightning infrastructure</strong>. Bitboard
+        and by the <strong>operator of the connected Lightning infrastructure</strong>. Bitcoin Codex
         operates <strong>neither</strong> its own Nostr relays <strong>nor</strong> Lightning
         infrastructure for your payments.
       </p>
@@ -416,7 +416,7 @@ export function PrivacyPolicyEn() {
         rewritten to this public form once, the next time that wallet is unlocked.
       </p>
       <p>
-        Bitboard additionally offers a <strong>near-zero security mode</strong> in which sensitive
+        Bitcoin Codex additionally offers a <strong>near-zero security mode</strong> in which sensitive
         material is technically stored in encrypted form, but the session key used for this is
         wrapped with a <strong>publicly documented placeholder password</strong>. This mode
         therefore <strong>does not provide meaningful at-rest protection</strong> and is intended
@@ -496,7 +496,7 @@ export function PrivacyPolicyEn() {
 
       <h2>12. Recipients and categories of recipients</h2>
       <p>
-        Beyond Bitboard itself as controller, personal data may — depending on how you use the
+        Beyond Bitcoin Codex itself as controller, personal data may — depending on how you use the
         website and the app — be processed by the following categories of recipients:
       </p>
       <ul className="list-disc space-y-2 pl-5">
@@ -534,7 +534,7 @@ export function PrivacyPolicyEn() {
         <li>
           <strong>VTXO delegator operator(s) (optional):</strong> only when a delegator URL is
           configured in the build you use; in default and current production posture this is{' '}
-          <strong>not</strong> Bitboard.
+          <strong>not</strong> Bitcoin Codex.
         </li>
         <li>
           <strong>Second (Bark):</strong> the operator of the Bark Ark server and of the block-explorer
@@ -554,7 +554,7 @@ export function PrivacyPolicyEn() {
         </li>
       </ul>
       <p>
-        Bitboard does not sell personal data and does not pass it on to third parties beyond what is
+        Bitcoin Codex does not sell personal data and does not pass it on to third parties beyond what is
         necessary for the purposes described above.
       </p>
 
@@ -572,7 +572,7 @@ export function PrivacyPolicyEn() {
         (including <strong>/fee-estimates</strong> calls when you use on-chain Send), allowlisted fiat
         spot-ticker APIs when you use fiat denomination on mainnet, public test faucets, Arkade
         operators and optional VTXO delegators, Second&apos;s Bark services (including your IP address
-        and the Bitboard app identifier) in connection with requests you initiate, and
+        and the Bitcoin Codex app identifier) in connection with requests you initiate, and
         NWC/Lightning third parties in connection with requests you initiate; HTTP metadata processed
         by Vercel when you use the hosted app’s <code>/api/esplora</code>, <code>/api/fiat-rates</code>,{' '}
         <code>/api/faucet</code>, or <code>/api/arkade/operator</code> proxies; and contact data
@@ -592,7 +592,7 @@ export function PrivacyPolicyEn() {
         </a>{' '}
         for the authoritative, current periods). Data stored only locally in your browser or device
         remains until you delete it (e.g. by clearing site or app data). Export files you download
-        are under your control; Bitboard has no access after download. Email correspondence is
+        are under your control; Bitcoin Codex has no access after download. Email correspondence is
         deleted once it is no longer needed for the purpose of handling your request, subject to
         any statutory retention obligations.
       </p>
@@ -662,14 +662,14 @@ export function PrivacyPolicyEn() {
       </ul>
       <p>
         Much of the processing happens locally on your device; you can often remove data most
-        directly by clearing site or app data in your browser, which may also remove Bitboard&apos;s
+        directly by clearing site or app data in your browser, which may also remove Bitcoin Codex&apos;s
         local data. When you intend to wipe that app data, using the <strong>Delete all app data</strong>{' '}
         control under <strong>Settings → Security</strong> is <strong>strongly recommended</strong>:
         it removes the on-device wallet and lab SQLite databases with explicit confirmations, without
         relying on the browser&apos;s global site-data controls alone.
       </p>
       <p>
-        To exercise your rights in connection with processing that Bitboard controls as controller,
+        To exercise your rights in connection with processing that Bitcoin Codex controls as controller,
         please use the contact details above. Where processing is purely local on your device,
         deletion is often possible by removing app data or the site’s stored data in your browser
         settings.

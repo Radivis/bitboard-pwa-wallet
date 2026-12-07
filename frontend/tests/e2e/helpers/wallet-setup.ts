@@ -24,7 +24,7 @@ export async function expectNoInitialWalletSyncErrorToast(page: Page) {
 
 /** First-run blocking dialog on /setup/create and /setup/import when no wallets exist yet. */
 export async function dismissSetAppPasswordModalIfPresent(page: Page, password: string) {
-  const heading = page.getByRole('heading', { name: 'Set Bitboard app password' })
+  const heading = page.getByRole('heading', { name: 'Set Bitcoin Codex app password' })
   try {
     await heading.waitFor({ state: 'visible', timeout: 8000 })
   } catch {
@@ -44,7 +44,7 @@ export async function confirmConfirmAppPasswordModalIfPresent(page: Page, passwo
   } catch {
     return
   }
-  await page.getByLabel('Bitboard app password').fill(password)
+  await page.getByLabel('Bitcoin Codex app password').fill(password)
   await page.getByRole('button', { name: 'Restore wallet' }).click()
   await expect(heading).not.toBeVisible({ timeout: 15_000 })
 }
@@ -60,7 +60,7 @@ export async function dismissSetupUnlockIfPresent(page: Page, password: string) 
   } catch {
     return
   }
-  await page.getByLabel('Bitboard app password').fill(password)
+  await page.getByLabel('Bitcoin Codex app password').fill(password)
   await page.getByRole('button', { name: 'Unlock' }).click()
   await expect(heading).not.toBeVisible({ timeout: 60_000 })
 }

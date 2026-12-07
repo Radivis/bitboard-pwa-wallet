@@ -17,7 +17,7 @@ export function AppPasswordFundsLossWarning() {
         />
         <div className="min-w-0 space-y-2">
           <p className="design-type-emphasis">
-            Bitboard cannot recover your app password.
+            Bitcoin Codex cannot recover your app password.
           </p>
           <p className="design-type-regular">
             There is no “forgot password” or reset. If you lose this password, you may{' '}

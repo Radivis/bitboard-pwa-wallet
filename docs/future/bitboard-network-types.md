@@ -1,4 +1,4 @@
-# Bitboard network types
+# Bitcoin Codex network types
 
 Planning note. Nothing here is implemented.
 
@@ -15,7 +15,7 @@ Related:
 
 ## Problem
 
-Bitboard has to name chains that its Bitcoin dependencies do not name.
+Bitcoin Codex has to name chains that its Bitcoin dependencies do not name.
 
 rust-bitcoin 0.32 and BDK 2.4 persist `bitcoin::Network`: `bitcoin`, `testnet` (testnet3), `testnet4`, `signet`, `regtest`. BDK compares that enum on load. It has no Mutinynet variant and no Testnet5 variant. Public Signet and Mutinynet share the signet genesis and the `tb` address HRP, so neither `check_network` nor `check_genesis_hash` can tell them apart. Testnet3, testnet4, signet, and Mutinynet also share BIP32 testnet version bytes.
 
@@ -35,7 +35,7 @@ A new string arm on one of those matches does not define the chain. It only adds
 
 ## Invariant
 
-Bitboard has one internal network type. Every dependency label is converted at the boundary of that type, in one module, in both directions. Call sites do not match on `bitcoin::Network` or on operator JSON strings.
+Bitcoin Codex has one internal network type. Every dependency label is converted at the boundary of that type, in one module, in both directions. Call sites do not match on `bitcoin::Network` or on operator JSON strings.
 
 The internal type names the chains the product actually runs: mainnet, testnet4, public signet, Mutinynet, and regtest. Testnet3 is not a product network. Testnet5 is added only when rust-bitcoin has a variant for it, as an explicit arm, not a wildcard.
 
@@ -44,7 +44,7 @@ Two conversions are allowed to lose information, and they must say so:
 - Into `bitcoin::Network` / BDK: Mutinynet becomes `Signet`. Testnet4 stays `Testnet4`. There is no round trip from `Network::Signet` back to Mutinynet.
 - Into ark-core's server network: same collapse. The operator string `mutinynet` is accepted only at this boundary and stored, if at all, as the internal Mutinynet value.
 
-Signet and Mutinynet stay distinct inside Bitboard. Which one a BDK changeset or an Esplora tip belongs to is decided from chain data (block hashes after the shared genesis, and the height check that exists today), then stored as the internal type. It is not decoded from `ChangeSet.network`, which can only say `signet`.
+Signet and Mutinynet stay distinct inside Bitcoin Codex. Which one a BDK changeset or an Esplora tip belongs to is decided from chain data (block hashes after the shared genesis, and the height check that exists today), then stored as the internal type. It is not decoded from `ChangeSet.network`, which can only say `signet`.
 
 ---
 

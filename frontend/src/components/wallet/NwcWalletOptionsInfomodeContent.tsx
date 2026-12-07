@@ -49,7 +49,7 @@ export function NwcWalletOptionsInfomodeContent() {
         NWC-compatible wallets
       </h2>
       <DesignCardDescription>
-        Bitboard uses Nostr Wallet Connect (NIP-47). Pick a wallet that fits how you use
+        Bitcoin Codex uses Nostr Wallet Connect (NIP-47). Pick a wallet that fits how you use
         Bitcoin and Lightning, then paste its NWC connection string below.
       </DesignCardDescription>
       <DesignCardDescription>
@@ -74,7 +74,7 @@ export function NwcWalletOptionsInfomodeContent() {
             icon={Monitor}
             slug="nwc-alby-browser-extension"
             title="Alby browser extension"
-            blurb="If you mostly use Bitboard in the same desktop browser, the extension keeps NWC one click away."
+            blurb="If you mostly use Bitcoin Codex in the same desktop browser, the extension keeps NWC one click away."
           />
           <GuideRow
             icon={Cloud}

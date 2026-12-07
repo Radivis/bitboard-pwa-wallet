@@ -30,7 +30,7 @@ function SetupWelcome() {
       <InfomodeWrapper
         infoId="setup-create-wallet-card"
         infoTitle="Create a brand-new wallet"
-        infoText="Pick this if you have never used this app before. Bitboard will create a secret list of words called a recovery phrase (sometimes called a seed phrase). Those words are the backup for your money—there is no bank to reset your password. You will write them down and keep them safe. After that, you choose a password to lock the wallet on this device."
+        infoText="Pick this if you have never used this app before. Bitcoin Codex will create a secret list of words called a recovery phrase (sometimes called a seed phrase). Those words are the backup for your money—there is no bank to reset your password. You will write them down and keep them safe. After that, you choose a password to lock the wallet on this device."
         className="rounded-xl"
       >
         <DesignCard>
@@ -54,7 +54,7 @@ function SetupWelcome() {
       <InfomodeWrapper
         infoId="setup-import-wallet-card"
         infoTitle="Bring back a wallet you already have"
-        infoText="Choose this if you used another Bitcoin wallet before and still have your recovery phrase (your list of backup words). Typing those words here loads the same wallet into Bitboard—your balance and addresses come back with you. Never share these words with anyone; they control your funds."
+        infoText="Choose this if you used another Bitcoin wallet before and still have your recovery phrase (your list of backup words). Typing those words here loads the same wallet into Bitcoin Codex—your balance and addresses come back with you. Never share these words with anyone; they control your funds."
         className="rounded-xl"
       >
         <DesignCard>

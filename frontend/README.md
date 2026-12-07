@@ -98,7 +98,7 @@ This repo includes an **optional** Playwright flow that hits public Testnet Espl
 1. Create `.env.testnet` in `frontend/` **or** at the **repo root** (both gitignored) with:
 
    - `E2E_TESTNET_SEED` — space-separated 12-word mnemonic
-   - `E2E_TESTNET_APP_PASSWORD` — Bitboard app password for first-run setup
+   - `E2E_TESTNET_APP_PASSWORD` — Bitcoin Codex app password for first-run setup
 
 2. Fund that wallet on testnet.
 3. Run from `frontend/`:

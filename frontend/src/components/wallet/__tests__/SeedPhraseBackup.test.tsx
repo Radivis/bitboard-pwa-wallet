@@ -80,7 +80,7 @@ describe('SeedPhraseBackup', () => {
       expect(screen.getByText('Your Seed Phrase')).toBeInTheDocument()
     })
     expect(
-      screen.queryByRole('heading', { name: 'Enter Bitboard app password' }),
+      screen.queryByRole('heading', { name: 'Enter Bitcoin Codex app password' }),
     ).not.toBeInTheDocument()
     expect(dbMocks.revealWalletMnemonic).toHaveBeenCalledTimes(1)
     expect(dbMocks.revealWalletMnemonic).toHaveBeenCalledWith({
@@ -98,7 +98,7 @@ describe('SeedPhraseBackup', () => {
 
     await user.click(screen.getByRole('button', { name: 'Show Seed Phrase' }))
 
-    expect(await screen.findByRole('heading', { name: 'Enter Bitboard app password' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Enter Bitcoin Codex app password' })).toBeVisible()
     expect(dbMocks.revealWalletMnemonic).not.toHaveBeenCalled()
   })
 
@@ -110,7 +110,7 @@ describe('SeedPhraseBackup', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: 'Enter Bitboard app password' }),
+        screen.getByRole('heading', { name: 'Enter Bitcoin Codex app password' }),
       ).toBeInTheDocument()
     })
     expect(screen.queryByText('Your Seed Phrase')).not.toBeInTheDocument()
@@ -127,7 +127,7 @@ describe('SeedPhraseBackup', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: 'Enter Bitboard app password' }),
+        screen.getByRole('heading', { name: 'Enter Bitcoin Codex app password' }),
       ).toBeInTheDocument()
     })
     expect(screen.queryByText('Your Seed Phrase')).not.toBeInTheDocument()
@@ -139,7 +139,7 @@ describe('SeedPhraseBackup', () => {
     renderWithProviders(<SeedPhraseBackup />)
 
     await user.click(screen.getByRole('button', { name: 'Show Seed Phrase' }))
-    await user.type(screen.getByLabelText('Bitboard app password'), 'app-password')
+    await user.type(screen.getByLabelText('Bitcoin Codex app password'), 'app-password')
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() => {
@@ -161,7 +161,7 @@ describe('SeedPhraseBackup', () => {
     await user.click(screen.getByText('Seed Phrase Backup'))
 
     const explanation = await screen.findByRole('dialog', { name: 'Infomode explanation' })
-    expect(explanation).not.toHaveTextContent('after typing your Bitboard app password')
+    expect(explanation).not.toHaveTextContent('after typing your Bitcoin Codex app password')
     expect(explanation).toHaveTextContent('near-zero')
   })
 
@@ -173,6 +173,6 @@ describe('SeedPhraseBackup', () => {
     await user.click(screen.getByText('Seed Phrase Backup'))
 
     const explanation = await screen.findByRole('dialog', { name: 'Infomode explanation' })
-    expect(explanation).toHaveTextContent('after typing your Bitboard app password')
+    expect(explanation).toHaveTextContent('after typing your Bitcoin Codex app password')
   })
 })

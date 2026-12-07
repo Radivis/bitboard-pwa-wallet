@@ -60,7 +60,7 @@ export const article: LibraryArticle = {
           can congest the Bitcoin mempool, driving fees sharply higher than normal sends.
         </p>
         <p>
-          Bitboard shows batch fee estimates before you start, but actual costs can rise if network
+          Bitcoin Codex shows batch fee estimates before you start, but actual costs can rise if network
           conditions change mid-exit—especially during a mass exit event.
         </p>
       </ArticleSection>

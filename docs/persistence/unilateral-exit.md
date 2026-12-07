@@ -45,7 +45,7 @@ Flushed through the Arkade save lifecycle into `StoredArkadeAccount.sdkPersisten
 | Version | What landed |
 |---------|-------------|
 | 8 | Last write before VTXO records. Import yields empty `host_tx_observations` and empty `vtxo_exit_records`. |
-| 9 | Records + observations fields exist on the type. Never a published Bitboard write. v3-style heal still applies if those maps are empty. |
+| 9 | Records + observations fields exist on the type. Never a published Bitcoin Codex write. v3-style heal still applies if those maps are empty. |
 | 10 | 0.3.4-dev write era still had `unilateral_exit_watches`. That key is ignored on import (never published). |
 | 11 | Adds `funding_lost`. Records are the pipeline source of truth. Leftover `unilateral_exit_watches` JSON keys are ignored. |
 | 12 | Current write. Renames materials map to `unilateral_exit_materials_by_host_tx` (v11 `…_by_leaf_tx` still imports). |

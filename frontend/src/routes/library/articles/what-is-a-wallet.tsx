@@ -29,7 +29,7 @@ export const article: LibraryArticle = {
           <ArticleLink slug="not-your-keys-not-your-coins-explained">
             &quot;Not your keys, not your coins&quot; explained
           </ArticleLink>
-          . Bitboard is non-custodial—protect your backup accordingly.
+          . Bitcoin Codex is non-custodial—protect your backup accordingly.
         </p>
       </ArticleSection>
 

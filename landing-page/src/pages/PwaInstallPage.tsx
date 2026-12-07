@@ -55,7 +55,7 @@ function PlatformInstructions({ platform, appUrl }: { platform: InstallGuidePlat
               Scroll down and tap <strong className="text-white">Add to Home Screen</strong>.
             </li>
             <li>
-              Confirm with <strong className="text-white">Add</strong>. The Bitboard icon appears on your home screen.
+              Confirm with <strong className="text-white">Add</strong>. The Bitcoin Codex icon appears on your home screen.
             </li>
           </ol>
           <p className="text-matrix/80 text-xs">

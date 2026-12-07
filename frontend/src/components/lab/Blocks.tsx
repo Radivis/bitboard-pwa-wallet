@@ -58,7 +58,7 @@ function frameOwnerTypeOption(
     <InfomodeWrapper
       infoId="lab-owner-type-wallet-button"
       infoTitle="Wallet"
-      infoText="Mining rewards go straight to your loaded wallet’s active receive address (you must be unlocked). Use this when you want the lab chain to fund the same wallet you use elsewhere in Bitboard for practice sends and sync."
+      infoText="Mining rewards go straight to your loaded wallet’s active receive address (you must be unlocked). Use this when you want the lab chain to fund the same wallet you use elsewhere in Bitcoin Codex for practice sends and sync."
       className="w-full"
     >
       {optionButton}
@@ -133,7 +133,7 @@ export function LabBlocksCard({
                 as="span"
                 infoId="lab-owner-type-label"
                 infoTitle="Owner type"
-                infoText="Decides who receives the freshly mined lab coins. “Lab entity” credits a simulated participant with a local descriptor wallet (plaintext in the lab DB). “Wallet” sends the reward to your unlocked Bitboard wallet’s receive address (your real seed, encrypted)."
+                infoText="Decides who receives the freshly mined lab coins. “Lab entity” credits a simulated participant with a local descriptor wallet (plaintext in the lab DB). “Wallet” sends the reward to your unlocked Bitcoin Codex wallet’s receive address (your real seed, encrypted)."
               >
                 Owner type
               </InfomodeWrapper>

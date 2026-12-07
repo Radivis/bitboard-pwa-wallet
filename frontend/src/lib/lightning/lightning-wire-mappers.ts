@@ -79,11 +79,11 @@ export function mapWireNwcWalletInfoToTestConnectionResult(
     return {
       ok: false,
       error:
-        'This wallet reports regtest. Bitboard Lightning supports mainnet, testnet, signet, and mutinynet only.',
+        'This wallet reports regtest. Bitcoin Codex Lightning supports mainnet, testnet, signet, and mutinynet only.',
     }
   }
   return {
     ok: false,
-    error: `This wallet reported network "${String(rawNetwork).trim()}", which Bitboard does not support for Lightning. Use mainnet, testnet, signet, or mutinynet.`,
+    error: `This wallet reported network "${String(rawNetwork).trim()}", which Bitcoin Codex does not support for Lightning. Use mainnet, testnet, signet, or mutinynet.`,
   }
 }

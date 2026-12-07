@@ -159,7 +159,7 @@ describe('ManagementPage', () => {
     await user.click(screen.getByRole('button', { name: 'Show Seed Phrase' }))
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: 'Enter Bitboard app password' }),
+        screen.getByRole('heading', { name: 'Enter Bitcoin Codex app password' }),
       ).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument()
     })

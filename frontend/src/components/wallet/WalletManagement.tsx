@@ -78,7 +78,7 @@ export function WalletManagement({
         <InfomodeWrapper
           infoId="wallet-rename"
           infoTitle="Wallet name"
-          infoText="This label is only used inside Bitboard (for example in the header and wallet list). It is not sent to the Bitcoin network and does not affect your recovery phrase or addresses."
+          infoText="This label is only used inside Bitcoin Codex (for example in the header and wallet list). It is not sent to the Bitcoin network and does not affect your recovery phrase or addresses."
           className="space-y-2"
         >
           <Label htmlFor="wallet-display-name">Wallet name</Label>
@@ -106,7 +106,7 @@ export function WalletManagement({
           <InfomodeWrapper
             infoId="wallet-add-wallet"
             infoTitle="Add wallet"
-            infoText="Opens the setup flow so you can create a brand-new wallet or import another recovery phrase. Use the same Bitboard app password you already set—it encrypts every wallet on this device. If your session is locked, you will unlock first. You can switch between wallets from the wallet list when you have more than one."
+            infoText="Opens the setup flow so you can create a brand-new wallet or import another recovery phrase. Use the same Bitcoin Codex app password you already set—it encrypts every wallet on this device. If your session is locked, you will unlock first. You can switch between wallets from the wallet list when you have more than one."
           >
             <DesignButton appearance="secondary" onClick={() => navigate({ to: '/setup' })}>
               Add Wallet

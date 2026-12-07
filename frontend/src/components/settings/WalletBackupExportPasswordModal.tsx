@@ -127,12 +127,12 @@ export function WalletBackupExportPasswordModal({
         <div className="design-type-regular space-y-3 text-left text-foreground">
           <p>
             This export is cryptographically signed. Use a <strong>strong</strong> password for
-            signing—ideally your <strong>current Bitboard app password</strong>, so you only have one
+            signing—ideally your <strong>current Bitcoin Codex app password</strong>, so you only have one
             secret to remember when you restore this backup later.
           </p>
           <p>
             Enter that password twice below (at least {APP_PASSWORD_MIN_LENGTH} characters, same as
-            Bitboard app passwords). Repeating it catches typos; you will need the{' '}
+            Bitcoin Codex app passwords). Repeating it catches typos; you will need the{' '}
             <em>exact</em> same password to verify the backup on import.
           </p>
           <DesignCardDescription>
@@ -174,7 +174,7 @@ export function WalletBackupExportPasswordModal({
         passwordsMatch &&
         !meetsMinLength ? (
           <p className="design-type-regular text-destructive" role="alert">
-            Use at least {APP_PASSWORD_MIN_LENGTH} characters (Bitboard’s minimum app password length).
+            Use at least {APP_PASSWORD_MIN_LENGTH} characters (Bitcoin Codex’s minimum app password length).
           </p>
         ) : null}
         {canCompare ? (
@@ -182,7 +182,7 @@ export function WalletBackupExportPasswordModal({
             {comparePending ? (
               <DesignCardDescription className="flex items-center gap-2">
                 <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-                Checking against your Bitboard app password…
+                Checking against your Bitcoin Codex app password…
               </DesignCardDescription>
             ) : compareResult?.skipped ? (
               <DesignCardDescription>
@@ -195,7 +195,7 @@ export function WalletBackupExportPasswordModal({
                 role="status"
               >
                 <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-                Same as your Bitboard app password for this wallet.
+                Same as your Bitcoin Codex app password for this wallet.
               </p>
             ) : (
               <p
@@ -204,7 +204,7 @@ export function WalletBackupExportPasswordModal({
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>
-                  This password does not match your Bitboard app password. You can still export, but
+                  This password does not match your Bitcoin Codex app password. You can still export, but
                   you will need this signing password (not the app password) to verify the backup on
                   import.
                 </span>

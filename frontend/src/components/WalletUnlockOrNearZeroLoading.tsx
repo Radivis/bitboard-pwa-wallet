@@ -19,10 +19,10 @@ type WalletUnlockOrNearZeroLoadingProps = {
 }
 
 const NEAR_ZERO_AUTOMATIC_UNLOCK_BOOTSTRAP_FAILED =
-  'Bitboard could not finish unlocking automatically. This can happen right after locking; try again or reload the page.'
+  'Bitcoin Codex could not finish unlocking automatically. This can happen right after locking; try again or reload the page.'
 
 const NEAR_ZERO_AUTOMATIC_UNLOCK_RESTORE_FAILED =
-  "Bitboard could not restore the near-zero session from this device's storage. Try again. If this keeps happening, clear this site's data in your browser settings. That deletes local wallets; recover with your seed phrase or a signed wallet backup."
+  "Bitcoin Codex could not restore the near-zero session from this device's storage. Try again. If this keeps happening, clear this site's data in your browser settings. That deletes local wallets; recover with your seed phrase or a signed wallet backup."
 
 type NearZeroGatedStatusProps = {
   restoreFailed: boolean

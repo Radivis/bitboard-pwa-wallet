@@ -53,7 +53,7 @@ Curated default pools (proposal — subject to your review during implementation
 
 - `mainnet`: `https://mempool.space/api`, `https://blockstream.info/api`, `https://mempool.emzy.de/api`
 - `testnet` (testnet4): `https://mempool.space/testnet4/api`, `https://blockstream.info/testnet/api` (confirm testnet4 coverage before shipping; drop or replace entries that don't support testnet4)
-- `signet`: keep `https://mutinynet.com/api` as single entry for now — Bitboard's current default targets Mutinynet specifically, which is incompatible with plain-signet mempool.space endpoints. Revisit if/when plain-signet support is added.
+- `signet`: keep `https://mutinynet.com/api` as single entry for now — Bitcoin Codex's current default targets Mutinynet specifically, which is incompatible with plain-signet mempool.space endpoints. Revisit if/when plain-signet support is added.
 - `regtest`: single entry (user's local node); no pool.
 - `lab`: empty (in-app chain).
 
@@ -199,7 +199,7 @@ Gated by a new setting `esplora_decoys_enabled` in the `settings` table (default
 
 Once Phase A lands, update §5 of [frontend/common/privacy/PrivacyPolicyDe.tsx](frontend/common/privacy/PrivacyPolicyDe.tsx) and [frontend/common/privacy/PrivacyPolicyEn.tsx](frontend/common/privacy/PrivacyPolicyEn.tsx) to:
 
-- Replace the current "Bitboard does not currently layer any such mitigation on top" with a factual description of sharded per-sync routing, naming that each pool member sees only a randomized subset of addresses per sync, and that the network-level observer threat model is unchanged.
+- Replace the current "Bitcoin Codex does not currently layer any such mitigation on top" with a factual description of sharded per-sync routing, naming that each pool member sees only a randomized subset of addresses per sync, and that the network-level observer threat model is unchanged.
 - Avoid over-claiming: no claim of anonymity, just that clustering-by-one-provider becomes materially harder.
 
 ## Rollout order (suggested PR breakdown)

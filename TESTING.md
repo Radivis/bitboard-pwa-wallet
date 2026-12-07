@@ -1,6 +1,6 @@
 # Testing
 
-Bitboard is a Rust + WASM + React PWA. Tests are layered by **what they prove**, not by technology alone. The goal is reliable coverage without duplicating the same scenario in Playwright and native Rust.
+Bitcoin Codex is a Rust + WASM + React PWA. Tests are layered by **what they prove**, not by technology alone. The goal is reliable coverage without duplicating the same scenario in Playwright and native Rust.
 
 Agent/human coding rules: `.cursor/rules/testing-strategy.mdc` (TDD procedure, Ark de-duplication). Feature contracts: `doc/features/*.yaml`.
 

@@ -38,7 +38,7 @@ Bark is a second Ark rail beside Arkade. It uses Second's `bark-wallet` crate (0
 
 ## Known gap, not a shortcut
 
-The IndexedDB database is not encrypted at rest, and restore needs both the mnemonic and that database. A later backup can export that store into the encrypted wallet backup. Building a custom persister, whether to encrypt the rows or to land them in wa-sqlite, would fork a schema Second migrates. Bitboard's SQLite holds app metadata. It does not become Bark's database by sharing a process.
+The IndexedDB database is not encrypted at rest, and restore needs both the mnemonic and that database. A later backup can export that store into the encrypted wallet backup. Building a custom persister, whether to encrypt the rows or to land them in wa-sqlite, would fork a schema Second migrates. Bitcoin Codex's SQLite holds app metadata. It does not become Bark's database by sharing a process.
 
 ## Out of scope until the four stages below are done
 

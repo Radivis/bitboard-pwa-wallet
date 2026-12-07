@@ -118,7 +118,7 @@ Overlapping syncs still stack 10-chunk waves. A client-level single-flight / mut
 
 ### 7. ASP / protocol (true step-change)
 
-The tax is **script-count × RTT**, not page size. A wallet-scoped “changed since cursor” or “scripts for this xpub” API would collapse 10 GETs to 1. That is an ASP change, not Bitboard-only.
+The tax is **script-count × RTT**, not page size. A wallet-scoped “changed since cursor” or “scripts for this xpub” API would collapse 10 GETs to 1. That is an ASP change, not Bitcoin Codex-only.
 
 ### 8. Prune stored history (product)
 
@@ -137,6 +137,6 @@ If the VTXO viewer / `offchain_history_from_snapshot` can drop old spent rows, a
 | **Later** | Script subscription | Near-zero steady-state list |
 | **Skip as sole fix** | `spendable_only` on all 370 scripts | Still **~10 GETs / ~3s** |
 
-The TypeScript SDK `doSyncVtxos` is the algorithm reference (local history, delta, upsert, rare full reconcile). Bitboard keeps the merge in `bitboard-arkade` rather than importing a TS wallet repository. Rust `ark-client` has no equivalent sync API.
+The TypeScript SDK `doSyncVtxos` is the algorithm reference (local history, delta, upsert, rare full reconcile). Bitcoin Codex keeps the merge in `bitboard-arkade` rather than importing a TS wallet repository. Rust `ark-client` has no equivalent sync API.
 
 WASM: `npm run dev` does not rebuild WASM. After Rust changes, `cd frontend && npm run build:wasm` (or the `bitboard-arkade` `wasm-pack` line) and hard-refresh.

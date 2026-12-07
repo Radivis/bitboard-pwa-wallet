@@ -28,7 +28,7 @@ export const article: LibraryArticle = {
           Mechanically, NWC is JSON-RPC-style requests carried over Nostr: the app and wallet agree
           on a shared secret and use Nostr relays to exchange encrypted messages. For you as a user
           it boils down to: paste a single <strong>connection URI</strong> into a supporting app
-          (such as Bitboard&apos;s Lightning settings), approve the pairing in the wallet if asked,
+          (such as Bitcoin Codex&apos;s Lightning settings), approve the pairing in the wallet if asked,
           and then the app can request payments through your wallet.
         </p>
         <p>
@@ -59,7 +59,7 @@ export const article: LibraryArticle = {
         </p>
         <p>
           NWC means <strong>delegated signing</strong> with a revocable link—not trustless multisig.
-          Use TLS relays, keep connection strings private, and revoke if they leak. Bitboard never
+          Use TLS relays, keep connection strings private, and revoke if they leak. Bitcoin Codex never
           receives your Lightning private keys; it only asks the wallet to act via NWC. Your on-chain
           Bitcoin keys remain separate.
         </p>
@@ -67,9 +67,9 @@ export const article: LibraryArticle = {
 
       <ArticleSection title="How Bitcoin Codex Handles This">
         <p>
-          Bitboard uses NWC to integrate with external Lightning wallets. You paste your connection
-          URI in the Lightning settings, and Bitboard can then show balances, send payments, and
-          generate invoices—all executed by your own wallet. Your on-chain Bitcoin keys in Bitboard
+          Bitcoin Codex uses NWC to integrate with external Lightning wallets. You paste your connection
+          URI in the Lightning settings, and Bitcoin Codex can then show balances, send payments, and
+          generate invoices—all executed by your own wallet. Your on-chain Bitcoin keys in Bitcoin Codex
           remain completely separate from Lightning operations. See{' '}
           <ArticleLink slug="basics-for-keeping-keys-safe">Basics for keeping keys safe</ArticleLink>
           .

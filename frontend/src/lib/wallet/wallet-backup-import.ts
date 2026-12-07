@@ -16,7 +16,7 @@ export async function parseWalletBackupZipFile(file: File): Promise<{
   const manifestEntry = zip.file(WALLET_BACKUP_MANIFEST_ENTRY_NAME)
   if (!sqliteEntry || !manifestEntry) {
     throw new WalletBackupZipInvalidError(
-      'This ZIP is not a signed Bitboard wallet backup (expected wallet SQLite file and manifest).',
+      'This ZIP is not a signed Bitcoin Codex wallet backup (expected wallet SQLite file and manifest).',
     )
   }
   const sqliteBuf = await sqliteEntry.async('arraybuffer')

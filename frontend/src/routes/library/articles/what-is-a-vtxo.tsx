@@ -54,7 +54,7 @@ export const article: LibraryArticle = {
         <p>
           Each VTXO has a timelock. Before it expires, it must be <strong>renewed</strong> so you
           keep instant offchain spending. If renewal is missed, funds are not lost—they fall back to
-          slower on-chain recovery. Bitboard can renew automatically via a delegator; see{' '}
+          slower on-chain recovery. Bitcoin Codex can renew automatically via a delegator; see{' '}
           <ArticleLink slug="arkade-vtxo-expiry">VTXO expiry and renewal</ArticleLink>.
         </p>
       </ArticleSection>

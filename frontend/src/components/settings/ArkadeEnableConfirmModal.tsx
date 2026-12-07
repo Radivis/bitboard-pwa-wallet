@@ -60,8 +60,7 @@ export function ArkadeEnableConfirmModal({
           enabling.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Arkade support is brand new</strong> in Bitboard
-          Wallet. Behavior, operator connectivity, and edge cases are still being hardened.
+          <strong className="text-foreground">Arkade support is brand new</strong> in Bitcoin Codex. Behavior, operator connectivity, and edge cases are still being hardened.
         </p>
         <p>
           <strong className="text-foreground">Signet is strongly advised</strong> for trying

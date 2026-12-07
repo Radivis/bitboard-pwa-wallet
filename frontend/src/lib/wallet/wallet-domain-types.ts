@@ -67,7 +67,7 @@ export interface NwcConnectionSnapshot {
 }
 
 /**
- * One Arkade account: this Bitboard wallet's local partition for one ASP on one network.
+ * One Arkade account: this Bitcoin Codex wallet's local partition for one ASP on one network.
  * VTXO state lives in `sdkPersistenceJson` for this account only.
  */
 export interface StoredArkadeAccount {

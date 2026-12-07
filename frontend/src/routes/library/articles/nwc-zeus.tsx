@@ -12,7 +12,7 @@ export const article: LibraryArticle = {
         <p>
           <strong>Zeus</strong> is a mobile Lightning wallet that connects to your own node (LND,
           Core Lightning, etc.). It prioritizes <strong>self-custody</strong>—you control the keys
-          and infrastructure. Enable NWC to let apps like Bitboard request payments.
+          and infrastructure. Enable NWC to let apps like Bitcoin Codex request payments.
         </p>
       </ArticleSection>
 
@@ -39,9 +39,9 @@ export const article: LibraryArticle = {
             <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI.
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI.
           </li>
-          <li>Save. Bitboard can now request payments through your Zeus-connected node.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Zeus-connected node.</li>
         </ol>
       </ArticleSection>
 

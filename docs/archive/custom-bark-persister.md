@@ -23,7 +23,7 @@ On WASM that store is Bark's IndexedDB database, keyed by wallet fingerprint. It
 
 The fingerprint is not a network key. `WalletSeed` derives it from the mnemonic, and the same mnemonic produces the same fingerprint on Signet and on Mainnet. IndexedDB is named with that fingerprint alone. `Wallet::create` refuses to overwrite a database that already has properties, and `Wallet::open` then follows the network stored in those properties, not the network passed to `open`. One fingerprint database cannot hold a Signet wallet and a Mainnet wallet.
 
-Arkade solved the encryption gap by keeping protocol state in `sdkPersistenceJson` on each account and flushing that string through the encryption worker after each WASM call. Bark should do the equivalent, using Bark's storage adaptor so Bitboard does not own Second's schema, with one record dump per network the way each Arkade account has its own `sdkPersistenceJson`.
+Arkade solved the encryption gap by keeping protocol state in `sdkPersistenceJson` on each account and flushing that string through the encryption worker after each WASM call. Bark should do the equivalent, using Bark's storage adaptor so Bitcoin Codex does not own Second's schema, with one record dump per network the way each Arkade account has its own `sdkPersistenceJson`.
 
 ---
 
@@ -93,7 +93,7 @@ Unlock decrypts the open network's dump before `Wallet::open`. That cost stays o
 ## Out of scope for this design
 
 - Implementing `BarkPersister` directly. That trait is about fifty methods, and the blanket impl on `StorageAdaptor` already covers them.
-- A `BarkPersister` that forwards each call into wa-sqlite or Kysely. Bitboard's SQLite stays app metadata.
+- A `BarkPersister` that forwards each call into wa-sqlite or Kysely. Bitcoin Codex's SQLite stays app metadata.
 - Re-declaring VTXO, movement, round, or exit tables in this repo. Second migrates the bytes inside `Record`.
 - Calling `get_full_vtxo` during sync in order to "store" the chain. That method only reads what `store_vtxos` already wrote.
 - Opening a second IndexedDB database per network. The split is the encrypted map. IndexedDB goes away after the migration below.

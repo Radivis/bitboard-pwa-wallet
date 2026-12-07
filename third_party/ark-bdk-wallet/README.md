@@ -4,11 +4,11 @@ BDK wallet integration for Arkade clients.
 
 This crate implements `ark-client` on-chain wallet traits using [`bdk_wallet`](https://crates.io/crates/bdk_wallet), with Esplora support on native and WebAssembly targets.
 
-## Bitboard fork
+## Bitcoin Codex fork
 
-Vendored from [ark-bdk-wallet 0.12.0](https://github.com/arkade-os/rust-sdk/tree/v0.12.0/ark-bdk-wallet), applied via `[patch.crates-io]` in the workspace root `Cargo.toml`. The Bitboard fork stays on BDK 2.3 and BIP84 (upstream 0.12 is still BDK 1 / BIP86).
+Vendored from [ark-bdk-wallet 0.12.0](https://github.com/arkade-os/rust-sdk/tree/v0.12.0/ark-bdk-wallet), applied via `[patch.crates-io]` in the workspace root `Cargo.toml`. The Bitcoin Codex fork stays on BDK 2.3 and BIP84 (upstream 0.12 is still BDK 1 / BIP86).
 
-This crate has **few behavioral patches** relative to `ark-client` and `ark-rest`. The meaningful Bitboard-specific changes wire it to our other forks:
+This crate has **few behavioral patches** relative to `ark-client` and `ark-rest`. The meaningful Bitcoin Codex-specific changes wire it to our other forks:
 
 | Area | Change | Primary files |
 |------|--------|---------------|

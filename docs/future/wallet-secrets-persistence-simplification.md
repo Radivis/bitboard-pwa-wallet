@@ -286,7 +286,7 @@ Several tabs can be open and unlocked at once. `wallet-cross-tab-sync.ts` tells 
 ### Design
 
 - While the app is unlocked, the tab holds a Web Lock such as `bitboard-active-session` for the whole session.
-- A second tab that fails to get it shows "Bitboard is open in another tab" with a "Use here" button. That button requests the lock with `steal: true`. The first tab's lock request then rejects, and the first tab locks itself and shows the same notice.
+- A second tab that fails to get it shows "Bitcoin Codex is open in another tab" with a "Use here" button. That button requests the lock with `steal: true`. The first tab's lock request then rejects, and the first tab locks itself and shows the same notice.
 - Installed PWA windows count as tabs.
 
 ### Benefits

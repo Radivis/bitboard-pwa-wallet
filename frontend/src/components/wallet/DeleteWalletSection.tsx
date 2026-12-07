@@ -152,7 +152,7 @@ export function DeleteWalletSection({
           <div className="space-y-2">
             <p className="design-type-emphasis text-destructive">Danger zone</p>
             <DesignCardDescription>
-              Permanently remove this wallet from Bitboard on this device.
+              Permanently remove this wallet from Bitcoin Codex on this device.
             </DesignCardDescription>
             <DesignDestructiveButton
               type="button"
@@ -198,7 +198,7 @@ export function DeleteWalletSection({
         )}
       >
         <DialogDescription>
-          This removes the wallet from Bitboard on this device. You cannot undo this. If you might
+          This removes the wallet from Bitcoin Codex on this device. You cannot undo this. If you might
           need this wallet again, confirm you have your recovery phrase saved somewhere safe before
           continuing.
         </DialogDescription>
@@ -229,12 +229,12 @@ export function DeleteWalletSection({
             <p>
               This wallet has a non-zero <strong className="text-foreground">mainnet</strong>{' '}
               on-chain balance (Lightning / NWC balances are not counted here). Your recovery phrase
-              is the only way to move those coins again if you remove this wallet from Bitboard.
+              is the only way to move those coins again if you remove this wallet from Bitcoin Codex.
             </p>
             <p>
               If you delete this wallet without a complete, correct backup of your seed phrase, you
               can <strong className="text-destructive">permanently lose access</strong> to your
-              bitcoin. There is no way for Bitboard or anyone else to recover it for you.
+              bitcoin. There is no way for Bitcoin Codex or anyone else to recover it for you.
             </p>
           </DesignCardDescription>
         </DialogDescription>
@@ -255,7 +255,7 @@ export function DeleteWalletSection({
           <DesignCardDescription className="space-y-3">
             <p>
               This wallet has a non-zero <strong className="text-foreground">mainnet</strong>{' '}
-              on-chain balance. Deleting it now would be extremely dangerous because Bitboard has no
+              on-chain balance. Deleting it now would be extremely dangerous because Bitcoin Codex has no
               record that you have backed up your recovery phrase.
             </p>
             <p>

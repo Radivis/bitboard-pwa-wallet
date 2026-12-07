@@ -53,7 +53,7 @@ export const article: LibraryArticle = {
 
       <ArticleSection title="How Bitcoin Codex Handles This">
         <p>
-          For clarity and predictable behavior, Bitboard uses a <strong>fixed dust floor</strong> of
+          For clarity and predictable behavior, Bitcoin Codex uses a <strong>fixed dust floor</strong> of
           546 sats for send previews, lab simulations, and related messages. This keeps the UX
           simple; it does not replace script-specific limits used by your full node or the wider
           network.

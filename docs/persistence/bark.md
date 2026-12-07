@@ -41,7 +41,7 @@ File: `bitboard-bark/src/record_store.rs`
 | `SharedRecordStore` | In-memory `StorageAdaptor` (put, get, delete, query_sorted, get_all) |
 | Encoded envelope | `version: 1` plus `Vec<Record>`, postcard bytes, standard base64 |
 
-`StorageAdaptorWrapper` implements `BarkPersister`. Bitboard does not re-declare VTXO, movement, or exit tables. `query_sorted` uses Bark's `SortKey` order and skips records that have no sort key.
+`StorageAdaptorWrapper` implements `BarkPersister`. Bitcoin Codex does not re-declare VTXO, movement, or exit tables. `query_sorted` uses Bark's `SortKey` order and skips records that have no sort key.
 
 `bark_open_session` loads the open network's envelope, then `Wallet::open` with that persister and `MemoryLockManager`. `datadir` is unset, so Bark does not open its platform IndexedDB. An empty envelope string means there is no encrypted envelope yet. A corrupt envelope or an unknown version fails the open.
 

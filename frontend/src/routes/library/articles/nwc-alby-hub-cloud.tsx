@@ -11,7 +11,7 @@ export const article: LibraryArticle = {
       <ArticleSection title="In a Nutshell">
         <p>
           <strong>Alby Hub (cloud)</strong> is a managed Lightning node service—Alby runs the
-          infrastructure, you use standard NWC to connect apps like Bitboard. Good for users who want
+          infrastructure, you use standard NWC to connect apps like Bitcoin Codex. Good for users who want
           Lightning without server administration. For self-hosting, see{' '}
           <ArticleLink slug="nwc-self-hosted-alby-hub">Self-hosted Alby Hub</ArticleLink>. For
           Lightning basics, see{' '}
@@ -41,9 +41,9 @@ export const article: LibraryArticle = {
             Copy the <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI.
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI.
           </li>
-          <li>Save. Bitboard can now request payments through your Alby Hub.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Alby Hub.</li>
         </ol>
       </ArticleSection>
 

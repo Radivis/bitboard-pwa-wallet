@@ -62,7 +62,7 @@ describe('SetAppPasswordModal', () => {
     renderWithProviders(<SetAppPasswordModal open />)
 
     expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.getByText(/Bitboard cannot recover your app password/i)).toBeInTheDocument()
+    expect(screen.getByText(/Bitcoin Codex cannot recover your app password/i)).toBeInTheDocument()
     expect(screen.getByText(/permanently lose access to your funds/i)).toBeInTheDocument()
   })
 

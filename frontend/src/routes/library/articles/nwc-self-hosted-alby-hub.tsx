@@ -40,9 +40,9 @@ export const article: LibraryArticle = {
             Copy the <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI.
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI.
           </li>
-          <li>Save. Bitboard can now request payments through your self-hosted Hub.</li>
+          <li>Save. Bitcoin Codex can now request payments through your self-hosted Hub.</li>
         </ol>
       </ArticleSection>
 

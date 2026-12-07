@@ -1,4 +1,4 @@
-# Bitboard PWA Wallet
+# Bitcoin Codex
 
 A non-custodial educational Bitcoin wallet based on the principles simplicity first, transparency, depth in detail, full control, and upgradeable security. The wallet is a Progressive Web App using Rust and React as core technologies.
 
@@ -62,10 +62,10 @@ Learn about the intricacies of Bitcoin and Lightning as you go. Use advanced fea
 You decide how this wallet works. Don't like the default behavior? Then change the settings accordingly.
 
 ### Upgradeable Security
-A hot wallet is faced with certain risks inherently. Use a hardware wallet for better security and manage your funds with Bitboard. Or couple Bitboard with an external always-on Lightning wallet to never miss a payment.
+A hot wallet is faced with certain risks inherently. Use a hardware wallet for better security and manage your funds with Bitcoin Codex. Or couple Bitcoin Codex with an external always-on Lightning wallet to never miss a payment.
 
 ## Technology
-Bitboard is a PWA using React for the frontend. All genuine "crypto" operations are performed in a separate web worker using WASM. A second web worker is responsible for encrypting and decrypting secrets only. The WASM code is generated using Rust as the source language. A third web worker (via Kysely) deals with persisting the data in an in-browser SQLite database using the OPFS storage. Keys and other sensitive data are encrypted by the encryption web worker using AES-256-GCM and Argon2id before they are stored.
+Bitcoin Codex is a PWA using React for the frontend. All genuine "crypto" operations are performed in a separate web worker using WASM. A second web worker is responsible for encrypting and decrypting secrets only. The WASM code is generated using Rust as the source language. A third web worker (via Kysely) deals with persisting the data in an in-browser SQLite database using the OPFS storage. Keys and other sensitive data are encrypted by the encryption web worker using AES-256-GCM and Argon2id before they are stored.
 
 This approach enables adequate performance and security for a web / PWA wallet. For even better security, please choose one of the supported upgrade paths when available.
 

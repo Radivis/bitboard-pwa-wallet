@@ -5,9 +5,9 @@ feature:
     - As a user, I want to create a new wallet with a BIP39 mnemonic so I can start using Bitcoin
     - As a user, I want to import an existing wallet from a mnemonic so I can restore my funds
     - As a user, I want to choose between Taproot (BIP86) and SegWit (BIP84) address types
-    - As a user, I want a single Bitboard app password that encrypts all stored wallet secrets on this device
+    - As a user, I want a single Bitcoin Codex app password that encrypts all stored wallet secrets on this device
     - As a user, I want to lock the app so decrypted keys are cleared until I enter my app password again
-    - As a user, I want to unlock the app with my Bitboard app password to access my funds
+    - As a user, I want to unlock the app with my Bitcoin Codex app password to access my funds
     - As a user, I want to receive Bitcoin by displaying an address and QR code
     - As a user, I want to send Bitcoin to an address
     - As a user, I want to see my wallet balance and sync status
@@ -17,7 +17,7 @@ feature:
     - As a user, I want to back up my mnemonic from Settings
   requirements:
     - Mnemonic must be 12 or 24 words (BIP39 English wordlist)
-    - All sensitive data encrypted at rest with the Bitboard app password (AES-256-GCM via Argon2id KDF); the same password encrypts every wallet on this device
+    - All sensitive data encrypted at rest with the Bitcoin Codex app password (AES-256-GCM via Argon2id KDF); the same password encrypts every wallet on this device
     - The mnemonic is stored as a separate ciphertext from the rest of wallet secrets (descriptor wallets, Lightning NWC metadata); decrypt the mnemonic only when an operation requires the master seed (e.g. new descriptor wallet derivation, seed backup, app password change).
     - Security posture does not target isolating blast radius to a single descriptor wallet; the shared payload can still reveal all materialized descriptor wallet state when decrypted; see doc/SECURITY.md
     - Crypto operations run off-main-thread in a Web Worker
@@ -29,7 +29,7 @@ feature:
       - description: "Blocking first-run dialog before create/import when no wallets exist and no session password"
       - file: frontend/src/components/SetAppPasswordModal.tsx
       - visible_elements:
-        - title Set Bitboard app password
+        - title Set Bitcoin Codex app password
         - prominent red warning: no password recovery; losing the app password may cause permanent loss of funds if the mnemonic is not backed up
         - password and confirm password fields with strength indicator
         - Continue button (disabled until passwords match and meet minimum length)
@@ -119,7 +119,7 @@ feature:
       - requirements:
         - Wallet must be unlocked to view
         - If no wallet exists, redirect to CreateWallet or ImportWallet choice
-        - If wallet is locked, show unlock prompt (Bitboard app password)
+        - If wallet is locked, show unlock prompt (Bitcoin Codex app password)
         - On public networks (non-lab), the dashboard shows on-chain balance and activity from the loaded BDK wallet (changeset) immediately after unlock; Esplora sync refreshes that view in the background
         - On-chain, Arkade, Bark, and Lightning balances are separate cards in that order. The on-chain card is titled Balance when it is the only balance card, Lab Balance on Labnet, and On-chain balance when another rail card is visible. The inner On-chain label is omitted when the title is On-chain balance
         - The Arkade, Bark, and Lightning cards each have a tertiary Advanced actions button that opens that rail's card on Management
@@ -224,7 +224,7 @@ feature:
             - click_event:
               - decide whether near-zero security is configured from SQLite settings (not only the in-memory store flag)
               - when near-zero is configured: restore or reuse the secrets session and display the mnemonic — do not prompt for an app password — only when that live session is the near-zero wrap secret (leftover near-zero settings plus a user-password session still prompt)
-              - otherwise: prompt for Bitboard app password confirmation
+              - otherwise: prompt for Bitcoin Codex app password confirmation
               - on success: display mnemonic words in a secure modal
           - warning text about seed phrase security
         - Wallet management section:
@@ -237,7 +237,7 @@ feature:
           - Otherwise: Change app password button (disabled when no wallets exist)
             - click_event:
               - open Change app password modal (file: frontend/src/components/ChangeAppPasswordModal.tsx)
-              - same prominent red warning as Set Bitboard app password (no recovery; fund loss risk without mnemonic backup)
+              - same prominent red warning as Set Bitcoin Codex app password (no recovery; fund loss risk without mnemonic backup)
               - user enters current password, new password, and confirmation
               - on submit: decrypt all `wallet_secrets` with current password, re-encrypt with new password, persist all rows in a single database transaction, then update session password
               - UI: spinner with “Encrypting secrets with new password…” while running; success screen with checkmark and Done

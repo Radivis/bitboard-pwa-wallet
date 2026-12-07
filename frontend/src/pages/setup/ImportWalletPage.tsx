@@ -215,7 +215,7 @@ export function ImportWalletPage() {
           }}
           isBusy={restoreMutation.isPending}
           title="Enter app password"
-          description="Enter your Bitboard app password to encrypt your imported wallet."
+          description="Enter your Bitcoin Codex app password to encrypt your imported wallet."
           submitLabel="Restore wallet"
           loadingText="Restoring wallet..."
         />

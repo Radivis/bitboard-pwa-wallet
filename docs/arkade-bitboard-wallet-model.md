@@ -1,6 +1,6 @@
-# Arkade and Bitboard wallets
+# Arkade and Bitcoin Codex wallets
 
-This document records how Bitboard scopes **Arkade (VTXO / offchain)** relative to **Bitboard wallets** (`wallet_id`) and **on-chain BDK** descriptor wallets.
+This document records how Bitcoin Codex scopes **Arkade (VTXO / offchain)** relative to **Bitcoin Codex wallets** (`wallet_id`) and **on-chain BDK** descriptor wallets.
 
 For network switching and Esplora, see [`descriptor-wallet-switching.md`](descriptor-wallet-switching.md). For on-chain balance authority, see [`onchain-bitboard-wallet-model.md`](onchain-bitboard-wallet-model.md).
 
@@ -10,7 +10,7 @@ For network switching and Esplora, see [`descriptor-wallet-switching.md`](descri
 - **Arkade** balance and history come from the Arkade operator and **ark-rs** (`bitboard-arkade` WASM) in `arkade.worker`.
 - Do not merge Arkade totals into the BDK dashboard balance.
 
-## One Bitboard wallet, Arkade accounts per live network
+## One Bitcoin Codex wallet, Arkade accounts per live network
 
 - Arkade state is stored as **accounts** in encrypted `wallet_secrets` (`arkadeAccounts[]`). Each account is this wallet's local Arkade partition for one ASP on one network, with its own `sdkPersistenceJson`, URLs, and canonical `operatorSignerPkHex` from `getInfo`.
 - `activeArkadeAccountIdByNetwork` picks the account used for session, dashboard, and sync on `mainnet`, `testnet`, and `signet` (Mutinynet). Switching operators is adding/switching accounts—not merging blobs across ASPs.
@@ -39,7 +39,7 @@ Balance buckets (`pre_confirmed`, cooperatively spendable `confirmed`, `recovera
 
 ### Balance buckets and how they combine
 
-Arkade balance is not one monolithic number. Bitboard classifies funds into buckets at several layers, then maps them to dashboard fields in `bitboard-arkade/src/balance_display.rs` (`build_arkade_balance_dto`).
+Arkade balance is not one monolithic number. Bitcoin Codex classifies funds into buckets at several layers, then maps them to dashboard fields in `bitboard-arkade/src/balance_display.rs` (`build_arkade_balance_dto`).
 
 #### Layer 1 — VTXO state (`ark-core` `VtxoList`)
 
@@ -68,7 +68,7 @@ Replayed from the snapshot (same rules as live `ark-client::offchain_balance`):
 
 **Gross spendable offchain** = `pre_confirmed_sats + confirmed_sats`. VTXOs in **unspendable** (including **exiting**) are excluded.
 
-#### Layer 3 — Bitboard sub-buckets
+#### Layer 3 — Bitcoin Codex sub-buckets
 
 | Bucket | What it is |
 |--------|------------|
@@ -134,7 +134,7 @@ Optimistic UI (`arkade-exit-balance-optimistic.ts`) at START/tag bumps `unilater
 4. `exit_balance_components` keeps the pipeline line from records and subtracts from net spendable **only** the unilateral-exit-in-progress amounts still in gross. After step 3, do not subtract the line again.
 5. Complete success → `exited`; claimable unrolled rows can complete without in-progress membership (`ARK-EXIT-31`).
 
-Bitboard keeps the **exit line amount stable** across steps 1→4. Net spendable must not subtract `unilateral_exit_in_progress_sats` after step 3 — doing so double-counted the exit against unrelated VTXOs (e.g. a fresh boarding credit). Collaborative exit has no unroll handoff: the in-progress line comes from the open CollaborativeExit intent, then a Completed retain deduction until snapshot spendable drops; Cancel must not leave that line in place.
+Bitcoin Codex keeps the **exit line amount stable** across steps 1→4. Net spendable must not subtract `unilateral_exit_in_progress_sats` after step 3 — doing so double-counted the exit against unrelated VTXOs (e.g. a fresh boarding credit). Collaborative exit has no unroll handoff: the in-progress line comes from the open CollaborativeExit intent, then a Completed retain deduction until snapshot spendable drops; Cancel must not leave that line in place.
 
 Implementation touchpoints: `build_arkade_balance_dto` (WASM), `exit_balance_components` / `vtxo_exit_records` (persistence), `arkade-exit-balance-optimistic.ts` (React Query cache).
 
@@ -153,7 +153,7 @@ Residual edge cases where ASP reports `is_swept` without `is_unrolled` during an
 
 Vendored **ark-core** classifies `is_unrolled && !is_spent` VTXOs into the **exiting** sub-bucket before recoverable (aligned with arkd `recoverable_only`, which excludes `Unrolled`). `is_recoverable()` also returns false when `is_unrolled`.
 
-During the **pre-unroll** window, tagged-or-later VTXO exit records exist while the VTXO is still in `confirmed`. Bitboard excludes **pipeline** outpoints from recover so recover does not race an active unroll. Expiry / renew use the **spend-lock** set (`ARK-REC-08` / `ARK-EXIT-27`).
+During the **pre-unroll** window, tagged-or-later VTXO exit records exist while the VTXO is still in `confirmed`. Bitcoin Codex excludes **pipeline** outpoints from recover so recover does not race an active unroll. Expiry / renew use the **spend-lock** set (`ARK-REC-08` / `ARK-EXIT-27`).
 
 | Surface | Implementation | Exclude set |
 |---------|----------------|-------------|
@@ -165,7 +165,7 @@ Contract `ARK-REC-08`. Recover / migrate are not spend-locked. Renew / expiry / 
 
 ### Unilateral exit completion coin-select (vendor fork)
 
-After unroll, completing the exit spends on-chain UTXOs that fund the exit PSBT. Upstream `ark-client` coin-select requires Esplora `confirmation_blocktime` and skips inputs without it. Bitboard vendors a permissive fork in `third_party/ark-client/src/coin_select.rs` (`coin_select_vtxo_outpoints_for_onchain`):
+After unroll, completing the exit spends on-chain UTXOs that fund the exit PSBT. Upstream `ark-client` coin-select requires Esplora `confirmation_blocktime` and skips inputs without it. Bitcoin Codex vendors a permissive fork in `third_party/ark-client/src/coin_select.rs` (`coin_select_vtxo_outpoints_for_onchain`):
 
 - **Why:** arkade-regtest and other minimal Esplora backends often omit `block_time` even for confirmed txs. Requiring blocktime blocked REG-04 completion tests and local unilateral-exit debugging. Production paths usually get blocktime from Esplora; `bitboard-arkade` also backfills from `/tx/{txid}/status` when the address UTXO listing omits it.
 - **Behavior:** Missing blocktime is treated as epoch zero for timelock checks; inputs are still selectable. The completion fee estimate includes `missingBlocktimeInputs` (virtual outpoint + on-chain outpoint) and the UI shows a non-blocking warning (contract `ARK-EXIT-04`).
@@ -173,14 +173,14 @@ After unroll, completing the exit spends on-chain UTXOs that fund the exit PSBT.
 
 ## Mnemonic alignment
 
-- Same BIP39 mnemonic as the Bitboard wallet; Arkade uses `MnemonicIdentity` (BIP86 account 0).
+- Same BIP39 mnemonic as the Bitcoin Codex wallet; Arkade uses `MnemonicIdentity` (BIP86 account 0).
 - Arkade **receive addresses** (`ark1` / `tark1`) differ from on-chain `bc1` receive addresses.
 - `delegatorProvider` is set at **first** Arkade wallet creation per network; it changes the offchain tapscript.
 
 ## Delegator (Fulmine)
 
 - Default delegator URLs are selected by `NetworkMode` (see `arkade-endpoints.ts`).
-- Bitboard-hosted Fulmine renews VTXOs without holding user keys (presigned intents).
+- Bitcoin Codex-hosted Fulmine renews VTXOs without holding user keys (presigned intents).
 - Users should read Library / SECURITY for operator and delegator trust.
 
 ## Labnet and regtest
@@ -194,9 +194,9 @@ After unroll, completing the exit spends on-chain UTXOs that fund the exit PSBT.
 
 ## Operator signer rotation
 
-When an Arkade operator rotates its signing key, `getInfo` advertises the new `signerPubkey` and lists the previous key under `deprecatedSigners` with a cooperative cutoff timestamp. Bitboard uses **rust-sdk** rotation support (`Info::signer_status_at`, `migrate_deprecated_signer_vtxos`, deprecated-aware `discover_keys`).
+When an Arkade operator rotates its signing key, `getInfo` advertises the new `signerPubkey` and lists the previous key under `deprecatedSigners` with a cooperative cutoff timestamp. Bitcoin Codex uses **rust-sdk** rotation support (`Info::signer_status_at`, `migrate_deprecated_signer_vtxos`, deprecated-aware `discover_keys`).
 
-| Regime | Condition | Bitboard behavior |
+| Regime | Condition | Bitcoin Codex behavior |
 |--------|-----------|-------------------|
 | **Current** | Stored signer matches live signer | Normal session |
 | **Migratable / Due now** | Stored signer is deprecated, cooperative window open | Session opens; banner may offer cooperative migration to current signer |
@@ -204,11 +204,11 @@ When an Arkade operator rotates its signing key, `getInfo` advertises the new `s
 
 Contracts `ARK-ROT-01` through `ARK-ROT-05` in `doc/features/arkade.yaml` define session open, persistence re-stamp, error messaging, and Management banner behavior.
 
-Cooperative fund migration uses `migrate_deprecated_signer_vtxos()` (vendored ark-client 0.12.0). Bitboard loops migrate passes internally until cooperative work is complete (or a pass cap), and **only then** re-stamps `operator_identity` with the current operator signer. Partial passes keep the migration banner and deprecated signer in persistence; the UI prompts **Migrate again** until complete. Post-cutoff funds appear in `pending_recovery_due_to_expired_signer` until unilateral exit or recoverable settlement; a **pending-recovery-due-to-expired-signer banner** on Dashboard and Management links to unilateral exit when `pendingRecoveryDueToExpiredSignerSats > 0`. This is **not** the admin `WalletInitializerService_Restore` API (operator on-chain wallet setup only).
+Cooperative fund migration uses `migrate_deprecated_signer_vtxos()` (vendored ark-client 0.12.0). Bitcoin Codex loops migrate passes internally until cooperative work is complete (or a pass cap), and **only then** re-stamps `operator_identity` with the current operator signer. Partial passes keep the migration banner and deprecated signer in persistence; the UI prompts **Migrate again** until complete. Post-cutoff funds appear in `pending_recovery_due_to_expired_signer` until unilateral exit or recoverable settlement; a **pending-recovery-due-to-expired-signer banner** on Dashboard and Management links to unilateral exit when `pendingRecoveryDueToExpiredSignerSats > 0`. This is **not** the admin `WalletInitializerService_Restore` API (operator on-chain wallet setup only).
 
 ## Operator digest as terms-of-service gate
 
-The ASP `getInfo` digest is treated as a fingerprint of operator terms and configuration. When it changes relative to the last **accepted** `cached_operator_info`, Bitboard stores that `getInfo` as `pending_operator_info`. Trust is pending while both records exist and their digests differ:
+The ASP `getInfo` digest is treated as a fingerprint of operator terms and configuration. When it changes relative to the last **accepted** `cached_operator_info`, Bitcoin Codex stores that `getInfo` as `pending_operator_info`. Trust is pending while both records exist and their digests differ:
 
 - **Strong ToS:** operator sync does not persist snapshot, materials, watches, or a new accepted cache until the user explicitly chooses.
 - **Pending staging:** live `getInfo` is stored as `pending_operator_info` for an offline field-level diff. A later live digest that matches the accepted cache drops that pending record on session open and on sync, because there is nothing left to review (`ARK-TRUST-10`).
@@ -219,7 +219,7 @@ Contracts `ARK-TRUST-01` through `ARK-TRUST-10` in `doc/features/arkade.yaml` de
 
 ### Recoverable vs pending recovery due to expired signer (manual batch recover)
 
-| Bucket | Typical cause | User action in Bitboard |
+| Bucket | Typical cause | User action in Bitcoin Codex |
 |--------|---------------|-------------------------|
 | **pending_recovery_due_to_expired_signer** | Deprecated operator signer past cooperative cutoff; VTXO not yet expired/swept | Unilateral exit path; shown in balance breakdown, not the recoverable banner |
 | **recoverable** | Expired, operator-swept, or sub-dust VTXOs | Non-blocking banner on Dashboard and Management with count, total, optional fee estimate, and **Recover now** (`settle_vtxos` on recoverable outpoints only—no boarding, no auto-recover on sync) |
@@ -228,4 +228,4 @@ Contracts `ARK-REC-01` through `ARK-REC-06` in `doc/features/arkade.yaml` define
 
 ## Upstream Arkade issues
 
-Operator/protocol bugs that Bitboard cannot fully fix in vendor forks are tracked in [arkade-upstream-fix-proposals.md](arkade-upstream-fix-proposals.md).
+Operator/protocol bugs that Bitcoin Codex cannot fully fix in vendor forks are tracked in [arkade-upstream-fix-proposals.md](arkade-upstream-fix-proposals.md).

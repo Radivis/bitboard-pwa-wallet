@@ -60,8 +60,7 @@ export function BarkEnableConfirmModal({
           enabling.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Bark support is brand new</strong> in Bitboard
-          Wallet. Not everything that works in Arkade works in Bark yet.
+          <strong className="text-foreground">Bark support is brand new</strong> in Bitcoin Codex. Not everything that works in Arkade works in Bark yet.
         </p>
         <p>
           <strong className="text-foreground">Signet is strongly advised</strong> for trying

@@ -94,7 +94,7 @@ export function FaucetLinker() {
     <InfomodeWrapper
       infoId="receive-faucet-linker"
       infoTitle="Test faucets"
-      infoText="These links point to third-party faucets that may send small amounts of test coins. Bitboard does not operate them; availability changes often. The status indicator only reflects whether this app could get a successful HTTP response from the faucet page—blocked checks (for example due to browser security) show as UNKNOWN, not offline."
+      infoText="These links point to third-party faucets that may send small amounts of test coins. Bitcoin Codex does not operate them; availability changes often. The status indicator only reflects whether this app could get a successful HTTP response from the faucet page—blocked checks (for example due to browser security) show as UNKNOWN, not offline."
       className="rounded-xl"
     >
       <DesignCard>
@@ -103,7 +103,7 @@ export function FaucetLinker() {
             <div>
               <DesignCardTitle>Test faucets</DesignCardTitle>
               <DesignCardDescription className="mt-1">
-                Third-party sites for getting test coins; Bitboard does not control availability.
+                Third-party sites for getting test coins; Bitcoin Codex does not control availability.
               </DesignCardDescription>
             </div>
             <DesignButton

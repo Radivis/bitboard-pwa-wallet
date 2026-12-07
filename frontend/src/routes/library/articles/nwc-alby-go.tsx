@@ -11,7 +11,7 @@ export const article: LibraryArticle = {
       <ArticleSection title="In a Nutshell">
         <p>
           <strong>Alby Go</strong> is Alby&apos;s mobile Lightning app. It is a practical choice when
-          you mostly pay and receive on your phone and want to connect Bitboard to a mobile wallet
+          you mostly pay and receive on your phone and want to connect Bitcoin Codex to a mobile wallet
           via NWC. For Lightning basics, see{' '}
           <ArticleLink slug="the-lightning-network">The Lightning network</ArticleLink>.
         </p>
@@ -41,10 +41,10 @@ export const article: LibraryArticle = {
             display it as a QR code).
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI into the NWC
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI into the NWC
             connection field.
           </li>
-          <li>Save. Bitboard can now request payments through your Alby Go wallet.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Alby Go wallet.</li>
         </ol>
       </ArticleSection>
 

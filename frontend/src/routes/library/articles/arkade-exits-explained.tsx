@@ -15,7 +15,7 @@ export const article: LibraryArticle = {
       <ArticleSection title="In a Nutshell">
         <p>
           <strong>Exiting</strong> moves Bitcoin from Arkade back to a normal on-chain{' '}
-          <code className="design-type-addresses">bc1</code> address. Bitboard offers two paths:{' '}
+          <code className="design-type-addresses">bc1</code> address. Bitcoin Codex offers two paths:{' '}
           <strong>collaborative</strong> (with the operator, usually faster) and{' '}
           <strong>unilateral</strong> (without the operator, slower but trustless per VTXO).
         </p>
@@ -40,7 +40,7 @@ export const article: LibraryArticle = {
           <strong>unrolling</strong> its on-chain chain, waiting for a timelock (CSV), then{' '}
           <strong>completing</strong> to your bc1 address. Each unroll step costs miner fees paid
           from a small <strong>bumper wallet</strong> (a dedicated on-chain fee wallet inside
-          Bitboard).
+          Bitcoin Codex).
         </p>
         <p>
           <strong>When to use it:</strong> The operator is down, cooperative exit is unavailable, or

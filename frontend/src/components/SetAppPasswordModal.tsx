@@ -32,7 +32,7 @@ interface SetAppPasswordModalProps {
 }
 
 /**
- * Blocking first-run dialog: set the Bitboard app password before any wallet exists.
+ * Blocking first-run dialog: set the Bitcoin Codex app password before any wallet exists.
  * On success, starts the encryption-worker secrets session (same secret used to encrypt all wallets).
  */
 export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordModalProps) {
@@ -86,7 +86,7 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
       title={
         <>
           <KeyRound className="mt-0.5 h-5 w-5 shrink-0" />
-          <span className="min-w-0">Set Bitboard app password</span>
+          <span className="min-w-0">Set Bitcoin Codex app password</span>
         </>
       }
       closeAriaLabel="Back to setup"
@@ -109,7 +109,7 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
     >
       <div className="space-y-4">
         <DialogDescription className="w-full max-w-none text-left">
-          Choose a password for this browser. It encrypts all wallets you store in Bitboard on this
+          Choose a password for this browser. It encrypts all wallets you store in Bitcoin Codex on this
           device.{' '}
           <span className="design-type-emphasis text-foreground/90">
             Use Infomode (question mark button above) to get more information about parts of this form

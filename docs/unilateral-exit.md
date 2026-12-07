@@ -1,6 +1,6 @@
 # Unilateral exit
 
-Developer handbook for Arkade unilateral exit in Bitboard. Lead with invariants that are easy to break; then the XState family (job host plus VTXO children) and what one WASM proceed step actually does.
+Developer handbook for Arkade unilateral exit in Bitcoin Codex. Lead with invariants that are easy to break; then the XState family (job host plus VTXO children) and what one WASM proceed step actually does.
 
 Related:
 
@@ -57,11 +57,11 @@ Unroll can run while the Ark Service Provider (ASP) is reachable **or** while it
 
 Communicating with the ASP during unilateral exit does not advance the chain and is a race surface (indexer lag, sweep, checkpoint). Unroll and complete are **Esplora + local materials only**, regardless of autonomous mode.
 
-Vendored ark-client still has a live `build_unilateral_exit_branch` that talks to the Ark server; Bitboard must not call it on proceed/progress/complete. Prefetch remains on operator sync only. Do not add indexer/batch calls on the proceed/progress/complete path.
+Vendored ark-client still has a live `build_unilateral_exit_branch` that talks to the Ark server; Bitcoin Codex must not call it on proceed/progress/complete. Prefetch remains on operator sync only. Do not add indexer/batch calls on the proceed/progress/complete path.
 
 ### If the ASP is still online, finish quickly
 
-Partial unroll while the operator is reachable lets the ASP broadcast **checkpoint** transactions and reclaim VTXOs. That is protocol defense, not a Bitboard bug.
+Partial unroll while the operator is reachable lets the ASP broadcast **checkpoint** transactions and reclaim VTXOs. That is protocol defense, not a Bitcoin Codex bug.
 
 The XState machine treats ASP interference as **`terminated`**, never `complete`:
 
@@ -102,7 +102,7 @@ Host-tx `is_unrolled` waits for **6** confs (`UNILATERAL_EXIT_HOST_TX_CONFIRMATI
 
 ### Register before Esplora; `never_seen` is the cleanup
 
-Esplora is required for unroll and is **unreliable in the short term**: indexer vs write node, mempool `/raw` 404 (especially regtest), transient GET failures, and false broadcast RPC errors after a package actually relayed. Bitboard therefore does **not** wait for a first Esplora “seen” before treating a proceed step as attempted, and it does **not** treat a single Esplora “not seen” (or a local `step_wait` stamp) as proof the tx never existed.
+Esplora is required for unroll and is **unreliable in the short term**: indexer vs write node, mempool `/raw` 404 (especially regtest), transient GET failures, and false broadcast RPC errors after a package actually relayed. Bitcoin Codex therefore does **not** wait for a first Esplora “seen” before treating a proceed step as attempted, and it does **not** treat a single Esplora “not seen” (or a local `step_wait` stamp) as proof the tx never existed.
 
 **Early proceed (defensive, `ARK-EXIT-28`):** as soon as the parent is built and the step txid is known, WASM **registers** a host-tx observation and advances matching VTXOs to `host_broadcast_attempted`, **then** calls `broadcast_unilateral_exit_step_at_fee_rate`. That closes the hole where a false broadcast error would skip the observation and let abort unlock while the tx is already on the network. Abort cannot untag those rows **while the observation exists** (`ARK-EXIT-30`).
 
@@ -133,7 +133,7 @@ While a job is active, graph outpoints come from the **actor** (`resolveUnilater
 
 ---
 
-## Bitboard app behavior
+## Bitcoin Codex app behavior
 
 Route: `/wallet/arkade/unilateral-exit` ([`UnilateralExitControlPage.tsx`](../frontend/src/pages/wallet/UnilateralExitControlPage.tsx)).
 
@@ -188,13 +188,13 @@ Always enter `checkingProgress` before `proceeding` on hydrate, reload, automati
 
 ### `waitingForParentData` (submitpackage parent not spendable)
 
-`package-not-child-with-unconfirmed-parents` is Bitcoin Core `submitpackage` (Esplora `POST /txs/package`), not a missing `GET /tx/status` row. The package is always `[unroll_tx, cpfp_child]`. Core requires every unconfirmed parent of that package to be **inside** the hex. Bitboard does not include the previous unroll tx; it assumes that parent is already confirmed **on the submit node**.
+`package-not-child-with-unconfirmed-parents` is Bitcoin Core `submitpackage` (Esplora `POST /txs/package`), not a missing `GET /tx/status` row. The package is always `[unroll_tx, cpfp_child]`. Core requires every unconfirmed parent of that package to be **inside** the hex. Bitcoin Codex does not include the previous unroll tx; it assumes that parent is already confirmed **on the submit node**.
 
 Step-complete confirmation (`first_incomplete_step_index`) comes from `GET /tx/{txid}/status`. Those two endpoints are not one snapshot. Do **not** reuse `waitingConfirm` / the pickaxe overlay. Graph overlay is Lucide `UserRoundArrowLeft`. User copy: “Waiting for Esplora to acknowledge parent data” — the graph can already show the parent confirmed.
 
-**Not this wait:** skipping an unbroadcast successor because Esplora already painted it confirmed (ASP-published checkpoint). That was a Bitboard cursor bug. `wait_cap_holds_unbroadcast_successor` is the fix. Historic failure mode: [archive/unilateral-exit-false-confirmation-rca.md](archive/unilateral-exit-false-confirmation-rca.md).
+**Not this wait:** skipping an unbroadcast successor because Esplora already painted it confirmed (ASP-published checkpoint). That was a Bitcoin Codex cursor bug. `wait_cap_holds_unbroadcast_successor` is the fix. Historic failure mode: [archive/unilateral-exit-false-confirmation-rca.md](archive/unilateral-exit-false-confirmation-rca.md).
 
-**Why the wait still exists** when Bitboard sequenced correctly (parent may already show confirmations):
+**Why the wait still exists** when Bitcoin Codex sequenced correctly (parent may already show confirmations):
 
 1. **Indexer vs submit bitcoind.** Status is the Esplora indexer; `/txs/package` is `submitpackage` on a bitcoind. Same base URL does not mean the same backend. Public Mutinynet can report N confirmations on GET while the write node still treats the parent as unconfirmed or missing. Local arkade-regtest is less exposed (`esplora_gateway` serves `/status` from the same bitcoind).
 2. **Shallow reorg between poll and submit.** Progress walks can take many HTTP calls (`prepare_confirmation_scan` snapshots the tip once). On Mutinynet or regtest a parent can have ≥1 conf at GET, then drop before POST. The machine waited; the chain moved.

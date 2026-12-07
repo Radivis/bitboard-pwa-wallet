@@ -29,7 +29,7 @@ export function EnterAppPasswordModal({
   onConfirm,
   isBusy = false,
   title = 'Enter app password',
-  description = 'Enter your Bitboard app password to continue.',
+  description = 'Enter your Bitcoin Codex app password to continue.',
   submitLabel = 'Continue',
   loadingText = 'Working…',
   error = null,
@@ -87,13 +87,13 @@ export function EnterAppPasswordModal({
           className="space-y-4"
         >
           <div className="space-y-2">
-            <Label htmlFor="confirm-app-password">Bitboard app password</Label>
+            <Label htmlFor="confirm-app-password">Bitcoin Codex app password</Label>
             <PasswordInput
               id="confirm-app-password"
               passwordKind="app"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your Bitboard app password"
+              placeholder="Enter your Bitcoin Codex app password"
               disabled={isBusy}
               autoFocus
             />

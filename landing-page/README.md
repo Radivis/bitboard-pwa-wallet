@@ -1,6 +1,6 @@
 # Bitcoin Codex — landing page
 
-Static marketing site for [Bitboard PWA Wallet](https://github.com/Radivis/bitboard-pwa-wallet), built with Vite and React.
+Static marketing site for [Bitcoin Codex](https://github.com/Radivis/bitboard-pwa-wallet), built with Vite and React.
 
 ## Run locally
 

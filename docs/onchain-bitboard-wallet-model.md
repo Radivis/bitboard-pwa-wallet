@@ -1,6 +1,6 @@
-# On-chain data and Bitboard wallets
+# On-chain data and Bitcoin Codex wallets
 
-This document records how Bitboard handles **on-chain balance and transaction display** relative to **Bitboard wallets** (`wallet_id`) and **descriptor wallets**.
+This document records how Bitcoin Codex handles **on-chain balance and transaction display** relative to **Bitcoin Codex wallets** (`wallet_id`) and **descriptor wallets**.
 
 For network/address switching, Esplora timing, and lab vs live paths, see [`descriptor-wallet-switching.md`](descriptor-wallet-switching.md).
 

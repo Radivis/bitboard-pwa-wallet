@@ -252,7 +252,7 @@ test.describe('Arkade operator trust regtest @arkade-operator-trust-regtest', ()
     await expect(page.getByRole('heading', { name: 'Unlock Wallet' })).toBeVisible({
       timeout: 15_000,
     })
-    await page.getByLabel('Bitboard app password').fill(TEST_PASSWORD)
+    await page.getByLabel('Bitcoin Codex app password').fill(TEST_PASSWORD)
     await page.getByRole('button', { name: 'Unlock' }).click()
     await expect(page.getByRole('button', { name: 'Lock Wallet' })).toBeVisible({
       timeout: 90_000,

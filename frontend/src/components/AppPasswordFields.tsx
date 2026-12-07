@@ -52,8 +52,8 @@ export function AppPasswordFields({
           <InfomodeWrapper
             as="span"
             infoId={infoIds.passwordLabel}
-            infoTitle="Bitboard app password"
-            infoText="This password is only for Bitboard in this browser. It encrypts your wallet data on this device. The same password protects every wallet you add here. Your recovery words are what move between apps—not this password."
+            infoTitle="Bitcoin Codex app password"
+            infoText="This password is only for Bitcoin Codex in this browser. It encrypts your wallet data on this device. The same password protects every wallet you add here. Your recovery words are what move between apps—not this password."
           >
             Password
           </InfomodeWrapper>
@@ -72,7 +72,7 @@ export function AppPasswordFields({
           className="w-full"
           infoId={infoIds.strength}
           infoTitle="Why a strong password matters"
-          infoText="Bitboard derives encryption keys from this password to protect your wallet secrets on this device. A stronger password makes guessing and cracking much harder for anyone who gets access to stored data or your unlocked session. It does not replace your recovery phrase—the phrase backs up your funds elsewhere; this password protects the encrypted copy in this browser."
+          infoText="Bitcoin Codex derives encryption keys from this password to protect your wallet secrets on this device. A stronger password makes guessing and cracking much harder for anyone who gets access to stored data or your unlocked session. It does not replace your recovery phrase—the phrase backs up your funds elsewhere; this password protects the encrypted copy in this browser."
         >
           {newPassword ? (
             <PasswordStrengthIndicator password={newPassword} />

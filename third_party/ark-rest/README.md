@@ -4,7 +4,7 @@ REST transport client for Arkade servers.
 
 This crate contains generated REST API bindings plus a Rust client wrapper for Arkade service, indexer, admin, signer manager, and wallet endpoints.
 
-## Bitboard fork
+## Bitcoin Codex fork
 
 Vendored from [ark-rest 0.12.0](https://github.com/arkade-os/rust-sdk/tree/v0.12.0/ark-rest), applied via `[patch.crates-io]` in the workspace root `Cargo.toml`.
 

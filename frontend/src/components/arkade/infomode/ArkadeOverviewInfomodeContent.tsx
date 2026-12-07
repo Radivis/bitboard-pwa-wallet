@@ -16,7 +16,7 @@ export function ArkadeOverviewInfomodeContent() {
         —not the same as your on-chain bc1 balance on the dashboard above.
       </InfomodeParagraph>
       <InfomodeParagraph>
-        Bitboard uses the same seed phrase as your main wallet, but Arkade addresses (ark1 / tark1)
+        Bitcoin Codex uses the same seed phrase as your main wallet, but Arkade addresses (ark1 / tark1)
         are separate. Enable Arkade under Settings → Features on mainnet or signet.
       </InfomodeParagraph>
       <InfomodeParagraph>

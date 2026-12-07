@@ -3,7 +3,7 @@
  *
  * Requires `.env.testnet` in `frontend/` or at repo root (gitignored) with:
  * - E2E_TESTNET_SEED — space-separated 12-word mnemonic for a **testnet-only** wallet
- * - E2E_TESTNET_APP_PASSWORD — Bitboard app password used on first-run setup
+ * - E2E_TESTNET_APP_PASSWORD — Bitcoin Codex app password used on first-run setup
  *
  * Prerequisites:
  * - Fund that wallet with non-zero testnet coins (the flow asserts balance > 0 on testnet).

@@ -1,6 +1,6 @@
 # arkade-regtest Esplora quirks
 
-The arkade-regtest stack ships a **minimal Esplora-compatible API** on port 7030 (`MEMPOOL_WEB_PORT` in `.env.regtest`). Bitboard adds an **`esplora_gateway`** container ([`docker/esplora-gateway/`](../docker/esplora-gateway/)) in front of mempool's web UI: it serves `GET /tx/{txid}/raw`, confirmed and mempool `/status`, on-network JSON `status`, `/blocks/tip/height`, `/outspend`, `POST /txs/package`, and `POST /tx` from bitcoind, and proxies everything else to `mempool_web`. It is still not identical to production Esplora in every edge case. Wallet and test code must account for remaining differences or unilateral-exit flows (REG-04, REG-07) and other on-chain paths will misread chain state.
+The arkade-regtest stack ships a **minimal Esplora-compatible API** on port 7030 (`MEMPOOL_WEB_PORT` in `.env.regtest`). Bitcoin Codex adds an **`esplora_gateway`** container ([`docker/esplora-gateway/`](../docker/esplora-gateway/)) in front of mempool's web UI: it serves `GET /tx/{txid}/raw`, confirmed and mempool `/status`, on-network JSON `status`, `/blocks/tip/height`, `/outspend`, `POST /txs/package`, and `POST /tx` from bitcoind, and proxies everything else to `mempool_web`. It is still not identical to production Esplora in every edge case. Wallet and test code must account for remaining differences or unilateral-exit flows (REG-04, REG-07) and other on-chain paths will misread chain state.
 
 **Stack setup and E2E commands:** [frontend/tests/e2e/fixtures/arkade-regtest/README.md](../frontend/tests/e2e/fixtures/arkade-regtest/README.md)
 
@@ -97,7 +97,7 @@ Separate from step progress: detecting that the **final exit sweep** spent a VTX
 
 | Gap | Wallet handling |
 |-----|-----------------|
-| `GET /tx/{txid}/raw` missing on stock mempool electrum API | Bitboard `esplora_gateway` serves `/raw` from bitcoind; ensure container `bitboard-regtest-esplora-gateway` is running on `MEMPOOL_WEB_PORT` |
+| `GET /tx/{txid}/raw` missing on stock mempool electrum API | Bitcoin Codex `esplora_gateway` serves `/raw` from bitcoind; ensure container `bitboard-regtest-esplora-gateway` is running on `MEMPOOL_WEB_PORT` |
 | Browser WASM `Failed to fetch` on Esplora `/raw` (sync-error, topology errors) | `esplora_gateway` must send CORS headers on `/raw` responses (same as proxied mempool routes); rebuild/restart `esplora_gateway` after gateway code changes |
 | REG-07 stuck at “Step 1 of N” after mining (`/raw` 200, `/status` still `confirmed: false`) | Rebuild `esplora_gateway` so confirmed `/status` comes from bitcoind; stale mempool electrum status alone must not gate `step_index` |
 | REG-07 / progress polls hang for minutes (`checkingProgress`) | Rebuild `esplora_gateway` so `/merkle-proof` returns **404** immediately; mempool **500** triggers six esplora-client retries per node |

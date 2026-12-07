@@ -1,6 +1,6 @@
 # Esplora / BDK anchor+chain reconcile
 
-Bitboard **invokes** a post-sync reconcile step after every incremental Esplora sync (`sync_wallet` in WASM). In most syncs that step is a cheap no-op; it only runs the full **repair job** when Esplora and BDK disagree on whether a receive is confirmed. This document explains **why that pass exists**, what symptom it fixes, and how it differs from Full rescan.
+Bitcoin Codex **invokes** a post-sync reconcile step after every incremental Esplora sync (`sync_wallet` in WASM). In most syncs that step is a cheap no-op; it only runs the full **repair job** when Esplora and BDK disagree on whether a receive is confirmed. This document explains **why that pass exists**, what symptom it fixes, and how it differs from Full rescan.
 
 For on-chain balance semantics and descriptor-wallet switching, see also:
 
@@ -84,7 +84,7 @@ The wallet also keeps a **local chain**: a sparse list of `(height → block has
 
 **Wrong hash at anchor height** means: the wallet has a checkpoint at that height, but it stores a **different** block hash than the one Esplora (and the tx anchor) say mined the block. Example from our integration test: height 177 stores `0xab…` locally, while `/tx` says the funding tx confirmed in block `0x3c…` at height 177 — BDK keeps the receive pending because the anchor does not match the chain entry.
 
-**Typical causes in Bitboard:**
+**Typical causes in Bitcoin Codex:**
 
 | Cause | How it happens |
 |-------|----------------|
@@ -99,7 +99,7 @@ Esplora endpoints can lag or disagree briefly (especially in CI: cold indexer, b
 
 BDK documents this model explicitly: chain sources must supply anchors or `seen_at`; promotion to confirmed is the applicator’s job ([BDK PR #2135](https://github.com/bitcoindevkit/bdk/pull/2135)). `bdk_esplora` does **not** run a second repair pass when those inputs are inconsistent.
 
-## What Bitboard’s fix does
+## What Bitcoin Codex’s fix does
 
 After each incremental `bdk_esplora` sync and `apply_update`, WASM **invokes** anchor+chain reconcile ([`crypto/src/esplora_tx_anchor_reconcile.rs`](../crypto/src/esplora_tx_anchor_reconcile.rs)). The repair job itself runs **only when Esplora and BDK disagree** on confirmation for at least one relevant transaction:
 

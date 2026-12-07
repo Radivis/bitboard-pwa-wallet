@@ -1,6 +1,6 @@
 feature:
   name: Arkade
-  description: "Educational Arkade (VTXO) layer with Bitboard-hosted Fulmine delegator"
+  description: "Educational Arkade (VTXO) layer with Bitcoin Codex-hosted Fulmine delegator"
   user_stories:
     - As a user, I want to enable Arkade under Settings → Features so I can use an offchain Bitcoin layer without a Lightning wallet
     - As a user, I want my Arkade wallet to use the correct operator and delegator for the network I selected (mainnet, signet, mutinynet)
@@ -9,7 +9,7 @@ feature:
     - As a user, I want to send Arkade payments to an Arkade address
     - As a user, I want to view Arkade payment history
     - As a user, I want to board Bitcoin from my on-chain wallet into Arkade
-    - As a user, I want VTXO renewal delegated to Bitboard's Fulmine service so I do not need the app open 24/7
+    - As a user, I want VTXO renewal delegated to Bitcoin Codex's Fulmine service so I do not need the app open 24/7
     - As a user, I want to understand VTXO expiry and optionally renew manually for learning
     - As a user, I want to exit Arkade to an on-chain address collaboratively when the operator is available
     - As a user, I want to exit a specific VTXO unilaterally without operator cooperation when needed

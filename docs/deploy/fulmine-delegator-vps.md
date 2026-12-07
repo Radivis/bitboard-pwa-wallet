@@ -1,6 +1,6 @@
 # Fulmine delegator VPS (Hetzner)
 
-Bitboard runs **three Fulmine instances** on one VPS—one per live network—so the PWA can use network-scoped `RestDelegatorProvider` URLs without background renewal in the browser.
+Bitcoin Codex runs **three Fulmine instances** on one VPS—one per live network—so the PWA can use network-scoped `RestDelegatorProvider` URLs without background renewal in the browser.
 
 ## Topology
 

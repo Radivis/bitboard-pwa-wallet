@@ -64,7 +64,7 @@ export interface LightningBalancesResult {
   totalSats: number
 }
 
-/** NWC payment row plus the Bitboard connection label that reported it. */
+/** NWC payment row plus the Bitcoin Codex connection label that reported it. */
 export type LightningPaymentWithWallet = LightningPayment & {
   connectionId: string
   walletLabel: string

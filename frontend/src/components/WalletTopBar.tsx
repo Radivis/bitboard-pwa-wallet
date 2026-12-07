@@ -26,7 +26,7 @@ import { selectCommittedNetworkMode, useWalletStore, type NetworkMode } from '@/
 const APP_TITLE = 'Bitcoin Codex'
 
 const LOCK_WALLET_INFO_TEXT =
-  'Immediately clears sensitive keys from this app’s memory and returns you to a locked state. The next time you use Bitboard you will enter your app password again—handy on a shared computer or when you walk away from the device.'
+  'Immediately clears sensitive keys from this app’s memory and returns you to a locked state. The next time you use Bitcoin Codex you will enter your app password again—handy on a shared computer or when you walk away from the device.'
 
 const topBarHitTargetClassName = cn(
   'design-ui inline-flex size-12 shrink-0 items-center justify-center rounded-full text-[var(--design-text-regular)]',
