@@ -32,7 +32,7 @@ export function ArkadeOperatorTrustGate() {
       status="warning"
       data-testid="arkade-operator-trust-pending-banner"
       title="Operator configuration changed"
-      description="Your Arkade service provider published new operator terms or configuration. Regular sync is paused until you choose how to proceed on the operator info page."
+      description="Your Arkade service provider published new operator terms or configuration. Bitcoin Codex does not save operator data while the change is unreviewed. Open operator info to compare it with the configuration you trusted."
       primaryAction={OPERATOR_INFO_NOTICE_LINK}
     />
   )

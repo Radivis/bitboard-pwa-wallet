@@ -1589,44 +1589,47 @@ export function useOperatorConfigDiffQuery(enabled: boolean) {
 export function useAcceptOperatorConfigMutation() {
   const queryClient = useQueryClient()
   const { networkMode, activeWalletId, activeArkadeAccountId } = useArkadeQueryBase()
+  const queryScope =
+    activeWalletId != null &&
+    activeArkadeAccountId != null &&
+    isArkadeSupportedNetworkMode(networkMode)
+      ? { walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }
+      : null
+
+  async function syncStoreFromLoadedWasm(): Promise<void> {
+    if (queryScope == null) return
+    await refreshArkadeStoreFromLoadedWasm(queryScope.arkadeAccountId, queryScope.walletId)
+    await orchestrateArkadeSave(queryScope)
+  }
 
   return useMutation({
     mutationFn: async () => {
-      await withReadyArkadeWorker(async () => {
-        await getArkadeWorker().acceptPendingOperatorConfig()
-      })
-      if (
-        activeWalletId != null &&
-        activeArkadeAccountId != null &&
-        isArkadeSupportedNetworkMode(networkMode)
-      ) {
-        await refreshArkadeStoreFromLoadedWasm(activeArkadeAccountId, activeWalletId)
-        await orchestrateArkadeSave({
-          walletId: activeWalletId,
-          networkMode,
-          arkadeAccountId: activeArkadeAccountId,
+      try {
+        await withReadyArkadeWorker(async () => {
+          await getArkadeWorker().acceptPendingOperatorConfig()
         })
+      } catch (acceptError) {
+        // A failed exit sync still leaves the new config accepted and autonomous mode off.
+        // The accept error is the one to report.
+        await syncStoreFromLoadedWasm().catch(() => undefined)
+        throw acceptError
       }
+      await syncStoreFromLoadedWasm()
     },
-    onSuccess: async () => {
-      if (
-        activeWalletId != null &&
-        activeArkadeAccountId != null &&
-        isArkadeSupportedNetworkMode(networkMode)
-      ) {
-        await invalidateOperatorTrustQueries(
-          queryClient,
-          activeWalletId,
-          networkMode,
-          activeArkadeAccountId,
-        )
-        await queryClient.invalidateQueries({
-          queryKey: arkadeAutonomousModeStatusQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }),
-        })
-        await queryClient.invalidateQueries({
-          queryKey: arkadeBalanceQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }),
-        })
-      }
+    onSettled: async () => {
+      if (queryScope == null) return
+      await invalidateOperatorTrustQueries(
+        queryClient,
+        queryScope.walletId,
+        queryScope.networkMode,
+        queryScope.arkadeAccountId,
+      )
+      await queryClient.invalidateQueries({
+        queryKey: arkadeAutonomousModeStatusQueryKey(queryScope),
+      })
+      await queryClient.invalidateQueries({
+        queryKey: arkadeBalanceQueryKey(queryScope),
+      })
     },
     onError: (error) => {
       toast.error(

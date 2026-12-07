@@ -78,10 +78,7 @@ import type {
   OpenArkadeSessionResult,
 } from '@/workers/arkade-api'
 
-import {
-  persistAfterCriticalWithLightOperatorSync,
-  shouldScheduleBackgroundFullVtxoReconcile,
-} from '@/lib/arkade/arkade-operator-sync-policy'
+import { persistAfterCriticalWithLightOperatorSync } from '@/lib/arkade/arkade-operator-sync-policy'
 import {
   backgroundMaintenanceDeferral,
   backgroundMaintenanceFinishedOutcome,
@@ -347,8 +344,20 @@ function scheduleBackgroundKeyDiscoverySingleFlight(includeFullReconcile: boolea
   runBackgroundMaintenanceSingleFlight()
 }
 
-function scheduleBackgroundFullFromSyncResult(result: ArkadeOperatorSyncResult): void {
-  if (shouldScheduleBackgroundFullVtxoReconcile(result.fullReconcileDue)) {
+/** Runs background work deferred while autonomous mode was on, then a due full list. */
+function scheduleBackgroundWorkAfterLeavingAutonomousMode(
+  result: ArkadeOperatorSyncResult | undefined,
+): void {
+  const followUp = backgroundWorkAfterLeavingAutonomousMode({
+    discoveryWasDeferred: discoveryDeferredUntilAutonomousEnds,
+    fullReconcileWasDeferred: fullReconcileDeferredUntilAutonomousEnds,
+    fullReconcileDue: result?.fullReconcileDue,
+  })
+  discoveryDeferredUntilAutonomousEnds = false
+  fullReconcileDeferredUntilAutonomousEnds = false
+  if (followUp.scheduleKeyDiscovery) {
+    scheduleBackgroundKeyDiscoverySingleFlight(followUp.includeFullReconcile)
+  } else if (followUp.scheduleFullReconcileOnly) {
     scheduleBackgroundFullVtxoReconcileSingleFlight()
   }
 }
@@ -611,18 +620,7 @@ const arkadeService: ArkadeService = {
     } finally {
       await flushSdkPersistenceNowOrThrow()
     }
-    const followUp = backgroundWorkAfterLeavingAutonomousMode({
-      discoveryWasDeferred: discoveryDeferredUntilAutonomousEnds,
-      fullReconcileWasDeferred: fullReconcileDeferredUntilAutonomousEnds,
-      fullReconcileDue: result?.fullReconcileDue,
-    })
-    discoveryDeferredUntilAutonomousEnds = false
-    fullReconcileDeferredUntilAutonomousEnds = false
-    if (followUp.scheduleKeyDiscovery) {
-      scheduleBackgroundKeyDiscoverySingleFlight(followUp.includeFullReconcile)
-    } else if (followUp.scheduleFullReconcileOnly) {
-      scheduleBackgroundFullVtxoReconcileSingleFlight()
-    }
+    scheduleBackgroundWorkAfterLeavingAutonomousMode(result)
   },
 
   async getAutonomousModeStatus(): Promise<ArkadeAutonomousModeStatus> {
@@ -658,7 +656,7 @@ const arkadeService: ArkadeService = {
     } finally {
       await flushSdkPersistenceNowOrThrow()
     }
-    scheduleBackgroundFullFromSyncResult(result ?? {})
+    scheduleBackgroundWorkAfterLeavingAutonomousMode(result)
   },
 
   async reviewOperatorConfigInAutonomousMode(): Promise<void> {

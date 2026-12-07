@@ -436,7 +436,13 @@ feature:
       - id: ARK-TRUST-01
         description: When operator digest differs from accepted cached_operator_info, sync does not persist offchain snapshot, VTXO exit records survival reconcile, materials prefetch, or accepted operator cache
       - id: ARK-TRUST-02
-        description: Pending getInfo is persisted as pending_operator_info for offline diff review. Trust is pending while that record and cached_operator_info both exist and their digests differ. Unrecognized getInfo parameters are stored on the cached and pending records and shown in the review
+        description: >-
+          Pending getInfo is persisted as pending_operator_info for offline diff review. Trust is
+          pending while that record and cached_operator_info both exist and their digests differ.
+          Unrecognized getInfo parameters are stored on the cached and pending records and shown in
+          the review, each labeled New parameter followed by its path. A new parameter's field key
+          never equals a built-in field key or another new parameter's key, whatever name the
+          operator gives it, so it cannot hide or replace a built-in difference
       - id: ARK-TRUST-03
         description: >-
           When operator trust becomes pending and this page load is not already reviewing that
@@ -450,7 +456,9 @@ feature:
           for that digest and the modal stays open after that switch. Its only button is Review
           changes. That button stays disabled until autonomous mode is on for that digest. If
           entering autonomous mode fails, the modal closes for that digest and does not navigate.
-          That failure is not its own page error and does not change the Arkade sync phase. Once
+          That digest is not acknowledged, so the next time the modal opens for it, autonomous
+          mode is entered again. That failure is not its own page error and does not change the
+          Arkade sync phase. Once
           autonomous mode is on, Review changes closes the modal and navigates to
           /wallet/arkade/operator-info. Leaving
           the page does not reopen the modal. A new pending digest opens it again. The operator
@@ -458,12 +466,12 @@ feature:
           changes is the primary action there, shown with Leave changes pending and return to
           management at the top and the bottom of the page. Accept stays on that page.
       - id: ARK-TRUST-04
-        description: While the stored operator digests differ, exit_autonomous_mode is blocked. The Management switch stays unable to turn autonomous mode off
+        description: While the stored operator digests differ, exit_autonomous_mode is blocked. The Management switch can turn autonomous mode on when cached operator info is present, and stays unable to turn it off
       - id: ARK-TRUST-05
         description: >-
           Accept copies pending_operator_info into cached_operator_info and drops
-          pending_operator_info. It does not call getInfo. If that write fails, autonomous mode
-          stays on and the pending review stays in place
+          pending_operator_info before it leaves autonomous mode. It does not call getInfo. Without
+          pending_operator_info, accept is refused and autonomous mode stays on
       - id: ARK-TRUST-06
         description: >-
           Session open preserves accepted cached_operator_info while the stored operator digests
@@ -488,7 +496,14 @@ feature:
           A failed exit sync leaves the consented info accepted and autonomous mode off, including
           after reload. The next successful sync stages a newer live digest as pending, does not
           overwrite the accepted cache, and does not persist an offchain snapshot. The review modal
-          opens for that new digest
+          opens for that new digest. After a failed accept, the operator info page and Management
+          reload trust status and autonomous mode status, so neither keeps offering accept for the
+          already accepted info
+      - id: ARK-TRUST-10
+        description: >-
+          When live getInfo is back on the accepted digest while trust is pending, session open
+          and operator sync drop pending_operator_info. Trust is no longer pending, nothing needs
+          review, and that sync continues as a normal sync
     operator_proxy:
       - id: ARK-PROXY-01
         description: The hosted operator proxy answers 404 Unknown network for a network path segment that is not one of its own upstream keys, including inherited object keys such as __proto__ and constructor, and makes no upstream request
@@ -529,7 +544,7 @@ feature:
         - Renew VTXOs now is the first action. It is primary when expiringSoonCount is greater than zero, otherwise secondary (including while expiry is still loading)
         - View VTXOs stays secondary, uses a list icon, and links to /wallet/arkade/vtxos
         - Operator info links to /wallet/arkade/operator-info. It is tertiary until operator trust is pending, then primary
-        - While operator trust is pending, a non-blocking notice links to /wallet/arkade/operator-info and does not include accept or the field lists. The title is Operator configuration changed until review in autonomous mode, then Operator configuration review in progress
+        - While operator trust is pending, a non-blocking notice links to /wallet/arkade/operator-info and does not include accept or the field lists. The title is Operator configuration changed until review in autonomous mode, then Operator configuration review in progress. Before that review, the notice says operator data is not saved while the change is unreviewed. It does not claim that sync is paused: the background dashboard poll still syncs with the operator while autonomous mode is off, and it is skipped only while autonomous mode is on
         - batch complete multiple ready in-progress VTXOs in one on-chain transaction with dynamic completion fee estimate
         - pending_recovery_due_to_expired_signer_sats excludes VTXOs already in unilateral exit (no double-count with unilateral_exit_in_progress_sats)
         - signer migration banner when operator signing key rotated (migratable, due now, or expired regimes)

@@ -89,7 +89,10 @@ impl ArkadeSession {
         CachedOperatorInfoRecord::from_server_info(server_info, body.as_ref())
     }
 
+    /// Drops pending info first when `new_digest` is back on the accepted digest (ARK-TRUST-10).
     pub(crate) fn should_block_sync_persist_for_operator_trust(&self, new_digest: &str) -> bool {
+        self.wallet_db
+            .drop_pending_operator_info_superseded_by(new_digest);
         let accepted = self.wallet_db.cached_operator_info();
         let pending = self.wallet_db.pending_operator_info();
         crate::operator_config_diff::should_block_sync_persist_for_operator_trust(
@@ -104,5 +107,106 @@ impl ArkadeSession {
             self.wallet_db.cached_operator_info().as_ref(),
             self.wallet_db.pending_operator_info().as_ref(),
         )
+    }
+}
+
+#[cfg(test)]
+mod operator_trust_session_tests {
+    use crate::error::ArkWasmError;
+    use crate::persistence::{
+        BitboardArkadePersistence, ParsedArkadePersistence, WalletDbSnapshot,
+    };
+    use crate::session::ArkadeSession;
+    use crate::session::offline_session_fixtures::{
+        open_offline_autonomous_session, operator_info_record,
+    };
+
+    const ACCEPTED_DIGEST: &str = "accepted-digest";
+    const PENDING_DIGEST: &str = "pending-digest";
+
+    async fn open_reviewing_session() -> ArkadeSession {
+        open_offline_autonomous_session(WalletDbSnapshot {
+            cached_operator_info: Some(operator_info_record(ACCEPTED_DIGEST)),
+            pending_operator_info: Some(operator_info_record(PENDING_DIGEST)),
+            ..WalletDbSnapshot::default()
+        })
+        .await
+    }
+
+    fn exported_persistence(session: &ArkadeSession) -> ParsedArkadePersistence {
+        let json = session.export_persistence().expect("export persistence");
+        BitboardArkadePersistence::parse_import(Some(&json))
+    }
+
+    #[tokio::test]
+    async fn exit_autonomous_mode_is_refused_while_stored_digests_differ() {
+        let session = open_reviewing_session().await;
+
+        let error = session
+            .exit_autonomous_mode()
+            .await
+            .expect_err("exit must wait for accept");
+
+        assert!(matches!(
+            error,
+            ArkWasmError::OperatorTrustPendingBlocksAutonomousExit
+        ));
+        assert!(session.autonomous_mode());
+        assert_eq!(
+            session.operator_trust_status().pending_digest.as_deref(),
+            Some(PENDING_DIGEST)
+        );
+    }
+
+    #[tokio::test]
+    async fn accept_without_pending_info_is_refused_and_keeps_autonomous_mode() {
+        let session = open_offline_autonomous_session(WalletDbSnapshot {
+            cached_operator_info: Some(operator_info_record(ACCEPTED_DIGEST)),
+            ..WalletDbSnapshot::default()
+        })
+        .await;
+
+        session
+            .accept_pending_operator_config()
+            .await
+            .expect_err("nothing to accept");
+
+        assert!(session.autonomous_mode());
+        assert_eq!(
+            session.operator_trust_status().accepted_digest.as_deref(),
+            Some(ACCEPTED_DIGEST)
+        );
+    }
+
+    #[tokio::test]
+    async fn accept_promotes_pending_info_and_leaves_autonomous_mode_when_exit_sync_fails() {
+        let session = open_reviewing_session().await;
+
+        let error = session
+            .accept_pending_operator_config()
+            .await
+            .expect_err("the operator is unreachable, so the exit sync fails");
+
+        assert!(matches!(error, ArkWasmError::Client(_)));
+        assert!(!session.autonomous_mode());
+        let trust_status = session.operator_trust_status();
+        assert!(!trust_status.operator_trust_pending);
+        assert_eq!(
+            trust_status.accepted_digest.as_deref(),
+            Some(PENDING_DIGEST)
+        );
+        assert_eq!(trust_status.pending_digest, None);
+
+        let persisted = exported_persistence(&session);
+        assert!(!persisted.autonomous_mode);
+        assert_eq!(
+            persisted
+                .wallet_db
+                .cached_operator_info
+                .expect("accepted")
+                .digest,
+            PENDING_DIGEST
+        );
+        assert!(persisted.wallet_db.pending_operator_info.is_none());
     }
 }

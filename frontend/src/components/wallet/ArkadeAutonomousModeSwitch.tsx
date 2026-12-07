@@ -37,8 +37,7 @@ export function ArkadeAutonomousModeSwitch() {
   const autonomousModeMutation = useArkadeAutonomousModeMutation()
   const status = statusQuery.data
   const checked = status?.active ?? false
-  const canEnable =
-    (status?.cachedOperatorInfoPresent ?? false) && !(status?.operatorTrustPending ?? false)
+  const canEnable = status?.cachedOperatorInfoPresent ?? false
   const canDisable = status?.canExitAutonomous ?? true
   const pending = autonomousModeMutation.isPending || statusQuery.isLoading
   const [enableConfirmOpen, setEnableConfirmOpen] = useState(false)
@@ -135,9 +134,7 @@ export function ArkadeAutonomousModeSwitch() {
           </DesignCardDescription>
           {!canEnable && !checked ? (
             <p className="design-type-regular text-amber-700 dark:text-amber-400">
-              {status?.operatorTrustPending
-                ? 'Resolve pending operator configuration changes before enabling autonomous mode manually.'
-                : 'Sync with the operator at least once while reachable before enabling autonomous mode.'}
+              Sync with the operator at least once while reachable before enabling autonomous mode.
             </p>
           ) : null}
           {checked && status?.operatorTrustPending ? (

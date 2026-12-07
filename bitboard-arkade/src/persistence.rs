@@ -565,6 +565,17 @@ impl JsonPersistenceDb {
         lock_persistence(&self.inner).pending_operator_info = None;
     }
 
+    pub fn drop_pending_operator_info_superseded_by(&self, live_digest: &str) {
+        let mut inner = lock_persistence(&self.inner);
+        if crate::operator_config_diff::pending_operator_info_superseded_by_live_digest(
+            inner.cached_operator_info.as_ref(),
+            inner.pending_operator_info.as_ref(),
+            live_digest,
+        ) {
+            inner.pending_operator_info = None;
+        }
+    }
+
     pub fn set_offchain_vtxo_snapshot(&self, snapshot: OffchainVtxoSnapshot) {
         lock_persistence(&self.inner).offchain_vtxo_snapshot = Some(snapshot);
     }

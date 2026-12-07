@@ -14,6 +14,7 @@ export function ArkadeOperatorInfoReviewModal() {
   const reviewMutate = reviewMutation.mutate
   const requestedDigestRef = useRef<string | null>(null)
   const [acknowledgedDigest, setAcknowledgedDigest] = useState<string | null>(null)
+  const [failedEnterDigest, setFailedEnterDigest] = useState<string | null>(null)
   const [latchedDigest, setLatchedDigest] = useState<string | null>(null)
   const [digestAlreadyReviewingOnArrival, setDigestAlreadyReviewingOnArrival] = useState<
     string | null
@@ -42,9 +43,11 @@ export function ArkadeOperatorInfoReviewModal() {
   const enterAutonomousFailed =
     reviewMutation.isError &&
     pendingDigest != null &&
-    requestedDigestRef.current === pendingDigest
-  if (enterAutonomousFailed && acknowledgedDigest !== pendingDigest) {
-    setAcknowledgedDigest(pendingDigest)
+    (failedEnterDigest === pendingDigest || requestedDigestRef.current === pendingDigest)
+  // Close without acknowledging, and forget the attempt so the next open enters again.
+  if (enterAutonomousFailed && requestedDigestRef.current === pendingDigest) {
+    requestedDigestRef.current = null
+    if (failedEnterDigest !== pendingDigest) setFailedEnterDigest(pendingDigest)
   }
 
   const skippedBecauseAlreadyReviewing =

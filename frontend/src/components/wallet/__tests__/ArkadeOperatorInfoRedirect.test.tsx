@@ -149,4 +149,25 @@ describe('Arkade operator info review modal', () => {
     expect(navigate).not.toHaveBeenCalled()
     expect(reviewMutate).toHaveBeenCalledTimes(1)
   })
+
+  it('enters autonomous mode again the next time the modal opens for that digest', () => {
+    reviewMutate.mockClear()
+    trustState.operatorTrustPending = true
+    trustState.reviewingInAutonomous = false
+    trustState.pendingDigest = 'digest-failed'
+    reviewState.isError = false
+
+    const view = renderModal()
+    reviewState.isError = true
+    view.rerender(<ArkadeOperatorInfoReviewModal />)
+    expect(
+      screen.queryByRole('dialog', { name: 'Operator configuration changed' }),
+    ).not.toBeInTheDocument()
+
+    reviewState.isError = false
+    view.rerender(<ArkadeOperatorInfoReviewModal />)
+
+    expect(screen.getByRole('dialog', { name: 'Operator configuration changed' })).toBeInTheDocument()
+    expect(reviewMutate).toHaveBeenCalledTimes(2)
+  })
 })

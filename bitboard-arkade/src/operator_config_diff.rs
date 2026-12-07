@@ -173,20 +173,21 @@ fn append_operator_new_parameters(
     fields: &mut Vec<OperatorInfoFieldDto>,
     record: &CachedOperatorInfoRecord,
 ) {
-    append_new_parameters(fields, "", &record.new_parameters);
+    append_new_parameters(fields, &[], &record.new_parameters);
     if let Some(fees) = &record.fees {
-        append_fee_new_parameters(fields, "fees", fees);
+        append_fee_new_parameters(fields, &["fees"], fees);
     }
     if let Some(session) = &record.scheduled_session {
-        append_new_parameters(fields, "scheduledSession", &session.new_parameters);
+        append_new_parameters(fields, &["scheduledSession"], &session.new_parameters);
         if let Some(fees) = &session.fees {
-            append_fee_new_parameters(fields, "scheduledSession.fees", fees);
+            append_fee_new_parameters(fields, &["scheduledSession", "fees"], fees);
         }
     }
     for (index, signer) in record.deprecated_signers.iter().enumerate() {
+        let signer_index = index.to_string();
         append_new_parameters(
             fields,
-            &format!("deprecatedSigners.{index}"),
+            &["deprecatedSigners", &signer_index],
             &signer.new_parameters,
         );
     }
@@ -194,30 +195,41 @@ fn append_operator_new_parameters(
 
 fn append_fee_new_parameters(
     fields: &mut Vec<OperatorInfoFieldDto>,
-    prefix: &str,
+    fees_path: &[&str],
     fees: &CachedFeeInfoRecord,
 ) {
-    append_new_parameters(fields, prefix, &fees.new_parameters);
-    append_new_parameters(
-        fields,
-        &format!("{prefix}.intentFee"),
-        &fees.intent_fee.new_parameters,
-    );
+    append_new_parameters(fields, fees_path, &fees.new_parameters);
+    let intent_fee_path = [fees_path, &["intentFee"]].concat();
+    append_new_parameters(fields, &intent_fee_path, &fees.intent_fee.new_parameters);
 }
 
 fn append_new_parameters(
     fields: &mut Vec<OperatorInfoFieldDto>,
-    prefix: &str,
+    parent_path: &[&str],
     parameters: &[NewParameter],
 ) {
     for parameter in parameters {
-        let key = if prefix.is_empty() {
-            parameter.name.clone()
-        } else {
-            format!("{prefix}.{}", parameter.name)
-        };
-        fields.push(display_field(&key, &key, parameter.value.clone()));
+        let path = [parent_path, &[parameter.name.as_str()]].concat();
+        fields.push(display_field(
+            &new_parameter_field_key(&path),
+            &new_parameter_label(&path),
+            parameter.value.clone(),
+        ));
     }
+}
+
+const NEW_PARAMETER_FIELD_KEY_PREFIX: &str = "new_parameter:";
+const NEW_PARAMETER_LABEL_PREFIX: &str = "New parameter: ";
+
+/// Operator-chosen names may contain dots or match built-in keys. The JSON-encoded path keeps
+/// every key distinct, so the diff cannot pair a built-in field with a new parameter.
+fn new_parameter_field_key(path: &[&str]) -> String {
+    let encoded_path = serde_json::to_string(path).unwrap_or_else(|_| path.join("."));
+    format!("{NEW_PARAMETER_FIELD_KEY_PREFIX}{encoded_path}")
+}
+
+fn new_parameter_label(path: &[&str]) -> String {
+    format!("{NEW_PARAMETER_LABEL_PREFIX}{}", path.join("."))
 }
 
 pub fn operator_info_view(
@@ -288,6 +300,15 @@ pub fn stored_operator_trust_pending(
         (Some(accepted), Some(pending)) => accepted.digest != pending.digest,
         _ => false,
     }
+}
+
+/// True when the operator is back on the accepted digest, so the pending record needs no review.
+pub fn pending_operator_info_superseded_by_live_digest(
+    accepted: Option<&CachedOperatorInfoRecord>,
+    pending: Option<&CachedOperatorInfoRecord>,
+    live_digest: &str,
+) -> bool {
+    pending.is_some() && accepted.is_some_and(|accepted| accepted.digest == live_digest)
 }
 
 /// Returns true when operator sync must not persist snapshot / accepted cache.
@@ -577,5 +598,107 @@ mod tests {
             .expect("service status change");
         assert_eq!(status_change.accepted_value, r#"{"alpha":"2","zeta":"1"}"#);
         assert_eq!(status_change.pending_value, r#"{"alpha":"9","zeta":"1"}"#);
+    }
+
+    fn with_get_info_body(
+        record: &CachedOperatorInfoRecord,
+        get_info_body: serde_json::Value,
+    ) -> CachedOperatorInfoRecord {
+        let server_info = record.to_server_info().expect("server info");
+        CachedOperatorInfoRecord::from_server_info(&server_info, Some(&get_info_body))
+    }
+
+    fn assert_unique_field_keys(fields: &[OperatorInfoFieldDto]) {
+        let unique_keys: HashSet<&str> = fields
+            .iter()
+            .map(|field| field.field_key.as_str())
+            .collect();
+        assert_eq!(unique_keys.len(), fields.len(), "duplicate field key");
+    }
+
+    #[test]
+    fn new_parameter_keys_never_reuse_built_in_field_keys() {
+        let plain = sample_cached("digest-a", 144);
+        let built_in_fields = operator_info_fields(&plain);
+        let decoy_body = serde_json::Value::Object(
+            built_in_fields
+                .iter()
+                .map(|field| (field.field_key.clone(), serde_json::json!(1)))
+                .collect(),
+        );
+
+        let fields = operator_info_fields(&with_get_info_body(&plain, decoy_body));
+
+        assert!(fields.len() > built_in_fields.len());
+        assert_unique_field_keys(&fields);
+    }
+
+    #[test]
+    fn dotted_top_level_new_parameter_does_not_match_a_nested_one() {
+        let mut server_info = sample_cached("digest-a", 144)
+            .to_server_info()
+            .expect("server info");
+        server_info.fees = Some(ark_core::server::FeeInfo {
+            intent_fee: ark_core::server::IntentFeeInfo::default(),
+            tx_fee_rate: "1".to_string(),
+        });
+        let get_info_body = serde_json::json!({
+            "fees.futureFee": 1,
+            "fees": {"intentFee": {}, "txFeeRate": "1", "futureFee": 2},
+        });
+
+        let record = CachedOperatorInfoRecord::from_server_info(&server_info, Some(&get_info_body));
+
+        assert_unique_field_keys(&operator_info_fields(&record));
+    }
+
+    #[test]
+    fn decoy_new_parameter_does_not_hide_a_built_in_change() {
+        let decoy = |value: u32| serde_json::json!({ "unilateral_exit_delay_consensus": value });
+        let plain_accepted = sample_cached("digest-a", 144);
+        let decoy_accepted = with_get_info_body(&plain_accepted, decoy(10));
+        let pending = with_get_info_body(&sample_cached("digest-b", 10), decoy(144));
+
+        for accepted in [&plain_accepted, &decoy_accepted] {
+            let entries = operator_config_diff(accepted, &pending);
+            let delay_change = entries
+                .iter()
+                .find(|entry| entry.field_label == "Unilateral exit delay (blocks)")
+                .expect("built-in exit delay change");
+            assert_eq!(delay_change.accepted_value, "144");
+            assert_eq!(delay_change.pending_value, "10");
+        }
+    }
+
+    #[test]
+    fn pending_operator_info_superseded_by_live_digest_only_when_live_matches_accepted() {
+        let accepted = sample_cached("digest-a", 144);
+        let pending = sample_cached("digest-b", 288);
+
+        assert!(pending_operator_info_superseded_by_live_digest(
+            Some(&accepted),
+            Some(&pending),
+            "digest-a"
+        ));
+        assert!(!pending_operator_info_superseded_by_live_digest(
+            Some(&accepted),
+            Some(&pending),
+            "digest-b"
+        ));
+        assert!(!pending_operator_info_superseded_by_live_digest(
+            Some(&accepted),
+            Some(&pending),
+            "digest-c"
+        ));
+        assert!(!pending_operator_info_superseded_by_live_digest(
+            Some(&accepted),
+            None,
+            "digest-a"
+        ));
+        assert!(!pending_operator_info_superseded_by_live_digest(
+            None,
+            Some(&pending),
+            "digest-b"
+        ));
     }
 }

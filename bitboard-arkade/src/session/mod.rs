@@ -6,6 +6,8 @@ pub(crate) mod intents;
 pub(crate) mod mappers;
 mod offboard;
 mod offchain_balance;
+#[cfg(test)]
+mod offline_session_fixtures;
 mod open;
 mod operator_schedule;
 mod operator_trust;

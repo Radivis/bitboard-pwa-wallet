@@ -581,15 +581,15 @@ mod tests {
         assert_eq!(with_extras.deprecated_signers.len(), 1);
 
         let fields = crate::operator_config_diff::operator_info_fields(&cached);
-        let field_keys: Vec<&str> = fields
+        let field_labels: Vec<&str> = fields
             .iter()
-            .map(|field| field.field_key.as_str())
+            .map(|field| field.field_label.as_str())
             .collect();
-        assert!(field_keys.contains(&"futureTop"));
-        assert!(field_keys.contains(&"fees.intentFee.futureIntent"));
-        assert!(field_keys.contains(&"scheduledSession.futureSchedule"));
-        assert!(field_keys.contains(&"scheduledSession.fees.futureFee"));
-        assert!(field_keys.contains(&"deprecatedSigners.0.futureSigner"));
+        assert!(field_labels.contains(&"New parameter: futureTop"));
+        assert!(field_labels.contains(&"New parameter: fees.intentFee.futureIntent"));
+        assert!(field_labels.contains(&"New parameter: scheduledSession.futureSchedule"));
+        assert!(field_labels.contains(&"New parameter: scheduledSession.fees.futureFee"));
+        assert!(field_labels.contains(&"New parameter: deprecatedSigners.0.futureSigner"));
         let fee_blob = fields
             .iter()
             .find(|field| field.field_key == "fees")

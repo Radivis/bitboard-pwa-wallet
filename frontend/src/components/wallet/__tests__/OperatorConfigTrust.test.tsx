@@ -6,6 +6,7 @@ import { ArkadeAutonomousModeSwitch } from '@/components/wallet/ArkadeAutonomous
 import { ARKADE_OPERATOR_INFO_PATH } from '@/components/wallet/ArkadeOperatorInfoRedirect'
 
 let operatorTrustReviewingInAutonomous = false
+let autonomousModeActive = true
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -39,7 +40,7 @@ vi.mock('@/hooks/useArkadeQueries', async (importOriginal) => {
     }),
     useArkadeAutonomousModeStatusQuery: () => ({
       data: {
-        active: true,
+        active: autonomousModeActive,
         eligibleCount: 1,
         materialsReadyCount: 1,
         materialsMissingCount: 0,
@@ -75,6 +76,17 @@ describe('Operator config trust UI', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('does not claim that sync is paused before review in autonomous mode', () => {
+    operatorTrustReviewingInAutonomous = false
+    renderWithProviders(<ArkadeOperatorTrustGate />)
+
+    const pendingNotice = screen.getByTestId('arkade-operator-trust-pending-banner')
+    expect(pendingNotice).not.toHaveTextContent(/sync is paused/i)
+    expect(pendingNotice).toHaveTextContent(
+      'Bitcoin Codex does not save operator data while the change is unreviewed.',
+    )
+  })
+
   it('links the autonomous review notice to operator info without accept', () => {
     operatorTrustReviewingInAutonomous = true
     renderWithProviders(<ArkadeOperatorTrustGate />)
@@ -94,9 +106,20 @@ describe('Operator config trust UI', () => {
   })
 
   it('disables autonomous switch off while operator trust is pending', () => {
+    autonomousModeActive = true
     renderWithProviders(<ArkadeAutonomousModeSwitch />)
     expect(screen.getByRole('button', { name: 'Off' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'On' })).toBeDisabled()
     expect(screen.getByText(/accept operator changes before leaving autonomous mode/i)).toBeInTheDocument()
+  })
+
+  it('can turn autonomous mode on while operator trust is pending', () => {
+    autonomousModeActive = false
+    renderWithProviders(<ArkadeAutonomousModeSwitch />)
+
+    expect(screen.getByRole('button', { name: 'On' })).toBeEnabled()
+    expect(
+      screen.queryByText(/resolve pending operator configuration changes/i),
+    ).not.toBeInTheDocument()
   })
 })
