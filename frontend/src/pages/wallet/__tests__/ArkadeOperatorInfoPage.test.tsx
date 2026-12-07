@@ -192,6 +192,23 @@ describe('Arkade operator info page', () => {
     expect(changedTag.className).not.toContain('hover:bg-[var(--design-nav-background-hover)]')
   })
 
+  it('shows an accepted parameter that the incoming info no longer has', () => {
+    trustState.operatorTrustPending = true
+    trustState.reviewingInAutonomous = true
+    infoState.data = {
+      acceptedFields: [
+        ...acceptedFields,
+        { fieldKey: 'futureTop', fieldLabel: 'futureTop', value: '{"a":1}' },
+      ],
+      pendingFields,
+    }
+    renderWithProviders(<ArkadeOperatorInfoPage />)
+
+    const removed = screen.getByTestId('arkade-operator-info-difference-futureTop')
+    expect(within(removed).getByText('{"a":1}')).toBeInTheDocument()
+    expect(within(removed).getByText('—')).toBeInTheDocument()
+  })
+
   it('offers accept at the top and bottom while a change is pending', async () => {
     trustState.operatorTrustPending = true
     trustState.reviewingInAutonomous = true

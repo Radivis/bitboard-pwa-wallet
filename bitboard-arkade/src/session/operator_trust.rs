@@ -76,8 +76,17 @@ impl ArkadeSession {
         &self,
         server_info: &ark_core::server::Info,
     ) {
-        self.wallet_db
-            .stage_operator_trust_pending(CachedOperatorInfoRecord::from_server_info(server_info));
+        self.wallet_db.stage_operator_trust_pending(
+            self.cached_operator_record_from_server_info(server_info),
+        );
+    }
+
+    pub(crate) fn cached_operator_record_from_server_info(
+        &self,
+        server_info: &ark_core::server::Info,
+    ) -> CachedOperatorInfoRecord {
+        let body = self.client.server_info_body_snapshot().ok().flatten();
+        CachedOperatorInfoRecord::from_server_info(server_info, body.as_ref())
     }
 
     pub(crate) fn should_block_sync_persist_for_operator_trust(&self, new_digest: &str) -> bool {

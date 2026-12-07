@@ -52,7 +52,10 @@ use std::sync::Arc;
 use std::sync::RwLock;
 
 type InfoRefreshHook = Arc<
-    dyn Fn(ark_core::server::Info) -> Result<(), Box<dyn StdError + Send + Sync + 'static>>
+    dyn Fn(
+            ark_core::server::Info,
+            Option<serde_json::Value>,
+        ) -> Result<(), Box<dyn StdError + Send + Sync + 'static>>
         + Send
         + Sync,
 >;
@@ -61,6 +64,8 @@ pub struct Client {
     configuration: RwLock<apis::configuration::Configuration>,
     digest: RwLock<Option<String>>,
     info_refresh_hook: Option<InfoRefreshHook>,
+    /// Raw `/v1/info` body from the last successful conversion.
+    last_get_info_body: RwLock<Option<serde_json::Value>>,
 }
 
 pub struct ListVtxosResponse {
@@ -103,12 +108,16 @@ impl Client {
             configuration: RwLock::new(configuration),
             digest: RwLock::new(None),
             info_refresh_hook: None,
+            last_get_info_body: RwLock::new(None),
         })
     }
 
     pub fn set_info_refresh_hook(
         &mut self,
-        hook: impl Fn(ark_core::server::Info) -> Result<(), Box<dyn StdError + Send + Sync + 'static>>
+        hook: impl Fn(
+                ark_core::server::Info,
+                Option<serde_json::Value>,
+            ) -> Result<(), Box<dyn StdError + Send + Sync + 'static>>
             + Send
             + Sync
             + 'static,
@@ -184,9 +193,10 @@ impl Client {
     async fn refresh_after_digest_mismatch(&self) -> Result<(), Error> {
         let info = self.fetch_info_unguarded().await?;
         let digest = info.digest.clone();
+        let body = self.last_get_info_body();
 
         if let Some(hook) = &self.info_refresh_hook {
-            hook(info).map_err(Error::conversion)?;
+            hook(info, body).map_err(Error::conversion)?;
         }
 
         // Commit the transport digest only after the hook updates higher-level state.
@@ -194,13 +204,30 @@ impl Client {
         self.update_digest(&digest)
     }
 
+    pub fn last_get_info_body(&self) -> Option<serde_json::Value> {
+        self.last_get_info_body
+            .read()
+            .ok()
+            .and_then(|body| body.clone())
+    }
+
+    fn store_get_info_body(&self, body: serde_json::Value) -> Result<(), Error> {
+        let mut slot = self
+            .last_get_info_body
+            .write()
+            .map_err(|_| Error::request("REST client info body lock poisoned"))?;
+        *slot = Some(body);
+        Ok(())
+    }
+
     async fn fetch_info_unguarded(&self) -> Result<ark_core::server::Info, Error> {
         let configuration = self.configuration()?;
-        let info = ark_service_get_info(&configuration)
+        let (response, body) = ark_service_get_info(&configuration)
             .await
             .map_err(Error::request)?;
-
-        info.try_into().map_err(Error::conversion)
+        let info = ark_core::server::Info::try_from(response).map_err(Error::conversion)?;
+        self.store_get_info_body(body)?;
+        Ok(info)
     }
 
     pub async fn get_info(&self) -> Result<ark_core::server::Info, Error> {
@@ -928,7 +955,7 @@ mod tests {
         let mut client = Client::new("http://127.0.0.1:1".to_string()).unwrap();
         let hook_fired = Arc::new(AtomicBool::new(false));
         let flag = hook_fired.clone();
-        client.set_info_refresh_hook(move |_info| {
+        client.set_info_refresh_hook(move |_info, _body| {
             flag.store(true, Ordering::SeqCst);
             Ok(())
         });
@@ -948,7 +975,7 @@ mod tests {
         let mut client = Client::new("http://127.0.0.1:1".to_string()).unwrap();
         let hook_fired = Arc::new(AtomicBool::new(false));
         let flag = hook_fired.clone();
-        client.set_info_refresh_hook(move |_info| {
+        client.set_info_refresh_hook(move |_info, _body| {
             flag.store(true, Ordering::SeqCst);
             Ok(())
         });

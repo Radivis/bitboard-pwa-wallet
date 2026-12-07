@@ -732,6 +732,7 @@ fn operator_info_record(digest: &str) -> crate::cached_operator_info::CachedOper
         digest: digest.to_string(),
         max_tx_weight: 0,
         max_op_return_outputs: 0,
+        new_parameters: Vec::new(),
     }
 }
 

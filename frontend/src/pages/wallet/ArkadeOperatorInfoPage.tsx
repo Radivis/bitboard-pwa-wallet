@@ -47,7 +47,8 @@ function operatorInfoDifferences(
   pendingFields: ArkadeOperatorInfoField[],
 ): OperatorInfoDifference[] {
   const acceptedValueByKey = new Map(acceptedFields.map((field) => [field.fieldKey, field.value]))
-  return pendingFields.flatMap((pendingField) => {
+  const pendingValueByKey = new Map(pendingFields.map((field) => [field.fieldKey, field.value]))
+  const changedOrAdded = pendingFields.flatMap((pendingField) => {
     const previousValue = acceptedValueByKey.get(pendingField.fieldKey) ?? '—'
     if (previousValue === pendingField.value) return []
     return [
@@ -59,6 +60,18 @@ function operatorInfoDifferences(
       },
     ]
   })
+  const removed = acceptedFields.flatMap((acceptedField) => {
+    if (pendingValueByKey.has(acceptedField.fieldKey)) return []
+    return [
+      {
+        fieldKey: acceptedField.fieldKey,
+        fieldLabel: acceptedField.fieldLabel,
+        previousValue: acceptedField.value,
+        nextValue: '—',
+      },
+    ]
+  })
+  return [...changedOrAdded, ...removed]
 }
 
 function OperatorInfoFieldList({

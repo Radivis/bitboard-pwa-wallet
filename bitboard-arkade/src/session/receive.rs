@@ -243,7 +243,7 @@ mod session_receive_gap_tests {
         let signer = info.signer_pk.x_only_public_key().0;
         let wallet_db = WalletDbSnapshot {
             offchain_next_derivation_index: next_index,
-            cached_operator_info: Some(CachedOperatorInfoRecord::from_server_info(&info)),
+            cached_operator_info: Some(CachedOperatorInfoRecord::from_server_info(&info, None)),
             ..WalletDbSnapshot::default()
         };
         let envelope = BitboardArkadePersistence {

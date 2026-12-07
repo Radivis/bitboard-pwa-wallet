@@ -150,6 +150,7 @@ pub(crate) async fn sync_bumper_wallet_allowing_stale(client: &ArkClient) -> boo
 fn apply_live_operator_digest_on_open(
     wallet_db: &JsonPersistenceDb,
     live_server_info: &ark_core::server::Info,
+    live_server_info_body: Option<&serde_json::Value>,
 ) {
     let accepted = wallet_db.cached_operator_info();
     let pending = wallet_db.pending_operator_info();
@@ -165,18 +166,21 @@ fn apply_live_operator_digest_on_open(
         wallet_db.set_pending_operator_info(
             crate::cached_operator_info::CachedOperatorInfoRecord::from_server_info(
                 live_server_info,
+                live_server_info_body,
             ),
         );
     } else if digest_mismatch && accepted.is_some() {
         wallet_db.stage_operator_trust_pending(
             crate::cached_operator_info::CachedOperatorInfoRecord::from_server_info(
                 live_server_info,
+                live_server_info_body,
             ),
         );
     } else if !digest_mismatch {
         wallet_db.set_cached_operator_info(
             crate::cached_operator_info::CachedOperatorInfoRecord::from_server_info(
                 live_server_info,
+                live_server_info_body,
             ),
         );
     }
@@ -302,7 +306,12 @@ impl ArkadeSession {
                     current_unix_timestamp(),
                 )
                 .map_err(ArkWasmError::Persistence)?;
-                apply_live_operator_digest_on_open(&wallet_db, &server_info);
+                let server_info_body = client.server_info_body_snapshot().ok().flatten();
+                apply_live_operator_digest_on_open(
+                    &wallet_db,
+                    &server_info,
+                    server_info_body.as_ref(),
+                );
                 hint
             }
         };

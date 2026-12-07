@@ -436,7 +436,7 @@ feature:
       - id: ARK-TRUST-01
         description: When operator digest differs from accepted cached_operator_info, sync does not persist offchain snapshot, VTXO exit records survival reconcile, materials prefetch, or accepted operator cache
       - id: ARK-TRUST-02
-        description: Pending getInfo is persisted as pending_operator_info for offline diff review. Trust is pending while that record and cached_operator_info both exist and their digests differ
+        description: Pending getInfo is persisted as pending_operator_info for offline diff review. Trust is pending while that record and cached_operator_info both exist and their digests differ. Unrecognized getInfo parameters are stored on the cached and pending records and shown in the review
       - id: ARK-TRUST-03
         description: >-
           When operator trust becomes pending and this page load is not already reviewing that

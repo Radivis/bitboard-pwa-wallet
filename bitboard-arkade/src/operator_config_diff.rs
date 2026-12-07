@@ -1,7 +1,10 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::api_types::{OperatorConfigDiffEntryDto, OperatorInfoFieldDto, OperatorInfoViewDto};
-use crate::cached_operator_info::CachedOperatorInfoRecord;
+use crate::cached_operator_info::{
+    CachedDeprecatedSignerRecord, CachedFeeInfoRecord, CachedOperatorInfoRecord,
+    CachedScheduledSessionRecord, NewParameter,
+};
 use serde::Serialize;
 
 fn option_to_json_text<T: Serialize>(value: &Option<T>) -> String {
@@ -40,7 +43,7 @@ fn service_status_text(value: &HashMap<String, String>) -> String {
 
 /// Every display field of one cached operator record, in stable order.
 pub fn operator_info_fields(record: &CachedOperatorInfoRecord) -> Vec<OperatorInfoFieldDto> {
-    vec![
+    let mut fields = vec![
         display_field("digest", "Config digest", record.digest.clone()),
         display_field("version", "Server version", record.version.clone()),
         display_field(
@@ -110,23 +113,111 @@ pub fn operator_info_fields(record: &CachedOperatorInfoRecord) -> Vec<OperatorIn
             "Max OP_RETURN outputs",
             record.max_op_return_outputs.to_string(),
         ),
-        display_field("fees", "Fee schedule", option_to_json_text(&record.fees)),
+        display_field("fees", "Fee schedule", fee_display_json(&record.fees)),
         display_field(
             "scheduled_session",
             "Operator batch schedule",
-            option_to_json_text(&record.scheduled_session),
+            scheduled_session_display_json(&record.scheduled_session),
         ),
         display_field(
             "deprecated_signers",
             "Deprecated signers",
-            json_text(&record.deprecated_signers, "[]"),
+            deprecated_signers_display_json(&record.deprecated_signers),
         ),
         display_field(
             "service_status",
             "Service status",
             service_status_text(&record.service_status),
         ),
-    ]
+    ];
+    append_operator_new_parameters(&mut fields, record);
+    fields
+}
+
+fn fee_display_json(fees: &Option<CachedFeeInfoRecord>) -> String {
+    option_to_json_text(&fees.as_ref().map(fee_without_new_parameters))
+}
+
+fn fee_without_new_parameters(fees: &CachedFeeInfoRecord) -> CachedFeeInfoRecord {
+    let mut copy = fees.clone();
+    copy.new_parameters.clear();
+    copy.intent_fee.new_parameters.clear();
+    copy
+}
+
+fn scheduled_session_display_json(session: &Option<CachedScheduledSessionRecord>) -> String {
+    let display = session.as_ref().map(|session| {
+        let mut copy = session.clone();
+        copy.new_parameters.clear();
+        if let Some(fees) = copy.fees.as_mut() {
+            *fees = fee_without_new_parameters(fees);
+        }
+        copy
+    });
+    option_to_json_text(&display)
+}
+
+fn deprecated_signers_display_json(signers: &[CachedDeprecatedSignerRecord]) -> String {
+    let display = signers
+        .iter()
+        .map(|signer| {
+            let mut copy = signer.clone();
+            copy.new_parameters.clear();
+            copy
+        })
+        .collect::<Vec<_>>();
+    json_text(&display, "[]")
+}
+
+fn append_operator_new_parameters(
+    fields: &mut Vec<OperatorInfoFieldDto>,
+    record: &CachedOperatorInfoRecord,
+) {
+    append_new_parameters(fields, "", &record.new_parameters);
+    if let Some(fees) = &record.fees {
+        append_fee_new_parameters(fields, "fees", fees);
+    }
+    if let Some(session) = &record.scheduled_session {
+        append_new_parameters(fields, "scheduledSession", &session.new_parameters);
+        if let Some(fees) = &session.fees {
+            append_fee_new_parameters(fields, "scheduledSession.fees", fees);
+        }
+    }
+    for (index, signer) in record.deprecated_signers.iter().enumerate() {
+        append_new_parameters(
+            fields,
+            &format!("deprecatedSigners.{index}"),
+            &signer.new_parameters,
+        );
+    }
+}
+
+fn append_fee_new_parameters(
+    fields: &mut Vec<OperatorInfoFieldDto>,
+    prefix: &str,
+    fees: &CachedFeeInfoRecord,
+) {
+    append_new_parameters(fields, prefix, &fees.new_parameters);
+    append_new_parameters(
+        fields,
+        &format!("{prefix}.intentFee"),
+        &fees.intent_fee.new_parameters,
+    );
+}
+
+fn append_new_parameters(
+    fields: &mut Vec<OperatorInfoFieldDto>,
+    prefix: &str,
+    parameters: &[NewParameter],
+) {
+    for parameter in parameters {
+        let key = if prefix.is_empty() {
+            parameter.name.clone()
+        } else {
+            format!("{prefix}.{}", parameter.name)
+        };
+        fields.push(display_field(&key, &key, parameter.value.clone()));
+    }
 }
 
 pub fn operator_info_view(
@@ -242,29 +333,32 @@ mod tests {
             None,
             Network::Signet,
         );
-        CachedOperatorInfoRecord::from_server_info(&ark_core::server::Info {
-            version: "test".to_string(),
-            signer_pk,
-            forfeit_pk,
-            forfeit_address,
-            checkpoint_tapscript: ScriptBuf::new(),
-            network: Network::Signet,
-            session_duration: 600,
-            unilateral_exit_delay: Sequence::from_consensus(delay),
-            boarding_exit_delay: Sequence::from_consensus(144),
-            utxo_min_amount: None,
-            utxo_max_amount: None,
-            vtxo_min_amount: None,
-            vtxo_max_amount: None,
-            dust: Amount::from_sat(330),
-            fees: None,
-            scheduled_session: None,
-            deprecated_signers: vec![],
-            service_status: HashMap::new(),
-            digest: digest.to_string(),
-            max_tx_weight: 400_000,
-            max_op_return_outputs: 1,
-        })
+        CachedOperatorInfoRecord::from_server_info(
+            &ark_core::server::Info {
+                version: "test".to_string(),
+                signer_pk,
+                forfeit_pk,
+                forfeit_address,
+                checkpoint_tapscript: ScriptBuf::new(),
+                network: Network::Signet,
+                session_duration: 600,
+                unilateral_exit_delay: Sequence::from_consensus(delay),
+                boarding_exit_delay: Sequence::from_consensus(144),
+                utxo_min_amount: None,
+                utxo_max_amount: None,
+                vtxo_min_amount: None,
+                vtxo_max_amount: None,
+                dust: Amount::from_sat(330),
+                fees: None,
+                scheduled_session: None,
+                deprecated_signers: vec![],
+                service_status: HashMap::new(),
+                digest: digest.to_string(),
+                max_tx_weight: 400_000,
+                max_op_return_outputs: 1,
+            },
+            None,
+        )
     }
 
     #[test]
@@ -287,7 +381,9 @@ mod tests {
                 offchain_output: None,
                 onchain_input: None,
                 onchain_output: None,
+                new_parameters: Vec::new(),
             },
+            new_parameters: Vec::new(),
             tx_fee_rate: String::new(),
         });
         let diff = operator_config_diff(&accepted, &pending);
@@ -314,6 +410,7 @@ mod tests {
             period: 3_600,
             duration: 1_000,
             fees: None,
+            new_parameters: Vec::new(),
         });
         let diff = operator_config_diff(&accepted, &pending);
         let schedule_entry = diff
@@ -336,8 +433,10 @@ mod tests {
                 offchain_output: None,
                 onchain_input: None,
                 onchain_output: None,
+                new_parameters: Vec::new(),
             },
             tx_fee_rate: "1".to_string(),
+            new_parameters: Vec::new(),
         });
         pending.scheduled_session = Some(CachedScheduledSessionRecord {
             next_start_time: 100,
@@ -345,6 +444,7 @@ mod tests {
             period: 300,
             duration: 100,
             fees: None,
+            new_parameters: Vec::new(),
         });
         let mut accepted_with_nested = accepted.clone();
         accepted_with_nested.fees = pending.fees.clone();

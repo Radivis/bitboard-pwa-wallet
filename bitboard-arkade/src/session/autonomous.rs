@@ -1,7 +1,6 @@
 use ark_core::Vtxo;
 
 use crate::api_types::AutonomousModeStatusDto;
-use crate::cached_operator_info::CachedOperatorInfoRecord;
 use crate::error::{ArkResult, ArkWasmError};
 use crate::offchain_snapshot::vtxo_list_from_snapshot;
 
@@ -122,7 +121,7 @@ impl ArkadeSession {
     pub(crate) fn persist_cached_operator_info_from_client(&self) -> ArkResult<()> {
         let server_info = self.client.server_info_snapshot()?;
         self.wallet_db
-            .set_cached_operator_info(CachedOperatorInfoRecord::from_server_info(&server_info));
+            .set_cached_operator_info(self.cached_operator_record_from_server_info(&server_info));
         Ok(())
     }
 }
