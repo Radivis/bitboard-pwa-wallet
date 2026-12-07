@@ -132,9 +132,8 @@ pub fn operator_info_fields(record: &CachedOperatorInfoRecord) -> Vec<OperatorIn
 pub fn operator_info_view(
     accepted: Option<&CachedOperatorInfoRecord>,
     pending: Option<&CachedOperatorInfoRecord>,
-    operator_trust_pending: bool,
 ) -> OperatorInfoViewDto {
-    let pending_fields = if operator_trust_pending {
+    let pending_fields = if stored_operator_trust_pending(accepted, pending) {
         pending.map(operator_info_fields)
     } else {
         None
@@ -189,13 +188,24 @@ pub fn operator_config_diff(
     entries
 }
 
+/// Trust is pending while both stored records exist and their digests differ.
+pub fn stored_operator_trust_pending(
+    accepted: Option<&CachedOperatorInfoRecord>,
+    pending: Option<&CachedOperatorInfoRecord>,
+) -> bool {
+    match (accepted, pending) {
+        (Some(accepted), Some(pending)) => accepted.digest != pending.digest,
+        _ => false,
+    }
+}
+
 /// Returns true when operator sync must not persist snapshot / accepted cache.
 pub fn should_block_sync_persist_for_operator_trust(
-    operator_trust_pending: bool,
     accepted: Option<&CachedOperatorInfoRecord>,
+    pending: Option<&CachedOperatorInfoRecord>,
     new_digest: &str,
 ) -> bool {
-    if operator_trust_pending {
+    if stored_operator_trust_pending(accepted, pending) {
         return true;
     }
     operator_digest_mismatch(accepted, new_digest)
@@ -360,21 +370,28 @@ mod tests {
     }
 
     #[test]
-    fn should_block_sync_persist_when_trust_pending_even_if_digest_matches() {
+    fn should_block_sync_persist_when_stored_digests_differ_even_if_live_digest_matches() {
         let accepted = sample_cached("digest-a", 144);
+        let pending = sample_cached("digest-b", 288);
         assert!(should_block_sync_persist_for_operator_trust(
-            true,
             Some(&accepted),
+            Some(&pending),
+            "digest-a"
+        ));
+        let same_digest = accepted.clone();
+        assert!(!should_block_sync_persist_for_operator_trust(
+            Some(&accepted),
+            Some(&same_digest),
             "digest-a"
         ));
     }
 
     #[test]
-    fn operator_info_view_lists_every_cached_field_and_pending_only_while_trust_is_pending() {
+    fn operator_info_view_lists_every_cached_field_and_pending_only_while_digests_differ() {
         let accepted = sample_cached("digest-a", 144);
         let mut pending = sample_cached("digest-b", 288);
         pending.session_duration = 900;
-        let settled = operator_info_view(Some(&accepted), Some(&pending), false);
+        let settled = operator_info_view(Some(&accepted), Some(&accepted));
         assert!(settled.pending_fields.is_none());
         let keys: Vec<&str> = settled
             .accepted_fields
@@ -412,7 +429,7 @@ mod tests {
             .expect("accepted delay");
         assert_eq!(delay.value, "144");
 
-        let reviewing = operator_info_view(Some(&accepted), Some(&pending), true);
+        let reviewing = operator_info_view(Some(&accepted), Some(&pending));
         let pending_fields = reviewing.pending_fields.expect("pending fields");
         assert_eq!(pending_fields.len(), expected_keys.len());
         let pending_delay = pending_fields
@@ -421,7 +438,7 @@ mod tests {
             .expect("pending delay");
         assert_eq!(pending_delay.value, "288");
         assert!(
-            operator_info_view(None, Some(&pending), false)
+            operator_info_view(None, Some(&pending))
                 .accepted_fields
                 .is_empty()
         );

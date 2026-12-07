@@ -11,7 +11,10 @@ impl ArkadeSession {
     pub fn operator_trust_status(&self) -> OperatorTrustStatusDto {
         let accepted = self.wallet_db.cached_operator_info();
         let pending = self.wallet_db.pending_operator_info();
-        let operator_trust_pending = self.wallet_db.operator_trust_pending();
+        let operator_trust_pending = crate::operator_config_diff::stored_operator_trust_pending(
+            accepted.as_ref(),
+            pending.as_ref(),
+        );
         let active = self.autonomous_mode();
         OperatorTrustStatusDto {
             operator_trust_pending,
@@ -22,7 +25,7 @@ impl ArkadeSession {
     }
 
     pub fn operator_config_diff(&self) -> ArkResult<OperatorConfigDiffResultDto> {
-        if !self.wallet_db.operator_trust_pending() {
+        if !self.stored_operator_trust_is_pending() {
             return Ok(OperatorConfigDiffResultDto {
                 entries: Vec::new(),
             });
@@ -42,12 +45,11 @@ impl ArkadeSession {
         crate::operator_config_diff::operator_info_view(
             self.wallet_db.cached_operator_info().as_ref(),
             self.wallet_db.pending_operator_info().as_ref(),
-            self.wallet_db.operator_trust_pending(),
         )
     }
 
     pub async fn accept_pending_operator_config(&self) -> ArkResult<OperatorSyncResultDto> {
-        if !self.wallet_db.operator_trust_pending() {
+        if !self.stored_operator_trust_is_pending() {
             return Err(ArkWasmError::Snapshot(
                 "no pending operator config to accept".into(),
             ));
@@ -61,7 +63,7 @@ impl ArkadeSession {
     }
 
     pub async fn review_operator_config_in_autonomous_mode(&self) -> ArkResult<()> {
-        if !self.wallet_db.operator_trust_pending() {
+        if !self.stored_operator_trust_is_pending() {
             return Err(ArkWasmError::Snapshot(
                 "operator trust is not pending".into(),
             ));
@@ -79,10 +81,19 @@ impl ArkadeSession {
     }
 
     pub(crate) fn should_block_sync_persist_for_operator_trust(&self, new_digest: &str) -> bool {
+        let accepted = self.wallet_db.cached_operator_info();
+        let pending = self.wallet_db.pending_operator_info();
         crate::operator_config_diff::should_block_sync_persist_for_operator_trust(
-            self.wallet_db.operator_trust_pending(),
-            self.wallet_db.cached_operator_info().as_ref(),
+            accepted.as_ref(),
+            pending.as_ref(),
             new_digest,
+        )
+    }
+
+    pub(crate) fn stored_operator_trust_is_pending(&self) -> bool {
+        crate::operator_config_diff::stored_operator_trust_pending(
+            self.wallet_db.cached_operator_info().as_ref(),
+            self.wallet_db.pending_operator_info().as_ref(),
         )
     }
 }

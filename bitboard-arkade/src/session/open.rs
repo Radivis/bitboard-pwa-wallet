@@ -151,8 +151,12 @@ fn apply_live_operator_digest_on_open(
     wallet_db: &JsonPersistenceDb,
     live_server_info: &ark_core::server::Info,
 ) {
-    let trust_pending = wallet_db.operator_trust_pending();
     let accepted = wallet_db.cached_operator_info();
+    let pending = wallet_db.pending_operator_info();
+    let trust_pending = crate::operator_config_diff::stored_operator_trust_pending(
+        accepted.as_ref(),
+        pending.as_ref(),
+    );
     let digest_mismatch = crate::operator_config_diff::operator_digest_mismatch(
         accepted.as_ref(),
         &live_server_info.digest,

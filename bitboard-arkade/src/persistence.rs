@@ -406,8 +406,6 @@ pub struct WalletDbSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_operator_info: Option<crate::cached_operator_info::CachedOperatorInfoRecord>,
     #[serde(default)]
-    pub operator_trust_pending: bool,
-    #[serde(default)]
     pub pending_batch_intents: Vec<PendingBatchIntentRecord>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unilateral_exit_frontend: Option<UnilateralExitFrontendPersistence>,
@@ -556,23 +554,15 @@ impl JsonPersistenceDb {
         lock_persistence(&self.inner).pending_operator_info = Some(info);
     }
 
-    pub fn operator_trust_pending(&self) -> bool {
-        lock_persistence(&self.inner).operator_trust_pending
-    }
-
     pub fn stage_operator_trust_pending(
         &self,
         pending_info: crate::cached_operator_info::CachedOperatorInfoRecord,
     ) {
-        let mut inner = lock_persistence(&self.inner);
-        inner.pending_operator_info = Some(pending_info);
-        inner.operator_trust_pending = true;
+        lock_persistence(&self.inner).pending_operator_info = Some(pending_info);
     }
 
     pub fn clear_operator_trust_state(&self) {
-        let mut inner = lock_persistence(&self.inner);
-        inner.pending_operator_info = None;
-        inner.operator_trust_pending = false;
+        lock_persistence(&self.inner).pending_operator_info = None;
     }
 
     pub fn set_offchain_vtxo_snapshot(&self, snapshot: OffchainVtxoSnapshot) {

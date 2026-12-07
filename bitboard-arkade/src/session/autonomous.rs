@@ -47,7 +47,7 @@ impl ArkadeSession {
         if !self.autonomous_mode() {
             return Ok(super::sync::operator_sync_result_idle());
         }
-        if self.wallet_db.operator_trust_pending() {
+        if self.stored_operator_trust_is_pending() {
             return Err(ArkWasmError::OperatorTrustPendingBlocksAutonomousExit);
         }
         self.set_autonomous_mode(false);
@@ -81,7 +81,7 @@ impl ArkadeSession {
         let snapshot = self.wallet_db.snapshot().offchain_vtxo_snapshot;
         let (eligible_count, materials_ready_count, materials_missing_count) =
             autonomous_exit_materials_status(snapshot.as_ref());
-        let operator_trust_pending = self.wallet_db.operator_trust_pending();
+        let operator_trust_pending = self.stored_operator_trust_is_pending();
         Ok(AutonomousModeStatusDto {
             active: self.autonomous_mode(),
             eligible_count,

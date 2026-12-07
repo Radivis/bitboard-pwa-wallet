@@ -709,6 +709,32 @@ fn ensure_unilateral_exit_step_wait_preserves_started_at_for_same_step() {
     assert!(db.unilateral_exit_step_wait().is_none());
 }
 
+fn operator_info_record(digest: &str) -> crate::cached_operator_info::CachedOperatorInfoRecord {
+    crate::cached_operator_info::CachedOperatorInfoRecord {
+        version: "1".to_string(),
+        signer_pk_hex: "02abc".to_string(),
+        forfeit_pk_hex: "02abc".to_string(),
+        forfeit_address: "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx".to_string(),
+        checkpoint_tapscript_hex: String::new(),
+        network: network_label(Network::Signet),
+        session_duration: 0,
+        unilateral_exit_delay_consensus: 0,
+        boarding_exit_delay_consensus: 0,
+        utxo_min_amount_sats: None,
+        utxo_max_amount_sats: None,
+        vtxo_min_amount_sats: None,
+        vtxo_max_amount_sats: None,
+        dust_sats: 0,
+        fees: None,
+        scheduled_session: None,
+        deprecated_signers: vec![],
+        service_status: HashMap::new(),
+        digest: digest.to_string(),
+        max_tx_weight: 0,
+        max_op_return_outputs: 0,
+    }
+}
+
 #[test]
 fn persistence_round_trips_trust_fields() {
     let identity = OperatorIdentity {
@@ -716,35 +742,19 @@ fn persistence_round_trips_trust_fields() {
         network: network_label(Network::Signet),
     };
     let mut envelope = BitboardArkadePersistence::empty(identity);
-    envelope.wallet_db.operator_trust_pending = true;
-    envelope.wallet_db.pending_operator_info =
-        Some(crate::cached_operator_info::CachedOperatorInfoRecord {
-            version: "1".to_string(),
-            signer_pk_hex: "02abc".to_string(),
-            forfeit_pk_hex: "02abc".to_string(),
-            forfeit_address: "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx".to_string(),
-            checkpoint_tapscript_hex: String::new(),
-            network: network_label(Network::Signet),
-            session_duration: 0,
-            unilateral_exit_delay_consensus: 0,
-            boarding_exit_delay_consensus: 0,
-            utxo_min_amount_sats: None,
-            utxo_max_amount_sats: None,
-            vtxo_min_amount_sats: None,
-            vtxo_max_amount_sats: None,
-            dust_sats: 0,
-            fees: None,
-            scheduled_session: None,
-            deprecated_signers: vec![],
-            service_status: HashMap::new(),
-            digest: "pending-digest".to_string(),
-            max_tx_weight: 0,
-            max_op_return_outputs: 0,
-        });
+    envelope.wallet_db.cached_operator_info = Some(operator_info_record("accepted-digest"));
+    envelope.wallet_db.pending_operator_info = Some(operator_info_record("pending-digest"));
 
     let json = serde_json::to_string(&envelope).expect("serialize");
+    assert!(
+        !json.contains("operator_trust_pending"),
+        "stored trust flag must not be written"
+    );
     let parsed = BitboardArkadePersistence::parse_import(Some(&json));
-    assert!(parsed.wallet_db.operator_trust_pending);
+    assert!(crate::operator_config_diff::stored_operator_trust_pending(
+        parsed.wallet_db.cached_operator_info.as_ref(),
+        parsed.wallet_db.pending_operator_info.as_ref(),
+    ));
     assert_eq!(
         parsed
             .wallet_db
@@ -753,6 +763,33 @@ fn persistence_round_trips_trust_fields() {
             .map(|info| info.digest.as_str()),
         Some("pending-digest")
     );
+}
+
+#[test]
+fn persistence_legacy_operator_trust_flag_does_not_decide_pending() {
+    let identity = OperatorIdentity {
+        signer_pk_hex: "02abc".to_string(),
+        network: network_label(Network::Signet),
+    };
+    let mut envelope = BitboardArkadePersistence::empty(identity);
+    envelope.wallet_db.cached_operator_info = Some(operator_info_record("accepted-digest"));
+    envelope.wallet_db.pending_operator_info = Some(operator_info_record("pending-digest"));
+    let mut legacy = serde_json::to_value(&envelope).expect("serialize");
+    legacy["wallet_db"]["operator_trust_pending"] = serde_json::json!(true);
+
+    let parsed = BitboardArkadePersistence::parse_import(Some(&legacy.to_string()));
+    assert!(crate::operator_config_diff::stored_operator_trust_pending(
+        parsed.wallet_db.cached_operator_info.as_ref(),
+        parsed.wallet_db.pending_operator_info.as_ref(),
+    ));
+
+    legacy["wallet_db"]["pending_operator_info"] = serde_json::Value::Null;
+    let flag_only = BitboardArkadePersistence::parse_import(Some(&legacy.to_string()));
+    assert!(flag_only.wallet_db.pending_operator_info.is_none());
+    assert!(!crate::operator_config_diff::stored_operator_trust_pending(
+        flag_only.wallet_db.cached_operator_info.as_ref(),
+        flag_only.wallet_db.pending_operator_info.as_ref(),
+    ));
 }
 
 #[test]
@@ -795,7 +832,6 @@ fn persistence_v3_production_import_defaults_current_fields() {
         parsed.wallet_db.secret_keys_by_owner_pk_hex.get(&owner_pk),
         Some(&secret_hex)
     );
-    assert!(!parsed.wallet_db.operator_trust_pending);
     assert!(parsed.wallet_db.pending_operator_info.is_none());
     assert!(parsed.wallet_db.pending_batch_intents.is_empty());
     assert!(parsed.wallet_db.unilateral_exit_frontend.is_none());
@@ -820,7 +856,6 @@ fn persistence_leftover_branch_versions_import_without_wiping() {
             Some("02abc"),
             "version {version} must not wipe identity"
         );
-        assert!(!parsed.wallet_db.operator_trust_pending);
         assert!(parsed.wallet_db.unilateral_exit_frontend.is_none());
         assert!(parsed.wallet_db.host_tx_observations.is_empty());
         assert!(parsed.wallet_db.vtxo_exit_records.is_empty());
