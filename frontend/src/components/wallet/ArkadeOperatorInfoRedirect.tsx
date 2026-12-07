@@ -39,12 +39,21 @@ export function ArkadeOperatorInfoReviewModal() {
     setDigestAlreadyReviewingOnArrival(pendingDigest)
   }
 
+  const enterAutonomousFailed =
+    reviewMutation.isError &&
+    pendingDigest != null &&
+    requestedDigestRef.current === pendingDigest
+  if (enterAutonomousFailed && acknowledgedDigest !== pendingDigest) {
+    setAcknowledgedDigest(pendingDigest)
+  }
+
   const skippedBecauseAlreadyReviewing =
     arrivingAlreadyReviewing || digestAlreadyReviewingOnArrival === pendingDigest
   const isOpen =
     pendingDigest != null &&
     acknowledgedDigest !== pendingDigest &&
-    !skippedBecauseAlreadyReviewing
+    !skippedBecauseAlreadyReviewing &&
+    !enterAutonomousFailed
 
   if (isOpen && latchedDigest !== pendingDigest) {
     setLatchedDigest(pendingDigest)
@@ -57,13 +66,10 @@ export function ArkadeOperatorInfoReviewModal() {
     reviewMutate()
   }, [isOpen, pendingDigest, reviewMutate])
 
-  const reviewChangesDisabled = !reviewingInAutonomous && !reviewMutation.isError
+  const reviewChangesDisabled = !reviewingInAutonomous
 
   function reviewChanges() {
-    if (!reviewingInAutonomous) {
-      reviewMutate()
-      return
-    }
+    if (!reviewingInAutonomous) return
     if (pendingDigest != null) {
       setAcknowledgedDigest(pendingDigest)
     }

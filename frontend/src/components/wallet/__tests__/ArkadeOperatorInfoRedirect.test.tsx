@@ -128,21 +128,25 @@ describe('Arkade operator info review modal', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('keeps the modal open when entering autonomous mode failed', async () => {
+  it('dismisses the modal when entering autonomous mode failed', () => {
     navigate.mockClear()
     reviewMutate.mockClear()
     trustState.operatorTrustPending = true
     trustState.reviewingInAutonomous = false
     trustState.pendingDigest = 'digest-failed'
-    reviewState.isError = true
-    const user = userEvent.setup()
+    reviewState.isError = false
 
-    renderModal()
+    const view = renderModal()
+    expect(screen.getByRole('dialog', { name: 'Operator configuration changed' })).toBeInTheDocument()
     expect(reviewMutate).toHaveBeenCalledTimes(1)
 
-    await user.click(screen.getByRole('button', { name: 'Review changes' }))
+    reviewState.isError = true
+    view.rerender(<ArkadeOperatorInfoReviewModal />)
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Operator configuration changed' }),
+    ).not.toBeInTheDocument()
     expect(navigate).not.toHaveBeenCalled()
-    expect(reviewMutate).toHaveBeenCalledTimes(2)
-    expect(screen.getByRole('dialog', { name: 'Operator configuration changed' })).toBeInTheDocument()
+    expect(reviewMutate).toHaveBeenCalledTimes(1)
   })
 })

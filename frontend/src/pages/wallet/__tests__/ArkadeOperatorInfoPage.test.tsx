@@ -9,7 +9,6 @@ const acceptMutate = vi.hoisted(() => vi.fn())
 const trustState = vi.hoisted(() => ({
   operatorTrustPending: false,
   reviewingInAutonomous: false,
-  isFetching: false,
 }))
 const infoState = vi.hoisted(() => ({
   isPending: false,
@@ -88,7 +87,6 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
       operatorTrustPending: trustState.operatorTrustPending,
       reviewingInAutonomous: trustState.reviewingInAutonomous,
     },
-    isFetching: trustState.isFetching,
     isLoading: false,
     isPending: false,
     isSuccess: true,
@@ -111,7 +109,6 @@ describe('Arkade operator info page', () => {
     acceptMutate.mockClear()
     trustState.operatorTrustPending = false
     trustState.reviewingInAutonomous = false
-    trustState.isFetching = false
     infoState.isPending = false
     infoState.isError = false
     infoState.isSuccess = true
@@ -250,33 +247,19 @@ describe('Arkade operator info page', () => {
     expect(screen.queryByText(/Autonomous mode is on/)).not.toBeInTheDocument()
   })
 
-  it('shows an error when a pending review is not in autonomous mode', () => {
+  it('shows the cached operator info when a pending review is not in autonomous mode', () => {
     trustState.operatorTrustPending = true
     trustState.reviewingInAutonomous = false
-    trustState.isFetching = false
     infoState.data = { acceptedFields, pendingFields }
     renderWithProviders(<ArkadeOperatorInfoPage />)
 
-    expect(screen.getByText('Autonomous mode did not start. Accept stays unavailable.')).toBeInTheDocument()
+    expect(screen.getByTestId('arkade-operator-info-accepted')).toHaveTextContent('digest-a')
+    expect(screen.queryByRole('heading', { name: 'Incoming operator info' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Autonomous mode did not start/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Autonomous mode is on/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Operator info differences' })).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Trust Arkade operator and accept changes' }),
     ).not.toBeInTheDocument()
-  })
-
-  it('shows loading while a pending review is still entering autonomous mode', () => {
-    trustState.operatorTrustPending = true
-    trustState.reviewingInAutonomous = false
-    trustState.isFetching = true
-    infoState.data = { acceptedFields, pendingFields }
-    renderWithProviders(<ArkadeOperatorInfoPage />)
-
-    expect(screen.getAllByText('Loading operator info…').length).toBeGreaterThan(0)
-    expect(
-      screen.queryByRole('button', { name: 'Trust Arkade operator and accept changes' }),
-    ).not.toBeInTheDocument()
-    expect(screen.queryByText(/Autonomous mode is on/)).not.toBeInTheDocument()
   })
 
   it('disables accept and shows an error when operator info fails to load', () => {

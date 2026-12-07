@@ -28,9 +28,6 @@ const OPERATOR_INFO_AUTONOMOUS_EXPLANATION =
 const OPERATOR_INFO_LOAD_ERROR =
   'Operator info could not be loaded. Accept stays unavailable until it loads.'
 
-const OPERATOR_INFO_REVIEW_UNAVAILABLE =
-  'Autonomous mode did not start. Accept stays unavailable.'
-
 function trustReviewPending(status: {
   operatorTrustPending?: boolean
   reviewingInAutonomous?: boolean
@@ -277,19 +274,8 @@ function OperatorInfoCachedView({
   )
 }
 
-function OperatorInfoLoading() {
-  return (
-    <DesignCardDescription className="flex items-center gap-2">
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-      Loading operator info…
-    </DesignCardDescription>
-  )
-}
-
 function OperatorInfoBody({
   trustPending,
-  waitingForAutonomousReview,
-  autonomousReviewLoading,
   acceptedFields,
   pendingFields,
   infoError,
@@ -297,18 +283,12 @@ function OperatorInfoBody({
   infoLoading,
 }: {
   trustPending: boolean
-  waitingForAutonomousReview: boolean
-  autonomousReviewLoading: boolean
   acceptedFields: ArkadeOperatorInfoField[]
   pendingFields: ArkadeOperatorInfoField[] | undefined
   infoError: boolean
   infoReady: boolean
   infoLoading: boolean
 }) {
-  if (waitingForAutonomousReview) {
-    if (autonomousReviewLoading) return <OperatorInfoLoading />
-    return <DesignCardDescription>{OPERATOR_INFO_REVIEW_UNAVAILABLE}</DesignCardDescription>
-  }
   if (!trustPending) {
     return <OperatorInfoCachedView acceptedFields={acceptedFields} isLoading={infoLoading} />
   }
@@ -343,9 +323,6 @@ export function ArkadeOperatorInfoPage() {
   const acceptedFields = infoQuery.data?.acceptedFields ?? []
   const pendingFields = infoQuery.data?.pendingFields
   const trustPending = trustReviewPending(trustStatusQuery.data)
-  const waitingForAutonomousReview =
-    trustStatusQuery.data?.operatorTrustPending === true && !trustPending
-  const autonomousReviewLoading = waitingForAutonomousReview && trustStatusQuery.isFetching
   const infoLoading = infoQuery.isPending && infoQuery.data == null
   const infoReady = infoQuery.isSuccess && pendingFields != null
   const acceptMutation = useAcceptOperatorConfigMutation()
@@ -381,8 +358,6 @@ export function ArkadeOperatorInfoPage() {
       />
       <OperatorInfoBody
         trustPending={trustPending}
-        waitingForAutonomousReview={waitingForAutonomousReview}
-        autonomousReviewLoading={autonomousReviewLoading}
         acceptedFields={acceptedFields}
         pendingFields={pendingFields}
         infoError={infoQuery.isError}
