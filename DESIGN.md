@@ -98,7 +98,7 @@ Selected applies to secondary buttons only. The fill becomes the button color at
 
 Network mode changes the accent. Theme mode changes whether that accent comes from `onLight` or `onDark`.
 
-A labeled button is at most 600px wide. Button, Nav-Button, Destructive-Button, and Card-Button share that ceiling. A smaller max-width on a specific button still applies. A vertical collection of buttons sits in a centered flex column at most 648px wide, so a 600px button has 24px of room on each side. On a narrower parent the column and the buttons shrink together.
+A labeled button is at most 320px wide. Button, Nav-Button, Destructive-Button, and Card-Button share that ceiling. A smaller max-width on a specific button still applies. A vertical collection of buttons sits in a centered flex column at most 648px wide. On a narrower parent the column and the buttons shrink together.
 
 ### Destructive-Button
 

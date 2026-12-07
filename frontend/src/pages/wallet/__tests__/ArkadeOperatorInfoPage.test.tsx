@@ -9,9 +9,12 @@ const acceptMutate = vi.hoisted(() => vi.fn())
 const trustState = vi.hoisted(() => ({
   operatorTrustPending: false,
   reviewingInAutonomous: false,
+  isFetching: false,
 }))
 const infoState = vi.hoisted(() => ({
   isPending: false,
+  isError: false,
+  isSuccess: true,
   data: {
     acceptedFields: [] as ArkadeOperatorInfoField[],
     pendingFields: undefined as ArkadeOperatorInfoField[] | undefined,
@@ -85,11 +88,16 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
       operatorTrustPending: trustState.operatorTrustPending,
       reviewingInAutonomous: trustState.reviewingInAutonomous,
     },
+    isFetching: trustState.isFetching,
     isLoading: false,
+    isPending: false,
+    isSuccess: true,
   }),
   useOperatorInfoViewQuery: () => ({
     isPending: infoState.isPending,
     isLoading: infoState.isPending,
+    isError: infoState.isError,
+    isSuccess: infoState.isSuccess,
     data: infoState.data,
   }),
   useAcceptOperatorConfigMutation: () => ({
@@ -103,7 +111,10 @@ describe('Arkade operator info page', () => {
     acceptMutate.mockClear()
     trustState.operatorTrustPending = false
     trustState.reviewingInAutonomous = false
+    trustState.isFetching = false
     infoState.isPending = false
+    infoState.isError = false
+    infoState.isSuccess = true
     infoState.data = { acceptedFields, pendingFields: undefined }
   })
 
@@ -139,6 +150,7 @@ describe('Arkade operator info page', () => {
 
   it('shows incoming operator info above the previous version and marks changed rows', () => {
     trustState.operatorTrustPending = true
+    trustState.reviewingInAutonomous = true
     infoState.data = { acceptedFields, pendingFields }
     renderWithProviders(<ArkadeOperatorInfoPage />)
 
@@ -185,6 +197,7 @@ describe('Arkade operator info page', () => {
 
   it('offers accept at the top and bottom while a change is pending', async () => {
     trustState.operatorTrustPending = true
+    trustState.reviewingInAutonomous = true
     infoState.data = { acceptedFields, pendingFields }
     const user = userEvent.setup()
     renderWithProviders(<ArkadeOperatorInfoPage />)
@@ -222,5 +235,80 @@ describe('Arkade operator info page', () => {
 
     await user.click(acceptButtons[0])
     expect(acceptMutate).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the settled operator info when a stale pending list is still cached', () => {
+    trustState.operatorTrustPending = false
+    infoState.data = { acceptedFields, pendingFields }
+    renderWithProviders(<ArkadeOperatorInfoPage />)
+
+    expect(screen.getByTestId('arkade-operator-info-accepted')).toHaveTextContent('digest-a')
+    expect(screen.queryByRole('heading', { name: 'Incoming operator info' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Trust Arkade operator and accept changes' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Autonomous mode is on/)).not.toBeInTheDocument()
+  })
+
+  it('shows an error when a pending review is not in autonomous mode', () => {
+    trustState.operatorTrustPending = true
+    trustState.reviewingInAutonomous = false
+    trustState.isFetching = false
+    infoState.data = { acceptedFields, pendingFields }
+    renderWithProviders(<ArkadeOperatorInfoPage />)
+
+    expect(screen.getByText('Autonomous mode did not start. Accept stays unavailable.')).toBeInTheDocument()
+    expect(screen.queryByText(/Autonomous mode is on/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Operator info differences' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Trust Arkade operator and accept changes' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows loading while a pending review is still entering autonomous mode', () => {
+    trustState.operatorTrustPending = true
+    trustState.reviewingInAutonomous = false
+    trustState.isFetching = true
+    infoState.data = { acceptedFields, pendingFields }
+    renderWithProviders(<ArkadeOperatorInfoPage />)
+
+    expect(screen.getAllByText('Loading operator info…').length).toBeGreaterThan(0)
+    expect(
+      screen.queryByRole('button', { name: 'Trust Arkade operator and accept changes' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Autonomous mode is on/)).not.toBeInTheDocument()
+  })
+
+  it('disables accept and shows an error when operator info fails to load', () => {
+    trustState.operatorTrustPending = true
+    trustState.reviewingInAutonomous = true
+    infoState.isSuccess = false
+    infoState.isError = true
+    infoState.data = undefined
+    renderWithProviders(<ArkadeOperatorInfoPage />)
+
+    expect(screen.getByText(/Operator info could not be loaded/)).toBeInTheDocument()
+    expect(screen.queryByText(/No field-level differences/)).not.toBeInTheDocument()
+    for (const button of screen.getAllByRole('button', {
+      name: 'Trust Arkade operator and accept changes',
+    })) {
+      expect(button).toBeDisabled()
+    }
+  })
+
+  it('disables accept while operator info is still loading', () => {
+    trustState.operatorTrustPending = true
+    trustState.reviewingInAutonomous = true
+    infoState.isPending = true
+    infoState.isSuccess = false
+    infoState.data = undefined
+    renderWithProviders(<ArkadeOperatorInfoPage />)
+
+    expect(screen.getAllByText('Loading operator info…').length).toBeGreaterThan(0)
+    for (const button of screen.getAllByRole('button', {
+      name: 'Trust Arkade operator and accept changes',
+    })) {
+      expect(button).toBeDisabled()
+    }
   })
 })

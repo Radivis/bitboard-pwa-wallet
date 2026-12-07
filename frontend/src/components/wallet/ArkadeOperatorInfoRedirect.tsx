@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DesignModal } from '@/components/design/DesignModal'
@@ -56,8 +57,10 @@ export function ArkadeOperatorInfoReviewModal() {
     reviewMutate()
   }, [isOpen, pendingDigest, reviewMutate])
 
+  const reviewChangesDisabled = !reviewingInAutonomous && !reviewMutation.isError
+
   function reviewChanges() {
-    if (reviewMutation.isError) {
+    if (!reviewingInAutonomous) {
       reviewMutate()
       return
     }
@@ -77,7 +80,17 @@ export function ArkadeOperatorInfoReviewModal() {
       isCloseButtonHidden
       title="Operator configuration changed"
       footer={
-        <DesignButton type="button" autoFocus={isOpen} onClick={reviewChanges}>
+        <DesignButton
+          type="button"
+          autoFocus={isOpen && !reviewChangesDisabled}
+          disabled={reviewChangesDisabled}
+          onClick={reviewChanges}
+          icon={
+            reviewMutation.isPending && !reviewingInAutonomous ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : undefined
+          }
+        >
           Review changes
         </DesignButton>
       }

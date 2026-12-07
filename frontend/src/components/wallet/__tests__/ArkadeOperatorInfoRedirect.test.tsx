@@ -84,11 +84,13 @@ describe('Arkade operator info review modal', () => {
     ).toBeInTheDocument()
     expect(reviewMutate).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review changes' })).toBeDisabled()
 
     trustState.reviewingInAutonomous = true
     view.rerender(<ArkadeOperatorInfoReviewModal />)
     expect(screen.getByRole('dialog', { name: 'Operator configuration changed' })).toBeInTheDocument()
     expect(reviewMutate).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Review changes' })).toBeEnabled()
 
     await user.click(screen.getByRole('button', { name: 'Review changes' }))
     expect(navigate).toHaveBeenCalledTimes(1)

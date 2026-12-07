@@ -143,9 +143,6 @@ export async function triggerArkadeRailSync(
   await expect(syncButton).toBeEnabled({ timeout })
   await syncButton.click()
   await expect(async () => {
-    if (page.url().includes('/wallet/arkade/operator-info')) {
-      return
-    }
     const syncPhase = await page
       .getByTestId('dashboard-arkade-balance-card')
       .getAttribute('data-rail-arkade-sync')

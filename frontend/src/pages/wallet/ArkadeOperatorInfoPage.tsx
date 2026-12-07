@@ -22,8 +22,21 @@ import { isArkadeActiveForNetworkMode } from '@/lib/arkade/arkade-utils'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 import type { ArkadeOperatorInfoField } from '@/workers/arkade-api'
 
-const OPERATOR_INFO_PENDING_EXPLANATION =
+const OPERATOR_INFO_AUTONOMOUS_EXPLANATION =
   'Autonomous mode is on, using your last trusted operator settings. Regular sync stays paused until you trust the Arkade operator and accept the new configuration. You can leave this page and come back while the review stays pending.'
+
+const OPERATOR_INFO_LOAD_ERROR =
+  'Operator info could not be loaded. Accept stays unavailable until it loads.'
+
+const OPERATOR_INFO_REVIEW_UNAVAILABLE =
+  'Autonomous mode did not start. Accept stays unavailable.'
+
+function trustReviewPending(status: {
+  operatorTrustPending?: boolean
+  reviewingInAutonomous?: boolean
+} | undefined): boolean {
+  return status?.operatorTrustPending === true && status.reviewingInAutonomous === true
+}
 
 interface OperatorInfoDifference {
   fieldKey: string
@@ -133,11 +146,13 @@ function OperatorInfoVersionCard({
 
 function OperatorInfoPageActions({
   trustPending,
-  acceptPending,
+  acceptDisabled,
+  acceptInFlight,
   onAccept,
 }: {
   trustPending: boolean
-  acceptPending: boolean
+  acceptDisabled: boolean
+  acceptInFlight: boolean
   onAccept: () => void
 }) {
   return (
@@ -151,10 +166,10 @@ function OperatorInfoPageActions({
       {trustPending ? (
         <DesignButton
           type="button"
-          disabled={acceptPending}
+          disabled={acceptDisabled}
           onClick={onAccept}
           icon={
-            acceptPending ? (
+            acceptInFlight ? (
               <Loader2 className="animate-spin" aria-hidden />
             ) : (
               <BadgeCheck aria-hidden />
@@ -262,23 +277,92 @@ function OperatorInfoCachedView({
   )
 }
 
+function OperatorInfoLoading() {
+  return (
+    <DesignCardDescription className="flex items-center gap-2">
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+      Loading operator info…
+    </DesignCardDescription>
+  )
+}
+
+function OperatorInfoBody({
+  trustPending,
+  waitingForAutonomousReview,
+  autonomousReviewLoading,
+  acceptedFields,
+  pendingFields,
+  infoError,
+  infoReady,
+  infoLoading,
+}: {
+  trustPending: boolean
+  waitingForAutonomousReview: boolean
+  autonomousReviewLoading: boolean
+  acceptedFields: ArkadeOperatorInfoField[]
+  pendingFields: ArkadeOperatorInfoField[] | undefined
+  infoError: boolean
+  infoReady: boolean
+  infoLoading: boolean
+}) {
+  if (waitingForAutonomousReview) {
+    if (autonomousReviewLoading) return <OperatorInfoLoading />
+    return <DesignCardDescription>{OPERATOR_INFO_REVIEW_UNAVAILABLE}</DesignCardDescription>
+  }
+  if (!trustPending) {
+    return <OperatorInfoCachedView acceptedFields={acceptedFields} isLoading={infoLoading} />
+  }
+  if (infoError) {
+    return <DesignCardDescription>{OPERATOR_INFO_LOAD_ERROR}</DesignCardDescription>
+  }
+  if (infoReady) {
+    return (
+      <OperatorInfoPendingComparison
+        acceptedFields={acceptedFields}
+        pendingFields={pendingFields}
+        isLoading={false}
+      />
+    )
+  }
+  if (infoLoading) {
+    return (
+      <OperatorInfoPendingComparison
+        acceptedFields={acceptedFields}
+        pendingFields={pendingFields}
+        isLoading
+      />
+    )
+  }
+  return <DesignCardDescription>Incoming operator info is not available.</DesignCardDescription>
+}
+
 export function ArkadeOperatorInfoPage() {
   const networkMode = useWalletStore(selectCommittedNetworkMode)
   const trustStatusQuery = useOperatorTrustStatusQuery()
   const infoQuery = useOperatorInfoViewQuery()
   const acceptedFields = infoQuery.data?.acceptedFields ?? []
   const pendingFields = infoQuery.data?.pendingFields
-  const trustPending =
-    trustStatusQuery.data?.operatorTrustPending === true || pendingFields != null
+  const trustPending = trustReviewPending(trustStatusQuery.data)
+  const waitingForAutonomousReview =
+    trustStatusQuery.data?.operatorTrustPending === true && !trustPending
+  const autonomousReviewLoading = waitingForAutonomousReview && trustStatusQuery.isFetching
+  const infoLoading = infoQuery.isPending && infoQuery.data == null
+  const infoReady = infoQuery.isSuccess && pendingFields != null
   const acceptMutation = useAcceptOperatorConfigMutation()
   const acceptChanges = () => acceptMutation.mutate()
+  const acceptDisabled = acceptMutation.isPending || !infoReady
 
   if (!isArkadeActiveForNetworkMode(networkMode)) {
     return (
       <div className="space-y-4">
         <PageHeader title="Operator info" icon={ArkadeIcon} />
         <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
-        <OperatorInfoPageActions trustPending={false} acceptPending={false} onAccept={() => {}} />
+        <OperatorInfoPageActions
+          trustPending={false}
+          acceptDisabled={false}
+          acceptInFlight={false}
+          onAccept={() => {}}
+        />
       </div>
     )
   }
@@ -287,28 +371,28 @@ export function ArkadeOperatorInfoPage() {
     <div className="space-y-6">
       <PageHeader title="Operator info" icon={ArkadeIcon} />
       {trustPending ? (
-        <p className="design-type-regular">{OPERATOR_INFO_PENDING_EXPLANATION}</p>
+        <p className="design-type-regular">{OPERATOR_INFO_AUTONOMOUS_EXPLANATION}</p>
       ) : null}
       <OperatorInfoPageActions
         trustPending={trustPending}
-        acceptPending={acceptMutation.isPending}
+        acceptDisabled={acceptDisabled}
+        acceptInFlight={acceptMutation.isPending}
         onAccept={acceptChanges}
       />
-      {trustPending ? (
-        <OperatorInfoPendingComparison
-          acceptedFields={acceptedFields}
-          pendingFields={pendingFields}
-          isLoading={infoQuery.isPending && infoQuery.data == null}
-        />
-      ) : (
-        <OperatorInfoCachedView
-          acceptedFields={acceptedFields}
-          isLoading={infoQuery.isPending && infoQuery.data == null}
-        />
-      )}
+      <OperatorInfoBody
+        trustPending={trustPending}
+        waitingForAutonomousReview={waitingForAutonomousReview}
+        autonomousReviewLoading={autonomousReviewLoading}
+        acceptedFields={acceptedFields}
+        pendingFields={pendingFields}
+        infoError={infoQuery.isError}
+        infoReady={infoReady}
+        infoLoading={infoLoading}
+      />
       <OperatorInfoPageActions
         trustPending={trustPending}
-        acceptPending={acceptMutation.isPending}
+        acceptDisabled={acceptDisabled}
+        acceptInFlight={acceptMutation.isPending}
         onAccept={acceptChanges}
       />
     </div>

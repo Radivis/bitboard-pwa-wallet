@@ -448,7 +448,10 @@ feature:
           Arkade transactions are disabled, and that autonomous mode stays on until the new changes
           are accepted. Opening the modal enters autonomous mode once
           for that digest and the modal stays open after that switch. Its only button is Review
-          changes, which closes the modal and navigates to /wallet/arkade/operator-info. Leaving
+          changes. That button stays disabled until autonomous mode is on for that digest. If
+          entering autonomous mode fails, the button stays available to retry and does not
+          navigate. Once autonomous mode is on, Review changes closes the modal and navigates to
+          /wallet/arkade/operator-info. Leaving
           the page does not reopen the modal. A new pending digest opens it again. The operator
           info page does not offer review in autonomous mode. Trust Arkade operator and accept
           changes is the primary action there, shown with Leave changes pending and return to
@@ -585,8 +588,9 @@ feature:
         - page title Operator info
         - cached operator info field list on a DesignCard when nothing is pending, with no table border
         - empty copy when no operator info is cached yet
-        - when operator trust is pending, an explanation that autonomous mode is already on, then the action cluster, then Operator info differences (one DifferenceCard per changed setting, on the warning surface: small centered heading, then an old column and a new column each with a small heading above the value), then Incoming operator info on the info surface above Previous operator info on the default card surface, each on its own DesignCard with a borderless field table and changed fields marked, then the same action cluster again
-        - while a change is pending, the action cluster is Trust Arkade operator and accept changes (primary, badge-check icon) and Leave changes pending and return to management (arrow-left icon)
+        - when operator trust is pending and review in autonomous mode is active, an explanation that autonomous mode is already on, then the action cluster, then Operator info differences (one DifferenceCard per changed setting, on the warning surface: small centered heading, then an old column and a new column each with a small heading above the value), then Incoming operator info on the info surface above Previous operator info on the default card surface, each on its own DesignCard with a borderless field table and changed fields marked, then the same action cluster again
+        - when operator trust is pending and autonomous mode is not on, loading while trust status is refreshing, otherwise an error that autonomous mode did not start, with no accept action and no difference list
+        - while a change is pending, the action cluster is Trust Arkade operator and accept changes (primary, badge-check icon) and Leave changes pending and return to management (arrow-left icon). Accept stays disabled until incoming operator info has loaded. A failed load shows an error instead of an empty difference list
         - when nothing is pending, Back to management appears above and below the cached field list
         - when Arkade is not enabled, a single Back to management link
       - requirements:

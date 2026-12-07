@@ -1,3 +1,5 @@
+use std::collections::{BTreeMap, HashMap, HashSet};
+
 use crate::api_types::{OperatorConfigDiffEntryDto, OperatorInfoFieldDto, OperatorInfoViewDto};
 use crate::cached_operator_info::CachedOperatorInfoRecord;
 use serde::Serialize;
@@ -25,6 +27,15 @@ fn option_u64_text(value: Option<u64>) -> String {
 
 fn json_text<T: Serialize>(value: &T, fallback: &str) -> String {
     serde_json::to_string(value).unwrap_or_else(|_| fallback.to_string())
+}
+
+/// `HashMap` JSON key order is not stable. Sort keys so equal status maps compare equal.
+fn service_status_text(value: &HashMap<String, String>) -> String {
+    let sorted: BTreeMap<&str, &str> = value
+        .iter()
+        .map(|(key, status)| (key.as_str(), status.as_str()))
+        .collect();
+    serde_json::to_string(&sorted).unwrap_or_else(|_| "{}".to_string())
 }
 
 /// Every display field of one cached operator record, in stable order.
@@ -113,7 +124,7 @@ pub fn operator_info_fields(record: &CachedOperatorInfoRecord) -> Vec<OperatorIn
         display_field(
             "service_status",
             "Service status",
-            json_text(&record.service_status, "{}"),
+            service_status_text(&record.service_status),
         ),
     ]
 }
@@ -138,21 +149,44 @@ pub fn operator_config_diff(
     accepted: &CachedOperatorInfoRecord,
     pending: &CachedOperatorInfoRecord,
 ) -> Vec<OperatorConfigDiffEntryDto> {
-    operator_info_fields(accepted)
-        .into_iter()
-        .zip(operator_info_fields(pending))
-        .filter_map(|(accepted_field, pending_field)| {
-            if accepted_field.value == pending_field.value {
-                return None;
-            }
-            Some(OperatorConfigDiffEntryDto {
-                field_key: accepted_field.field_key,
-                field_label: accepted_field.field_label,
-                accepted_value: accepted_field.value,
-                pending_value: pending_field.value,
-            })
-        })
-        .collect()
+    let pending_fields = operator_info_fields(pending);
+    let pending_value_by_key: HashMap<String, String> = pending_fields
+        .iter()
+        .map(|field| (field.field_key.clone(), field.value.clone()))
+        .collect();
+    let mut seen_keys = HashSet::<String>::new();
+    let mut entries = Vec::new();
+
+    for accepted_field in operator_info_fields(accepted) {
+        let pending_value = pending_value_by_key
+            .get(&accepted_field.field_key)
+            .cloned()
+            .unwrap_or_else(|| "—".to_string());
+        seen_keys.insert(accepted_field.field_key.clone());
+        if accepted_field.value == pending_value {
+            continue;
+        }
+        entries.push(OperatorConfigDiffEntryDto {
+            field_key: accepted_field.field_key,
+            field_label: accepted_field.field_label,
+            accepted_value: accepted_field.value,
+            pending_value,
+        });
+    }
+
+    for pending_field in pending_fields {
+        if seen_keys.contains(&pending_field.field_key) {
+            continue;
+        }
+        entries.push(OperatorConfigDiffEntryDto {
+            field_key: pending_field.field_key,
+            field_label: pending_field.field_label,
+            accepted_value: "—".to_string(),
+            pending_value: pending_field.value,
+        });
+    }
+
+    entries
 }
 
 /// Returns true when operator sync must not persist snapshot / accepted cache.
@@ -391,5 +425,40 @@ mod tests {
                 .accepted_fields
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn service_status_diff_ignores_map_key_order() {
+        let mut accepted = sample_cached("digest-a", 144);
+        accepted.service_status = HashMap::from([
+            ("zeta".to_string(), "1".to_string()),
+            ("alpha".to_string(), "2".to_string()),
+        ]);
+        let mut pending = accepted.clone();
+        pending.digest = "digest-b".to_string();
+        pending.service_status = HashMap::from([
+            ("alpha".to_string(), "2".to_string()),
+            ("zeta".to_string(), "1".to_string()),
+        ]);
+
+        let status = operator_info_fields(&accepted)
+            .into_iter()
+            .find(|field| field.field_key == "service_status")
+            .expect("service status");
+        assert_eq!(status.value, r#"{"alpha":"2","zeta":"1"}"#);
+
+        let diff = operator_config_diff(&accepted, &pending);
+        assert!(!diff.iter().any(|entry| entry.field_key == "service_status"));
+
+        pending
+            .service_status
+            .insert("alpha".to_string(), "9".to_string());
+        let changed = operator_config_diff(&accepted, &pending);
+        let status_change = changed
+            .iter()
+            .find(|entry| entry.field_key == "service_status")
+            .expect("service status change");
+        assert_eq!(status_change.accepted_value, r#"{"alpha":"2","zeta":"1"}"#);
+        assert_eq!(status_change.pending_value, r#"{"alpha":"9","zeta":"1"}"#);
     }
 }
