@@ -86,6 +86,10 @@ const vtxoExpiryQueryMock = vi.hoisted(() =>
   ),
 )
 
+const operatorTrustState = vi.hoisted(() => ({
+  operatorTrustPending: false,
+}))
+
 vi.mock('@/hooks/useArkadeQueries', () => ({
   useArkadeBalanceQuery: () => ({ isLoading: false, data: { confirmedSats: 1, totalSats: 1 } }),
   useArkadeRecoverableVtxoFeeQuery: () => ({ isLoading: false, data: null }),
@@ -113,7 +117,10 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
   useArkadeCancelPendingBatchIntentMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useArkadeRetryPendingBatchIntentMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useOperatorTrustStatusQuery: () => ({
-    data: { operatorTrustPending: false, reviewingInAutonomous: false },
+    data: {
+      operatorTrustPending: operatorTrustState.operatorTrustPending,
+      reviewingInAutonomous: false,
+    },
   }),
   useOperatorConfigDiffQuery: () => ({ isLoading: false, data: { entries: [] } }),
   useReviewOperatorConfigInAutonomousMutation: () => ({ mutate: vi.fn(), isPending: false }),
@@ -139,6 +146,7 @@ vi.mock('@/components/wallet/ArkadeExitSection', () => ({
 
 describe('ArkadePanel', () => {
   beforeEach(() => {
+    operatorTrustState.operatorTrustPending = false
     arkadeLoadSnapshot.loadPhase = 'loaded'
     arkadeLoadSnapshot.errorMessage = null
     vtxoExpiryQueryMock.mockReturnValue({
@@ -169,6 +177,15 @@ describe('ArkadePanel', () => {
     const autonomous = screen.getByTestId('arkade-autonomous-mode-switch')
     expect(renew.compareDocumentPosition(viewVtxos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(renew.compareDocumentPosition(autonomous) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('makes Operator info primary while a review is pending', () => {
+    operatorTrustState.operatorTrustPending = true
+    renderWithProviders(<ArkadePanel />)
+    expect(screen.getByRole('link', { name: 'Operator info' })).toHaveAttribute(
+      'data-type',
+      'primary',
+    )
   })
 
   it('keeps Renew VTXOs now secondary when nothing is due to renew', () => {

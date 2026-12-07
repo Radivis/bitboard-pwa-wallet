@@ -509,7 +509,7 @@ feature:
         - Complete unilateral exit stays secondary, keeps the helicopter icon, and links to /wallet/arkade/complete-unilateral-exit only when an exit is in progress
         - Renew VTXOs now is the first action. It is primary when expiringSoonCount is greater than zero, otherwise secondary (including while expiry is still loading)
         - View VTXOs stays secondary, uses a list icon, and links to /wallet/arkade/vtxos
-        - Operator info stays tertiary and links to /wallet/arkade/operator-info
+        - Operator info links to /wallet/arkade/operator-info. It is tertiary until operator trust is pending, then primary
         - While operator trust is pending, a non-blocking notice links to /wallet/arkade/operator-info and does not include accept or the field lists. The title is Operator configuration changed until review in autonomous mode, then Operator configuration review in progress
         - batch complete multiple ready in-progress VTXOs in one on-chain transaction with dynamic completion fee estimate
         - pending_recovery_due_to_expired_signer_sats excludes VTXOs already in unilateral exit (no double-count with unilateral_exit_in_progress_sats)
@@ -583,9 +583,9 @@ feature:
       - file: frontend/src/routes/wallet/arkade/operator-info.tsx
       - visible_elements:
         - page title Operator info
-        - cached operator info field list when nothing is pending
+        - cached operator info field list on a DesignCard when nothing is pending, with no table border
         - empty copy when no operator info is cached yet
-        - when operator trust is pending, an explanation that autonomous mode is already on, then the action cluster, then Operator info differences (one DifferenceCard per changed setting: small centered heading, then an old column and a new column each with a small heading above the value), then Incoming operator info above Previous operator info, with changed fields marked, then the same action cluster again
+        - when operator trust is pending, an explanation that autonomous mode is already on, then the action cluster, then Operator info differences (one DifferenceCard per changed setting, on the warning surface: small centered heading, then an old column and a new column each with a small heading above the value), then Incoming operator info on the info surface above Previous operator info on the default card surface, each on its own DesignCard with a borderless field table and changed fields marked, then the same action cluster again
         - while a change is pending, the action cluster is Trust Arkade operator and accept changes (primary, badge-check icon) and Leave changes pending and return to management (arrow-left icon)
         - when nothing is pending, Back to management appears above and below the cached field list
         - when Arkade is not enabled, a single Back to management link

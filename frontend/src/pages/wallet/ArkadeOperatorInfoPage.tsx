@@ -4,7 +4,13 @@ import { useMemo } from 'react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { PageHeader } from '@/components/PageHeader'
 import { DesignButton } from '@/components/design/DesignButton'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 import { DesignTag } from '@/components/design/DesignTag'
 import { DifferenceCard } from '@/components/design/DifferenceCard'
 import {
@@ -55,9 +61,9 @@ function OperatorInfoFieldList({
   testId: string
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div className="overflow-x-auto">
       <table className="design-type-regular w-full text-left" data-testid={testId}>
-        <thead className="design-type-regular border-b bg-muted/40 text-[var(--design-text-card-description)]">
+        <thead className="design-type-regular text-[var(--design-text-card-description)]">
           <tr>
             <th className="design-type-emphasis px-3 py-2">Setting</th>
             <th className="design-type-emphasis px-3 py-2">Value</th>
@@ -67,7 +73,7 @@ function OperatorInfoFieldList({
           {fields.map((field) => {
             const changed = changedFieldKeys?.has(field.fieldKey) === true
             return (
-              <tr key={field.fieldKey} className="border-b align-top last:border-b-0">
+              <tr key={field.fieldKey} className="align-top">
                 <th className="design-type-emphasis px-3 py-2 text-foreground">
                   {field.fieldLabel}
                   {changed ? (
@@ -83,6 +89,45 @@ function OperatorInfoFieldList({
         </tbody>
       </table>
     </div>
+  )
+}
+
+function OperatorInfoVersionCard({
+  title,
+  fields,
+  changedFieldKeys,
+  testId,
+  emptyMessage,
+  surface = 'default',
+}: {
+  title: string
+  fields: ArkadeOperatorInfoField[] | undefined
+  changedFieldKeys?: ReadonlySet<string>
+  testId: string
+  emptyMessage: string
+  surface?: 'default' | 'info'
+}) {
+  return (
+    <DesignCard
+      className={surface === 'info' ? 'bg-[var(--design-status-info-surface)]' : undefined}
+    >
+      <DesignCardHeader>
+        <DesignCardTitle>
+          <h3 className="design-type-emphasis">{title}</h3>
+        </DesignCardTitle>
+      </DesignCardHeader>
+      <DesignCardContent>
+        {fields == null ? (
+          <DesignCardDescription>{emptyMessage}</DesignCardDescription>
+        ) : (
+          <OperatorInfoFieldList
+            fields={fields}
+            changedFieldKeys={changedFieldKeys}
+            testId={testId}
+          />
+        )}
+      </DesignCardContent>
+    </DesignCard>
   )
 }
 
@@ -169,26 +214,21 @@ function OperatorInfoPendingComparison({
               ))
             )}
           </section>
-          <section className="space-y-2">
-            <h3 className="design-type-emphasis">Incoming operator info</h3>
-            {pendingFields == null ? (
-              <DesignCardDescription>Incoming operator info is not available.</DesignCardDescription>
-            ) : (
-              <OperatorInfoFieldList
-                fields={pendingFields}
-                changedFieldKeys={changedFieldKeys}
-                testId="arkade-operator-info-incoming"
-              />
-            )}
-          </section>
-          <section className="space-y-2">
-            <h3 className="design-type-emphasis">Previous operator info</h3>
-            <OperatorInfoFieldList
-              fields={acceptedFields}
-              changedFieldKeys={changedFieldKeys}
-              testId="arkade-operator-info-previous"
-            />
-          </section>
+          <OperatorInfoVersionCard
+            title="Incoming operator info"
+            fields={pendingFields}
+            changedFieldKeys={changedFieldKeys}
+            testId="arkade-operator-info-incoming"
+            emptyMessage="Incoming operator info is not available."
+            surface="info"
+          />
+          <OperatorInfoVersionCard
+            title="Previous operator info"
+            fields={acceptedFields}
+            changedFieldKeys={changedFieldKeys}
+            testId="arkade-operator-info-previous"
+            emptyMessage="Previous operator info is not available."
+          />
         </>
       )}
     </>
@@ -214,7 +254,11 @@ function OperatorInfoCachedView({
     return <DesignCardDescription>No operator info is cached yet.</DesignCardDescription>
   }
   return (
-    <OperatorInfoFieldList fields={acceptedFields} testId="arkade-operator-info-accepted" />
+    <DesignCard>
+      <DesignCardContent>
+        <OperatorInfoFieldList fields={acceptedFields} testId="arkade-operator-info-accepted" />
+      </DesignCardContent>
+    </DesignCard>
   )
 }
 

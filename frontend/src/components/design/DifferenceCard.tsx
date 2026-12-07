@@ -15,7 +15,7 @@ export function DifferenceCard({
   nextValue: string
 }) {
   return (
-    <DesignCard className={className} {...props}>
+    <DesignCard className={cn('bg-[var(--design-status-warning-surface)]', className)} {...props}>
       <div className="flex flex-col gap-3 px-6 py-6">
         <h4 className={cn(designTypeClassName.metadata, 'text-center')}>{title}</h4>
         <div className="grid grid-cols-2 gap-4">

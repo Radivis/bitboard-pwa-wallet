@@ -17,7 +17,8 @@ describe('DifferenceCard', () => {
     expect(heading.className).toContain('design-type-metadata')
 
     const card = heading.closest('[data-slot="design-card"]')
-    expect(card?.className).toContain('--design-surface-card')
+    expect(card?.className).toContain('--design-status-warning-surface')
+    expect(card?.className).not.toContain('--design-surface-card')
     expect(card?.className).toContain('shadow-[var(--design-card-shadow)]')
     expect(card?.getAttribute('data-elevation')).toBe('1')
 
