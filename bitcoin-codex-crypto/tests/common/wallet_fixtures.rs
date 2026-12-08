@@ -1,7 +1,6 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use bdk_wallet::chain::local_chain::CheckPoint;
 use bdk_wallet::chain::{BlockId, ConfirmationBlockTime, TxUpdate};
 use bdk_wallet::{KeychainKind, Update, Wallet};
 use bitcoin::hashes::Hash;
@@ -79,13 +78,9 @@ pub fn fund_test_wallet(wallet: &mut Wallet, amount_sats: u64) {
     tx_update.txs.push(Arc::new(funding_tx));
     tx_update.anchors = BTreeSet::from([(anchor, txid)]);
 
-    let genesis_block_id = BlockId {
-        height: 0,
-        hash: BlockHash::all_zeros(),
-    };
-    let checkpoint = CheckPoint::new(genesis_block_id)
-        .push(block_id)
-        .expect("block heights must be ascending");
+    // bdk_chain 0.23.4 rejects an update that replaces height 0. Extend the
+    // wallet's own genesis instead of inventing one.
+    let checkpoint = wallet.local_chain().tip().insert(block_id);
 
     let update = Update {
         tx_update,

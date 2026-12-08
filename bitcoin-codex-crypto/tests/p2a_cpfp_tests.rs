@@ -161,7 +161,6 @@ fn fund_two_confirmed_coins(wallet: &mut bdk_wallet::Wallet, small_sats: u64, la
     use std::collections::BTreeSet;
     use std::sync::Arc;
 
-    use bdk_wallet::chain::local_chain::CheckPoint;
     use bdk_wallet::chain::{BlockId, ConfirmationBlockTime, TxUpdate};
     use bdk_wallet::{KeychainKind, Update};
     use bitcoin::BlockHash;
@@ -198,12 +197,7 @@ fn fund_two_confirmed_coins(wallet: &mut bdk_wallet::Wallet, small_sats: u64, la
     let mut tx_update = TxUpdate::<ConfirmationBlockTime>::default();
     tx_update.txs.push(Arc::new(funding_tx));
     tx_update.anchors = BTreeSet::from([(anchor, txid)]);
-    let checkpoint = CheckPoint::new(BlockId {
-        height: 0,
-        hash: BlockHash::all_zeros(),
-    })
-    .push(block_id)
-    .expect("ascending heights");
+    let checkpoint = wallet.local_chain().tip().insert(block_id);
     wallet
         .apply_update(Update {
             tx_update,

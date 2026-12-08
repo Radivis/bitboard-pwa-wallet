@@ -62,31 +62,56 @@ fn funding_tx_and_id(wallet: &Wallet) -> (Transaction, Txid) {
     (funding_tx, txid)
 }
 
-fn regtest_chain_through_height(tip_height: u32, block_hash: BlockHash) -> CheckPoint {
-    let genesis = BlockId {
-        height: 0,
-        hash: BlockHash::from_byte_array([0u8; 32]),
-    };
-    let mut checkpoint = CheckPoint::new(genesis);
-    for height in 1..=tip_height {
-        checkpoint = checkpoint.insert(BlockId {
-            height,
-            hash: block_hash,
-        });
+/// Blocks above the wallet's own genesis. bdk_chain 0.23.4 rejects an update
+/// that replaces height 0, so these chains start from `wallet.local_chain().tip()`.
+fn chain_extending_wallet(
+    wallet: &Wallet,
+    blocks: impl IntoIterator<Item = BlockId>,
+) -> CheckPoint {
+    let mut checkpoint = wallet.local_chain().tip();
+    for block_id in blocks {
+        checkpoint = checkpoint.insert(block_id);
     }
     checkpoint
 }
 
+fn regtest_chain_through_height(
+    wallet: &Wallet,
+    tip_height: u32,
+    block_hash: BlockHash,
+) -> CheckPoint {
+    chain_extending_wallet(
+        wallet,
+        (1..=tip_height).map(|height| BlockId {
+            height,
+            hash: block_hash,
+        }),
+    )
+}
+
 /// Genesis + tip only — the shape `bdk_esplora` often persists after a long full scan.
-fn sparse_genesis_and_tip(tip_height: u32, tip_hash: BlockHash) -> CheckPoint {
-    let genesis = BlockId {
-        height: 0,
-        hash: BlockHash::from_byte_array([0u8; 32]),
-    };
-    CheckPoint::new(genesis).insert(BlockId {
-        height: tip_height,
-        hash: tip_hash,
-    })
+fn sparse_genesis_and_tip(wallet: &Wallet, tip_height: u32, tip_hash: BlockHash) -> CheckPoint {
+    chain_extending_wallet(
+        wallet,
+        [BlockId {
+            height: tip_height,
+            hash: tip_hash,
+        }],
+    )
+}
+
+fn hash_at_esplora_height(
+    wallet: &Wallet,
+    height: u32,
+    at_or_above_funding: BlockHash,
+) -> BlockHash {
+    if height == 0 {
+        wallet.local_chain().genesis_hash()
+    } else if height >= FUNDING_BLOCK_HEIGHT {
+        at_or_above_funding
+    } else {
+        BlockHash::all_zeros()
+    }
 }
 
 fn unique_block_hash(marker: u8) -> BlockHash {
@@ -147,7 +172,7 @@ fn apply_seen_at_funding_with_chain(wallet: &mut Wallet, start_time: u64) -> Txi
 
     let update = Update {
         tx_update,
-        chain: Some(regtest_chain_through_height(178, block_hash)),
+        chain: Some(regtest_chain_through_height(wallet, 178, block_hash)),
         ..Default::default()
     };
     wallet
@@ -341,13 +366,8 @@ async fn anchor_and_chain_reconcile_promotes_seen_at_without_prior_local_chain()
         .await;
 
     let esplora_client = EsploraClient::new(&server.uri()).expect("mock esplora client");
-    let genesis_hash = BlockHash::from_byte_array([0u8; 32]);
     for height in 0..=178u32 {
-        let hash = if height >= FUNDING_BLOCK_HEIGHT {
-            block_hash
-        } else {
-            genesis_hash
-        };
+        let hash = hash_at_esplora_height(&wallet, height, block_hash);
         Mock::given(method("GET"))
             .and(path(format!("/block-height/{height}")))
             .respond_with(ResponseTemplate::new(200).set_body_string(hash.to_string()))
@@ -382,6 +402,7 @@ async fn anchor_and_chain_reconcile_promotes_seen_at_with_existing_chain_tip() {
         .apply_update(Update {
             tx_update,
             chain: Some(regtest_chain_through_height(
+                &wallet,
                 chain_before_funding,
                 block_hash,
             )),
@@ -453,13 +474,8 @@ async fn anchor_and_chain_reconcile_promotes_seen_at_with_existing_chain_tip() {
         .await;
 
     let esplora_client = EsploraClient::new(&server.uri()).expect("mock esplora client");
-    let genesis_hash = BlockHash::from_byte_array([0u8; 32]);
     for height in 0..=178u32 {
-        let hash = if height >= FUNDING_BLOCK_HEIGHT {
-            block_hash
-        } else {
-            genesis_hash
-        };
+        let hash = hash_at_esplora_height(&wallet, height, block_hash);
         Mock::given(method("GET"))
             .and(path(format!("/block-height/{height}")))
             .respond_with(ResponseTemplate::new(200).set_body_string(hash.to_string()))
@@ -537,11 +553,7 @@ async fn anchor_and_chain_reconcile_uses_tip_fallback_when_blocks_list_empty() {
         .await;
 
     for height in 0..=178u32 {
-        let hash = if height >= FUNDING_BLOCK_HEIGHT {
-            block_hash
-        } else {
-            BlockHash::from_byte_array([0u8; 32])
-        };
+        let hash = hash_at_esplora_height(&wallet, height, block_hash);
         Mock::given(method("GET"))
             .and(path(format!("/block-height/{height}")))
             .respond_with(ResponseTemplate::new(200).set_body_string(hash.to_string()))
@@ -570,15 +582,11 @@ async fn anchor_and_chain_reconcile_fixes_wrong_hash_at_anchor_height_when_tip_a
     let wrong_block_hash = BlockHash::from_byte_array([0xab; 32]);
     let (funding_tx, txid) = funding_tx_and_id(&wallet);
 
-    let genesis = BlockId {
-        height: 0,
-        hash: BlockHash::from_byte_array([0u8; 32]),
-    };
-    let mut chain_tip = CheckPoint::new(genesis);
+    let mut chain_tip = wallet.local_chain().tip();
     for height in 1..FUNDING_BLOCK_HEIGHT {
         chain_tip = chain_tip.insert(BlockId {
             height,
-            hash: BlockHash::from_byte_array([0u8; 32]),
+            hash: BlockHash::all_zeros(),
         });
     }
     chain_tip = chain_tip.insert(BlockId {
@@ -650,11 +658,7 @@ async fn anchor_and_chain_reconcile_fixes_wrong_hash_at_anchor_height_when_tip_a
         .await;
 
     for height in 0..=178u32 {
-        let hash = if height >= FUNDING_BLOCK_HEIGHT {
-            correct_block_hash
-        } else {
-            BlockHash::from_byte_array([0u8; 32])
-        };
+        let hash = hash_at_esplora_height(&wallet, height, correct_block_hash);
         Mock::given(method("GET"))
             .and(path(format!("/block-height/{height}")))
             .respond_with(ResponseTemplate::new(200).set_body_string(hash.to_string()))
@@ -690,10 +694,7 @@ async fn anchor_and_chain_reconcile_keeps_anchor_height_when_lower_block_hash_ch
     let tip_height = 180u32;
     let (funding_tx, txid) = funding_tx_and_id(&wallet);
 
-    let mut chain_tip = CheckPoint::new(BlockId {
-        height: 0,
-        hash: BlockHash::from_byte_array([0u8; 32]),
-    });
+    let mut chain_tip = wallet.local_chain().tip();
     chain_tip = chain_tip.insert(BlockId {
         height: lower_height,
         hash: stale_lower_hash,
@@ -778,7 +779,11 @@ async fn anchor_and_chain_reconcile_keeps_local_tip_when_blocks_list_skips_it() 
     wallet
         .apply_update(Update {
             tx_update,
-            chain: Some(sparse_genesis_and_tip(local_tip_height, local_tip_hash)),
+            chain: Some(sparse_genesis_and_tip(
+                &wallet,
+                local_tip_height,
+                local_tip_hash,
+            )),
             ..Default::default()
         })
         .expect("seen_at at the pre-mine tip");
@@ -815,7 +820,7 @@ async fn anchor_and_chain_reconcile_keeps_local_tip_when_blocks_list_skips_it() 
         .and(path("/block-height/0"))
         .respond_with(
             ResponseTemplate::new(200)
-                .set_body_string(BlockHash::from_byte_array([0u8; 32]).to_string()),
+                .set_body_string(wallet.local_chain().genesis_hash().to_string()),
         )
         .mount(&server)
         .await;
@@ -852,7 +857,7 @@ async fn anchor_and_chain_reconcile_inserts_missing_anchor_height_on_sparse_tip(
     wallet
         .apply_update(Update {
             tx_update,
-            chain: Some(sparse_genesis_and_tip(tip_height, block_hash)),
+            chain: Some(sparse_genesis_and_tip(&wallet, tip_height, block_hash)),
             ..Default::default()
         })
         .expect("anchor with sparse chain missing funding height");
@@ -932,13 +937,8 @@ async fn anchor_and_chain_reconcile_inserts_missing_anchor_height_on_sparse_tip(
         .mount(&server)
         .await;
 
-    let genesis_hash = BlockHash::from_byte_array([0u8; 32]);
     for height in 0..=tip_height {
-        let hash = if height >= FUNDING_BLOCK_HEIGHT {
-            block_hash
-        } else {
-            genesis_hash
-        };
+        let hash = hash_at_esplora_height(&wallet, height, block_hash);
         Mock::given(method("GET"))
             .and(path(format!("/block-height/{height}")))
             .respond_with(ResponseTemplate::new(200).set_body_string(hash.to_string()))
@@ -973,7 +973,7 @@ async fn anchor_and_chain_reconcile_inserts_missing_height_when_tip_hash_differs
     let mut wallet = regtest_segwit_wallet_with_revealed_receive();
     let funding_block_hash = unique_block_hash(0x3c);
     let tip_block_hash = unique_block_hash(0x4d);
-    let genesis_hash = BlockHash::from_byte_array([0u8; 32]);
+    let filler_parent_hash = BlockHash::all_zeros();
     let (funding_tx, txid) = funding_tx_and_id(&wallet);
     let tip_height = 178;
     let funding_anchor = ConfirmationBlockTime {
@@ -990,7 +990,7 @@ async fn anchor_and_chain_reconcile_inserts_missing_height_when_tip_hash_differs
     wallet
         .apply_update(Update {
             tx_update,
-            chain: Some(sparse_genesis_and_tip(tip_height, tip_block_hash)),
+            chain: Some(sparse_genesis_and_tip(&wallet, tip_height, tip_block_hash)),
             ..Default::default()
         })
         .expect("anchor with sparse unique-hash chain missing funding height");
@@ -1014,7 +1014,11 @@ async fn anchor_and_chain_reconcile_inserts_missing_height_when_tip_hash_differs
     Mock::given(method("GET"))
         .and(path("/blocks"))
         .respond_with(ResponseTemplate::new(200).set_body_json(vec![
-            esplora_block_summary_json(funding_block_hash, FUNDING_BLOCK_HEIGHT, genesis_hash),
+            esplora_block_summary_json(
+                funding_block_hash,
+                FUNDING_BLOCK_HEIGHT,
+                filler_parent_hash,
+            ),
             esplora_block_summary_json(tip_block_hash, tip_height, funding_block_hash),
         ]))
         .mount(&server)
@@ -1023,10 +1027,12 @@ async fn anchor_and_chain_reconcile_inserts_missing_height_when_tip_hash_differs
     for height in 0..=tip_height {
         let hash = if height == tip_height {
             tip_block_hash
+        } else if height == 0 {
+            wallet.local_chain().genesis_hash()
         } else if height >= FUNDING_BLOCK_HEIGHT {
             funding_block_hash
         } else {
-            genesis_hash
+            filler_parent_hash
         };
         Mock::given(method("GET"))
             .and(path(format!("/block-height/{height}")))
@@ -1063,19 +1069,15 @@ async fn anchor_and_chain_reconcile_keeps_tx_hash_when_blocks_list_disagrees_at_
     let funding_block_hash = unique_block_hash(0x3c);
     let stale_blocks_hash = unique_block_hash(0xab);
     let tip_block_hash = unique_block_hash(0x4d);
-    let genesis_hash = BlockHash::from_byte_array([0u8; 32]);
+    let filler_parent_hash = BlockHash::all_zeros();
     let (funding_tx, txid) = funding_tx_and_id(&wallet);
     let tip_height = 178;
 
-    let genesis = BlockId {
-        height: 0,
-        hash: genesis_hash,
-    };
-    let mut chain_tip = CheckPoint::new(genesis);
+    let mut chain_tip = wallet.local_chain().tip();
     for height in 1..FUNDING_BLOCK_HEIGHT {
         chain_tip = chain_tip.insert(BlockId {
             height,
-            hash: genesis_hash,
+            hash: filler_parent_hash,
         });
     }
     chain_tip = chain_tip.insert(BlockId {
@@ -1117,7 +1119,7 @@ async fn anchor_and_chain_reconcile_keeps_tx_hash_when_blocks_list_disagrees_at_
     Mock::given(method("GET"))
         .and(path("/blocks"))
         .respond_with(ResponseTemplate::new(200).set_body_json(vec![
-            esplora_block_summary_json(stale_blocks_hash, FUNDING_BLOCK_HEIGHT, genesis_hash),
+            esplora_block_summary_json(stale_blocks_hash, FUNDING_BLOCK_HEIGHT, filler_parent_hash),
             esplora_block_summary_json(tip_block_hash, tip_height, stale_blocks_hash),
         ]))
         .mount(&server)
@@ -1128,8 +1130,10 @@ async fn anchor_and_chain_reconcile_keeps_tx_hash_when_blocks_list_disagrees_at_
             tip_block_hash
         } else if height == FUNDING_BLOCK_HEIGHT {
             stale_blocks_hash
+        } else if height == 0 {
+            wallet.local_chain().genesis_hash()
         } else {
-            genesis_hash
+            filler_parent_hash
         };
         Mock::given(method("GET"))
             .and(path(format!("/block-height/{height}")))

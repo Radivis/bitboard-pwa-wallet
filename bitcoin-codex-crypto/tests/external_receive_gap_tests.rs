@@ -4,7 +4,6 @@ mod common;
 
 use std::sync::Arc;
 
-use bdk_wallet::chain::local_chain::CheckPoint;
 use bdk_wallet::chain::{BlockId, ConfirmationBlockTime, TxUpdate};
 use bdk_wallet::{KeychainKind, Update, Wallet};
 use bitcoin::hashes::Hash;
@@ -73,12 +72,7 @@ fn apply_confirmed_transactions(wallet: &mut Wallet, transactions: Vec<Transacti
         .collect();
     tx_update.txs = transactions.into_iter().map(Arc::new).collect();
 
-    let checkpoint = CheckPoint::new(BlockId {
-        height: 0,
-        hash: BlockHash::all_zeros(),
-    })
-    .push(block_id)
-    .expect("block heights must be ascending");
+    let checkpoint = wallet.local_chain().tip().insert(block_id);
 
     wallet
         .apply_update(Update {
