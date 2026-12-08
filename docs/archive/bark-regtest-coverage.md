@@ -10,8 +10,8 @@ Related:
 - How the layers are split: [TESTING.md](../../TESTING.md) and `.cursor/rules/testing-strategy.mdc`
 - Stack the Arkade suites boot: [frontend/tests/e2e/fixtures/arkade-regtest/README.md](../../frontend/tests/e2e/fixtures/arkade-regtest/README.md)
 - Bark product behavior: [doc/features/bark.yaml](../../doc/features/bark.yaml)
-- Bark session is wasm-only: `bitboard-bark/src/lib.rs` (`session` is `target_arch = "wasm32"`)
-- Bark is its own Cargo workspace: root `Cargo.toml` `exclude = ["bitboard-bark"]`
+- Bark session is wasm-only: `bitcoin-codex-bark/src/lib.rs` (`session` is `target_arch = "wasm32"`)
+- Bark is its own Cargo workspace: root `Cargo.toml` `exclude = ["bitcoin-codex-bark"]`
 
 ---
 
@@ -30,13 +30,13 @@ Bark should use that same split. The pieces, and the Bark-shaped counterparts:
 | `doc/features/arkade-regtest-contract.yaml` (`E2E-ARK-REG-01` … `07`) | One id per live journey, tagged to a grep | `doc/features/bark-regtest-contract.yaml` |
 | Serial `test.describe`, 10-minute timeout, fresh wallet, operator restart in `beforeEach` (`arkade-core-flows-regtest.spec.ts`) | One shared stack; a stuck round does not poison the next test | Same shape under `frontend/tests/e2e/`. Restart the Bark server between tests |
 | Scenario helpers in `frontend/tests/e2e/helpers/arkade-regtest-scenarios.ts` | Fund, mine, board, then the spec only clicks the user control | `bark-regtest-scenarios.ts`: fund the on-chain wallet, board or pay, mine confirmations, open the Bark page |
-| `#[ignore]` tests in `bitboard-arkade/tests/*_regtest.rs`, `ARKADE_REGTEST_RUN=1`, `--test-threads=1`, a process-wide mutex | Opt-in, serial, shared Docker | `bitboard-bark/tests/*_regtest.rs`, `BARK_REGTEST_RUN=1`, same serial rule. Run from `bitboard-bark/` (`cargo test -p bitboard-bark` is not a root-workspace package) |
-| `bitboard-arkade/tests/support/regtest_integration.rs` | Endpoints, faucet, mine, open session, fixture path | `bitboard-bark/tests/support/regtest_integration.rs` |
+| `#[ignore]` tests in `bitcoin-codex-arkade/tests/*_regtest.rs`, `ARKADE_REGTEST_RUN=1`, `--test-threads=1`, a process-wide mutex | Opt-in, serial, shared Docker | `bitcoin-codex-bark/tests/*_regtest.rs`, `BARK_REGTEST_RUN=1`, same serial rule. Run from `bitcoin-codex-bark/` (`cargo test -p bitcoin-codex-bark` is not a root-workspace package) |
+| `bitcoin-codex-arkade/tests/support/regtest_integration.rs` | Endpoints, faucet, mine, open session, fixture path | `bitcoin-codex-bark/tests/support/regtest_integration.rs` |
 | `ARKADE_REGTEST_EXPORT_BOARDED_FIXTURE` → `frontend/test-results/arkade-boarded-fixture.json` | Playwright writes persistence; Rust loads it and skips boarding | Export `{ mnemonic, recordDump }` after a successful board. Rust opens that dump. Details under [Fixture](#fixture) |
 
 `@arkade` (mock ASP, `VITE_E2E_ARKADE_MOCK`) is a separate, server-less suite. Bark’s banners, session screens, VTXO cards, and history labels are already Vitest contracts in `bark.yaml`. A mock Playwright suite is not part of this replication.
 
-Public Signet and Mainnet reachability (`bitboard-bark/tests/signet_reachability.rs`, `mainnet_reachability.rs`) stay as ignored smoke checks. They cannot mine, reset, or stop the server, so they are not this suite.
+Public Signet and Mainnet reachability (`bitcoin-codex-bark/tests/signet_reachability.rs`, `mainnet_reachability.rs`) stay as ignored smoke checks. They cannot mine, reset, or stop the server, so they are not this suite.
 
 ---
 
@@ -44,13 +44,13 @@ Public Signet and Mainnet reachability (`bitboard-bark/tests/signet_reachability
 
 Three Arkade assumptions are false for Bark today.
 
-**There is no Bark server in this repo.** Arkade vendors [arkade-regtest](https://github.com/ArkLabsHQ/arkade-regtest) as the `regtest/` submodule. Bark talks to Second’s public endpoints (`BARK_SIGNET_SERVER_URL` / `BARK_MAINNET_SERVER_URL` in `bitboard-bark/src/lib.rs`). The published `bark-wallet` 0.7.1 crate does not ship the server. The chain and Esplora are already here. The missing process is [captaind](#captaind-on-this-stack), Second’s Ark server. Do not point these tests at `https://ark.signet.2nd.dev`.
+**There is no Bark server in this repo.** Arkade vendors [arkade-regtest](https://github.com/ArkLabsHQ/arkade-regtest) as the `regtest/` submodule. Bark talks to Second’s public endpoints (`BARK_SIGNET_SERVER_URL` / `BARK_MAINNET_SERVER_URL` in `bitcoin-codex-bark/src/lib.rs`). The published `bark-wallet` 0.7.1 crate does not ship the server. The chain and Esplora are already here. The missing process is [captaind](#captaind-on-this-stack), Second’s Ark server. Do not point these tests at `https://ark.signet.2nd.dev`.
 
-**The product session does not open on regtest.** `isBarkNetworkMode` is signet or mainnet (`frontend/src/lib/bark/bark-utils.ts`). `bark_open_session` maps those two networks onto the public URLs (`bitboard-bark/src/session.rs`). Arkade already has `NetworkMode::Regtest` and local URLs. A live Bark suite needs a test-only open: bitcoin regtest, plus the local server URL and Esplora URL from the Vite flag. The settings screen can keep offering Signet and Mainnet only. The flag is `VITE_E2E_BARK_REGTEST`, checked the same way `isE2eArkadeRegtestControlEnabled` checks `VITE_E2E_ARKADE_REGTEST` in `frontend/src/lib/arkade/e2e/e2e-arkade-regtest-control.ts`: dev build and the flag, nothing else.
+**The product session does not open on regtest.** `isBarkNetworkMode` is signet or mainnet (`frontend/src/lib/bark/bark-utils.ts`). `bark_open_session` maps those two networks onto the public URLs (`bitcoin-codex-bark/src/session.rs`). Arkade already has `NetworkMode::Regtest` and local URLs. A live Bark suite needs a test-only open: bitcoin regtest, plus the local server URL and Esplora URL from the Vite flag. The settings screen can keep offering Signet and Mainnet only. The flag is `VITE_E2E_BARK_REGTEST`, checked the same way `isE2eArkadeRegtestControlEnabled` checks `VITE_E2E_ARKADE_REGTEST` in `frontend/src/lib/arkade/e2e/e2e-arkade-regtest-control.ts`: dev build and the flag, nothing else.
 
-**`Wallet` is not linked into native `bitboard-bark`.** `session`, `board`, `arkoor`, and `offboard` compile only for `wasm32`. Native dev-dependencies pull `bark-wallet` with default features off, for the record store. Arkade’s `ArkadeSession` is an `rlib` the regtest tests call directly. Bark’s native tests should open `bark::Wallet` in the test binary, with `native` and `sqlite` (or the in-memory `SharedRecordStore` in `bitboard-bark/src/record_store.rs`) as **dev-dependencies**. That does not change the wasm-pack feature set. The wasm exports stay the product API.
+**`Wallet` is not linked into native `bitcoin-codex-bark`.** `session`, `board`, `arkoor`, and `offboard` compile only for `wasm32`. Native dev-dependencies pull `bark-wallet` with default features off, for the record store. Arkade’s `ArkadeSession` is an `rlib` the regtest tests call directly. Bark’s native tests should open `bark::Wallet` in the test binary, with `native` and `sqlite` (or the in-memory `SharedRecordStore` in `bitcoin-codex-bark/src/record_store.rs`) as **dev-dependencies**. That does not change the wasm-pack feature set. The wasm exports stay the product API.
 
-`bitboard-bark` is a separate workspace because the parent lockfile unifies `bitcoin-units` to a version `bark-wallet` 0.7.1 cannot build. Regtest tests live inside `bitboard-bark/` so they keep that resolution. They do not join the root `cargo test` run.
+`bitcoin-codex-bark` is a separate workspace because the parent lockfile unifies `bitcoin-units` to a version `bark-wallet` 0.7.1 cannot build. Regtest tests live inside `bitcoin-codex-bark/` so they keep that resolution. They do not join the root `cargo test` run.
 
 ---
 
@@ -91,7 +91,7 @@ On-chain regtest (`@regtest`) already funds and mines through the arkade-regtest
 
 `arkd` cannot host Bark. Arkade’s client speaks `ark-grpc` / `ark-rest`. `bark-wallet` 0.7.1 speaks `bark-server-rpc` (gRPC, and gRPC-Web in the browser). Those are different servers. Extending arkd, or pointing the Bark worker at `:7070`, does not produce a Bark session.
 
-Running **captaind beside arkd, on the bitcoind this stack already runs**, does. Second’s own regtest compose ([`contrib/docker/docker-compose.yml`](https://gitlab.com/ark-bitcoin/bark/-/blob/master/contrib/docker/docker-compose.yml), image `secondark/captaind`) is a separate bitcoind with no Esplora. This app’s Bark session is configured with an Esplora URL (`bitboard-bark/src/session.rs`), and boarding spends the BDK wallet that syncs the arkade-regtest Esplora. Reusing that chain is the setup that makes a board visible to both sides.
+Running **captaind beside arkd, on the bitcoind this stack already runs**, does. Second’s own regtest compose ([`contrib/docker/docker-compose.yml`](https://gitlab.com/ark-bitcoin/bark/-/blob/master/contrib/docker/docker-compose.yml), image `secondark/captaind`) is a separate bitcoind with no Esplora. This app’s Bark session is configured with an Esplora URL (`bitcoin-codex-bark/src/session.rs`), and boarding spends the BDK wallet that syncs the arkade-regtest Esplora. Reusing that chain is the setup that makes a board visible to both sides.
 
 What already matches:
 
@@ -145,7 +145,7 @@ Export from the dev-only page hook, after board and flush:
 - mnemonic
 - `recordDump` (the string `bark_export_record_dump` already returns)
 
-Write it under `frontend/test-results/bark-boarded-fixture.json`. Rust reads `BARK_REGTEST_BOARDED_FIXTURE`, resolving repo-relative paths from the repo root the way `resolve_regtest_fixture_path` does (cargo’s cwd is `bitboard-bark/`).
+Write it under `frontend/test-results/bark-boarded-fixture.json`. Rust reads `BARK_REGTEST_BOARDED_FIXTURE`, resolving repo-relative paths from the repo root the way `resolve_regtest_fixture_path` does (cargo’s cwd is `bitcoin-codex-bark/`).
 
 Use the fixture for invariants that need funds and should not board again. Tests that need a fresh wallet, or a server that is down before any round, board themselves or start empty.
 

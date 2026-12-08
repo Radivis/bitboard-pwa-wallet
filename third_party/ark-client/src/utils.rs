@@ -85,7 +85,7 @@ pub(crate) fn unix_now() -> Result<i64, Error> {
 pub(crate) async fn sleep(duration: Duration) {
     #[cfg(target_arch = "wasm32")]
     {
-        bitboard_wasm_sleep::sleep_for(duration).await
+        bitcoin_codex_wasm_sleep::sleep_for(duration).await
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -102,7 +102,7 @@ where
     use futures_util::future::select;
     use futures_util::future::Either;
 
-    let timeout_future = bitboard_wasm_sleep::sleep_for(timeout);
+    let timeout_future = bitcoin_codex_wasm_sleep::sleep_for(timeout);
 
     match select(Box::pin(operation), timeout_future).await {
         Either::Left((result, _)) => Ok(result),

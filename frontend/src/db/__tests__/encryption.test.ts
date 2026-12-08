@@ -4,7 +4,7 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
  * Frontend encryption tests using a mock encryption worker (PBKDF2 + AES-GCM) for fast execution.
  *
  * IMPORTANT: The mock uses PBKDF2 as a stand-in for Argon2id KDF.
- * The actual Argon2id algorithm is tested in the Rust bitboard-encryption crate.
+ * The actual Argon2id algorithm is tested in the Rust bitcoin-codex-encryption crate.
  *
  * These tests validate:
  * - AES-256-GCM encryption/decryption correctness

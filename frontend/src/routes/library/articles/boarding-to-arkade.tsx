@@ -64,7 +64,7 @@ export const article: LibraryArticle = {
           Once settled, you can send Arkade-to-Arkade instantly and receive on your{' '}
           <code className="design-type-addresses">ark1</code>/<code className="design-type-addresses">tark1</code> address. See{' '}
           <ArticleLink slug="what-is-a-vtxo">What is a VTXO?</ArticleLink> and{' '}
-          <ArticleLink slug="arkade-bitboard-wallet">Arkade in Bitcoin Codex</ArticleLink>.
+          <ArticleLink slug="arkade-bitcoin-codex">Arkade in Bitcoin Codex</ArticleLink>.
         </p>
       </ArticleSection>
     </div>

@@ -1,4 +1,4 @@
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import type { BitboardBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type { BarkPendingAction, BarkPendingActionKind } from '@/workers/bark-api'
 import { BARK_PENDING_ACTION_KINDS } from '@/workers/bark-api'
 

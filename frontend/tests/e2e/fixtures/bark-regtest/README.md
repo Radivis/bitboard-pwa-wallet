@@ -31,7 +31,7 @@ npm run test:e2e:bark-refresh-regtest
 
 `test:e2e:bark-regtest` writes `frontend/test-results/bark-boarded-fixture.json` after two spendable VTXOs. The offboard, spent-input, and claim Rust tests load that file. The rejected-board and past-gap recovery tests do not.
 
-From `bitboard-bark/`, against a default-config stack that is already up:
+From `bitcoin-codex-bark/`, against a default-config stack that is already up:
 
 ```bash
 BARK_REGTEST_RUN=1 cargo test --features regtest-support --test sync_while_server_stopped_regtest -- --ignored --test-threads=1

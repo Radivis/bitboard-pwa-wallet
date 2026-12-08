@@ -6,9 +6,9 @@ These are findings 3, 4, and 5 from the Bark implementation review (`.cursor/pr-
 
 Related:
 
-- Sync: `bark_sync` in `bitboard-bark/src/session.rs`
+- Sync: `bark_sync` in `bitcoin-codex-bark/src/session.rs`
 - Claim broadcast: `barkEmergencyExitClaimDeps` in `frontend/src/lib/bark/bark-emergency-exit-live-deps.ts`
-- Claim PSBT: `bark_drain_emergency_exits` in `bitboard-bark/src/emergency_exit.rs`
+- Claim PSBT: `bark_drain_emergency_exits` in `bitcoin-codex-bark/src/emergency_exit.rs`
 - Flush boundary: `mutateBark` in `frontend/src/workers/bark.worker.ts`
 - Persistence: `docs/persistence/bark.md`
 

@@ -8,7 +8,7 @@ Related:
 
 - Test contracts `BARK-EMG-*`: [doc/features/bark.yaml](../doc/features/bark.yaml)
 - Persistence (record envelope, pending claim): [persistence/bark.md](persistence/bark.md)
-- Exit manager wrapper: [`bitboard-bark/src/emergency_exit.rs`](../bitboard-bark/src/emergency_exit.rs)
+- Exit manager wrapper: [`bitcoin-codex-bark/src/emergency_exit.rs`](../bitcoin-codex-bark/src/emergency_exit.rs)
 - Progress, children, and claim: [`frontend/src/lib/bark/perform-bark-emergency-exit.ts`](../frontend/src/lib/bark/perform-bark-emergency-exit.ts)
 - Tip loop: [`frontend/src/lib/bark/bark-emergency-exit-automation.ts`](../frontend/src/lib/bark/bark-emergency-exit-automation.ts)
 

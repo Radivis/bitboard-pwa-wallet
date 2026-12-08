@@ -39,7 +39,7 @@ export const ARKADE_INFOMODE_IDS = {
 } as const
 
 export const ARKADE_LIBRARY_SLUGS = {
-  overview: 'arkade-bitboard-wallet',
+  overview: 'arkade-bitcoin-codex',
   vtxo: 'what-is-a-vtxo',
   boarding: 'boarding-to-arkade',
   vtxoExpiry: 'arkade-vtxo-expiry',

@@ -6,12 +6,12 @@ Unlock feeling like a full Esplora rescan (`/blocks`, scripthash `/txs`, 429s, d
 
 Related:
 
-- Sync entry: `ArkadeSession::sync_with_operator` / `sync_with_operator_and_vtxo_list` in `bitboard-arkade/src/session/sync.rs`
+- Sync entry: `ArkadeSession::sync_with_operator` / `sync_with_operator_and_vtxo_list` in `bitcoin-codex-arkade/src/session/sync.rs`
 - Indexer fetch: `Client::fetch_all_vtxos` / `list_vtxos` in `third_party/ark-client/src/lib.rs`
 - Request filters: `GetVtxosRequest` in `third_party/ark-core/src/server.rs`
 - Background poll: `scheduleBackgroundArkadeOperatorSync` in `frontend/src/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator.ts`
 - Poll interval: `ARKADE_BACKGROUND_OPERATOR_SYNC_MIN_INTERVAL_MS` (15s) in `frontend/src/lib/arkade/arkade-sync-timings.ts`
-- Snapshot: `OffchainVtxoSnapshot` in `bitboard-arkade/src/persistence.rs`
+- Snapshot: `OffchainVtxoSnapshot` in `bitcoin-codex-arkade/src/persistence.rs`
 - Feature contract: [doc/features/arkade.yaml](../../doc/features/arkade.yaml)
 - Session start still waits on the dashboard scan: [session start must not wait on scans](../archive/arkade-session-start-does-not-wait-on-scans.md)
 
@@ -137,6 +137,6 @@ If the VTXO viewer / `offchain_history_from_snapshot` can drop old spent rows, a
 | **Later** | Script subscription | Near-zero steady-state list |
 | **Skip as sole fix** | `spendable_only` on all 370 scripts | Still **~10 GETs / ~3s** |
 
-The TypeScript SDK `doSyncVtxos` is the algorithm reference (local history, delta, upsert, rare full reconcile). Bitcoin Codex keeps the merge in `bitboard-arkade` rather than importing a TS wallet repository. Rust `ark-client` has no equivalent sync API.
+The TypeScript SDK `doSyncVtxos` is the algorithm reference (local history, delta, upsert, rare full reconcile). Bitcoin Codex keeps the merge in `bitcoin-codex-arkade` rather than importing a TS wallet repository. Rust `ark-client` has no equivalent sync API.
 
-WASM: `npm run dev` does not rebuild WASM. After Rust changes, `cd frontend && npm run build:wasm` (or the `bitboard-arkade` `wasm-pack` line) and hard-refresh.
+WASM: `npm run dev` does not rebuild WASM. After Rust changes, `cd frontend && npm run build:wasm` (or the `bitcoin-codex-arkade` `wasm-pack` line) and hard-refresh.

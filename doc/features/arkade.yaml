@@ -28,7 +28,7 @@ feature:
     - Network switch terminates and reopens the Arkade worker session for the new network
     - Lock wallet terminates arkade.worker and clears session state
     - BitboardArkadePersistence (engine ark-rs, wire version 11) in sdkPersistenceJson per Arkade account inside encrypted wallet_secrets; autonomous_mode defaults false and is keyed to that ASP
-    - Offchain receive derivation cursor is a single scalar in walletDb (see docs/arkade-bitboard-wallet-model.md); no index arrays in sdkPersistenceJson
+    - Offchain receive derivation cursor is a single scalar in walletDb (see docs/arkade-bitcoin-codex-model.md); no index arrays in sdkPersistenceJson
     - Wallet reopen hydrates boarding outputs from sdkPersistenceJson; operator required for live balance sync and sends unless persisted autonomous_mode is true
   contracts:
     receive_address:
@@ -656,7 +656,7 @@ feature:
         - Confirm offboard action
         - Back to Management
       - requirements:
-        - Offboard and fee estimates via bitboard-arkade WASM in arkade.worker
+        - Offboard and fee estimates via bitcoin-codex-arkade WASM in arkade.worker
         - A collaborative exit spends settled VTXOs only. A still-listed boarding output is left out of the off-board intent, and its amount is left out of the reserved total, because the operator rejects an off-board that also spends a boarding output
         - Shown only when isArkadeEnabled and current network supports Arkade
         - Session load uses the full-page Arkade loading and error screens

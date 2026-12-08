@@ -5,7 +5,7 @@ import {
   readBarkEmergencyExitRows,
   readBarkExitGraph,
 } from '@/lib/bark/bark-emergency-exit'
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import type { BitboardBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type {
   BarkEmergencyExitDrain,
   BarkEmergencyExitEstimate,

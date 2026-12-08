@@ -56,7 +56,7 @@ import {
 } from '@/lib/bark/e2e/bark-regtest-env'
 import { readRegtestRecordEnvelopeForE2e } from '@/lib/bark/e2e/read-regtest-record-envelope-for-e2e'
 import { holdBarkEnvelopeUntilCompanionIsStored } from '@/lib/bark/hold-bark-envelope-until-companion-is-stored'
-import { loadBitboardBarkWasm, type BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import { loadBitboardBarkWasm, type BitboardBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import {
   assertBarkRecordEnvelopeWithinSizeLimit,
   isBarkReceiveKeyIndex,

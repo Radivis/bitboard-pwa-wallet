@@ -1,6 +1,6 @@
 /**
  * Wallet backup ZIP layout and signing parameters.
- * Must stay aligned with `bitboard-encryption` / `wallet_backup.rs`.
+ * Must stay aligned with `bitcoin-codex-encryption` / `wallet_backup.rs`.
  */
 
 export const WALLET_BACKUP_MANIFEST_FORMAT_VERSION = 1
@@ -17,11 +17,16 @@ export const ARGON2_KDF_PHC_WALLET_BACKUP_SIGN_PRODUCTION =
 export const ARGON2_KDF_PHC_WALLET_BACKUP_SIGN_CI =
   '$argon2id$v=19$m=65536,t=2,p=1$backup-sign-v1' as const
 
-export const WALLET_BACKUP_SQLITE_ENTRY_NAME = 'bitboard-wallet-backup.sqlite'
+export const WALLET_BACKUP_SQLITE_ENTRY_NAME = 'bitcoin-codex-backup.sqlite'
 
-export const WALLET_BACKUP_MANIFEST_ENTRY_NAME = 'bitboard-wallet-backup.manifest.json'
+export const WALLET_BACKUP_MANIFEST_ENTRY_NAME = 'bitcoin-codex-backup.manifest.json'
 
-export const WALLET_BACKUP_ZIP_FILENAME = 'bitboard-wallet-backup.zip'
+export const WALLET_BACKUP_ZIP_FILENAME = 'bitcoin-codex-backup.zip'
+
+/** ZIP entry names written before the Bitcoin Codex rename. Import still accepts them. */
+export const LEGACY_WALLET_BACKUP_SQLITE_ENTRY_NAME = 'bitboard-wallet-backup.sqlite'
+
+export const LEGACY_WALLET_BACKUP_MANIFEST_ENTRY_NAME = 'bitboard-wallet-backup.manifest.json'
 
 export const WALLET_BACKUP_SIGNING_SALT_BYTES = 16
 

@@ -2,7 +2,7 @@
 
 On-chain state is a **BDK descriptor wallet** per `(network, addressType, accountId)` combination. The authoritative chain view lives in a BDK `ChangeSet` serialized to JSON and stored inside the encrypted wallet secrets payload.
 
-For balance authority and how on-chain relates to other rails, see [on-chain wallet model](../onchain-bitboard-wallet-model.md). For load/sync/save orchestration, see [wallet rail lifecycle](../wallet-rail-lifecycle.md#on-chain-rail).
+For balance authority and how on-chain relates to other rails, see [on-chain wallet model](../onchain-bitcoin-codex-model.md). For load/sync/save orchestration, see [wallet rail lifecycle](../wallet-rail-lifecycle.md#on-chain-rail).
 
 ## What is persisted
 

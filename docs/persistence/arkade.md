@@ -1,8 +1,8 @@
 # Arkade persistence
 
-Arkade (VTXO / offchain) is a **separate rail** from on-chain BDK. Balance and history come from the Ark operator and `bitboard-arkade` WASM — not from `descriptorWallets[].changeSet`.
+Arkade (VTXO / offchain) is a **separate rail** from on-chain BDK. Balance and history come from the Ark operator and `bitcoin-codex-arkade` WASM — not from `descriptorWallets[].changeSet`.
 
-For the wallet model and balance buckets, see [arkade wallet model](../arkade-bitboard-wallet-model.md). For save/sync orchestration, see [wallet rail lifecycle](../wallet-rail-lifecycle.md#arkade-rail).
+For the wallet model and balance buckets, see [arkade wallet model](../arkade-bitcoin-codex-model.md). For save/sync orchestration, see [wallet rail lifecycle](../wallet-rail-lifecycle.md#arkade-rail).
 
 ## Encrypted payload (`wallet_secrets`)
 
@@ -31,9 +31,9 @@ The on-chain repair migration `signet-mutinynet-chain-repair` (see [`descriptor-
 
 **Size limit:** `sdkPersistenceJson` must not exceed 10 MB UTF-8 (`ARKADE_SDK_PERSISTENCE_JSON_MAX_BYTES` in `arkade-sdk-persistence-types.ts`).
 
-## Rust persistence envelope (`bitboard-arkade`)
+## Rust persistence envelope (`bitcoin-codex-arkade`)
 
-File: `bitboard-arkade/src/persistence.rs`
+File: `bitcoin-codex-arkade/src/persistence.rs`
 
 | Type | Purpose |
 |------|---------|

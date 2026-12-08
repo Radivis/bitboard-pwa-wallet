@@ -1,4 +1,4 @@
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import type { BitboardBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type { BarkVtxoList, BarkVtxoLockHolder, BarkVtxoRow, BarkVtxoState } from '@/workers/bark-api'
 import { BARK_VTXO_STATES } from '@/workers/bark-api'
 

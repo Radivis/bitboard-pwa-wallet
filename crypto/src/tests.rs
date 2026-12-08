@@ -1,5 +1,5 @@
 // --- CryptoError unit tests (message shape and From impls) ---
-// Argon2/KDF tests live in the bitboard-encryption crate.
+// Argon2/KDF tests live in the bitcoin-codex-encryption crate.
 
 mod error_tests {
     use crate::error::CryptoError;

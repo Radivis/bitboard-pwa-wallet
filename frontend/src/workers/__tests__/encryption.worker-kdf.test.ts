@@ -22,7 +22,7 @@ vi.mock('comlink', () => ({
   },
 }))
 
-vi.mock('@/wasm-pkg/bitboard_encryption/bitboard_encryption', () => ({
+vi.mock('@/wasm-pkg/bitcoin_codex_encryption/bitcoin_codex_encryption', () => ({
   derive_argon2_key_from_phc: deriveArgon2KeyFromPhcMock,
   sign_wallet_backup_manifest: vi.fn(() => '{"format_version":1}'),
   verify_wallet_backup_manifest: vi.fn(),

@@ -122,7 +122,7 @@ From the project root:
 
 ```bash
 cd crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
-cd bitboard-encryption && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_encryption
+cd bitcoin-codex-encryption && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_encryption
 ```
 
 Or from the frontend directory (builds both crates):
@@ -131,7 +131,7 @@ Or from the frontend directory (builds both crates):
 cd frontend && npm run build:wasm
 ```
 
-The output goes to `frontend/src/wasm-pkg/` (crypto) and `frontend/src/wasm-pkg/bitboard_encryption/` (encryption; gitignored with the parent). You need to run this at least once before starting the dev server, and again whenever you change the Rust code in `crypto/` or `bitboard-encryption/`.
+The output goes to `frontend/src/wasm-pkg/` (crypto) and `frontend/src/wasm-pkg/bitcoin_codex_encryption/` (encryption; gitignored with the parent). You need to run this at least once before starting the dev server, and again whenever you change the Rust code in `crypto/` or `bitcoin-codex-encryption/`.
 
 #### 4. Install frontend dependencies and run
 

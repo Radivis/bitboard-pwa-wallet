@@ -70,11 +70,11 @@ let cryptoWasmModule: BitboardCryptoModule | null = null;
 let wasmInitError: string | null = null;
 let secretsProxy: Remote<SecretsChannelService> | null = null;
 
-let lightningWasm: typeof import('@/wasm-pkg/bitboard_lightning') | null = null;
+let lightningWasm: typeof import('@/wasm-pkg/bitcoin_codex_lightning') | null = null;
 
 async function getLightningWasm() {
   if (!lightningWasm) {
-    lightningWasm = await import('@/wasm-pkg/bitboard_lightning');
+    lightningWasm = await import('@/wasm-pkg/bitcoin_codex_lightning');
   }
   return lightningWasm;
 }

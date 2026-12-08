@@ -6,7 +6,7 @@ The Arkade bumper is BIP84 account 0 — the same HD account as the SegWit-0 row
 
 Switching network from the header network drawer, or address type in Settings, means: persist the outgoing descriptor wallet’s BDK **changeset**, load the target descriptor wallet into WASM, update session/UI state, and (on live networks) refresh the dashboard from BDK and sync with Esplora.
 
-For how on-chain balance/history and stale indicators work after a switch, see [`onchain-bitboard-wallet-model.md`](onchain-bitboard-wallet-model.md).
+For how on-chain balance/history and stale indicators work after a switch, see [`onchain-bitcoin-codex-model.md`](onchain-bitcoin-codex-model.md).
 
 For post-sync anchor+chain reconcile (why dashboard sync is not “just call `bdk_esplora::sync`”), see [`esplora-bdk-anchor-reconcile.md`](esplora-bdk-anchor-reconcile.md).
 

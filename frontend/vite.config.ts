@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
-import { readBitboardWalletVersion } from './common/bitboard-wallet-version.ts'
+import { readBitboardWalletVersion } from './common/bitcoin-codex-version.ts'
 import { arkOperatorViteProxyEntries } from './src/lib/arkade/arkade-operator-proxy.ts'
 import { devServerFlagResponseHeaders } from './src/lib/e2e/dev-server-flag-headers.ts'
 import { e2eArkadeOperatorMockPlugin } from './src/lib/arkade/e2e/vite-e2e-arkade-operator-mock-plugin.ts'
@@ -264,7 +264,7 @@ export default defineConfig({
         // Version-scoped so a new release gets a fresh precache namespace (see repository root VERSION).
         cacheId: workboxCacheId,
         cleanupOutdatedCaches: true,
-        // Default 2 MiB is too small for WASM bundles (bitboard_crypto ~2.2 MiB, bitboard_arkade ~6.1 MiB).
+        // Default 2 MiB is too small for WASM bundles (bitboard_crypto ~2.2 MiB, bitcoin_codex_arkade ~6.1 MiB).
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm}'],
         runtimeCaching: [],

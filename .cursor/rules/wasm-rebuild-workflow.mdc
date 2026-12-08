@@ -12,11 +12,11 @@ On-chain sync, encryption, Lightning, and Arkade logic run in **WebAssembly** lo
 | Crate | Output under `frontend/src/wasm-pkg/` |
 |-------|--------------------------------------|
 | `crypto/` | `bitboard_crypto_bg.wasm` (root pkg) |
-| `bitboard-encryption/` | `bitboard_encryption/` |
-| `bitboard-lightning/` | `bitboard_lightning/` |
-| `bitboard-arkade/` | `bitboard_arkade/` |
+| `bitcoin-codex-encryption/` | `bitcoin_codex_encryption/` |
+| `bitcoin-codex-lightning/` | `bitcoin_codex_lightning/` |
+| `bitcoin-codex-arkade/` | `bitcoin_codex_arkade/` |
 
-Also treat changes as WASM-affecting when you touch **path dependencies** those crates use (e.g. `bitboard-wasm-sleep/`, `third_party/ark-bdk-wallet/`, `third_party/esplora-client/` when pulled in by a WASM crate).
+Also treat changes as WASM-affecting when you touch **path dependencies** those crates use (e.g. `bitcoin-codex-wasm-sleep/`, `third_party/ark-bdk-wallet/`, `third_party/esplora-client/` when pulled in by a WASM crate).
 
 ## When agents must rebuild
 

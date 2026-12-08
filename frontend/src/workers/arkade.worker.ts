@@ -85,7 +85,7 @@ import {
   backgroundWorkAfterLeavingAutonomousMode,
   createSingleFlightScheduler,
 } from '@/lib/arkade/background-full-vtxo-reconcile'
-import { loadBitboardArkadeWasm } from '@/lib/arkade/load-bitboard-arkade-wasm'
+import { loadBitboardArkadeWasm } from '@/lib/arkade/load-bitcoin-codex-arkade-wasm'
 
 type BitboardArkadeWasm = Awaited<ReturnType<typeof loadBitboardArkadeWasm>>
 

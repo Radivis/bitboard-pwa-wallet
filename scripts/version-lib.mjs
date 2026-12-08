@@ -59,7 +59,7 @@ export function escapeRegExpLiteral(literal) {
  * Crates that set `version` explicitly. `version.workspace = true` fails when a
  * separate workspace (Bark) path-depends on the crate.
  */
-export const EXPLICIT_CARGO_PACKAGE_VERSION_PATHS = ['bitboard-wasm-sleep/Cargo.toml']
+export const EXPLICIT_CARGO_PACKAGE_VERSION_PATHS = ['bitcoin-codex-wasm-sleep/Cargo.toml']
 
 /** First `version = "…"` line in a crate `Cargo.toml` (the `[package]` version). */
 const CARGO_PACKAGE_VERSION_PATTERN = /^version\s*=\s*"([^"]+)"/m

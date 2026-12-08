@@ -229,11 +229,11 @@ feature:
           that scan fails or leaves unchecked ids. Retry opens that same empty envelope and scans
           again. A finished scan saves the record, including one that only leaves mailbox ids past
           the key gap or ids the server reported unknown
-        implemented_by: bitboard-bark/src/recovery_open.rs
+        implemented_by: bitcoin-codex-bark/src/recovery_open.rs
     sync:
       - id: BARK-SYNC-01
         description: bark_balance is refused until this session has completed a successful sync
-        implemented_by: bitboard-bark/src/sync_gate.rs
+        implemented_by: bitcoin-codex-bark/src/sync_gate.rs
       - id: BARK-SYNC-02
         description: A failed sync leaves the in-memory spendable and locked amounts unchanged and does not require a new stamp
         implemented_by: frontend/src/lib/wallet/lifecycle/__tests__/bark-sync-lifecycle-orchestrator.test.ts
@@ -251,17 +251,17 @@ feature:
         implemented_by: frontend/src/lib/wallet/lifecycle/__tests__/bark-sync-lifecycle-orchestrator.test.ts
       - id: BARK-SYNC-06
         description: Pending rounds skip scheduling another delegated refresh
-        implemented_by: bitboard-bark/src/refresh.rs
+        implemented_by: bitcoin-codex-bark/src/refresh.rs
       - id: BARK-SYNC-07
         description: >
           A mailbox, pending-Arkoor, pending-round, or board error fails bark_sync,
           does not mark the session synced, and does not refresh the shown spendable amount
-        implemented_by: bitboard-bark/src/required_sync.rs
+        implemented_by: bitcoin-codex-bark/src/required_sync.rs
       - id: BARK-SYNC-08
         description: >
           The next refresh schedule reports the first block at which Bark must refresh (required
           height plus one) and the chain tip, or null when either is unknown
-        implemented_by: bitboard-bark/src/refresh.rs
+        implemented_by: bitcoin-codex-bark/src/refresh.rs
       - id: BARK-SYNC-09
         description: >
           A successful sync stores the next refresh schedule. A failed sync keeps it. Lock, wallet
@@ -305,8 +305,8 @@ feature:
           output removes that kind. Lock, wallet switch, and session change hide the banner until
           that wallet is unlocked again
         implemented_by:
-          - bitboard-bark/src/exit_seizure.rs
-          - bitboard-bark/src/swept_vtxo_mark_hold.rs
+          - bitcoin-codex-bark/src/exit_seizure.rs
+          - bitcoin-codex-bark/src/swept_vtxo_mark_hold.rs
           - frontend/src/lib/bark/__tests__/hold-bark-envelope-until-companion-is-stored.test.ts
           - frontend/src/lib/bark/__tests__/bark-rail-metadata.test.ts
           - frontend/src/lib/wallet/lifecycle/__tests__/bark-sync-lifecycle-orchestrator.test.ts
@@ -318,7 +318,7 @@ feature:
         description: >
           A coin is inside Bark's must-refresh expiry window once the tip is past
           expiry minus the refresh threshold, including a coin that is already expired
-        implemented_by: bitboard-bark/src/refresh.rs
+        implemented_by: bitcoin-codex-bark/src/refresh.rs
       - id: BARK-SYNC-13
         description: >
           Dust consolidation runs from an idle maintenance refresh, and also while the
@@ -326,8 +326,8 @@ feature:
           submitted. A set that cannot pay the refresh fee stays idle. Any other schedule
           error warns. The card keeps the exit warning, including while that round is pending
         implemented_by:
-          - bitboard-bark/src/refresh.rs
-          - bitboard-bark/src/session.rs
+          - bitcoin-codex-bark/src/refresh.rs
+          - bitcoin-codex-bark/src/session.rs
     metadata:
       - id: BARK-META-01
         description: A successful sync stamp keeps the fingerprint and receive index and writes an ISO timestamp
@@ -340,7 +340,7 @@ feature:
         description: >
           A checkpoint, exit-row, or exit-child write exports the record envelope before that write returns.
           A VTXO write does not.
-        implemented_by: bitboard-bark/src/record_store.rs
+        implemented_by: bitcoin-codex-bark/src/record_store.rs
       - id: BARK-DUR-02
         description: >
           That flush does not change lastSuccessfulSyncAt. A CAS conflict re-reads and keeps the
@@ -350,7 +350,7 @@ feature:
         description: >
           A record envelope taken at that flush, opened again, still has the board checkpoint, so the next
           sync can resume it
-        implemented_by: bitboard-bark/src/record_store.rs
+        implemented_by: bitcoin-codex-bark/src/record_store.rs
       - id: BARK-DUR-04
         description: >
           A flush failure fails that write. The end-of-call flush still runs when the session is open.
@@ -451,13 +451,13 @@ feature:
         implemented_by: frontend/src/lib/bark/__tests__/bark-history.test.ts
       - id: BARK-EXIT-10
         description: A non-Signet address is rejected before an offboard starts
-        implemented_by: bitboard-bark/src/exit_address.rs
+        implemented_by: bitcoin-codex-bark/src/exit_address.rs
       - id: BARK-EXIT-11
         description: A new pending offboard checkpoint is reported as parked; an older checkpoint is not
-        implemented_by: bitboard-bark/src/exit_address.rs
+        implemented_by: bitcoin-codex-bark/src/exit_address.rs
       - id: BARK-EXIT-12
         description: A new exit selects spendable VTXOs only, and a server rejection that names a spent VTXO records that id once
-        implemented_by: bitboard-bark/src/exit_address.rs
+        implemented_by: bitcoin-codex-bark/src/exit_address.rs
       - id: BARK-EXIT-13
         description: >
           On mainnet with fiat denomination mode and a usable spot price, the chosen exit amount is
@@ -524,7 +524,7 @@ feature:
           - frontend/src/lib/bark/__tests__/bark-vtxo-exit-phase.test.ts
           - frontend/src/components/bark/__tests__/BarkVtxoCard.test.tsx
           - frontend/src/pages/wallet/__tests__/BarkVtxoViewerPage.test.tsx
-          - bitboard-bark/src/emergency_exit.rs
+          - bitcoin-codex-bark/src/emergency_exit.rs
     send:
       - id: BARK-SEND-01
         description: A peeked Signet Bark receive address is a Bark send destination and is not an Arkade address
@@ -572,7 +572,7 @@ feature:
         implemented_by: frontend/src/pages/wallet/__tests__/BarkEmergencyExitPage.test.tsx
       - id: BARK-EMG-11
         description: One node per exit transaction, plus the chain anchor. A shared txid is one node. An input that is neither an exit transaction nor that anchor is not a node
-        implemented_by: bitboard-bark/src/emergency_exit.rs
+        implemented_by: bitcoin-codex-bark/src/emergency_exit.rs
       - id: BARK-EMG-12
         description: Each node shows not processing, waiting for confirmed funds, waiting to broadcast, waiting for confirmation, or confirmed, with the wallet, megaphone, pickaxe, or check.
         implemented_by: frontend/src/pages/wallet/__tests__/BarkEmergencyExitPage.test.tsx
@@ -599,7 +599,7 @@ feature:
         implemented_by: frontend/src/pages/wallet/__tests__/BarkEmergencyExitPage.test.tsx
       - id: BARK-EMG-20
         description: Progress never replaces an exit package whose child is already broadcast
-        implemented_by: bitboard-bark/src/emergency_exit.rs
+        implemented_by: bitcoin-codex-bark/src/emergency_exit.rs
       - id: BARK-EMG-21
         description: When confirmed coins run out, progress submits the children it can fund, does not error, and shows a banner below the exit tree until a run funds every request. The banner reads "Broadcasting N of M exit transactions" after a partial run, and says that change from earlier exit transactions must confirm first when none could be broadcast
         implemented_by:
@@ -644,7 +644,7 @@ feature:
           - frontend/src/pages/wallet/__tests__/BarkEmergencyExitPage.test.tsx
       - id: BARK-EMG-29
         description: A spendable VTXO that has an exit movement is locked for that exit. A locked, spent, or exited VTXO is not locked again, and an exit without a movement is not locked. Cancel releases only that exit movement's lock
-        implemented_by: bitboard-bark/src/emergency_exit.rs
+        implemented_by: bitcoin-codex-bark/src/emergency_exit.rs
   pages:
     - BarkManagement:
         description: Bark entry on the Management page

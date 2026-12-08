@@ -1,6 +1,6 @@
 # Bark persistence
 
-Bark (Second's Ark wallet) is a **separate rail** from on-chain BDK and from Arkade. Balances and VTXOs come from the Bark server and `bitboard-bark` WASM. They are not added to the on-chain total or the Arkade total.
+Bark (Second's Ark wallet) is a **separate rail** from on-chain BDK and from Arkade. Balances and VTXOs come from the Bark server and `bitcoin-codex-bark` WASM. They are not added to the on-chain total or the Arkade total.
 
 For save/sync orchestration, see [wallet rail lifecycle](../wallet-rail-lifecycle.md). For how an emergency exit is driven, see [Bark emergency exit](../bark-emergency-exit.md).
 
@@ -32,9 +32,9 @@ Each account represents a Bark configuration for a specific `networkMode` (enfor
 
 **Size limit:** each `recordEnvelope` must not exceed 10 MB of UTF-8 (`BARK_RECORD_ENVELOPE_MAX_BYTES` in `wallet-domain-types.ts`). An over-cap envelope is kept on the payload. Session open refuses it. Dropping it would open an empty wallet and lose the exit chain.
 
-## Rust record store (`bitboard-bark`)
+## Rust record store (`bitcoin-codex-bark`)
 
-File: `bitboard-bark/src/record_store.rs`
+File: `bitcoin-codex-bark/src/record_store.rs`
 
 | Type | Purpose |
 |------|---------|

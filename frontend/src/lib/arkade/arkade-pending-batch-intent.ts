@@ -8,7 +8,7 @@ import {
   ARKADE_PENDING_BATCH_INTENT_POLL_MS,
 } from '@/lib/arkade/arkade-query-timings'
 
-/** Keep in sync with `bitboard-arkade` `constants::BOARDING_REGISTER_INTENT_TTL_SECS`. */
+/** Keep in sync with `bitcoin-codex-arkade` `constants::BOARDING_REGISTER_INTENT_TTL_SECS`. */
 export const BOARDING_REGISTER_INTENT_TTL_SECS = 2 * 60
 
 export const BATCH_JOIN_STATUS_COMPLETED = 'completed'
@@ -40,7 +40,7 @@ export type ArkadePendingIntentPhase = Extract<
   'processing' | 'timed_out' | 'reregister_hold'
 >
 
-/** Same copy as `BOARDING_REREGISTER_WHILE_INTENT_LIVE` in bitboard-arkade. */
+/** Same copy as `BOARDING_REREGISTER_WHILE_INTENT_LIVE` in bitcoin-codex-arkade. */
 export const BOARDING_REREGISTER_HOLD_MESSAGE =
   'A boarding intent for this output may still be in the operator\'s current round. Registering again can fail that round with "not enough intent confirmations". Wait for this round to finish, then settle again.'
 

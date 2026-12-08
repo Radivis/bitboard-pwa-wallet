@@ -33,7 +33,7 @@ For where to place new routes, components, hooks, and domain logic, see [Fronten
 ### Prerequisites
 
 - **Node.js** 24+ and **npm** (`package.json` `engines`)
-- For **`npm run build`** (production bundle): **Rust** toolchain, **`wasm-pack`**, and the sibling crates under `../crypto`, `../bitboard-encryption`, and `../bitboard-lightning` (the `build` script runs `build:wasm` before `tsc` and `vite build`)
+- For **`npm run build`** (production bundle): **Rust** toolchain, **`wasm-pack`**, and the sibling crates under `../crypto`, `../bitcoin-codex-encryption`, and `../bitcoin-codex-lightning` (the `build` script runs `build:wasm` before `tsc` and `vite build`)
 
 ### Getting Started
 

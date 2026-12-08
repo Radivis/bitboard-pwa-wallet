@@ -7,7 +7,7 @@ Related:
 - Current rail decision: [bark-signet-rail.plan.md](../bark/bark-signet-rail.plan.md) (IndexedDB for protocol state; encrypted `barkRail` is metadata only)
 - Mainnet follow-up, which depends on this design: [bark_mainnet_rail plan](../../.cursor/plans/bark_mainnet_rail_438a6fd8.plan.md)
 - Metadata record: `StoredBarkRail` in `frontend/src/lib/wallet/wallet-domain-types.ts`
-- Session open: `bark_open_session` in `bitboard-bark/src/session.rs`
+- Session open: `bark_open_session` in `bitcoin-codex-bark/src/session.rs`
 - Arkade pattern to copy: [persistence/arkade.md](../persistence/arkade.md), `flushSdkPersistenceNowOrThrow` in `frontend/src/workers/arkade.worker.ts`
 - Bark SDK (0.7.1): `OpenWalletArgs.persister`, `bark::persist::adaptor::StorageAdaptor`, `StorageAdaptorWrapper`, `MemoryStorageAdaptor`
 
@@ -105,7 +105,7 @@ Unlock decrypts the open network's dump before `Wallet::open`. That cost stays o
 
 Existing Signet wallets have their protocol state in IndexedDB, under the fingerprint name. The new persister does not see it. Every wallet created so far was opened as Signet, so that copy belongs on the signet rail only.
 
-Signet can be wiped; the rail plan already accepts that for development databases. A keep-the-coins migration opens the IndexedDB adaptor once, copies `get_all` from each partition into the new adaptor, exports the encrypted dump onto `barkRails.signet`, then deletes the IndexedDB database. Do that before dropping the `indexed-db` feature from `bitboard-bark`.
+Signet can be wiped; the rail plan already accepts that for development databases. A keep-the-coins migration opens the IndexedDB adaptor once, copies `get_all` from each partition into the new adaptor, exports the encrypted dump onto `barkRails.signet`, then deletes the IndexedDB database. Do that before dropping the `indexed-db` feature from `bitcoin-codex-bark`.
 
 A legacy singular `barkRail` with `network: 'signet'` becomes `barkRails.signet`, metadata only, until the IndexedDB copy fills in the dump. Mainnet has no IndexedDB source. Its rail appears on the first successful Mainnet open, with an empty adaptor.
 

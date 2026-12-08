@@ -112,8 +112,8 @@ dependencies = [
  "backon",
  "base64 0.22.1",
  "bech32",
- "bitboard-wasm-sleep",
  "bitcoin",
+ "bitcoin-codex-wasm-sleep",
  "futures",
  "futures-util",
  "getrandom 0.2.17",
@@ -502,35 +502,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7"
 
 [[package]]
-name = "bitboard-arkade"
-version = "0.4.0"
-dependencies = [
- "ark-bdk-wallet",
- "ark-client",
- "ark-core",
- "ark-delegator",
- "ark-fees",
- "bip39",
- "bitboard-wasm-sleep",
- "bitcoin",
- "console_error_panic_hook",
- "esplora-client",
- "getrandom 0.2.17",
- "hex",
- "jiff 0.2.46",
- "js-sys",
- "reqwest",
- "serde",
- "serde-wasm-bindgen",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
 name = "bitboard-crypto"
 version = "0.4.0"
 dependencies = [
@@ -557,44 +528,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bitboard-encryption"
-version = "0.4.0"
-dependencies = [
- "argon2",
- "base64 0.22.1",
- "getrandom 0.2.17",
- "hex",
- "ml-dsa",
- "serde",
- "serde_json",
- "sha2",
- "wasm-bindgen",
- "zeroize",
-]
-
-[[package]]
-name = "bitboard-lightning"
-version = "0.4.0"
-dependencies = [
- "bitcoin",
- "console_error_panic_hook",
- "getrandom 0.2.17",
- "hex",
- "lightning",
- "wasm-bindgen",
- "wasm-bindgen-test",
-]
-
-[[package]]
-name = "bitboard-wasm-sleep"
-version = "0.4.0"
-dependencies = [
- "js-sys",
- "wasm-bindgen",
- "wasm-bindgen-futures",
-]
-
-[[package]]
 name = "bitcoin"
 version = "0.32.102"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -610,6 +543,73 @@ dependencies = [
  "hex_lit",
  "secp256k1 0.29.100",
  "serde",
+]
+
+[[package]]
+name = "bitcoin-codex-arkade"
+version = "0.4.0"
+dependencies = [
+ "ark-bdk-wallet",
+ "ark-client",
+ "ark-core",
+ "ark-delegator",
+ "ark-fees",
+ "bip39",
+ "bitcoin",
+ "bitcoin-codex-wasm-sleep",
+ "console_error_panic_hook",
+ "esplora-client",
+ "getrandom 0.2.17",
+ "hex",
+ "jiff 0.2.46",
+ "js-sys",
+ "reqwest",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "bitcoin-codex-encryption"
+version = "0.4.0"
+dependencies = [
+ "argon2",
+ "base64 0.22.1",
+ "getrandom 0.2.17",
+ "hex",
+ "ml-dsa",
+ "serde",
+ "serde_json",
+ "sha2",
+ "wasm-bindgen",
+ "zeroize",
+]
+
+[[package]]
+name = "bitcoin-codex-lightning"
+version = "0.4.0"
+dependencies = [
+ "bitcoin",
+ "console_error_panic_hook",
+ "getrandom 0.2.17",
+ "hex",
+ "lightning",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
+]
+
+[[package]]
+name = "bitcoin-codex-wasm-sleep"
+version = "0.4.0"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]
@@ -1114,8 +1114,8 @@ dependencies = [
 name = "esplora-client"
 version = "0.12.3"
 dependencies = [
- "bitboard-wasm-sleep",
  "bitcoin",
+ "bitcoin-codex-wasm-sleep",
  "hex-conservative 0.2.3",
  "log",
  "reqwest",

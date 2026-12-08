@@ -7,9 +7,9 @@ Related docs:
 - [Lock lifecycle](../frontend/src/lib/wallet/lifecycle/lock-lifecycle-orchestrator.ts)
 - [Application architecture](../doc/ARCHITECTURE.md) — TanStack Query vs Zustand
 - [Descriptor wallet switching](descriptor-wallet-switching.md)
-- [On-chain wallet model](onchain-bitboard-wallet-model.md)
-- [Lightning wallet model](lightning-bitboard-wallet-model.md)
-- [Arkade wallet model](arkade-bitboard-wallet-model.md)
+- [On-chain wallet model](onchain-bitcoin-codex-model.md)
+- [Lightning wallet model](lightning-bitcoin-codex-model.md)
+- [Arkade wallet model](arkade-bitcoin-codex-model.md)
 - [Wallet lifecycle contracts](../doc/features/wallet-lifecycle.yaml) — test-oriented contract IDs
 
 ## Motivation

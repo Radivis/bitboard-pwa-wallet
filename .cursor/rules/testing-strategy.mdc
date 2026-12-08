@@ -106,8 +106,8 @@ Do not prove the same scenario twice across E2E and Rust regtest. Split by **wha
 | Layer | Proves | Tool |
 |-------|--------|------|
 | **E2E** | Critical **happy paths** in the browser (WASM worker + UI wiring) | Playwright (`@arkade-regtest`, REG-xx in `doc/features/arkade-regtest-contract.yaml`) |
-| **Rust integration (regtest)** | Frequently expected **failure modes** and **wallet safety invariants** (fail fast, no false success, persistence unchanged on abort) | `bitboard-arkade/tests/*_regtest.rs` with `ARKADE_REGTEST_RUN=1` |
-| **Rust unit / in-crate** | DTO mapping, error codes, balance classification, persistence round-trips without Docker | `#[cfg(test)]` modules in `bitboard-arkade/`, `crypto/tests/` |
+| **Rust integration (regtest)** | Frequently expected **failure modes** and **wallet safety invariants** (fail fast, no false success, persistence unchanged on abort) | `bitcoin-codex-arkade/tests/*_regtest.rs` with `ARKADE_REGTEST_RUN=1` |
+| **Rust unit / in-crate** | DTO mapping, error codes, balance classification, persistence round-trips without Docker | `#[cfg(test)]` modules in `bitcoin-codex-arkade/`, `crypto/tests/` |
 | **Vitest component** | Error **classification** and **UX** (banners, dialogs, no spurious toasts) | `frontend/src/**/__tests__/` |
 
 **Rules when adding Ark coverage:**
@@ -118,4 +118,4 @@ Do not prove the same scenario twice across E2E and Rust regtest. Split by **wha
 4. **Regtest Rust tests** — `#[ignore]` by default; run with `--ignored --test-threads=1`. Prefer **E2E-exported fixtures** over native boarding in CI when boarding is expensive.
 5. **Stable assertions** — prefer error codes / enum variants over user-facing message substrings when both exist.
 
-Example error-path Rust test: `migrate_fails_fast_when_discover_keys_cannot_run` in `bitboard-arkade/tests/signer_migration_session_regtest.rs`.
+Example error-path Rust test: `migrate_fails_fast_when_discover_keys_cannot_run` in `bitcoin-codex-arkade/tests/signer_migration_session_regtest.rs`.

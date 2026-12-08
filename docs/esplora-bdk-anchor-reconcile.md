@@ -4,7 +4,7 @@ Bitcoin Codex **invokes** a post-sync reconcile step after every incremental Esp
 
 For on-chain balance semantics and descriptor-wallet switching, see also:
 
-- [`onchain-bitboard-wallet-model.md`](onchain-bitboard-wallet-model.md)
+- [`onchain-bitcoin-codex-model.md`](onchain-bitcoin-codex-model.md)
 - [`descriptor-wallet-switching.md`](descriptor-wallet-switching.md)
 
 ## Symptom (what goes wrong without the fix)
