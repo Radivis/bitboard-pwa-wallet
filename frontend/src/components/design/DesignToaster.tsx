@@ -2,8 +2,11 @@ import { CircleCheck, CircleX, Info, Loader2, TriangleAlert, X } from 'lucide-re
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
 import { designTypeClassName } from '@/components/design/design-type'
+import { keepErrorToastsUntilDismissed } from '@/components/design/persistent-error-toasts'
 import { cn } from '@/lib/shared/utils'
 import { useResolvedTheme } from '@/stores/themeStore'
+
+keepErrorToastsUntilDismissed()
 
 const TOAST_BELOW_HEADER_OFFSET = { top: 'var(--toast-top-offset)' } as const
 

@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { DesignToast } from '@/components/design/DesignToast'
 import { DesignToaster } from '@/components/design/DesignToaster'
+
+const SHORT_TOAST_DURATION_MS = 200
+const AUTO_DISMISS_ASSERTION_TIMEOUT_MS = 1_500
 
 function installMatchMedia() {
   window.matchMedia = (query: string) =>
@@ -89,5 +92,55 @@ describe('DesignToaster', () => {
     expect(toastEl).toHaveAttribute('data-type', 'loading')
     expect(toastEl.querySelector('.animate-spin')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  })
+})
+
+describe('DesignToaster error persistence', () => {
+  beforeEach(() => {
+    installMatchMedia()
+    // jsdom does not implement pointer capture; Sonner calls it when a toast is pressed.
+    HTMLElement.prototype.setPointerCapture = () => undefined
+    render(<DesignToaster duration={SHORT_TOAST_DURATION_MS} />)
+  })
+
+  afterEach(() => {
+    toast.dismiss()
+  })
+
+  it('keeps error toasts until they are closed and still auto-dismisses other types', async () => {
+    const user = userEvent.setup()
+    toast.error('Sync failed')
+    toast.success('Copied')
+    toast.info('Infomode on')
+
+    expect(await screen.findByText('Sync failed')).toBeInTheDocument()
+    expect(screen.getByText('Copied')).toBeInTheDocument()
+    expect(screen.getByText('Infomode on')).toBeInTheDocument()
+
+    await waitFor(
+      () => {
+        expect(screen.queryByText('Copied')).not.toBeInTheDocument()
+        expect(screen.queryByText('Infomode on')).not.toBeInTheDocument()
+      },
+      { timeout: AUTO_DISMISS_ASSERTION_TIMEOUT_MS },
+    )
+    expect(screen.getByText('Sync failed')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(
+      () => {
+        expect(screen.queryByText('Sync failed')).not.toBeInTheDocument()
+      },
+      { timeout: AUTO_DISMISS_ASSERTION_TIMEOUT_MS },
+    )
+
+    toast.error('Brief failure', { duration: SHORT_TOAST_DURATION_MS })
+    expect(await screen.findByText('Brief failure')).toBeInTheDocument()
+    await waitFor(
+      () => {
+        expect(screen.queryByText('Brief failure')).not.toBeInTheDocument()
+      },
+      { timeout: AUTO_DISMISS_ASSERTION_TIMEOUT_MS },
+    )
   })
 })

@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The bottom nav bar now only has one row at max; top level navigation now works through the side drawer
 - Removed the Favorites page in the Library, since it has become redundant through the new filter switch
 - Renamed favorites to bookmarks in the Library
+- Error toasts now remain visible until they are dismissed manually
 - Removing a NWC connected Lightning wallet now requires confirmation within a modal
 - Moved password check and re-encryption of wallet secrets after password change to encryption worker
 - On-chain wallets store public descriptors. Signing decrypts the recovery phrase in the crypto worker for that signature only, then removes the keys from the wallet. Existing wallets are converted the next time they are unlocked
