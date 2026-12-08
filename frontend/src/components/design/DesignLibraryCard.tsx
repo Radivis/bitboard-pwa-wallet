@@ -20,7 +20,7 @@ export function DesignLibraryCard({
   title: string
   articleSlug: string
   level: LibraryLevel
-  /** Tag links. They sit above the stretched title so each tag keeps its own target. */
+  /** Tag links. The row sits above the stretched title; only the links take clicks. */
   tags?: ReactNode
   isBookmarked: boolean
   /** False while the bookmark query has not returned, so the icon is omitted. */
@@ -47,7 +47,11 @@ export function DesignLibraryCard({
       >
         {title}
       </a>
-      {tags != null ? <div className="relative z-10 flex flex-wrap gap-4">{tags}</div> : null}
+      {tags != null ? (
+        <div className="pointer-events-none relative z-10 flex flex-wrap gap-4 [&_a]:pointer-events-auto">
+          {tags}
+        </div>
+      ) : null}
       <div role="img" aria-label={LIBRARY_LEVEL_LABEL[level]} className="flex items-center justify-center gap-2">
         {Array.from({ length: level }, (_, index) => (
           <GraduationCap

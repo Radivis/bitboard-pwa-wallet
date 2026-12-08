@@ -45,6 +45,8 @@ describe('DesignLibraryCard', () => {
     expect(tag.className).toContain('hover:bg-[var(--design-nav-background-hover)]')
     expect(tag.className).toContain('active:bg-[var(--design-nav-background-active)]')
     expect(tag.parentElement?.className).toContain('z-10')
+    expect(tag.parentElement?.className).toContain('pointer-events-none')
+    expect(tag.parentElement?.className).toContain('[&_a]:pointer-events-auto')
   })
 
   it('shows one graduation cap for each step of the specialization level', async () => {
