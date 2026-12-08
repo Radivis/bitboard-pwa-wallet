@@ -11,6 +11,7 @@ Vendored from [bitcoindevkit/rust-esplora-client](https://github.com/bitcoindevk
 | Area | Problem | Fix | Primary files |
 |------|---------|-----|---------------|
 | **WASM request timeout** | Upstream `AsyncClient::Builder::timeout` applies only on native (`reqwest::Client::timeout`). On `wasm32`, reqwest has no client-level timeout, so long-hanging Esplora calls could block the PWA worker indefinitely. | Store `request_timeout` from the builder on WASM and apply `.timeout(d)` on each individual request. | `src/async.rs` |
+| **Retry 502** | `RETRYABLE_ERROR_CODES` retried 429, 500, and 503. A dropped upstream is 502 (`Bad Gateway`) from the regtest gateway and from public indexers, so one reset failed the scan. | Retry 502 with the same backoff as the other transient statuses. | `src/lib.rs` |
 
 Consumers: `ark-bdk-wallet` (on-chain sync), `bitcoin-codex-arkade` (unilateral exit fee rate, UTXO blocktime backfill). See also [`../ark-bdk-wallet/README.md`](../ark-bdk-wallet/README.md).
 

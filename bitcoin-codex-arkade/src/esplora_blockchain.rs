@@ -1072,6 +1072,15 @@ mod tests {
     use std::sync::Mutex;
 
     #[test]
+    fn esplora_client_retries_bad_gateway_with_other_transient_statuses() {
+        assert!(esplora_client::RETRYABLE_ERROR_CODES.contains(&502));
+        assert!(esplora_client::RETRYABLE_ERROR_CODES.contains(&429));
+        assert!(esplora_client::RETRYABLE_ERROR_CODES.contains(&500));
+        assert!(esplora_client::RETRYABLE_ERROR_CODES.contains(&503));
+        assert!(!esplora_client::RETRYABLE_ERROR_CODES.contains(&404));
+    }
+
+    #[test]
     fn absent_tx_probe_stays_fresh_inside_the_outspend_ttl() {
         assert!(absent_tx_probe_still_fresh(1_000, 1_000));
         assert!(absent_tx_probe_still_fresh(

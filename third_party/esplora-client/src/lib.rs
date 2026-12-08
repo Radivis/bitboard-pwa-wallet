@@ -91,9 +91,14 @@ pub use blocking::BlockingClient;
 pub use r#async::AsyncClient;
 
 /// Response status codes for which the request may be retried.
-pub const RETRYABLE_ERROR_CODES: [u16; 3] = [
+///
+/// 502 is included with the other transient gateway failures. The regtest
+/// Esplora gateway, and public indexers, answer a dropped upstream with
+/// `Bad Gateway`. Leaving it out fails the whole scan on one reset.
+pub const RETRYABLE_ERROR_CODES: [u16; 4] = [
     429, // TOO_MANY_REQUESTS
     500, // INTERNAL_SERVER_ERROR
+    502, // BAD_GATEWAY
     503, // SERVICE_UNAVAILABLE
 ];
 
