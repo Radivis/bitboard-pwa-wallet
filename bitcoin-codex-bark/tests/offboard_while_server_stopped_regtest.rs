@@ -33,14 +33,15 @@ async fn offboard_while_server_stopped() {
     drop(wallet);
     drop(_resume_captaind);
 
-    let reopened = bitcoin_codex_bark::regtest_session::RegtestBarkWallet::open_from_encoded_envelope(
-        &support::regtest_integration::load_boarded_fixture().0,
-        &dump_after,
-        &endpoints.captaind_url,
-        &endpoints.esplora_url,
-    )
-    .await
-    .expect("reopen dump");
+    let reopened =
+        bitcoin_codex_bark::regtest_session::RegtestBarkWallet::open_from_encoded_envelope(
+            &support::regtest_integration::load_boarded_fixture().0,
+            &dump_after,
+            &endpoints.captaind_url,
+            &endpoints.esplora_url,
+        )
+        .await
+        .expect("reopen dump");
     let spendable_after = reopened
         .spendable_vtxo_ids()
         .await
