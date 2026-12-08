@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Filter by minimum level, maximum level, or bookmarks in the Library
 - Sorting of articles in the Library by level or alphabetically
 - New Library articles: "Address reuse and deanonymization", "Can Bitcoin transactions be dropped?", "Dust Limit", and "The gap limit"
+- Esplora fallback settings – useable on mainnet, testnet4, and signet – deactivated by default
 
 ### Changed
 

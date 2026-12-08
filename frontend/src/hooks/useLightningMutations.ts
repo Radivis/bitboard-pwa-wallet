@@ -21,10 +21,9 @@ import {
 } from '@/lib/lightning/lightning-wallet-snapshot-persistence'
 import {
   fetchEsploraTipBlockHeight,
-  getEsploraUrl,
   NWC_ESPLORA_BLOCK_HEIGHT_TOLERANCE,
 } from '@/lib/wallet/bitcoin-utils'
-import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
+import { runWithOptionalEsploraFallback } from '@/lib/esplora/esplora-fallback'
 import {
   DEFAULT_INVOICE_EXPIRY_SECONDS,
   isLightningSupported,
@@ -270,13 +269,11 @@ export function useLnWalletNetworkPlausibilityQuery(
         throw new Error('No Lightning wallet')
       }
       const networkMode = wallet.networkMode as NetworkMode
-      const customUrl = await loadCustomEsploraUrl(networkMode)
-      const esploraUrl = getEsploraUrl(networkMode, customUrl)
-      if (!esploraUrl) {
-        throw new Error('No Esplora URL for this network')
-      }
       const [esploraHeight, nwcHeight] = await Promise.all([
-        fetchEsploraTipBlockHeight(esploraUrl),
+        runWithOptionalEsploraFallback(networkMode, (esploraUrl) => {
+          if (!esploraUrl) throw new Error('No Esplora URL for this network')
+          return fetchEsploraTipBlockHeight(esploraUrl)
+        }),
         getLightningChainTipBlockHeight({
           walletId: wallet.walletId,
           connectionId: wallet.id,

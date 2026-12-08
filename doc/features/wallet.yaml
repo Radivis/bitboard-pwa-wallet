@@ -221,12 +221,15 @@ feature:
             - click_event:
               - change active network, re-sync wallet
           - Esplora endpoint input field with current URL displayed
-          - save endpoint button
+          - Fallback endpoint URL on mainnet, testnet, and signet (hidden on lab, regtest, and Mutinynet). The field shows the Blockstream base for that network until a different URL is saved
+          - Use fallback checkbox, unchecked until the user saves it on
+          - Save Endpoint Data button
             - click_event:
-              - persist custom Esplora URL for the selected network
-          - reset to default button
+              - persist the primary Esplora URL, the fallback URL, and the Use fallback flag for the selected network in one write
+          - reset to default button on each URL field
             - click_event:
-              - reset Esplora URL to the default for the selected network
+              - restore that field's draft only. The primary field returns to the network default. The fallback field returns to the saved fallback URL, or the Blockstream default when none is stored
+              - does not write until Save Endpoint Data
         - Address type section:
           - address type selector (Taproot / SegWit)
             - click_event:
@@ -272,3 +275,4 @@ feature:
           - testnet: "https://mempool.space/testnet4/api"
           - mainnet: "https://mempool.space/api"
         - Legacy whitelisted Esplora provider (`legacy`): testnet3 via Blockstream `/testnet/api`. Public signet uses the default provider (`https://mempool.space/signet/api`), not a second legacy row.
+        - Optional Esplora fallback on mainnet, testnet, and signet only. Defaults, used when no fallback URL is stored: mainnet `https://blockstream.info/api`, testnet `https://blockstream.info/testnet4/api`, signet `https://blockstream.info/signet/api`. Use fallback is off until saved on. When it is on, a failed sync, broadcast, fee-estimate fetch, or Lightning tip check is retried once against that URL. HTTP 400, HTTP 404, and a cancelled or superseded scan are not retried. Lab, regtest, and Mutinynet never fall back. The same-origin proxy does not send a request to Blockstream unless that URL was the one the app asked for.

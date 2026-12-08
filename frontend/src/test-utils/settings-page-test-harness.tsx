@@ -316,6 +316,19 @@ vi.mock('@/lib/wallet/bitcoin-utils', async (importOriginal) => {
   }
 })
 
+vi.mock('@/lib/esplora/esplora-fallback-settings', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/esplora/esplora-fallback-settings')>()
+  return {
+    ...actual,
+    loadEsploraFallbackPreference: vi.fn(async () => ({ url: null, enabled: false })),
+    saveEsploraEndpointData: vi.fn(async () => ({
+      primaryUrl: null,
+      fallbackUrl: null,
+      useFallback: false,
+    })),
+  }
+})
+
 vi.mock('@/lib/wallet/wallet-utils', () => ({
   saveCustomEsploraUrl: vi.fn().mockResolvedValue(undefined),
   deleteCustomEsploraUrl: vi.fn().mockResolvedValue(undefined),

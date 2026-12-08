@@ -11,13 +11,10 @@ import {
   type NetworkMode,
 } from '@/stores/walletStore'
 import { DEFAULT_ESPLORA_URLS } from '@/lib/wallet/bitcoin-utils'
-import {
-  saveCustomEsploraUrl,
-  deleteCustomEsploraUrl,
-  loadCustomEsploraUrl,
-} from '@/lib/wallet/wallet-utils'
+import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignButton } from '@/components/design/DesignButton'
+import { DesignCheckbox } from '@/components/design/DesignCheckbox'
 import {
   DesignCard,
   DesignCardContent,
@@ -29,6 +26,13 @@ import { DesignInput } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { shouldWarnEsploraNotWhitelisted } from '@/lib/esplora/esplora-service-whitelist'
+import {
+  DEFAULT_ESPLORA_FALLBACK_URLS,
+  isEsploraFallbackNetwork,
+  loadEsploraFallbackPreference,
+  saveEsploraEndpointData,
+  type EsploraFallbackPreference,
+} from '@/lib/esplora/esplora-fallback-settings'
 import { errorMessage } from '@/lib/shared/utils'
 import { notifyWalletDataMayHaveChangedAfterCommit } from '@/lib/wallet/wallet-cross-tab-sync'
 import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
@@ -36,35 +40,72 @@ import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
 export const customEsploraUrlQueryKey = (networkMode: NetworkMode) =>
   [...WALLET_DB_QUERY_KEY_ROOT, 'customEsploraUrl', networkMode] as const
 
+export const esploraFallbackPreferenceQueryKey = (networkMode: NetworkMode) =>
+  [...WALLET_DB_QUERY_KEY_ROOT, 'esploraFallback', networkMode] as const
+
+const EMPTY_FALLBACK_PREFERENCE: EsploraFallbackPreference = {
+  url: null,
+  enabled: false,
+}
+
 export function EsploraUrlSettings() {
   /** Same committed network as the header network drawer. */
   const networkMode = useWalletStore(selectCommittedNetworkMode)
   const queryClient = useQueryClient()
   const defaultUrl = DEFAULT_ESPLORA_URLS[networkMode]
+  const fallbackNetwork = isEsploraFallbackNetwork(networkMode)
+  const defaultFallbackUrl = fallbackNetwork ? DEFAULT_ESPLORA_FALLBACK_URLS[networkMode] : ''
 
   const { data: storedCustomUrl } = useQuery({
     queryKey: customEsploraUrlQueryKey(networkMode),
     queryFn: () => loadCustomEsploraUrl(networkMode),
   })
 
+  const { data: storedFallback } = useQuery({
+    queryKey: esploraFallbackPreferenceQueryKey(networkMode),
+    queryFn: () => loadEsploraFallbackPreference(networkMode),
+  })
+
   const [editUrl, setEditUrl] = useState(defaultUrl)
+  const [fallbackEditUrl, setFallbackEditUrl] = useState(defaultFallbackUrl)
+  const [useFallback, setUseFallback] = useState(false)
 
   useEffect(() => {
     setEditUrl(storedCustomUrl ?? defaultUrl)
   }, [storedCustomUrl, defaultUrl])
 
+  useEffect(() => {
+    const preference = storedFallback ?? EMPTY_FALLBACK_PREFERENCE
+    setFallbackEditUrl(preference.url ?? defaultFallbackUrl)
+    setUseFallback(preference.enabled)
+  }, [storedFallback, defaultFallbackUrl])
+
   const isCustom = storedCustomUrl != null
+  const savedFallbackUrl = storedFallback?.url ?? defaultFallbackUrl
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       const mode = getCommittedNetworkMode()
-      await saveCustomEsploraUrl(mode, editUrl)
-      return { mode, savedUrl: editUrl }
+      return saveEsploraEndpointData({
+        network: mode,
+        primaryUrl: editUrl,
+        fallbackUrl: fallbackEditUrl,
+        useFallback,
+      })
     },
-    onSuccess: async ({ mode, savedUrl }) => {
-      queryClient.setQueryData(customEsploraUrlQueryKey(mode), savedUrl)
+    onSuccess: async (saved) => {
+      const mode = getCommittedNetworkMode()
+      queryClient.setQueryData(customEsploraUrlQueryKey(mode), saved.primaryUrl)
+      queryClient.setQueryData(esploraFallbackPreferenceQueryKey(mode), {
+        url: saved.fallbackUrl,
+        enabled: saved.useFallback,
+      })
       await queryClient.invalidateQueries({
         queryKey: customEsploraUrlQueryKey(mode),
+        refetchType: 'none',
+      })
+      await queryClient.invalidateQueries({
+        queryKey: esploraFallbackPreferenceQueryKey(mode),
         refetchType: 'none',
       })
       notifyWalletDataMayHaveChangedAfterCommit()
@@ -75,37 +116,17 @@ export function EsploraUrlSettings() {
     },
   })
 
-  const resetMutation = useMutation({
-    mutationFn: async () => {
-      const mode = getCommittedNetworkMode()
-      await deleteCustomEsploraUrl(mode)
-      return mode
-    },
-    onSuccess: async (mode) => {
-      queryClient.setQueryData(customEsploraUrlQueryKey(mode), null)
-      await queryClient.invalidateQueries({
-        queryKey: customEsploraUrlQueryKey(mode),
-        refetchType: 'none',
-      })
-      notifyWalletDataMayHaveChangedAfterCommit()
-      toast.success('Reset to default endpoint')
-    },
-    onError: () => {
-      toast.error('Failed to reset endpoint')
-    },
-  })
-
-  const loading = saveMutation.isPending || resetMutation.isPending
-
   const showNonWhitelistedEsploraWarning =
-    editUrl.trim() !== '' &&
-    shouldWarnEsploraNotWhitelisted(editUrl, networkMode)
+    (editUrl.trim() !== '' && shouldWarnEsploraNotWhitelisted(editUrl, networkMode)) ||
+    (fallbackNetwork &&
+      fallbackEditUrl.trim() !== '' &&
+      shouldWarnEsploraNotWhitelisted(fallbackEditUrl, networkMode))
 
   return (
     <InfomodeWrapper
       infoId="settings-esplora-endpoint-card"
       infoTitle="Esplora endpoint"
-      infoText="Bitcoin Codex uses an Esplora-style HTTP API to read blockchain data (balances, history) and to broadcast transactions. Each network can point at its own server URL. Most people keep the default; advanced users may enter their own node or a mirror they trust."
+      infoText="Bitcoin Codex uses an Esplora-style HTTP API to read blockchain data (balances, history) and to broadcast transactions. Each network can point at its own server URL. Most people keep the default; advanced users may enter their own node or a mirror they trust. On mainnet, testnet, and signet you can also save a fallback URL. It is used only after the primary endpoint fails, and only when Use fallback is checked."
       className="rounded-xl"
     >
       <DesignCard>
@@ -143,18 +164,39 @@ export function EsploraUrlSettings() {
               value={editUrl}
               resetTo={defaultUrl}
               onChange={(e) => setEditUrl(e.target.value)}
-              onReset={() => resetMutation.mutate()}
               placeholder={defaultUrl}
-              disabled={loading}
+              disabled={saveMutation.isPending}
             />
           </div>
+          {fallbackNetwork && (
+            <div className="space-y-2 border-t border-border pt-3">
+              <Label htmlFor="esplora-fallback-url">Fallback endpoint</Label>
+              <DesignInput
+                id="esplora-fallback-url"
+                leadingIcon={Globe}
+                value={fallbackEditUrl}
+                resetTo={savedFallbackUrl}
+                onChange={(e) => setFallbackEditUrl(e.target.value)}
+                placeholder={defaultFallbackUrl}
+                disabled={saveMutation.isPending}
+              />
+              <label className="design-type-regular flex items-center gap-2">
+                <DesignCheckbox
+                  checked={useFallback}
+                  disabled={saveMutation.isPending}
+                  onChange={(event) => setUseFallback(event.target.checked)}
+                />
+                Use fallback
+              </label>
+            </div>
+          )}
           <div className="flex gap-2">
             <DesignButton
               type="button"
               onClick={() => saveMutation.mutate()}
-              disabled={loading}
+              disabled={saveMutation.isPending}
             >
-              Save Endpoint
+              Save Endpoint Data
             </DesignButton>
           </div>
         </DesignCardContent>

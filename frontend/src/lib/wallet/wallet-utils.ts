@@ -201,7 +201,11 @@ export async function syncActiveWalletAndUpdateState(
     return
   }
 
+  // Dynamic import: this module exports loadCustomEsploraUrl, which the helper reads.
+  const { runWithOptionalEsploraFallback } = await import('@/lib/esplora/esplora-fallback')
+
   let fullScanToastId: string | number | undefined
+  let syncedEsploraUrl = esploraUrl
   if (options?.useFullScan) {
     const scanGeneration = ++blockchainScanGeneration
     fullScanToastId = toast.loading('Scanning blockchain…', {
@@ -209,9 +213,14 @@ export async function syncActiveWalletAndUpdateState(
     })
     activeBlockchainScanToastId = fullScanToastId
     try {
-      await withEsploraFullScanRetries(async () => {
-        throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-        await fullScanWallet(esploraUrl, FULL_SCAN_STOP_GAP)
+      syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
+        const scanOnce = async () => {
+          throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+          await fullScanWallet(url, FULL_SCAN_STOP_GAP)
+        }
+        if (url === esploraUrl) await withEsploraFullScanRetries(scanOnce)
+        else await scanOnce()
+        return url
       })
       if (blockchainScanWasCancelled(scanGeneration)) {
         toast.dismiss(fullScanToastId)
@@ -225,16 +234,19 @@ export async function syncActiveWalletAndUpdateState(
       throw err
     }
   } else {
-    throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-    await syncWallet(esploraUrl)
-    throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+    syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
+      throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+      await syncWallet(url)
+      throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+      return url
+    })
     const balance = await getBalance()
     // Primary repair: WASM sync_wallet runs anchor+chain reconcile after bdk_esplora.
     // This optional second call is a timing buffer if the indexer still lags.
     // See docs/esplora-bdk-anchor-reconcile.md.
     if (balance.confirmedSats === 0 && balance.untrustedPendingSats > 0) {
       throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-      await syncWallet(esploraUrl)
+      await syncWallet(syncedEsploraUrl)
     }
   }
 
