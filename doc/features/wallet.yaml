@@ -39,6 +39,18 @@ feature:
       - click_event:
         - Continue: store password in session and dismiss modal so create/import can proceed
         - Use near-zero security mode: persist wrapped secret, start secrets session, dismiss modal so create/import can proceed
+    - SetupWelcome:
+      - description: "Choose to create or import a wallet"
+      - path: /setup
+      - file: frontend/src/pages/setup/SetupWelcomePage.tsx
+      - visible_elements:
+        - screen heading Wallet setup
+        - description when no wallet exists yet: Create your first Bitcoin Codex wallet.
+        - description when at least one wallet exists: Add another Bitcoin Codex wallet.
+        - description stays hidden until the wallet list has loaded
+        - Create New Wallet card and button
+        - Import Existing Wallet card and button
+        - Settings button
     - CreateWallet:
       - description: "Multi-step flow to create a new wallet"
       - path: /setup/create

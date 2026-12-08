@@ -6,7 +6,7 @@ interface AppDescriptionProps {
 }
 
 /**
- * Shared tagline with infomode explanations for key terms. Used on setup welcome and settings About.
+ * Shared tagline with infomode explanations for key terms. Used under the app title and on settings About.
  */
 export function AppDescription({ className }: AppDescriptionProps) {
   return (
