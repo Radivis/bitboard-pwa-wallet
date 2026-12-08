@@ -69,7 +69,7 @@ No WASM rebuild: none of these names are written into a package or into OPFS.
 | Crypto worker type | `BitcoinCodexCryptoModule` in `frontend/src/workers/crypto.worker.ts` |
 | Version reader | `readBitcoinCodexVersion` in `frontend/common/bitcoin-codex-version.ts`, both Vite configs, and `database.test.ts` |
 | E2E and encryption symbol | `x-bitcoin-codex-e2e-arkade-regtest`, `x-bitcoin-codex-e2e-bark-regtest`, `window.__bitcoinCodexE2eSkipBarkExitSettle`, `Symbol.for('bitcoin-codex.encryptionWorkerConstructor')` |
-| Favicon | `/bitcoin-codex-icon.png` in `frontend/public/`, `landing-page/public/`, `frontend/index.html`, and the three landing HTML files |
+| Favicon | `/favicon.svg` in `frontend/public/`, linked from `frontend/index.html` and the three landing HTML files. `landing-page/public/favicon.svg` is a symlink to that file. |
 | Visible copy and fixtures | Landing marquee says `BITCOIN CODEX`. The sqlite redaction fixture and the operator-proxy test host use `bitcoin-codex`. |
 | Network-types note | `docs/future/bitcoin-codex-network-types.md`. The GitHub URL inside that file stays until phase 3. |
 
