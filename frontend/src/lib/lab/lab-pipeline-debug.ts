@@ -21,7 +21,7 @@
  *   - loadFromDb after mine with empty utxos → DB/worker desync; coordinator + persist order
  *
  * Manual WASM check (DevTools, after WASM loaded):
- *   const wasmModule = await import('@/wasm-pkg/bitboard_crypto.js'); await wasmModule.default?.();
+ *   const wasmModule = await import('@/wasm-pkg/bitcoin_codex_crypto.js'); await wasmModule.default?.();
  *   const keypair = wasmModule.lab_generate_keypair(); const coinbaseAddress = keypair.address;
  *   const scriptPubkeyHex = wasmModule.lab_address_to_script_pubkey_hex(coinbaseAddress);
  *   const blockHex = wasmModule.lab_mine_block('', 0, scriptPubkeyHex, [], 312500000n, 0n);

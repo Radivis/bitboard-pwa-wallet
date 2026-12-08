@@ -4,11 +4,11 @@ Planning note. Nothing here is implemented.
 
 Related:
 
-- App enum that already names Mutinynet: `BitcoinNetwork` in `crypto/src/types.rs`
+- App enum that already names Mutinynet: `BitcoinNetwork` in `bitcoin-codex-crypto/src/types.rs`
 - Frontend mode map: `NETWORK_MODE_TO_BITCOIN` in `frontend/src/lib/wallet/bitcoin-utils.ts`
 - Arkade mode map: `NetworkMode` in `bitcoin-codex-arkade/src/network.rs`
 - Bumper rewrite of testnet3 to testnet4: `bumper_bdk_network` in `third_party/ark-bdk-wallet/src/lib.rs`
-- Signet vs Mutinynet chain check, which stays outside `bitcoin::Network`: `crypto/src/esplora_network_identity.rs`
+- Signet vs Mutinynet chain check, which stays outside `bitcoin::Network`: `bitcoin-codex-crypto/src/esplora_network_identity.rs`
 - Rejected shortcut: [PR #78](https://github.com/Radivis/bitboard-pwa-wallet/pull/78), which taught the Arkade operator-info cache to accept the string `mutinynet`. Live `getInfo` already maps that string to `bitcoin::Network::Signet` in ark-core. The cache parser was not the worker crash.
 
 ---

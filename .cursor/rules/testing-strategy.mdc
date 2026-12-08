@@ -107,7 +107,7 @@ Do not prove the same scenario twice across E2E and Rust regtest. Split by **wha
 |-------|--------|------|
 | **E2E** | Critical **happy paths** in the browser (WASM worker + UI wiring) | Playwright (`@arkade-regtest`, REG-xx in `doc/features/arkade-regtest-contract.yaml`) |
 | **Rust integration (regtest)** | Frequently expected **failure modes** and **wallet safety invariants** (fail fast, no false success, persistence unchanged on abort) | `bitcoin-codex-arkade/tests/*_regtest.rs` with `ARKADE_REGTEST_RUN=1` |
-| **Rust unit / in-crate** | DTO mapping, error codes, balance classification, persistence round-trips without Docker | `#[cfg(test)]` modules in `bitcoin-codex-arkade/`, `crypto/tests/` |
+| **Rust unit / in-crate** | DTO mapping, error codes, balance classification, persistence round-trips without Docker | `#[cfg(test)]` modules in `bitcoin-codex-arkade/`, `bitcoin-codex-crypto/tests/` |
 | **Vitest component** | Error **classification** and **UX** (banners, dialogs, no spurious toasts) | `frontend/src/**/__tests__/` |
 
 **Rules when adding Ark coverage:**

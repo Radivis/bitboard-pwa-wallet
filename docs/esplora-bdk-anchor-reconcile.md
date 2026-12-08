@@ -101,7 +101,7 @@ BDK documents this model explicitly: chain sources must supply anchors or `seen_
 
 ## What Bitcoin Codex’s fix does
 
-After each incremental `bdk_esplora` sync and `apply_update`, WASM **invokes** anchor+chain reconcile ([`crypto/src/esplora_tx_anchor_reconcile.rs`](../crypto/src/esplora_tx_anchor_reconcile.rs)). The repair job itself runs **only when Esplora and BDK disagree** on confirmation for at least one relevant transaction:
+After each incremental `bdk_esplora` sync and `apply_update`, WASM **invokes** anchor+chain reconcile ([`bitcoin-codex-crypto/src/esplora_tx_anchor_reconcile.rs`](../bitcoin-codex-crypto/src/esplora_tx_anchor_reconcile.rs)). The repair job itself runs **only when Esplora and BDK disagree** on confirmation for at least one relevant transaction:
 
 | BDK (after incremental sync) | Esplora `/tx/{txid}` | Reconcile action |
 |------------------------------|----------------------|------------------|
@@ -126,7 +126,7 @@ Only when step 2 finds at least one **Esplora-confirmed** tx that BDK still trea
 4. **`apply_update`** with both `tx_update.anchors` and `chain: Some(...)` — anchor-only updates are not applied without chain extension.
 5. **Up to two passes.** A pass that finds no complete `/tx` anchors yet still continues if Esplora later reports those txs confirmed (so we do not skip the second pass). If unconfirmed UTXOs remain whose Esplora `/tx` status already has a **full confirmed anchor**, sync **fails** with an explicit error (surfaces sync-error instead of silent pending). Genuine **mempool-only** receives (Esplora still unconfirmed) are left pending and sync **succeeds**.
 
-Entry point: `sync_wallet` → `apply_esplora_anchor_reconcile_passes` in [`crypto/src/lib.rs`](../crypto/src/lib.rs).
+Entry point: `sync_wallet` → `apply_esplora_anchor_reconcile_passes` in [`bitcoin-codex-crypto/src/lib.rs`](../bitcoin-codex-crypto/src/lib.rs).
 
 ```mermaid
 sequenceDiagram
@@ -180,7 +180,7 @@ It is not required for normal post-funding dashboard sync once reconcile is work
 
 | Location | Role |
 |----------|------|
-| [`crypto/tests/esplora_tx_anchor_reconcile_tests.rs`](../crypto/tests/esplora_tx_anchor_reconcile_tests.rs) | Rust integration tests (seen_at → confirmed, chain repair, wrong hash at anchor height, `/blocks` vs `/tx` disagreement, empty `/blocks` fallback) |
+| [`bitcoin-codex-crypto/tests/esplora_tx_anchor_reconcile_tests.rs`](../bitcoin-codex-crypto/tests/esplora_tx_anchor_reconcile_tests.rs) | Rust integration tests (seen_at → confirmed, chain repair, wrong hash at anchor height, `/blocks` vs `/tx` disagreement, empty `/blocks` fallback) |
 | [`frontend/tests/e2e/helpers/regtest-onchain-balance-diagnostics.ts`](../frontend/tests/e2e/helpers/regtest-onchain-balance-diagnostics.ts) | CI failure report: Esplora vs dashboard, `pending_incoming_only`, `/tx` anchor readiness |
 | [`frontend/tests/e2e/send.spec.ts`](../frontend/tests/e2e/send.spec.ts) `@regtest` | Strict e2e contract that exposed this bug in CI |
 

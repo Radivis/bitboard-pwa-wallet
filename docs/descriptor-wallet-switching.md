@@ -189,7 +189,7 @@ First load after password entry uses [`orchestrateBootstrapUnlock` / `orchestrat
 Public Signet and Mutinynet both use the signet genesis block and both map to BDK `Network::Signet`. Their descriptors are identical (coin type 1), so BDK cannot tell their histories apart, and a changeset from one network can load under the other label without any error. The app tells them apart by **block height**: Mutinynet is far above `SIGNET_MUTINYNET_HEIGHT_BOUNDARY` (`1_000_000`), public Signet far below. The constant is defined twice, once per language, and each definition names the other location:
 
 - TypeScript: [`signet-mutinynet-chain-classifier.ts`](../frontend/src/lib/wallet/signet-mutinynet-chain-classifier.ts)
-- Rust: [`esplora_network_identity.rs`](../crypto/src/esplora_network_identity.rs)
+- Rust: [`esplora_network_identity.rs`](../bitcoin-codex-crypto/src/esplora_network_identity.rs)
 
 ### Chain repair migration (`signet-mutinynet-chain-repair`)
 
@@ -237,8 +237,8 @@ A one-block reorg of the newest anchor is still accepted, because the older save
 | Unlock bootstrap query | [`useActiveWalletLoadQuery.ts`](../frontend/src/hooks/useActiveWalletLoadQuery.ts) |
 | Signet / Mutinynet changeset classifier | [`signet-mutinynet-chain-classifier.ts`](../frontend/src/lib/wallet/signet-mutinynet-chain-classifier.ts) |
 | Signet / Mutinynet repair migration | [`signet-network-split-migration.ts`](../frontend/src/lib/wallet/signet-network-split-migration.ts) — `dropDescriptorWalletsContradictingTheirNetwork` |
-| Esplora network identity check | [`esplora_network_identity.rs`](../crypto/src/esplora_network_identity.rs) |
-| Fork-at-genesis guard | [`sync.rs`](../crypto/src/sync.rs) — `apply_update` |
+| Esplora network identity check | [`esplora_network_identity.rs`](../bitcoin-codex-crypto/src/esplora_network_identity.rs) |
+| Fork-at-genesis guard | [`sync.rs`](../bitcoin-codex-crypto/src/sync.rs) — `apply_update` |
 
 ## Error contracts (live switch)
 

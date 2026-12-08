@@ -1,5 +1,5 @@
 [package]
-name = "bitboard-crypto"
+name = "bitcoin-codex-crypto"
 version.workspace = true
 edition = "2024"
 

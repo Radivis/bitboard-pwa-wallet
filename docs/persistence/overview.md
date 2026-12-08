@@ -77,10 +77,10 @@ Passwords, mnemonics, and NWC URIs are **never** stored in `localStorage` or `se
 
 | Worker | WASM crate | Runtime (ephemeral) | Flushed to |
 |--------|------------|---------------------|------------|
-| `crypto.worker` | `crypto` | Watch-only `ACTIVE_WALLET`; signing keys for one sign call | `descriptorWallets[].changeSet` in encrypted payload |
+| `crypto.worker` | `bitcoin-codex-crypto` | Watch-only `ACTIVE_WALLET`; signing keys for one sign call | `descriptorWallets[].changeSet` in encrypted payload |
 | `arkade.worker` | `bitcoin-codex-arkade` | `JsonPersistenceDb` | `sdkPersistenceJson` on active Arkade account |
 | `bark.worker` | `bitcoin-codex-bark` | in-memory `StorageAdaptor` | `recordEnvelope` on `barkAccounts` for the open network |
-| `lab.worker` | `crypto` (`lab_*`) | In-memory `LabState` | Lab SQLite via `lab-factory.ts` on main thread |
+| `lab.worker` | `bitcoin-codex-crypto` (`lab_*`) | In-memory `LabState` | Lab SQLite via `lab-factory.ts` on main thread |
 | `encryption.worker` | `bitcoin-codex-encryption` | Session password in worker memory | Not persisted (except near-zero wrapper; see [general.md](general.md)) |
 
 Rail workers decrypt through a `MessageChannel` to `encryption.worker` (`secrets-channel.ts`). Some payload transforms still decrypt on the main thread; those flows are listed in [SECURITY.md](../../doc/SECURITY.md).
@@ -118,7 +118,7 @@ Zustand stores may carry their own `version` + `migrate` (e.g. `featureStore`, `
 | Lab DB | `frontend/src/db/lab-database.ts`, `lab-schema.ts`, `workers/lab-factory.ts` |
 | Zustand adapter | `frontend/src/db/storage-adapter.ts` |
 | Domain types | `frontend/src/lib/wallet/wallet-domain-types.ts` |
-| On-chain WASM | `crypto/src/wallet.rs`, `crypto/src/lib.rs` |
+| On-chain WASM | `bitcoin-codex-crypto/src/wallet.rs`, `bitcoin-codex-crypto/src/lib.rs` |
 | Arkade WASM | `bitcoin-codex-arkade/src/persistence.rs` |
 | Bark WASM | `bitcoin-codex-bark/src/record_store.rs`, `bitcoin-codex-bark/src/session.rs` |
 | Encryption | `bitcoin-codex-encryption/`, `frontend/src/db/encryption.ts` |

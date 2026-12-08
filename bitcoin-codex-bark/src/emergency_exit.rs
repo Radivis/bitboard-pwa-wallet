@@ -501,7 +501,7 @@ pub fn fee_rate_sat_per_vb(fee_rate: bitcoin::FeeRate) -> f64 {
     fee_rate.to_sat_per_kwu() as f64 / SAT_PER_KWU_PER_SAT_VB
 }
 
-/// Same sat/vB conversion as `fee_rate_from_sat_per_vb_float` in `crypto/src/validation.rs`
+/// Same sat/vB conversion as `fee_rate_from_sat_per_vb_float` in `bitcoin-codex-crypto/src/validation.rs`
 /// and `MAX_FEE_RATE_SAT_PER_VB` in `frontend/src/lib/esplora/esplora-fee-estimates.ts`.
 /// This crate is a separate workspace, so the numbers are copied.
 const SAT_PER_KWU_PER_SAT_VB: f64 = 250.0;

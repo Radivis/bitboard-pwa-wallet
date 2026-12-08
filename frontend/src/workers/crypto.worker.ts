@@ -64,7 +64,7 @@ import {
   withDecryptedSigningMnemonic,
 } from './active-wallet-signing-context';
 
-type BitboardCryptoModule = typeof import('@/wasm-pkg/bitboard_crypto');
+type BitboardCryptoModule = typeof import('@/wasm-pkg/bitcoin_codex_crypto');
 
 let cryptoWasmModule: BitboardCryptoModule | null = null;
 let wasmInitError: string | null = null;
@@ -84,7 +84,7 @@ async function getWasm(): Promise<BitboardCryptoModule> {
     throw new Error(`WASM init failed: ${wasmInitError}`);
   }
   if (!cryptoWasmModule) {
-    cryptoWasmModule = await import('@/wasm-pkg/bitboard_crypto');
+    cryptoWasmModule = await import('@/wasm-pkg/bitcoin_codex_crypto');
   }
   return cryptoWasmModule;
 }
@@ -154,7 +154,7 @@ function labSignWasm(wasmModule: BitboardCryptoModule): LabSignWasm {
 
 async function initWasm() {
   try {
-    cryptoWasmModule = await import('@/wasm-pkg/bitboard_crypto');
+    cryptoWasmModule = await import('@/wasm-pkg/bitcoin_codex_crypto');
     console.info('[crypto.worker] WASM module loaded successfully');
   } catch (err) {
     wasmInitError = err instanceof Error ? err.message : String(err);

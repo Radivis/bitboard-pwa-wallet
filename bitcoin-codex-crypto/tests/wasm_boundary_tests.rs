@@ -3,7 +3,7 @@ use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
 
-use bitboard_crypto::{
+use bitcoin_codex_crypto::{
     WalletSession, create_wallet, derive_descriptors, export_changeset, generate_mnemonic,
     get_balance, get_new_address, validate_mnemonic,
 };
@@ -212,7 +212,7 @@ fn export_changeset_returns_json_string() {
 #[wasm_bindgen_test]
 fn build_transaction_fails_without_funds() {
     create_test_wallet();
-    let result = bitboard_crypto::build_transaction(
+    let result = bitcoin_codex_crypto::build_transaction(
         "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",
         10_000,
         1.0,
@@ -234,7 +234,7 @@ fn build_transaction_fails_without_funds() {
 #[wasm_bindgen_test]
 async fn sync_wallet_async_export_is_callable() {
     create_test_wallet();
-    let result = bitboard_crypto::sync_wallet("http://localhost:99999").await;
+    let result = bitcoin_codex_crypto::sync_wallet("http://localhost:99999").await;
     assert!(
         result.is_err(),
         "sync_wallet with bad URL should return an error, not panic"

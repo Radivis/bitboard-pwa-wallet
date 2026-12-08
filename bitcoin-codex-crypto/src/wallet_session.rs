@@ -1,7 +1,7 @@
 //! Ephemeral BDK wallet sessions that do not use thread-local `ACTIVE_WALLET`.
 //!
 //! Used for read-only probes (e.g. mainnet balance summation) and as the migration
-//! path away from implicit global wallet state. See `crypto/docs/wallet-session-migration.md`.
+//! path away from implicit global wallet state. See `bitcoin-codex-crypto/docs/wallet-session-migration.md`.
 
 use bdk_wallet::chain::Merge;
 use bdk_wallet::{ChangeSet, Wallet};

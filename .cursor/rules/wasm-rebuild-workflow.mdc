@@ -11,7 +11,7 @@ On-chain sync, encryption, Lightning, and Arkade logic run in **WebAssembly** lo
 
 | Crate | Output under `frontend/src/wasm-pkg/` |
 |-------|--------------------------------------|
-| `crypto/` | `bitboard_crypto_bg.wasm` (root pkg) |
+| `bitcoin-codex-crypto/` | `bitcoin_codex_crypto_bg.wasm` (root pkg) |
 | `bitcoin-codex-encryption/` | `bitcoin_codex_encryption/` |
 | `bitcoin-codex-lightning/` | `bitcoin_codex_lightning/` |
 | `bitcoin-codex-arkade/` | `bitcoin_codex_arkade/` |
@@ -37,7 +37,7 @@ cd frontend && npm run build:wasm
 Single crate (faster when only one package changed):
 
 ```bash
-cd crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
+cd bitcoin-codex-crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
 # encryption / lightning / arkade: same pattern, out-dir as in frontend/package.json "build:wasm"
 ```
 
@@ -51,8 +51,8 @@ Requires Rust + `wasm-pack` on PATH (`source "$HOME/.cargo/env"` if needed).
 ## Quick staleness check
 
 ```bash
-test -f frontend/src/wasm-pkg/bitboard_crypto_bg.wasm && \
-  find crypto/src -name '*.rs' -newer frontend/src/wasm-pkg/bitboard_crypto_bg.wasm -print -quit
+test -f frontend/src/wasm-pkg/bitcoin_codex_crypto_bg.wasm && \
+  find bitcoin-codex-crypto/src -name '*.rs' -newer frontend/src/wasm-pkg/bitcoin_codex_crypto_bg.wasm -print -quit
 ```
 
 Non-empty output ⇒ crypto WASM is stale. Repeat per crate or run full `build:wasm`.

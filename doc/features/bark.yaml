@@ -193,7 +193,7 @@ feature:
           A confirmed or pending on-chain Pay-to-Anchor CPFP child shows a CPFP fee bump badge
           beside its direction. A normal send does not
         implemented_by:
-          - crypto/tests/p2a_cpfp_tests.rs
+          - bitcoin-codex-crypto/tests/p2a_cpfp_tests.rs
           - frontend/src/components/__tests__/TransactionItem.test.tsx
       - id: DASH-BARK-20
         description: When refresh is blocked because coins are locked in an emergency exit, the card shows that warning and not the refresh notice or the rail sync error banner
@@ -609,14 +609,14 @@ feature:
       - id: BARK-EMG-22
         description: When the children left waiting need more than the on-chain wallet holds including pending coins, progress fails with bark_cpfp_unfundable instead of waiting, and the funding banner is cleared
         implemented_by:
-          - crypto/tests/p2a_cpfp_tests.rs
+          - bitcoin-codex-crypto/tests/p2a_cpfp_tests.rs
           - frontend/src/lib/bark/__tests__/perform-bark-emergency-exit.test.ts
           - frontend/src/lib/bark/__tests__/bark-emergency-exit-funding-status.test.ts
           - frontend/src/pages/wallet/__tests__/BarkEmergencyExitPage.test.tsx
       - id: BARK-EMG-23
         description: Before automatic progress on a new tip and before a manual Progress press, the on-chain wallet syncs until its local chain has reached the Esplora tip, so change confirmed in that block can fund the next children. A wallet still behind after a sync is synced again, up to a fixed limit. A failed tip read or sync does not block progress
         implemented_by:
-          - crypto/tests/wallet_tests.rs
+          - bitcoin-codex-crypto/tests/wallet_tests.rs
           - frontend/src/lib/bark/__tests__/bark-emergency-exit-onchain-catch-up.test.ts
           - frontend/src/lib/bark/__tests__/bark-emergency-exit-automation.test.ts
           - frontend/src/pages/wallet/__tests__/BarkEmergencyExitPage.test.tsx

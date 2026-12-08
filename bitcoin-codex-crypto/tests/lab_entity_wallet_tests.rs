@@ -2,10 +2,10 @@
 
 use std::str::FromStr;
 
-use bitboard_crypto::lab_entity_wallet;
-use bitboard_crypto::types::{AddressType, BitcoinNetwork};
 use bitcoin::Address;
 use bitcoin::Network;
+use bitcoin_codex_crypto::lab_entity_wallet;
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
 
 #[test]
 fn lab_entity_create_and_sign_foreign_utxo() {

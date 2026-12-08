@@ -4,9 +4,9 @@ mod common;
 
 use bdk_wallet::ChangeSet;
 use bdk_wallet::chain::Merge;
-use bitboard_crypto::types::{AddressType, BitcoinNetwork};
-use bitboard_crypto::wallet;
-use bitboard_crypto::wallet_session::{WalletSession, open_wallet_from_descriptors};
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
+use bitcoin_codex_crypto::wallet;
+use bitcoin_codex_crypto::wallet_session::{WalletSession, open_wallet_from_descriptors};
 use common::wallet_fixtures::{
     DEFAULT_ADDRESS_TYPE, DEFAULT_NETWORK, create_test_wallet, descriptors_for_test,
 };

@@ -24,7 +24,7 @@ Each `lab_entities` row is a simulated wallet:
 | Column | Purpose |
 |--------|---------|
 | `mnemonic` | Entity seed phrase |
-| `changeset_json` | BDK changeset (via `crypto/src/lab_entity_wallet.rs`) |
+| `changeset_json` | BDK changeset (via `bitcoin-codex-crypto/src/lab_entity_wallet.rs`) |
 | `external_descriptor` / `internal_descriptor` | BDK descriptors |
 | `entity_name` | User-chosen name, or null for anonymous (`Anonymous-{id}`) |
 | `is_dead` | Soft-delete flag |

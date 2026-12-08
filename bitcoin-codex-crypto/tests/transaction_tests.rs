@@ -2,9 +2,9 @@
 
 mod common;
 
-use bitboard_crypto::transaction::{self, UX_DUST_FLOOR_SATS};
-use bitboard_crypto::types::AddressType;
 use bitcoin::{Network, OutPoint, Txid};
+use bitcoin_codex_crypto::transaction::{self, UX_DUST_FLOOR_SATS};
+use bitcoin_codex_crypto::types::AddressType;
 use common::wallet_fixtures::{
     DEFAULT_ADDRESS_TYPE, DEFAULT_NETWORK, create_test_wallet, fund_test_wallet,
 };
@@ -395,8 +395,8 @@ fn funded_watch_only_wallet() -> bdk_wallet::Wallet {
 }
 
 fn funded_watch_only_wallet_of_type(address_type: AddressType) -> bdk_wallet::Wallet {
-    use bitboard_crypto::descriptors;
-    use bitboard_crypto::wallet;
+    use bitcoin_codex_crypto::descriptors;
+    use bitcoin_codex_crypto::wallet;
     use common::wallet_fixtures::descriptors_for_test;
 
     let pair = descriptors_for_test(DEFAULT_NETWORK, address_type);
@@ -451,7 +451,7 @@ fn public_descriptor_wallet_does_not_finalize_a_psbt() {
 #[case::taproot(AddressType::Taproot)]
 #[case::segwit(AddressType::Segwit)]
 fn signing_scope_finalizes_psbt_and_clears_signers(#[case] address_type: AddressType) {
-    use bitboard_crypto::signing_keys;
+    use bitcoin_codex_crypto::signing_keys;
     use common::wallet_fixtures::{DEFAULT_ACCOUNT_ID, TEST_MNEMONIC_12};
 
     let mut wallet = funded_watch_only_wallet_of_type(address_type);
@@ -474,8 +474,8 @@ fn signing_scope_finalizes_psbt_and_clears_signers(#[case] address_type: Address
 
 #[test]
 fn signing_scope_clears_signers_when_the_operation_fails() {
-    use bitboard_crypto::error::CryptoError;
-    use bitboard_crypto::signing_keys;
+    use bitcoin_codex_crypto::error::CryptoError;
+    use bitcoin_codex_crypto::signing_keys;
     use common::wallet_fixtures::DEFAULT_ACCOUNT_ID;
     use common::wallet_fixtures::TEST_MNEMONIC_12;
 
@@ -500,8 +500,8 @@ fn signing_scope_clears_signers_when_the_operation_fails() {
 
 #[test]
 fn wrong_mnemonic_returns_signing_key_mismatch_and_installs_nothing() {
-    use bitboard_crypto::error::{CODE_SIGNING_KEY_MISMATCH, CryptoError};
-    use bitboard_crypto::signing_keys;
+    use bitcoin_codex_crypto::error::{CODE_SIGNING_KEY_MISMATCH, CryptoError};
+    use bitcoin_codex_crypto::signing_keys;
     use common::wallet_fixtures::{DEFAULT_ACCOUNT_ID, TEST_MNEMONIC_24};
 
     let mut wallet = funded_watch_only_wallet();
@@ -597,7 +597,7 @@ fn parse_selected_outpoints_json_valid_outpoint() {
 #[test]
 fn prepare_onchain_send_manual_subset_uses_only_selected() {
     let mut wallet = funded_wallet();
-    let listed = bitboard_crypto::wallet::list_wallet_utxos(&wallet);
+    let listed = bitcoin_codex_crypto::wallet::list_wallet_utxos(&wallet);
     assert_eq!(listed.len(), 1);
     let outpoint = OutPoint {
         txid: Txid::from_str(&listed[0].txid).expect("valid txid"),
@@ -624,7 +624,7 @@ fn prepare_onchain_send_manual_subset_uses_only_selected() {
 fn prepare_onchain_send_manual_subset_insufficient_fails() {
     let mut wallet = create_test_wallet(DEFAULT_NETWORK, DEFAULT_ADDRESS_TYPE);
     fund_test_wallet(&mut wallet, 10_000);
-    let listed = bitboard_crypto::wallet::list_wallet_utxos(&wallet);
+    let listed = bitcoin_codex_crypto::wallet::list_wallet_utxos(&wallet);
     let outpoint = OutPoint {
         txid: Txid::from_str(&listed[0].txid).expect("valid txid"),
         vout: listed[0].vout,

@@ -48,7 +48,7 @@ export type BarkEmergencyExitProgressOutcome = {
 }
 
 export const BARK_CPFP_INSUFFICIENT_FUNDS = 'bark_cpfp_insufficient_funds'
-/** Same label as `BARK_CPFP_NEEDED_SATS_LABEL` in `crypto/src/p2a_cpfp.rs`. */
+/** Same label as `BARK_CPFP_NEEDED_SATS_LABEL` in `bitcoin-codex-crypto/src/p2a_cpfp.rs`. */
 const BARK_CPFP_NEEDED_SATS_LABEL = 'needed_sats'
 export const BARK_CPFP_UNFUNDABLE = 'bark_cpfp_unfundable'
 

@@ -7,11 +7,11 @@ use bdk_wallet::{Update, Wallet};
 use bitcoin::{Transaction, Txid};
 use mockall::mock;
 
-use bitboard_crypto::blockchain::BlockchainClient;
-use bitboard_crypto::error::CryptoError;
-use bitboard_crypto::esplora::EsploraClient;
-use bitboard_crypto::sync;
-use bitboard_crypto::wallet;
+use bitcoin_codex_crypto::blockchain::BlockchainClient;
+use bitcoin_codex_crypto::error::CryptoError;
+use bitcoin_codex_crypto::esplora::EsploraClient;
+use bitcoin_codex_crypto::sync;
+use bitcoin_codex_crypto::wallet;
 use common::esplora_mocks::{mock_broadcast_rejection, mock_broadcast_success, start_mock_esplora};
 use common::wallet_fixtures::{
     DEFAULT_ADDRESS_TYPE, DEFAULT_NETWORK, create_test_wallet, fund_test_wallet,
@@ -131,7 +131,7 @@ async fn broadcast_returns_txid_on_success() {
     let mut wallet = create_test_wallet(DEFAULT_NETWORK, DEFAULT_ADDRESS_TYPE);
     fund_test_wallet(&mut wallet, 100_000);
 
-    let mut psbt = bitboard_crypto::transaction::build_transaction(
+    let mut psbt = bitcoin_codex_crypto::transaction::build_transaction(
         &mut wallet,
         "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",
         10_000,
@@ -139,10 +139,10 @@ async fn broadcast_returns_txid_on_success() {
         bitcoin::Network::Testnet,
     )
     .expect("Build should succeed");
-    bitboard_crypto::transaction::sign_transaction(&wallet, &mut psbt)
+    bitcoin_codex_crypto::transaction::sign_transaction(&wallet, &mut psbt)
         .expect("Sign should succeed");
-    let tx =
-        bitboard_crypto::transaction::extract_transaction(psbt).expect("Extract should succeed");
+    let tx = bitcoin_codex_crypto::transaction::extract_transaction(psbt)
+        .expect("Extract should succeed");
 
     let result = client.broadcast(&tx).await;
     assert!(result.is_ok(), "Broadcast to mock server should succeed");
@@ -158,7 +158,7 @@ async fn broadcast_handles_rejection() {
     let mut wallet = create_test_wallet(DEFAULT_NETWORK, DEFAULT_ADDRESS_TYPE);
     fund_test_wallet(&mut wallet, 100_000);
 
-    let mut psbt = bitboard_crypto::transaction::build_transaction(
+    let mut psbt = bitcoin_codex_crypto::transaction::build_transaction(
         &mut wallet,
         "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",
         10_000,
@@ -166,10 +166,10 @@ async fn broadcast_handles_rejection() {
         bitcoin::Network::Testnet,
     )
     .expect("Build should succeed");
-    bitboard_crypto::transaction::sign_transaction(&wallet, &mut psbt)
+    bitcoin_codex_crypto::transaction::sign_transaction(&wallet, &mut psbt)
         .expect("Sign should succeed");
-    let tx =
-        bitboard_crypto::transaction::extract_transaction(psbt).expect("Extract should succeed");
+    let tx = bitcoin_codex_crypto::transaction::extract_transaction(psbt)
+        .expect("Extract should succeed");
 
     let result = client.broadcast(&tx).await;
     assert!(result.is_err(), "Rejected broadcast must return an error");

@@ -7,9 +7,9 @@ use bdk_wallet::{KeychainKind, Update, Wallet};
 use bitcoin::hashes::Hash;
 use bitcoin::{Amount, BlockHash, OutPoint, Transaction, TxIn, TxOut, transaction};
 
-use bitboard_crypto::descriptors;
-use bitboard_crypto::types::{AddressType, BitcoinNetwork, DescriptorPair};
-use bitboard_crypto::wallet;
+use bitcoin_codex_crypto::descriptors;
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork, DescriptorPair};
+use bitcoin_codex_crypto::wallet;
 
 /// Well-known BIP39 12-word test vector (all "abandon" + "about").
 /// Derived keys are publicly documented and deterministic.

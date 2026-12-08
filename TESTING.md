@@ -10,7 +10,7 @@ Agent/human coding rules: `.cursor/rules/testing-strategy.mdc` (TDD procedure, A
 |-------|------------------------|--------------|
 | **E2E** | Critical **happy paths** — app works in the browser with real workers | Playwright |
 | **Rust integration (regtest)** | Expected **error paths** and **wallet safety invariants** | `bitcoin-codex-arkade/tests/*_regtest.rs` + arkade-regtest Docker |
-| **Rust unit / in-crate** | Pure logic, DTOs, persistence, classification | `cargo test` in `crypto/`, `bitcoin-codex-arkade/` |
+| **Rust unit / in-crate** | Pure logic, DTOs, persistence, classification | `cargo test` in `bitcoin-codex-crypto/`, `bitcoin-codex-arkade/` |
 | **Vitest** | Component behavior and **error UX** (banners, dialogs, formatters) | `frontend/` |
 
 **De-duplication:** E2E locks “does the user flow succeed?” Rust regtest locks “when it fails, do we fail safely?” (no false success, persistence not corrupted, no dangerous retries). Vitest locks “does the UI handle the error reasonably?”
@@ -28,9 +28,9 @@ cargo test -p crypto          # single crate
 cargo test -p bitcoin-codex-arkade
 ```
 
-### `crypto/`
+### `bitcoin-codex-crypto/`
 
-BDK wallet logic, descriptors, Esplora reconcile, Lab entities. Integration-style tests live in `crypto/tests/`. WASM boundary tests in `crypto/tests/wasm_boundary_tests.rs`.
+BDK wallet logic, descriptors, Esplora reconcile, Lab entities. Integration-style tests live in `bitcoin-codex-crypto/tests/`. WASM boundary tests in `bitcoin-codex-crypto/tests/wasm_boundary_tests.rs`.
 
 ### `bitcoin-codex-arkade/`
 
@@ -177,4 +177,4 @@ Then run the Rust fixture test (from repo root) as in the table above. Use a pat
 
 When requirements are clear from the start, follow the red–green–refactor loop in `.cursor/rules/testing-strategy.mdc` and record progress in `.cursor/tdd-protocols/<task>.md`.
 
-Backend-style “write HTTP integration tests first” applies when adding server APIs; this repo’s wallet logic is primarily tested via `crypto/`, `bitcoin-codex-arkade/`, Vitest, and Playwright as above.
+Backend-style “write HTTP integration tests first” applies when adding server APIs; this repo’s wallet logic is primarily tested via `bitcoin-codex-crypto/`, `bitcoin-codex-arkade/`, Vitest, and Playwright as above.

@@ -14,8 +14,8 @@ use bitcoin::{
     Amount, BlockHash, OutPoint, ScriptBuf, Transaction, TxIn, TxOut, Txid, transaction,
 };
 
-use bitboard_crypto::types::{AddressType, BitcoinNetwork};
-use bitboard_crypto::wallet;
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
+use bitcoin_codex_crypto::wallet;
 use common::wallet_fixtures::create_test_wallet;
 
 const FUNDING_BLOCK_HEIGHT: u32 = 1_000;

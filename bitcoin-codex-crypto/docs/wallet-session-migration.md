@@ -1,8 +1,8 @@
 # Wallet session migration
 
 This document tracks the move from implicit thread-local wallet state (`ACTIVE_WALLET` in
-[`crypto/src/lib.rs`](../src/lib.rs)) to explicit `WalletSession` handles
-([`crypto/src/wallet_session.rs`](../src/wallet_session.rs)).
+[`bitcoin-codex-crypto/src/lib.rs`](../src/lib.rs)) to explicit `WalletSession` handles
+([`bitcoin-codex-crypto/src/wallet_session.rs`](../src/wallet_session.rs)).
 
 ## Current global state
 
@@ -72,7 +72,7 @@ Most exports call `with_wallet` / `with_wallet_mut` and assume one loaded wallet
 
 ## Validation checklist (per phase)
 
-- Native tests in `crypto/tests/wallet_session_tests.rs`
+- Native tests in `bitcoin-codex-crypto/tests/wallet_session_tests.rs`
 - WASM boundary test: session works while global slot empty
 - No regression on wallet load / send E2E and native wallet tests
 - Frontend probe unit test asserts session path for descriptor loop

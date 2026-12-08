@@ -2,7 +2,7 @@
 
 mod common;
 
-use bitboard_crypto::wallet;
+use bitcoin_codex_crypto::wallet;
 use common::wallet_fixtures::{
     DEFAULT_ADDRESS_TYPE, DEFAULT_NETWORK, create_test_wallet, fund_test_wallet,
 };

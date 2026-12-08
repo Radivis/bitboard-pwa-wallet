@@ -16,13 +16,13 @@ use bitcoin::hashes::Hash;
 use bitcoin::{Amount, BlockHash, OutPoint, Transaction, TxIn, TxOut, Txid, transaction};
 use mockall::mock;
 
-use bitboard_crypto::blockchain::BlockchainClient;
-use bitboard_crypto::error::{
+use bitcoin_codex_crypto::blockchain::BlockchainClient;
+use bitcoin_codex_crypto::error::{
     CODE_ESPLORA_CHAIN_MISMATCH, CODE_ESPLORA_NETWORK_MISMATCH, CryptoError,
 };
-use bitboard_crypto::esplora_network_identity::SIGNET_MUTINYNET_HEIGHT_BOUNDARY;
-use bitboard_crypto::sync;
-use bitboard_crypto::types::{AddressType, BitcoinNetwork};
+use bitcoin_codex_crypto::esplora_network_identity::SIGNET_MUTINYNET_HEIGHT_BOUNDARY;
+use bitcoin_codex_crypto::sync;
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
 use common::wallet_fixtures::create_test_wallet;
 
 mock! {

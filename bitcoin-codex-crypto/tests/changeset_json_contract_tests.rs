@@ -8,8 +8,8 @@
 mod common;
 
 use bdk_wallet::chain::Merge;
-use bitboard_crypto::types::{AddressType, BitcoinNetwork};
-use bitboard_crypto::wallet;
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
+use bitcoin_codex_crypto::wallet;
 use common::wallet_fixtures::{create_test_wallet, fund_test_wallet};
 use serde_json::Value;
 

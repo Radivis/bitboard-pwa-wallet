@@ -4,11 +4,11 @@ mod common;
 
 use bdk_wallet::chain::BlockId;
 use bdk_wallet::{KeychainKind, Update};
-use bitboard_crypto::descriptors;
-use bitboard_crypto::types::{AddressType, BitcoinNetwork};
-use bitboard_crypto::wallet;
 use bitcoin::BlockHash;
 use bitcoin::hashes::Hash;
+use bitcoin_codex_crypto::descriptors;
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
+use bitcoin_codex_crypto::wallet;
 use common::wallet_fixtures::{
     DEFAULT_ADDRESS_TYPE, DEFAULT_NETWORK, create_test_wallet, descriptors_for_test,
 };

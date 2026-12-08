@@ -10,7 +10,7 @@ use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
 
-use bitboard_crypto::{
+use bitcoin_codex_crypto::{
     BuildAndSignLabTransactionParams, build_and_sign_lab_transaction, get_lab_change_address, lab,
     load_wallet,
 };
@@ -21,9 +21,9 @@ const FEE_RATE_SAT_PER_VB: f64 = 1.0;
 const PAYMENT_ADDRESS: &str = "bcrt1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
 
 fn fresh_regtest_script_pubkey_hex() -> String {
-    let mnemonic = bitboard_crypto::generate_mnemonic(12).expect("generate mnemonic");
-    let created =
-        bitboard_crypto::create_wallet(&mnemonic, "regtest", "segwit", 0).expect("create wallet");
+    let mnemonic = bitcoin_codex_crypto::generate_mnemonic(12).expect("generate mnemonic");
+    let created = bitcoin_codex_crypto::create_wallet(&mnemonic, "regtest", "segwit", 0)
+        .expect("create wallet");
     let first_address = js_sys::Reflect::get(&created, &JsValue::from_str("first_address"))
         .expect("first_address")
         .as_string()
@@ -33,9 +33,9 @@ fn fresh_regtest_script_pubkey_hex() -> String {
 
 #[wasm_bindgen_test]
 fn build_and_sign_lab_transaction_returns_signed_tx() {
-    let mnemonic = bitboard_crypto::generate_mnemonic(12).expect("generate mnemonic");
-    let create_result =
-        bitboard_crypto::create_wallet(&mnemonic, "regtest", "taproot", 0).expect("create wallet");
+    let mnemonic = bitcoin_codex_crypto::generate_mnemonic(12).expect("generate mnemonic");
+    let create_result = bitcoin_codex_crypto::create_wallet(&mnemonic, "regtest", "taproot", 0)
+        .expect("create wallet");
 
     let first_address = js_sys::Reflect::get(&create_result, &JsValue::from_str("first_address"))
         .expect("first_address")

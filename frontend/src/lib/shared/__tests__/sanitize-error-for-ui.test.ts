@@ -32,7 +32,7 @@ describe('sanitizeErrorMessageForUi', () => {
   it('replaces bundle URLs inside WASM/reqwest-style stack snippets', () => {
     const raw =
       'reqwest::Error { kind: Request, source: "JsValue(TypeError: Failed to fetch\\n' +
-      'TypeError: Failed to fetch\\n at Re(https://example.com/assets/bitboard_crypto-abc.js:1:15629)" }'
+      'TypeError: Failed to fetch\\n at Re(https://example.com/assets/bitcoin_codex_crypto-abc.js:1:15629)" }'
     expect(sanitizeErrorMessageForUi(raw)).toBe(BLOCKCHAIN_EXPLORER_UNREACHABLE_UI_MESSAGE)
   })
 

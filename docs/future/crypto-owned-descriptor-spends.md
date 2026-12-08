@@ -4,7 +4,7 @@ Planning note for the **next** architecture after bumper persistence. Nothing he
 
 Related:
 
-- Wallet session (prerequisite): [crypto/docs/wallet-session-migration.md](../../crypto/docs/wallet-session-migration.md)
+- Wallet session (prerequisite): [bitcoin-codex-crypto/docs/wallet-session-migration.md](../../bitcoin-codex-crypto/docs/wallet-session-migration.md)
 - Exit proceed / `submitpackage`: [unilateral-exit.md](../unilateral-exit.md)
 - Bumper vs on-chain BDK: [arkade-bitcoin-codex-model.md](../arkade-bitcoin-codex-model.md)
 - Descriptor rows: [descriptor-wallet-switching.md](../descriptor-wallet-switching.md)
@@ -75,7 +75,7 @@ Crypto is the **only writer** of the SegWit-0 changeset. Arkade must not keep a 
 
 Preferred: Arkade asks crypto for coins and signatures; bumper address / confirmed balance for UI can be reads against the same session (or a tip `/utxo` probe that does not mutate the graph).
 
-Taproot-as-default means BIP86 stays in the committed slot while bumper is BIP84. That **requires** [WalletSession Phase 1/2](../../crypto/docs/wallet-session-migration.md): a sidecar session for SegWit-0 without unloading Taproot. Phase 0 (read-only probe) is not enough — this path signs.
+Taproot-as-default means BIP86 stays in the committed slot while bumper is BIP84. That **requires** [WalletSession Phase 1/2](../../bitcoin-codex-crypto/docs/wallet-session-migration.md): a sidecar session for SegWit-0 without unloading Taproot. Phase 0 (read-only probe) is not enough — this path signs.
 
 Until Phase 1/2, this RPC cannot land on the right wallet for Taproot-default users. Do not implement `signAnchorChild` on `ACTIVE_WALLET` only.
 

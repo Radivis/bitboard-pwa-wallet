@@ -2,8 +2,8 @@
 
 mod common;
 
-use bitboard_crypto::descriptors;
-use bitboard_crypto::types::{AddressType, BitcoinNetwork};
+use bitcoin_codex_crypto::descriptors;
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
 use common::wallet_fixtures::{DEFAULT_ACCOUNT_ID, TEST_MNEMONIC_12, TEST_MNEMONIC_24};
 use rstest::rstest;
 
@@ -390,7 +390,7 @@ fn public_descriptor_derives_same_addresses_as_private_wallet() {
         DEFAULT_ACCOUNT_ID,
     )
     .unwrap();
-    let private_wallet = bitboard_crypto::wallet::create_wallet(
+    let private_wallet = bitcoin_codex_crypto::wallet::create_wallet(
         &pair.external_descriptor,
         &pair.internal_descriptor,
         BitcoinNetwork::Signet,

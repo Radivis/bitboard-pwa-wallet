@@ -40,7 +40,7 @@ flowchart TB
     CryptoWorker[crypto.worker]
   end
   subgraph wasm [Rust WASM]
-    BdkWasm[bitboard_crypto]
+    BdkWasm[bitcoin_codex_crypto]
     LdkWasm[bitcoin_codex_lightning]
   end
   subgraph persistence [Persistence]
@@ -124,7 +124,7 @@ Validates that the `lightning` crate compiles and runs on `wasm32-unknown-unknow
 
 **Key deliverables:**
 
-- **On-chain wallet integration**: when LDK fires `FundingGenerationReady`, coordinate with the BDK on-chain wallet (in `bitboard_crypto`) to create and sign the funding transaction. This requires cross-WASM-module communication through the worker layer.
+- **On-chain wallet integration**: when LDK fires `FundingGenerationReady`, coordinate with the BDK on-chain wallet (in `bitcoin_codex_crypto`) to create and sign the funding transaction. This requires cross-WASM-module communication through the worker layer.
 - **Channel open flow**: expose `open_channel(peer_pubkey, amount_sats, push_msat)` via wasm_bindgen. Handle the full negotiation: `OpenChannel` -> `AcceptChannel` -> `FundingGenerationReady` event -> fund -> `FundingSigned` -> wait for confirmations -> `ChannelReady`.
 - **Channel close flows**: cooperative close (`close_channel`) and force close (`force_close_channel`). Handle `SpendableOutputs` events to sweep funds back to the on-chain wallet.
 - **Channel state UI**: display open/pending/closed channels in the management page.

@@ -3,7 +3,7 @@ version = "0.4.0"
 
 [workspace]
 members = [
-    "crypto",
+    "bitcoin-codex-crypto",
     "bitcoin-codex-encryption",
     "bitcoin-codex-lightning",
     "bitcoin-codex-arkade",

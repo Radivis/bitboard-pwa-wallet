@@ -2,7 +2,7 @@
 
 mod common;
 
-use bitboard_crypto::mnemonic;
+use bitcoin_codex_crypto::mnemonic;
 use common::wallet_fixtures::{TEST_MNEMONIC_12, TEST_MNEMONIC_24};
 use rstest::rstest;
 

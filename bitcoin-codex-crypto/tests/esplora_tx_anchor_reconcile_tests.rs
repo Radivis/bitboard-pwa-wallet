@@ -7,17 +7,17 @@ use std::sync::Arc;
 use bdk_wallet::chain::local_chain::CheckPoint;
 use bdk_wallet::chain::{BlockId, ConfirmationBlockTime, TxUpdate};
 use bdk_wallet::{KeychainKind, Update, Wallet};
-use bitboard_crypto::esplora::EsploraClient;
-use bitboard_crypto::esplora_tx_anchor_reconcile::{
+use bitcoin::hashes::Hash;
+use bitcoin::{Amount, BlockHash, OutPoint, Transaction, TxIn, TxOut, Txid, transaction};
+use bitcoin_codex_crypto::esplora::EsploraClient;
+use bitcoin_codex_crypto::esplora_tx_anchor_reconcile::{
     build_anchor_and_chain_reconcile_update, build_anchor_reconcile_update_for_txids,
     filter_esplora_confirmed_txids, list_txids_for_anchor_reconcile,
     list_unconfirmed_canonical_txids, unconfirmed_unspent_txids,
 };
-use bitboard_crypto::sync;
-use bitboard_crypto::types::{AddressType, BitcoinNetwork};
-use bitboard_crypto::wallet;
-use bitcoin::hashes::Hash;
-use bitcoin::{Amount, BlockHash, OutPoint, Transaction, TxIn, TxOut, Txid, transaction};
+use bitcoin_codex_crypto::sync;
+use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
+use bitcoin_codex_crypto::wallet;
 use common::wallet_fixtures::TEST_MNEMONIC_12;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -27,7 +27,7 @@ const FUNDING_BLOCK_HEIGHT: u32 = 177;
 const FUNDING_BLOCK_TIME: u64 = 1_782_927_221;
 
 fn regtest_segwit_wallet_with_revealed_receive() -> Wallet {
-    let pair = bitboard_crypto::descriptors::derive_descriptors(
+    let pair = bitcoin_codex_crypto::descriptors::derive_descriptors(
         TEST_MNEMONIC_12,
         BitcoinNetwork::Regtest,
         AddressType::Segwit,
