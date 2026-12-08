@@ -119,14 +119,14 @@ describe('SqliteStorageUnavailableBanner', () => {
     act(() => {
       useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
         type: SqliteStorageAvailabilityEventType.sqliteStorageOpenFailed,
-        lastErrorMessage: 'open failed /home/radivis/projects/wallet/bitboard.sqlite',
+        lastErrorMessage: 'open failed /home/radivis/projects/wallet/bitcoin-codex.sqlite',
         opfsLikelyUnsupported: false,
       })
     })
     render(<SqliteStorageUnavailableBanner />)
     const detail = screen.getByTestId('sqlite-storage-error-detail')
     expect(detail.textContent).not.toContain('/home/radivis')
-    expect(detail.textContent).not.toContain('bitboard.sqlite')
+    expect(detail.textContent).not.toContain('bitcoin-codex.sqlite')
     expect(detail.textContent).toContain('[path]')
   })
 })

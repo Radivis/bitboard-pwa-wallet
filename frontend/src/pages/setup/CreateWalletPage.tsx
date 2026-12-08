@@ -218,7 +218,7 @@ export function CreateWalletPage() {
                   </p>
                   <p className="design-type-emphasis text-destructive">
                     If you skip writing down your seed phrase, permanent loss of funds is highly likely
-                    if you lose this device, damage your data, or forget your Bitboard app password —
+                    if you lose this device, damage your data, or forget your Bitcoin Codex app password —
                     treat total loss as the expected outcome.
                   </p>
                 </div>
@@ -241,7 +241,7 @@ export function CreateWalletPage() {
           onConfirm={handleEnterAppPassword}
           isBusy={createWalletMutation.isPending || quickCreateWalletMutation.isPending}
           title="Enter app password"
-          description="Enter your Bitboard app password to encrypt your new wallet."
+          description="Enter your Bitcoin Codex app password to encrypt your new wallet."
           submitLabel={pendingCreateAction === 'quickCreate' ? 'Create wallet' : 'Generate wallet'}
           loadingText="Generating wallet..."
         />
@@ -276,7 +276,7 @@ function StepWordCountGenerate({
 }) {
   const seedPhraseInfoTitle = 'Seed phrase'
   const seedPhraseInfoText =
-    'A seed phrase is an ordered list of everyday words that encodes your wallet’s master secret. It’s the usual way to make a simple, memorable backup you can write on paper. Bitboard follows the same industry-standard format (BIP39) that most Bitcoin wallets use, so the same words can typically restore your wallet in another trusted app—not just here.'
+    'A seed phrase is an ordered list of everyday words that encodes your wallet’s master secret. It’s the usual way to make a simple, memorable backup you can write on paper. Bitcoin Codex follows the same industry-standard format (BIP39) that most Bitcoin wallets use, so the same words can typically restore your wallet in another trusted app—not just here.'
 
   return (
     <Card>

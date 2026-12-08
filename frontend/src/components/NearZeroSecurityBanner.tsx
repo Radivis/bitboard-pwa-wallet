@@ -5,13 +5,25 @@ import { UpgradeFromNearZeroPasswordModal } from '@/components/UpgradeFromNearZe
 import { useWalletStore } from '@/stores/walletStore'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
+import {
+  readBrowserStorageMigratingLegacyKey,
+  removeBrowserStorageKeyAndLegacy,
+} from '@/lib/shared/migrate-browser-storage-key'
 
 /** Exported for tests; session dismiss is cleared on each visit to `/wallet/receive`. */
-export const NEAR_ZERO_BANNER_SESSION_DISMISS_KEY = 'bitboard_near_zero_banner_dismissed'
+export const NEAR_ZERO_BANNER_SESSION_DISMISS_KEY =
+  'bitcoin-codex_near_zero_banner_dismissed'
+const LEGACY_NEAR_ZERO_BANNER_SESSION_DISMISS_KEY = 'bitboard_near_zero_banner_dismissed'
 
 function readDismissedFromSessionStorage(): boolean {
   if (typeof sessionStorage === 'undefined') return false
-  return sessionStorage.getItem(NEAR_ZERO_BANNER_SESSION_DISMISS_KEY) === '1'
+  return (
+    readBrowserStorageMigratingLegacyKey(
+      sessionStorage,
+      NEAR_ZERO_BANNER_SESSION_DISMISS_KEY,
+      LEGACY_NEAR_ZERO_BANNER_SESSION_DISMISS_KEY,
+    ) === '1'
+  )
 }
 
 /**
@@ -27,7 +39,11 @@ export function NearZeroSecurityBanner() {
   useLayoutEffect(() => {
     if (location.pathname !== '/wallet/receive') return
     if (typeof sessionStorage === 'undefined') return
-    sessionStorage.removeItem(NEAR_ZERO_BANNER_SESSION_DISMISS_KEY)
+    removeBrowserStorageKeyAndLegacy(
+      sessionStorage,
+      NEAR_ZERO_BANNER_SESSION_DISMISS_KEY,
+      LEGACY_NEAR_ZERO_BANNER_SESSION_DISMISS_KEY,
+    )
     setDismissed(false)
   }, [location.pathname])
 

@@ -2,13 +2,13 @@
  * Reads persisted BDK changeset JSON to tell which signet-family chain its blocks
  * belong to. Public Signet and Mutinynet share the signet genesis block, so the
  * block heights are the only reliable signal. The JSON paths read here are pinned by
- * `crypto/tests/changeset_json_contract_tests.rs`.
+ * `bitcoin-codex-crypto/tests/changeset_json_contract_tests.rs`.
  */
 
 /**
  * A block height at or above this is Mutinynet; a height above zero and below it is
  * public Signet. Also defined as `SIGNET_MUTINYNET_HEIGHT_BOUNDARY` in
- * `crypto/src/esplora_network_identity.rs`.
+ * `bitcoin-codex-crypto/src/esplora_network_identity.rs`.
  */
 export const SIGNET_MUTINYNET_HEIGHT_BOUNDARY = 1_000_000
 

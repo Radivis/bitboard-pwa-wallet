@@ -23,8 +23,8 @@ export function defaultLightningNetworkForAppMode(
 }
 
 /**
- * Maps NIP-47 `get_info.network` to a Bitboard Lightning mode.
- * Returns null for regtest, empty values, or strings Bitboard does not support.
+ * Maps NIP-47 `get_info.network` to a Bitcoin Codex Lightning mode.
+ * Returns null for regtest, empty values, or strings Bitcoin Codex does not support.
  * NIP-47 reports both public Signet and Mutinynet as `signet`. That string stays
  * `signet` here. Block-height comparison against Esplora is what distinguishes
  * the two chains after the wallet is connected.
@@ -87,7 +87,7 @@ export function bolt11SignetFamilyNeedsConfirmation(
 
 export function bolt11SignetFamilyConfirmationText(appNetworkMode: NetworkMode): string {
   const networkLabel = appNetworkMode === 'mutinynet' ? 'Mutinynet' : 'Signet'
-  return `Signet and Mutinynet invoices share a BOLT11 prefix, so Bitboard cannot tell them apart. Continue only if this invoice was created for ${networkLabel}.`
+  return `Signet and Mutinynet invoices share a BOLT11 prefix, so Bitcoin Codex cannot tell them apart. Continue only if this invoice was created for ${networkLabel}.`
 }
 
 /** Decode a BOLT11 payment request; returns null if invalid or undecodable. */

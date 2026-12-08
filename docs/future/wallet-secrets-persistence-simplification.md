@@ -9,7 +9,7 @@ Related:
 - Write API: `frontend/src/db/wallet-persistence.ts` (`updateWalletSecretsPayloadWithRetry`, `updateWalletSecretsEncryptedPayloadWithRetry`, `reencryptAllWalletSecretsWithNewPassword`)
 - Worker write bridge: `frontend/src/lib/wallet/encrypted-wallet-secrets-host.ts`, `frontend/src/workers/encrypted-secrets-host-channel.ts`, `frontend/src/workers/worker-wallet-payload-update.ts`
 - Locks and queues: `frontend/src/lib/shared/opfs-writer-lock.ts`, `frontend/src/lib/shared/serial-task-queue.ts`, `frontend/src/db/wallet-secrets-write-tracker.ts`
-- Encryption: `frontend/src/workers/encryption.worker.ts`, `frontend/src/workers/encryption-secrets-session.ts`, `bitboard-encryption/src/lib.rs`
+- Encryption: `frontend/src/workers/encryption.worker.ts`, `frontend/src/workers/encryption-secrets-session.ts`, `bitcoin-codex-encryption/src/lib.rs`
 - Near-zero mode: `frontend/src/db/near-zero-security.ts`
 - Feature contracts: LIFE-SECRETS-01 to 03 in [doc/features/wallet-lifecycle.yaml](../../doc/features/wallet-lifecycle.yaml)
 - Review that triggered this note: `.cursor/pr-reviews/pr-71-phase-2-security.md`
@@ -129,7 +129,7 @@ flowchart TB
 ```
 
 - **Vault key.** When the first app password (or the near-zero session) is created, generate 32 random bytes. That is the key that actually encrypts wallet data.
-- **Wrapping.** Derive a key-encryption key (KEK) from the password with Argon2id, using the existing `bitboard-encryption` derivation and PHC parameters. Encrypt the vault key with the KEK (AES-GCM, or AES-KW via WebCrypto `wrapKey`). Store salt, `kdf_phc`, IV and the wrapped key in one row. It must live in the wallet SQLite file, either as a `settings` key or a small dedicated table, so the signed backup ZIP stays self-contained.
+- **Wrapping.** Derive a key-encryption key (KEK) from the password with Argon2id, using the existing `bitcoin-codex-encryption` derivation and PHC parameters. Encrypt the vault key with the KEK (AES-GCM, or AES-KW via WebCrypto `wrapKey`). Store salt, `kdf_phc`, IV and the wrapped key in one row. It must live in the wallet SQLite file, either as a `settings` key or a small dedicated table, so the signed backup ZIP stays self-contained.
 - **Session.** At unlock, run Argon2id once, unwrap, and import the vault key as a **non-extractable** WebCrypto `CryptoKey`. The encryption worker keeps that key instead of the password. Locking drops the key.
 - **Blob format.** AES-256-GCM with the vault key and a random 96-bit IV. No per-blob salt and no KDF. Bind each ciphertext to where it belongs through additional authenticated data, for example `bitboard/wallet_secrets/v1/payload/<wallet_id>` and `.../mnemonic/<wallet_id>`. A swapped or copied ciphertext then fails to decrypt, which is a hardening the current format lacks. The existing `kdf_phc` columns can carry a format marker such as `vault-v1`, so readers can tell the formats apart during migration.
 - **Optional subkeys.** Derive per-wallet or per-purpose keys from the vault key with HKDF. This is cheap and keeps the mnemonic key separate from the payload key, but it is not required for correctness.
@@ -172,7 +172,7 @@ flowchart TB
 
 - New contracts in `wallet-lifecycle.yaml`: unwrap at unlock, re-wrap on password change, near-zero wrap, AAD binding (a moved ciphertext fails), migration is all-or-nothing.
 - The mock encryption worker (`frontend/src/db/__tests__/mock-encryption-worker.ts`) must model the vault key, or tests stop proving anything about the real flow.
-- Argon2id can stay in `bitboard-encryption`, and AES-GCM is WebCrypto in TypeScript, so a Rust change may not be needed. If one is made, the WASM rebuild rule applies.
+- Argon2id can stay in `bitcoin-codex-encryption`, and AES-GCM is WebCrypto in TypeScript, so a Rust change may not be needed. If one is made, the WASM rebuild rule applies.
 - Update `docs/persistence/general.md` (encryption table) and `overview.md`.
 
 ---
@@ -286,7 +286,7 @@ Several tabs can be open and unlocked at once. `wallet-cross-tab-sync.ts` tells 
 ### Design
 
 - While the app is unlocked, the tab holds a Web Lock such as `bitboard-active-session` for the whole session.
-- A second tab that fails to get it shows "Bitboard is open in another tab" with a "Use here" button. That button requests the lock with `steal: true`. The first tab's lock request then rejects, and the first tab locks itself and shows the same notice.
+- A second tab that fails to get it shows "Bitcoin Codex is open in another tab" with a "Use here" button. That button requests the lock with `steal: true`. The first tab's lock request then rejects, and the first tab locks itself and shows the same notice.
 - Installed PWA windows count as tabs.
 
 ### Benefits

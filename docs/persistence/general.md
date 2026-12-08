@@ -36,7 +36,7 @@ Migration failure reports are written to OPFS as `wallet-schema-migration-failur
 
 | Layer | Location | Role |
 |-------|----------|------|
-| KDF | `bitboard-encryption` (WASM) | Argon2id |
+| KDF | `bitcoin-codex-encryption` (WASM) | Argon2id |
 | Symmetric crypto | `frontend/src/db/encryption.ts` → encryption worker | AES-256-GCM |
 | Session password | `encryption.worker` memory | Cleared on lock |
 | Secrets channel | `frontend/src/workers/secrets-channel.ts` | Preferred path: workers decrypt over the channel. Some payload transforms still decrypt on the main thread ([SECURITY.md](../../doc/SECURITY.md)) |
@@ -85,15 +85,15 @@ Minimal use only — never for secrets.
 
 | Key / pattern | Storage | Data |
 |---------------|---------|------|
-| `bitboard.legalLocale` | `localStorage` | `en` / `de` |
-| `bitboard_lab_debug` | `localStorage` | Lab pipeline debug flag |
+| `bitcoin-codex.legalLocale` | `localStorage` | `en` / `de`. A one-shot read copies `bitboard.legalLocale` when the new key is empty. |
+| `bitcoin-codex_lab_debug` | `localStorage` | Lab pipeline debug flag. A one-shot read copies `bitboard_lab_debug`. |
 | Banner dismiss keys | `sessionStorage` | Tab-session UI dismissals (near-zero, no-mnemonic-backup, infomode hints) |
 
 ## Backup and import
 
 | Target | Format | Notes |
 |--------|--------|-------|
-| Wallet | Signed ZIP of wallet SQLite | ML-DSA manifest signing via `bitboard-encryption` |
+| Wallet | Signed ZIP of wallet SQLite | ML-DSA manifest signing via `bitcoin-codex-encryption` |
 | Wallet import | Replace OPFS file | `opfs-sqlite-replace-and-reload.ts` |
 | Lab | Unsigned ZIP | Replace-only |
 

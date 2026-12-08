@@ -54,7 +54,7 @@ export const article: LibraryArticle = {
         <p>
           Each VTXO has a timelock. Before it expires, it must be <strong>renewed</strong> so you
           keep instant offchain spending. If renewal is missed, funds are not lost—they fall back to
-          slower on-chain recovery. Bitboard can renew automatically via a delegator; see{' '}
+          slower on-chain recovery. Bitcoin Codex can renew automatically via a delegator; see{' '}
           <ArticleLink slug="arkade-vtxo-expiry">VTXO expiry and renewal</ArticleLink>.
         </p>
       </ArticleSection>
@@ -62,7 +62,7 @@ export const article: LibraryArticle = {
       <ArticleSection title="In Bitcoin Codex">
         <p>
           Enable Arkade under Settings → Features, then use{' '}
-          <ArticleLink slug="arkade-bitboard-wallet">Arkade in Bitcoin Codex</ArticleLink> for
+          <ArticleLink slug="arkade-bitcoin-codex">Arkade in Bitcoin Codex</ArticleLink> for
           addresses, boarding, and payments. To fund Arkade from on-chain, read{' '}
           <ArticleLink slug="boarding-to-arkade">Boarding Bitcoin into Arkade</ArticleLink>.
         </p>

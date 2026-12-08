@@ -1,15 +1,15 @@
 # Wallet rail lifecycle architecture
 
-This document specifies the lifecycle architecture for Bitboard’s three wallet rails: **on-chain**, **Lightning (NWC)**, and **Arkade** — per-rail load/sync/save orchestrators, React subscription hooks, per-rail dashboard sync controls, and per-rail “last synced” captions.
+This document specifies the lifecycle architecture for Bitcoin Codex’s three wallet rails: **on-chain**, **Lightning (NWC)**, and **Arkade** — per-rail load/sync/save orchestrators, React subscription hooks, per-rail dashboard sync controls, and per-rail “last synced” captions.
 
 Related docs:
 
 - [Lock lifecycle](../frontend/src/lib/wallet/lifecycle/lock-lifecycle-orchestrator.ts)
 - [Application architecture](../doc/ARCHITECTURE.md) — TanStack Query vs Zustand
 - [Descriptor wallet switching](descriptor-wallet-switching.md)
-- [On-chain wallet model](onchain-bitboard-wallet-model.md)
-- [Lightning wallet model](lightning-bitboard-wallet-model.md)
-- [Arkade wallet model](arkade-bitboard-wallet-model.md)
+- [On-chain wallet model](onchain-bitcoin-codex-model.md)
+- [Lightning wallet model](lightning-bitcoin-codex-model.md)
+- [Arkade wallet model](arkade-bitcoin-codex-model.md)
 - [Wallet lifecycle contracts](../doc/features/wallet-lifecycle.yaml) — test-oriented contract IDs
 
 ## Motivation
@@ -149,7 +149,7 @@ When a rail becomes configured (gates satisfied — see per-rail sections), load
 4. **LockLifecycle gates all rails.** No load/sync/save when `no-lock` or during `locking`. Unlock delegates to per-rail load entry points.
 5. **SaveLifecycle is internal-first for status text**, but sync is user-targetable: the **dashboard exposes a sync control per configured rail** (on-chain, Lightning when connected, Arkade when active) so users can trigger targeted sync without syncing everything. Save phases remain primarily for lock handoff and debugging; save UI is not required in v1.
 6. **Per-rail sync state** is aggregated via `useAnyRailSyncing()` / `isAnyRailSyncing()` — not a global `walletStatus: 'syncing'`.
-7. **One Lightning machine per rail** (v1). Sync and save aggregate across all NWC connections for the active Bitboard wallet.
+7. **One Lightning machine per rail** (v1). Sync and save aggregate across all NWC connections for the active Bitcoin Codex wallet.
 8. **One Arkade account** per `(walletId, networkMode)` — no multi-account aggregation on the Arkade rail.
 
 ## Route independence and wallet hydration
@@ -190,7 +190,7 @@ async function requireUnlockedWallet(action: () => void | Promise<void>): Promis
 | Area | Route stays passive | Unlock at action time |
 |------|---------------------|------------------------|
 | **Network drawer / address type** | The header network drawer and the Settings address-type card render while locked. | Applying a switch that loads a different descriptor → `requireUnlockedWallet`, then the descriptor-wallet switch mutation. |
-| **Lab** | Lab has **its own** chain DB, entities, and simulated wallets. Browsing blocks, lab entities, and lab-only mining do not require Bitboard wallet hydration. | Operations that credit **your** Bitboard wallet (e.g. mine block reward to “Wallet”, lab sends that use the live receive address) → `requireUnlockedWallet` before proceeding. Lab may still switch **network mode** to `lab` on entry (`runLabRouteBeforeLoad`); that is network UX, not a substitute for unlock on wallet-backed actions. |
+| **Lab** | Lab has **its own** chain DB, entities, and simulated wallets. Browsing blocks, lab entities, and lab-only mining do not require Bitcoin Codex wallet hydration. | Operations that credit **your** Bitcoin Codex wallet (e.g. mine block reward to “Wallet”, lab sends that use the live receive address) → `requireUnlockedWallet` before proceeding. Lab may still switch **network mode** to `lab` on entry (`runLabRouteBeforeLoad`); that is network UX, not a substitute for unlock on wallet-backed actions. |
 | **Setup** | Create/import flows manage their own password/session steps. | After persist, await load inside `orchestrateOnchainSetupAfterPersist`, then navigate. The `setupInitial` full scan continues in the background and must not block that navigation. |
 
 **Anti-pattern:** Treating `/settings` or `/lab` like `/wallet` for route-wide hydration so bootstrap runs on navigation.

@@ -105,7 +105,7 @@ export function EsploraUrlSettings() {
     <InfomodeWrapper
       infoId="settings-esplora-endpoint-card"
       infoTitle="Esplora endpoint"
-      infoText="Bitboard uses an Esplora-style HTTP API to read blockchain data (balances, history) and to broadcast transactions. Each network can point at its own server URL. Most people keep the default; advanced users may enter their own node or a mirror they trust."
+      infoText="Bitcoin Codex uses an Esplora-style HTTP API to read blockchain data (balances, history) and to broadcast transactions. Each network can point at its own server URL. Most people keep the default; advanced users may enter their own node or a mirror they trust."
       className="rounded-xl"
     >
       <DesignCard>
@@ -129,7 +129,7 @@ export function EsploraUrlSettings() {
               className="design-type-regular rounded-md border border-amber-600/50 bg-amber-50 px-3 py-2 text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-100"
               data-testid="esplora-non-whitelisted-warning"
             >
-              This app runs in your browser. Endpoints that are not in Bitboard’s
+              This app runs in your browser. Endpoints that are not in Bitcoin Codex’s
               known public Esplora list may block cross-origin requests (CORS), so
               sync, full rescan, or broadcast can fail on the hosted build. Prefer a
               listed public Esplora mirror or run your own server with CORS enabled.

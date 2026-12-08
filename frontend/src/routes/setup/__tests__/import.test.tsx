@@ -408,7 +408,7 @@ describe('ImportWalletPage', () => {
     await user.click(screen.getByRole('button', { name: 'Restore Wallet' }))
 
     expect(screen.getByRole('heading', { name: 'Enter app password' })).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Bitboard app password'), 'validpassword123')
+    await user.type(screen.getByLabelText('Bitcoin Codex app password'), 'validpassword123')
     await user.click(screen.getByRole('button', { name: 'Restore wallet' }))
 
     await waitFor(() => {

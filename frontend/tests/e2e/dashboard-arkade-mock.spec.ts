@@ -54,7 +54,7 @@ async function lockWalletFromManagementAndUnlock(page: Page) {
   await expect(page.getByRole('heading', { name: 'Unlock Wallet' })).toBeVisible({
     timeout: 15_000,
   })
-  await page.getByLabel('Bitboard app password').fill(TEST_PASSWORD)
+  await page.getByLabel('Bitcoin Codex app password').fill(TEST_PASSWORD)
   await page.getByRole('button', { name: 'Unlock' }).click()
   // Password input stays in the DOM while "Unlocking wallet…" runs; wait for return to Management.
   await expect(page.getByRole('button', { name: 'Lock Wallet' })).toBeVisible({ timeout: 90_000 })

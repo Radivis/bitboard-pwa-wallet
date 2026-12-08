@@ -78,7 +78,7 @@ export const article: LibraryArticle = {
 
       <ArticleSection title="How Bitcoin Codex Handles This">
         <p>
-          Bitboard signs wallet data exports using <strong>ML-DSA-65</strong>. This serves two
+          Bitcoin Codex signs wallet data exports using <strong>ML-DSA-65</strong>. This serves two
           purposes:
         </p>
         <ol className="list-decimal space-y-2 pl-5">

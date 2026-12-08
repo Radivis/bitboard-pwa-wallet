@@ -37,10 +37,9 @@ export const article: LibraryArticle = {
       <ArticleSection title="Other L2 approaches">
         <p>
           <strong>Arkade</strong> is another way to move Bitcoin off the main chain using{' '}
-          <strong>VTXOs</strong> (virtual UTXOs) and an operator that batches settlements. Bitboard
-          Wallet supports Arkade on mainnet and signet—see{' '}
+          <strong>VTXOs</strong> (virtual UTXOs) and an operator that batches settlements. Bitcoin Codex supports Arkade on mainnet and signet—see{' '}
           <ArticleLink slug="what-is-a-vtxo">What is a VTXO?</ArticleLink> and{' '}
-          <ArticleLink slug="arkade-bitboard-wallet">Arkade in Bitcoin Codex</ArticleLink>.
+          <ArticleLink slug="arkade-bitcoin-codex">Arkade in Bitcoin Codex</ArticleLink>.
         </p>
       </ArticleSection>
 

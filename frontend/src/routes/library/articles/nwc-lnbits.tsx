@@ -12,7 +12,7 @@ export const article: LibraryArticle = {
         <p>
           <strong>LNbits</strong> is a free, open-source wallet layer you self-host alongside a
           Lightning node. It is an <strong>advanced</strong> option for hackers, merchants, and
-          homelab setups. Enable NWC to connect Bitboard and other apps. For Lightning concepts, see{' '}
+          homelab setups. Enable NWC to connect Bitcoin Codex and other apps. For Lightning concepts, see{' '}
           <ArticleLink slug="the-lightning-network">The Lightning network</ArticleLink>.
         </p>
       </ArticleSection>
@@ -40,9 +40,9 @@ export const article: LibraryArticle = {
             <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI.
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI.
           </li>
-          <li>Save. Bitboard can now request payments through your LNbits wallet.</li>
+          <li>Save. Bitcoin Codex can now request payments through your LNbits wallet.</li>
         </ol>
       </ArticleSection>
 

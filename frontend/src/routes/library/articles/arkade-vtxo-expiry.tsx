@@ -23,10 +23,10 @@ export const article: LibraryArticle = {
 
       <ArticleSection title="Delegation">
         <p>
-          Bitboard can register presigned renewals with a Fulmine delegator, if you have set up a delegator so VTXOs stay spendable
+          Bitcoin Codex can register presigned renewals with a Fulmine delegator, if you have set up a delegator so VTXOs stay spendable
           while you are offline. The delegator cannot redirect funds; it only submits intents you
           already signed. See{' '}
-          <ArticleLink slug="arkade-bitboard-wallet">Arkade in Bitcoin Codex</ArticleLink>.
+          <ArticleLink slug="arkade-bitcoin-codex">Arkade in Bitcoin Codex</ArticleLink>.
         </p>
       </ArticleSection>
 

@@ -37,7 +37,7 @@ export const article: LibraryArticle = {
           know which vout you &quot;meant&quot;—the chain only sees the published tx.
         </p>
         <p>
-          Bitboard therefore selects and unrolls <strong>all sibling outpoints on that leaf tx
+          Bitcoin Codex therefore selects and unrolls <strong>all sibling outpoints on that leaf tx
           together</strong>. The control page shows one graph node per leaf virtual tx with a single
           selection switch.
         </p>

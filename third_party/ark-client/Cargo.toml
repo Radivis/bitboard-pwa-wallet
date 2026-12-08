@@ -47,7 +47,7 @@ tonic = "0.14"
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 ark-rest = { path = "../ark-rest", version = "0.12.0" }
 backon = { version = "1" }
-bitboard-wasm-sleep = { path = "../../bitboard-wasm-sleep" }
+bitcoin-codex-wasm-sleep = { path = "../../bitcoin-codex-wasm-sleep" }
 futures-util = { version = "0.3.31", default-features = false, features = ["alloc"] }
 getrandom = { version = "0.2", features = ["wasm-bindgen", "js"] }
 js-sys = "0.3"

@@ -2115,7 +2115,7 @@ where
 
     /// Boarding outputs the wallet should watch, with the owner secret used to spend them.
     ///
-    /// Bitboard persists these in its JSON envelope. The SDK contract store is in memory and
+    /// Bitcoin Codex persists these in its JSON envelope. The SDK contract store is in memory and
     /// does not survive a reload by itself.
     pub fn boarding_outputs_for_persistence(
         &self,

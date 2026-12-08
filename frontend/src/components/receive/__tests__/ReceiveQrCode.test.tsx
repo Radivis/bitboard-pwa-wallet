@@ -12,7 +12,7 @@ const RAIL_ICON_MARK: Record<ReceiveRail, { selector: string; mark: string }> = 
 
 describe('ReceiveQrCode', () => {
   it.each(Object.keys(RAIL_ICON_MARK) as ReceiveRail[])(
-    'centers the %s rail icon and does not embed the Bitboard logo',
+    'centers the %s rail icon and does not embed the Bitcoin Codex logo',
     (rail) => {
       const { container } = render(<ReceiveQrCode value={`${rail}:payload`} rail={rail} />)
       const railIcon = screen.getByTestId('receive-qr-rail-icon')
@@ -27,7 +27,7 @@ describe('ReceiveQrCode', () => {
 
       const embeddedImage = container.querySelector('image')
       const imageHref = embeddedImage?.getAttribute('href') ?? ''
-      expect(imageHref).not.toContain('bitboard-icon')
+      expect(imageHref).not.toContain('bitcoin-codex-icon')
       expect(embeddedImage).not.toBeNull()
       expect(railIcon.querySelector('div')?.style.width).toBe('64px')
       expect(container.firstElementChild?.className).toContain('rounded-[20px]')

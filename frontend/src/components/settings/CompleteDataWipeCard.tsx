@@ -163,7 +163,7 @@ export function CompleteDataWipeCard() {
             Danger zone
           </DesignCardTitle>
           <DesignCardDescription>
-            Permanently remove all local Bitboard data on this device: the wallet database and the
+            Permanently remove all local Bitcoin Codex data on this device: the wallet database and the
             lab database (both stored as SQLite in your browser). This cannot be undone. You will
             need your seed phrase or a signed wallet backup to recover funds; Lightning connection
             details and other app data stored locally will be lost.
@@ -223,7 +223,7 @@ export function CompleteDataWipeCard() {
         <DialogDescription asChild>
           <DesignCardDescription className="space-y-4">
             <p>
-              This will erase <strong className="text-foreground">everything</strong> Bitboard keeps
+              This will erase <strong className="text-foreground">everything</strong> Bitcoin Codex keeps
               on this device in its databases—including all wallets, encrypted secrets, settings
               stored with them, and lab simulator state.
             </p>
@@ -311,7 +311,7 @@ export function CompleteDataWipeCard() {
         <DialogDescription asChild>
           <DesignCardDescription className="space-y-3">
             <p>
-              Bitboard could not read a trustworthy mainnet on-chain balance for the wallets below
+              Bitcoin Codex could not read a trustworthy mainnet on-chain balance for the wallets below
               (often due to corrupted or mismatched local wallet data). Lightning / NWC balances are
               not checked here.
             </p>
@@ -356,7 +356,7 @@ export function CompleteDataWipeCard() {
             <p>
               At least one wallet still has{' '}
               <strong className="text-foreground">no recorded seed phrase backup</strong> in
-              Bitboard (Management → Seed Phrase Backup). If you wipe now without a real backup, you
+              Bitcoin Codex (Management → Seed Phrase Backup). If you wipe now without a real backup, you
               are likely to <strong className="text-destructive">lose your funds permanently</strong>
               .
             </p>

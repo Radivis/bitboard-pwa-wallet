@@ -12,7 +12,7 @@ export function ArkadeSharedLeafUnilateralExitInfomodeContent() {
       <InfomodeHeading>Shared leaf VTXOs</InfomodeHeading>
       <InfomodeParagraph>
         One leaf virtual transaction can carry several VTXO outpoints (for example payment plus
-        change). Unroll publishes the whole leaf on chain, so Bitboard selects all sibling outpoints
+        change). Unroll publishes the whole leaf on chain, so Bitcoin Codex selects all sibling outpoints
         together.
       </InfomodeParagraph>
       <InfomodeParagraph>

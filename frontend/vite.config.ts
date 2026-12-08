@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
-import { readBitboardWalletVersion } from './common/bitboard-wallet-version.ts'
+import { readBitcoinCodexVersion } from './common/bitcoin-codex-version.ts'
 import { arkOperatorViteProxyEntries } from './src/lib/arkade/arkade-operator-proxy.ts'
 import { devServerFlagResponseHeaders } from './src/lib/e2e/dev-server-flag-headers.ts'
 import { e2eArkadeOperatorMockPlugin } from './src/lib/arkade/e2e/vite-e2e-arkade-operator-mock-plugin.ts'
@@ -26,7 +26,7 @@ function sanitizeWorkboxCacheIdSegment(version: string): string {
   return trimmed.length > 0 ? trimmed : 'unknown'
 }
 
-const workboxCacheId = `bitboard-wallet-${sanitizeWorkboxCacheIdSegment(readBitboardWalletVersion())}`
+const workboxCacheId = `bitcoin-codex-${sanitizeWorkboxCacheIdSegment(readBitcoinCodexVersion())}`
 
 /** Same directive string Vercel sends. Only the dev server sends it report-only. */
 function walletContentSecurityPolicy(): string {
@@ -209,7 +209,7 @@ export default defineConfig({
     // Expose CI to app so we can disable dev overlays (e.g. TanStack Router Devtools)
     // that intercept pointer events and break E2E tests.
     'import.meta.env.CI': JSON.stringify(!!process.env.CI),
-    'import.meta.env.VITE_APP_VERSION': JSON.stringify(readBitboardWalletVersion()),
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(readBitcoinCodexVersion()),
   },
   plugins: [
     // vite-plugin-wasm embeds WASM as a data URL only when a plugin named
@@ -264,7 +264,7 @@ export default defineConfig({
         // Version-scoped so a new release gets a fresh precache namespace (see repository root VERSION).
         cacheId: workboxCacheId,
         cleanupOutdatedCaches: true,
-        // Default 2 MiB is too small for WASM bundles (bitboard_crypto ~2.2 MiB, bitboard_arkade ~6.1 MiB).
+        // Default 2 MiB is too small for WASM bundles (bitcoin_codex_crypto ~2.2 MiB, bitcoin_codex_arkade ~6.1 MiB).
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm}'],
         runtimeCaching: [],

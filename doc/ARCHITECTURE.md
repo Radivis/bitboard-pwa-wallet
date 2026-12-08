@@ -28,7 +28,7 @@ Encryption: AES-256-GCM + Argon2id (via argon2 Rust crate)
 Crypto primitives: BDK (Bitcoin) + LDK (Lightning) via WASM bindings
 Key generation: Web Crypto API (crypto.getRandomValues)
 Blockchain API: Esplora (light client sync for on-chain)
-Lightning node: raw `lightning` crate (rust-lightning) compiled to WASM via `bitboard-lightning` crate
+Lightning node: raw `lightning` crate (rust-lightning) compiled to WASM via `bitcoin-codex-lightning` crate
 Regtest E2E: [arkade-regtest](https://github.com/ArkLabsHQ/arkade-regtest) submodule (`regtest/`), Esplora `http://localhost:7030/api`, arkd `http://localhost:7070`
 Regtest / Signet / Testnet mode: Built-in via BDK configs
 
@@ -38,7 +38,7 @@ Regtest / Signet / Testnet mode: Built-in via BDK configs
 
 ### Wallet flow
 
-UI (React routes) → Zustand stores (`cryptoStore`, `walletStore`) → `getCryptoWorker()` (Comlink proxy on a page `MessagePort` whose other end the encryption worker handed to the child) → `crypto.worker.ts` → WASM `bitboard_crypto` (thread-local wallet state). The encryption worker keeps the secrets port. Sync and broadcast hit Esplora from inside WASM via `EsploraClient` and `WasmSleeper`. See [Workers and channels](#workers-and-channels).
+UI (React routes) → Zustand stores (`cryptoStore`, `walletStore`) → `getCryptoWorker()` (Comlink proxy on a page `MessagePort` whose other end the encryption worker handed to the child) → `crypto.worker.ts` → WASM `bitcoin_codex_crypto` (thread-local wallet state). The encryption worker keeps the secrets port. Sync and broadcast hit Esplora from inside WASM via `EsploraClient` and `WasmSleeper`. See [Workers and channels](#workers-and-channels).
 
 ### Persistence flow
 
@@ -151,7 +151,7 @@ Arkade, Bark, and Lightning also receive a main-thread DB callback, `setEncrypte
 
 ### Vite constraint
 
-The encryption worker’s module graph contains the four rail-worker URLs. The Arkade and Lightning bundles reach `encryption-factory.ts` through lifecycle and database imports. A `new Worker` of `encryption.worker.ts` in that factory is a cycle, and Vite rejects circular worker imports. The constructor stays in `encryption-worker-bootstrap.ts`, which only `main.tsx` imports. It is stored on the page under `Symbol.for('bitboard.encryptionWorkerConstructor')` because the dev server can load `encryption-factory` and `encryption-factory.ts` as two module instances. Both have to see the same constructor.
+The encryption worker’s module graph contains the four rail-worker URLs. The Arkade and Lightning bundles reach `encryption-factory.ts` through lifecycle and database imports. A `new Worker` of `encryption.worker.ts` in that factory is a cycle, and Vite rejects circular worker imports. The constructor stays in `encryption-worker-bootstrap.ts`, which only `main.tsx` imports. It is stored on the page under `Symbol.for('bitcoin-codex.encryptionWorkerConstructor')` because the dev server can load `encryption-factory` and `encryption-factory.ts` as two module instances. Both have to see the same constructor.
 
 ### Where the code lives
 
@@ -211,11 +211,11 @@ Test contracts: [doc/features/wallet-lifecycle.yaml](features/wallet-lifecycle.y
 
 ### Crypto (Rust) — layers
 
-The `crypto` crate is structured in three conceptual layers:
+The `bitcoin-codex-crypto` crate is structured in three conceptual layers:
 
 - **Pure / no I/O:** `mnemonic`, `descriptors`, `types`, `transaction`, `wallet`, and largely `lab_psbt`. Used only from `lib.rs` or internal tests. No network or host calls.
-- **I/O:** `esplora` (network via `EsploraClient`). Browser retry waits use `bitboard-wasm-sleep` through Esplora's default sleeper. These modules perform or facilitate out-of-process communication.
-- **WASM boundary / glue:** All public JS-facing API lives in `crypto/src/lib.rs` (mnemonic, descriptors, wallet create/load, sync, transaction build/sign, lab build/sign). `crypto/src/lab.rs` also exposes many `#[wasm_bindgen]` functions used by the lab worker (mining, tx build/sign, block effects, keypair, address validation). Key derivation (Argon2) is in the separate **bitboard-encryption** crate and used only by the encryption worker.
+- **I/O:** `esplora` (network via `EsploraClient`). Browser retry waits use `bitcoin-codex-wasm-sleep` through Esplora's default sleeper. These modules perform or facilitate out-of-process communication.
+- **WASM boundary / glue:** All public JS-facing API lives in `bitcoin-codex-crypto/src/lib.rs` (mnemonic, descriptors, wallet create/load, sync, transaction build/sign, lab build/sign). `bitcoin-codex-crypto/src/lab.rs` also exposes many `#[wasm_bindgen]` functions used by the lab worker (mining, tx build/sign, block effects, keypair, address validation). Key derivation (Argon2) is in the separate **bitcoin-codex-encryption** crate and used only by the encryption worker.
 
 Wallet state lives in **thread-local** `ACTIVE_WALLET` and related `RefCell`s in WASM; a single crypto worker holds one logical wallet. Lab-related descriptors are copied into `EXTERNAL_DESCRIPTOR_FOR_LAB` / `INTERNAL_DESCRIPTOR_FOR_LAB` when the wallet is created or loaded.
 
@@ -223,28 +223,28 @@ Wallet state lives in **thread-local** `ACTIVE_WALLET` and related `RefCell`s in
 
 **Context:** BDK’s default transaction build uses the wallet’s synced chain tip to set a **non-zero** `nLockTime`. That follows common “fee sniping” guidance: tying the spend to the current best height (or a derived lock time) is meant to make certain reorg-based games marginally less attractive.
 
-**Bitboard’s policy:** In `prepare_onchain_send` (`crypto/src/transaction.rs`), the app **overrides** that default with **`nLockTime = 0`** (via BDK’s `nlocktime(…::ZERO)` on the `TxBuilder`).
+**Bitcoin Codex’s policy:** In `prepare_onchain_send` (`bitcoin-codex-crypto/src/transaction.rs`), the app **overrides** that default with **`nLockTime = 0`** (via BDK’s `nlocktime(…::ZERO)` on the `TxBuilder`).
 
 **Why:** A non-zero lock time means acceptance by the network depends on the **view of chain height** at the moment a node checks whether the transaction is **final**. Any mismatch (sync height vs. the node that handles broadcast, or timing right after a block) can surface as a rejected broadcast (for example Bitcoin Core’s **RPC `sendrawtransaction` error -26, “non-final”**). `nLockTime = 0` is always final under standard finality rules, so broadcasts are **robust** across Esplora sync, PWA, and regtest/CI.
 
 **Trade-off:** We give up BDK’s **default** tip-based `nLockTime` and the extra bit of **theoretical** fee-sniping resistance that comes with it. For typical self-custody retail use, that is an intentional product choice: **reliable send** and predictable behavior matter more than that marginal effect. Wallets that always use `nLockTime = 0` are common for the same reason.
 
-**Scope:** This applies to **on-chain** sends built through `prepare_onchain_send` in the `crypto` crate. Lab and other code paths that build transactions separately are not automatically covered by this section; call sites should document their own lock-time policy if it differs.
+**Scope:** This applies to **on-chain** sends built through `prepare_onchain_send` in the `bitcoin-codex-crypto` crate. Lab and other code paths that build transactions separately are not automatically covered by this section; call sites should document their own lock-time policy if it differs.
 
 ### Workers
 
 Spawn, ports, and the secrets channel are described in [Workers and channels](#workers-and-channels). This section is what each worker runs.
 
 - **crypto-api** (`frontend/src/workers/crypto-api.ts`): Type-only; defines the `CryptoService` interface. Implementation is in `crypto.worker.ts`, which loads the WASM once and forwards every method to the WASM module. State lives **inside WASM** (thread-locals).
-- **lab.worker** (`frontend/src/workers/lab.worker.ts`): Own in-memory `LabState` (blocks, utxos, addresses, mempool, etc.). Loads the **same** WASM (`@/wasm-pkg/bitboard_crypto`) for `lab_*` functions (mine block, build/sign tx, block effects, keypair). It does **not** call the crypto worker; the **main thread** calls both workers when doing “wallet send in lab” (see `useSendMutations.ts` and lab-api’s `prepareLabWalletTransaction` / `addSignedTransactionToMempool`).
+- **lab.worker** (`frontend/src/workers/lab.worker.ts`): Own in-memory `LabState` (blocks, utxos, addresses, mempool, etc.). Loads the **same** WASM (`@/wasm-pkg/bitcoin_codex_crypto`) for `lab_*` functions (mine block, build/sign tx, block effects, keypair). It does **not** call the crypto worker; the **main thread** calls both workers when doing “wallet send in lab” (see `useSendMutations.ts` and lab-api’s `prepareLabWalletTransaction` / `addSignedTransactionToMempool`).
 
-**Crypto and lab each load their own copy of the wallet WASM.** The **encryption worker** loads only the WASM in `wasm-pkg/bitboard_encryption/` (Argon2id KDF) and performs AES-GCM encrypt/decrypt using Web Crypto in the worker. Derived encryption keys live in that worker. It has no wallet or Bitcoin code. Wallet-backed lab sends rely on the **crypto** worker’s loaded wallet. That wallet is loaded from **public** descriptors and is watch-only until a sign call installs keys from the mnemonic and removes them from the wallet before returning. Comlink passes only serializable data; lab state is sent in/out via `loadState` / `getStateSnapshot`; persistence is done on the main thread via `lab-factory.ts` and `getLabDatabase()`. Arkade and Bark load `bitboard_arkade` and `bitboard_bark`. The crypto worker also loads `bitboard_lightning`. The Lightning rail worker runs NWC from that worker and does not load that crate.
+**Crypto and lab each load their own copy of the wallet WASM.** The **encryption worker** loads only the WASM in `wasm-pkg/bitcoin_codex_encryption/` (Argon2id KDF) and performs AES-GCM encrypt/decrypt using Web Crypto in the worker. Derived encryption keys live in that worker. It has no wallet or Bitcoin code. Wallet-backed lab sends rely on the **crypto** worker’s loaded wallet. That wallet is loaded from **public** descriptors and is watch-only until a sign call installs keys from the mnemonic and removes them from the wallet before returning. Comlink passes only serializable data; lab state is sent in/out via `loadState` / `getStateSnapshot`; persistence is done on the main thread via `lab-factory.ts` and `getLabDatabase()`. Arkade and Bark load `bitcoin_codex_arkade` and `bitcoin_codex_bark`. The crypto worker also loads `bitcoin_codex_lightning`. The Lightning rail worker runs NWC from that worker and does not load that crate.
 
 ### Persistence
 
 - **DB:** `frontend/src/db`: `database.ts` / `lab-database.ts`, schema, Kysely, storage adapter (OPFS). The app uses **two** SQLite files in OPFS (`bitboard-wallet` and `bitboard-lab`), each opened via `kysely-wasqlite-worker`. Wallet metadata is in the `wallets` table; sensitive payload in `wallet_secrets` (encrypted).
 - **SQLite migrations:** All schema changes must go through **Kysely’s `Migrator`** (`frontend/src/db/migrations/`). Each database file has its own migration history in `schema_migrations` and a lock table `schema_migrations_lock` (required by Kysely). Add new migration modules under `frontend/src/db/migrations/wallet/` or `frontend/src/db/migrations/lab/` with an **ISO 8601 date-time prefix** in the filename (lexicographic order defines run order), register them in `wallet-migration-provider.ts` or `lab-migration-provider.ts`, and run them via `runWalletMigrations` / `runLabMigrations`. Do **not** ship ad-hoc DDL in `database.ts` or `lab-database.ts`. Do **not** edit migration files that have already been released; add a new forward migration instead. Wallet migrations typically omit `down` when rollback would be unsafe. **Wallet** migrations are retried a few times with a short delay (intermittent OPFS/worker errors); if they still fail, a JSON diagnostic is written to OPFS as `wallet-schema-migration-failure.json` (best effort) before the error propagates. **Lab** migrations use the same retry pattern but do not write that report (lab state can be reset).
-- **Encryption:** `encryption.ts` calls `getEncryptionWorker()` for the page-facing `EncryptionService` methods. The worker performs Argon2id KDF (WASM in `wasm-pkg/bitboard_encryption/`) and AES-GCM via Web Crypto. **Persistence depends only on the encryption worker** for key derivation and symmetric encrypt/decrypt. Payload decrypt for the rail workers uses the secrets channel. The flows that still bring plaintext to the main thread are listed in [SECURITY.md](SECURITY.md).
+- **Encryption:** `encryption.ts` calls `getEncryptionWorker()` for the page-facing `EncryptionService` methods. The worker performs Argon2id KDF (WASM in `wasm-pkg/bitcoin_codex_encryption/`) and AES-GCM via Web Crypto. **Persistence depends only on the encryption worker** for key derivation and symmetric encrypt/decrypt. Payload decrypt for the rail workers uses the secrets channel. The flows that still bring plaintext to the main thread are listed in [SECURITY.md](SECURITY.md).
 - **Sensitive data:** The mnemonic and the wallet payload live in `WalletSecrets`, in separate ciphertexts, encrypted at rest in `wallet_secrets`. After the `public-payload-descriptors` migration, descriptor strings in the payload are public (xpub with key origin and checksum). The mnemonic is what spends. Loading, syncing, switching, and drafting do not decrypt it. On-chain signing decrypts it in the crypto worker for that call and removes the keys from the wallet afterwards. Lab DB stores WIFs in `lab_addresses` (lab-only, not production keys). Secrets are not logged.
 
 ---
@@ -264,8 +264,8 @@ There is **no** module import from the encryption worker to a rail worker module
 
 ### Notable coupling
 
-- **Persistence → encryption worker:** The db layer uses `getEncryptionWorker()` from `encryption.ts` (`encryptData`, `sessionOpensCiphertext`, `unwrapNearZeroSessionSecret`). Key derivation and AES-GCM encrypt/decrypt run in the encryption worker (WASM Argon2 in `wasm-pkg/bitboard_encryption/` plus Web Crypto in the worker); it has no wallet or Bitcoin code. Generic `decryptData` is not on the page-facing worker API.
-- **Duplicate WASM load:** Two workers (crypto and lab) each instantiate `@/wasm-pkg/bitboard_crypto`. This is acceptable (separate processes, no shared mutable state) but should be kept in mind—there is no single shared WASM instance.
+- **Persistence → encryption worker:** The db layer uses `getEncryptionWorker()` from `encryption.ts` (`encryptData`, `sessionOpensCiphertext`, `unwrapNearZeroSessionSecret`). Key derivation and AES-GCM encrypt/decrypt run in the encryption worker (WASM Argon2 in `wasm-pkg/bitcoin_codex_encryption/` plus Web Crypto in the worker); it has no wallet or Bitcoin code. Generic `decryptData` is not on the page-facing worker API.
+- **Duplicate WASM load:** Two workers (crypto and lab) each instantiate `@/wasm-pkg/bitcoin_codex_crypto`. This is acceptable (separate processes, no shared mutable state) but should be kept in mind—there is no single shared WASM instance.
 - **Lab vs wallet types:** `lab-api` and `crypto-types` are separate; `TransactionDetails` (crypto) and lab’s tx details are different types. No circular type dependency; wallet and lab have separate type surfaces.
 
 ### Who may import whom

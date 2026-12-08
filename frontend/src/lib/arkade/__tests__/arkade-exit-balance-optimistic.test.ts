@@ -11,7 +11,7 @@ const walletId = 1
 const networkMode = 'mutinynet' as const
 const arkadeAccountId = 'conn-1'
 
-// Mirrors docs/arkade-bitboard-wallet-model.md — unilateral vs collaborative exit balance timing.
+// Mirrors docs/arkade-bitcoin-codex-model.md — unilateral vs collaborative exit balance timing.
 describe('arkade-exit-balance-optimistic', () => {
   it('tracks unilateral exit in progress and reduces spendable totals at tag', () => {
     const queryClient = new QueryClient()

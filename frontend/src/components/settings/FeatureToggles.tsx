@@ -184,7 +184,7 @@ export function FeatureToggles() {
       <InfomodeWrapper
         infoId="settings-feature-segwit-addresses"
         infoTitle="SegWit addresses"
-        infoText="Taproot (BIP86) is the default and works well for most users. Turn this on only if you need to choose native SegWit (BIP84) for new receives or to see Taproot vs SegWit labels in the app. When off, Bitboard keeps the experience Taproot-first and hides address-type choices."
+        infoText="Taproot (BIP86) is the default and works well for most users. Turn this on only if you need to choose native SegWit (BIP84) for new receives or to see Taproot vs SegWit labels in the app. When off, Bitcoin Codex keeps the experience Taproot-first and hides address-type choices."
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">

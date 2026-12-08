@@ -33,7 +33,7 @@ For where to place new routes, components, hooks, and domain logic, see [Fronten
 ### Prerequisites
 
 - **Node.js** 24+ and **npm** (`package.json` `engines`)
-- For **`npm run build`** (production bundle): **Rust** toolchain, **`wasm-pack`**, and the sibling crates under `../crypto`, `../bitboard-encryption`, and `../bitboard-lightning` (the `build` script runs `build:wasm` before `tsc` and `vite build`)
+- For **`npm run build`** (production bundle): **Rust** toolchain, **`wasm-pack`**, and the sibling crates under `../crypto`, `../bitcoin-codex-encryption`, and `../bitcoin-codex-lightning` (the `build` script runs `build:wasm` before `tsc` and `vite build`)
 
 ### Getting Started
 
@@ -98,7 +98,7 @@ This repo includes an **optional** Playwright flow that hits public Testnet Espl
 1. Create `.env.testnet` in `frontend/` **or** at the **repo root** (both gitignored) with:
 
    - `E2E_TESTNET_SEED` — space-separated 12-word mnemonic
-   - `E2E_TESTNET_APP_PASSWORD` — Bitboard app password for first-run setup
+   - `E2E_TESTNET_APP_PASSWORD` — Bitcoin Codex app password for first-run setup
 
 2. Fund that wallet on testnet.
 3. Run from `frontend/`:

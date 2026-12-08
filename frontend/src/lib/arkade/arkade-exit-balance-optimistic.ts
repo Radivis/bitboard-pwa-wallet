@@ -1,7 +1,7 @@
 /**
  * Optimistic Arkade balance updates while exit RPCs run.
  *
- * Unilateral vs collaborative paths differ — see `docs/arkade-bitboard-wallet-model.md`
+ * Unilateral vs collaborative paths differ — see `docs/arkade-bitcoin-codex-model.md`
  * (Unilateral vs collaborative exit balance timing).
  *
  * - **Unilateral:** bump `unilateralExitInProgressSats` and reduce net spendable fields at

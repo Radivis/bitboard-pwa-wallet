@@ -130,7 +130,7 @@ features = ["time"]
 optional = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-bitboard-wasm-sleep = { path = "../../bitboard-wasm-sleep" }
+bitcoin-codex-wasm-sleep = { path = "../../bitcoin-codex-wasm-sleep" }
 
 [dev-dependencies.electrsd]
 version = "0.33.0"

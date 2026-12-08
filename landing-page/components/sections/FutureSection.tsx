@@ -14,7 +14,7 @@ export function FutureSection() {
           },
           {
             title: 'Integrated Lightning',
-            desc: 'Run your own Lightning node in Bitboard rather than connecting to one via NWC. No more dependency on external Lightning wallets.',
+            desc: 'Run your own Lightning node in Bitcoin Codex rather than connecting to one via NWC. No more dependency on external Lightning wallets.',
             icon: Activity,
           },
           {

@@ -36,7 +36,7 @@ function getNpmLockfileRootPackageVersions(lockfilePath, npmPackageName) {
 
 function getWorkspaceCrateVersionsFromCargoLock() {
   const cargoLockContents = fs.readFileSync(path.join(repositoryRoot, 'Cargo.lock'), 'utf8')
-  const workspaceCrateNames = ['bitboard-crypto', 'bitboard-encryption', 'bitboard-lightning']
+  const workspaceCrateNames = ['bitcoin-codex-crypto', 'bitcoin-codex-encryption', 'bitcoin-codex-lightning']
   const versionByCrateName = {}
   for (const crateName of workspaceCrateNames) {
     const crateEntryPattern = new RegExp(

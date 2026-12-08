@@ -11,7 +11,7 @@ export const article: LibraryArticle = {
       <ArticleSection title="In a Nutshell">
         <p>
           The <strong>Alby browser extension</strong> adds Lightning and NWC to Chrome, Firefox, and
-          other browsers. If you work at a desktop, you can connect Bitboard to your Alby wallet
+          other browsers. If you work at a desktop, you can connect Bitcoin Codex to your Alby wallet
           without switching to a mobile app. For Lightning basics, see{' '}
           <ArticleLink slug="the-lightning-network">The Lightning network</ArticleLink>.
         </p>
@@ -39,10 +39,10 @@ export const article: LibraryArticle = {
             Copy the <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI into the NWC
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI into the NWC
             connection field.
           </li>
-          <li>Save. Bitboard can now request payments through your Alby wallet.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Alby wallet.</li>
         </ol>
       </ArticleSection>
 

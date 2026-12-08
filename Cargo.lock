@@ -112,8 +112,8 @@ dependencies = [
  "backon",
  "base64 0.22.1",
  "bech32",
- "bitboard-wasm-sleep",
  "bitcoin",
+ "bitcoin-codex-wasm-sleep",
  "futures",
  "futures-util",
  "getrandom 0.2.17",
@@ -502,7 +502,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7"
 
 [[package]]
-name = "bitboard-arkade"
+name = "bitcoin"
+version = "0.32.102"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bb0ce8bd5baaa0d303a19915a6d93afed161f528654e42da2a7a97d05c59499a"
+dependencies = [
+ "base58ck",
+ "base64 0.21.7",
+ "bech32",
+ "bitcoin-io",
+ "bitcoin-units",
+ "bitcoin_hashes",
+ "hex-conservative 0.2.3",
+ "hex_lit",
+ "secp256k1 0.29.100",
+ "serde",
+]
+
+[[package]]
+name = "bitcoin-codex-arkade"
 version = "0.4.0"
 dependencies = [
  "ark-bdk-wallet",
@@ -511,8 +529,8 @@ dependencies = [
  "ark-delegator",
  "ark-fees",
  "bip39",
- "bitboard-wasm-sleep",
  "bitcoin",
+ "bitcoin-codex-wasm-sleep",
  "console_error_panic_hook",
  "esplora-client",
  "getrandom 0.2.17",
@@ -531,7 +549,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "bitboard-crypto"
+name = "bitcoin-codex-crypto"
 version = "0.4.0"
 dependencies = [
  "assert_matches",
@@ -557,7 +575,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "bitboard-encryption"
+name = "bitcoin-codex-encryption"
 version = "0.4.0"
 dependencies = [
  "argon2",
@@ -573,7 +591,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "bitboard-lightning"
+name = "bitcoin-codex-lightning"
 version = "0.4.0"
 dependencies = [
  "bitcoin",
@@ -586,30 +604,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "bitboard-wasm-sleep"
+name = "bitcoin-codex-wasm-sleep"
 version = "0.4.0"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
  "wasm-bindgen-futures",
-]
-
-[[package]]
-name = "bitcoin"
-version = "0.32.102"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb0ce8bd5baaa0d303a19915a6d93afed161f528654e42da2a7a97d05c59499a"
-dependencies = [
- "base58ck",
- "base64 0.21.7",
- "bech32",
- "bitcoin-io",
- "bitcoin-units",
- "bitcoin_hashes",
- "hex-conservative 0.2.3",
- "hex_lit",
- "secp256k1 0.29.100",
- "serde",
 ]
 
 [[package]]
@@ -1114,8 +1114,8 @@ dependencies = [
 name = "esplora-client"
 version = "0.12.3"
 dependencies = [
- "bitboard-wasm-sleep",
  "bitcoin",
+ "bitcoin-codex-wasm-sleep",
  "hex-conservative 0.2.3",
  "log",
  "reqwest",

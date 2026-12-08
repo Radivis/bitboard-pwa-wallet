@@ -56,7 +56,7 @@ import {
 } from '@/lib/bark/e2e/bark-regtest-env'
 import { readRegtestRecordEnvelopeForE2e } from '@/lib/bark/e2e/read-regtest-record-envelope-for-e2e'
 import { holdBarkEnvelopeUntilCompanionIsStored } from '@/lib/bark/hold-bark-envelope-until-companion-is-stored'
-import { loadBitboardBarkWasm, type BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import { loadBitcoinCodexBarkWasm, type BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import {
   assertBarkRecordEnvelopeWithinSizeLimit,
   isBarkReceiveKeyIndex,
@@ -111,7 +111,7 @@ import {
 } from '@/workers/bark-worker-metadata'
 import type { SecretsChannelService } from '@/workers/secrets-channel-types'
 
-let barkWasmModule: BitboardBarkWasm | null = null
+let barkWasmModule: BitcoinCodexBarkWasm | null = null
 let wasmInitError: string | null = null
 let secretsProxy: Remote<SecretsChannelService> | null = null
 let encryptedWalletSecretsHost:
@@ -139,7 +139,7 @@ function rethrowBarkError(err: unknown): never {
   throw new Error(message)
 }
 
-function installLoadedBarkWasm(wasm: BitboardBarkWasm): BitboardBarkWasm {
+function installLoadedBarkWasm(wasm: BitcoinCodexBarkWasm): BitcoinCodexBarkWasm {
   barkWasmModule = wasm
   wasm.bark_set_durable_record_flush_hook(
     durableCheckpointFlush((recordEnvelope) => flushDurableCheckpoint(recordEnvelope)),
@@ -147,19 +147,19 @@ function installLoadedBarkWasm(wasm: BitboardBarkWasm): BitboardBarkWasm {
   return wasm
 }
 
-async function getBarkWasm(): Promise<BitboardBarkWasm> {
+async function getBarkWasm(): Promise<BitcoinCodexBarkWasm> {
   if (wasmInitError) {
     throw new Error(`WASM init failed: ${wasmInitError}`)
   }
   if (!barkWasmModule) {
-    installLoadedBarkWasm(await loadBitboardBarkWasm())
+    installLoadedBarkWasm(await loadBitcoinCodexBarkWasm())
   }
-  return barkWasmModule as BitboardBarkWasm
+  return barkWasmModule as BitcoinCodexBarkWasm
 }
 
 async function initWasm() {
   try {
-    installLoadedBarkWasm(await loadBitboardBarkWasm())
+    installLoadedBarkWasm(await loadBitcoinCodexBarkWasm())
     console.info('[bark.worker] WASM module loaded successfully')
   } catch (err) {
     wasmInitError = err instanceof Error ? err.message : String(err)
@@ -263,7 +263,7 @@ async function closeSessionImpl(): Promise<void> {
 }
 
 async function openBarkWalletFingerprint(
-  wasmModule: BitboardBarkWasm,
+  wasmModule: BitcoinCodexBarkWasm,
   mnemonic: string,
   network: BarkRailNetwork,
   recordEnvelope: string,
@@ -276,7 +276,7 @@ async function openBarkWalletFingerprint(
   if (!isE2eBarkRegtestControlEnabled()) {
     throw new Error('Bark regtest is not enabled')
   }
-  const wasmWithRegtest = wasmModule as BitboardBarkWasm & {
+  const wasmWithRegtest = wasmModule as BitcoinCodexBarkWasm & {
     bark_open_regtest_session: (
       mnemonic: string,
       recordEnvelope: string,
@@ -418,7 +418,7 @@ async function syncImpl(): Promise<BarkSyncResult> {
 }
 
 async function mergeExitChainNoticeAfterSync(
-  wasmModule: BitboardBarkWasm,
+  wasmModule: BitcoinCodexBarkWasm,
   walletId: number,
 ): Promise<{
   nextRefresh: BarkNextRefreshSchedule | null
@@ -442,7 +442,7 @@ async function mergeExitChainNoticeAfterSync(
 }
 
 async function backfilledExitChainNotices(
-  wasmModule: BitboardBarkWasm,
+  wasmModule: BitcoinCodexBarkWasm,
   stored: readonly BarkExitNodeSweepVtxoItem[],
 ): Promise<BarkExitNodeSweepVtxoItem[]> {
   const vtxoIds = vtxoIdsMissingSpentOutput(stored)

@@ -1,12 +1,12 @@
 # Descriptor wallet switching
 
-Bitboard stores many **descriptor wallets** per Bitboard wallet (`wallet_id`): one row per `(network, addressType, accountId)` triple in the encrypted `wallet_secrets` payload. At runtime **one** BDK wallet is loaded in the crypto WASM worker at a time.
+Bitcoin Codex stores many **descriptor wallets** per Bitcoin Codex wallet (`wallet_id`): one row per `(network, addressType, accountId)` triple in the encrypted `wallet_secrets` payload. At runtime **one** BDK wallet is loaded in the crypto WASM worker at a time.
 
 The Arkade bumper is BIP84 account 0 — the same HD account as the SegWit-0 row. Arkade hydrates that row on session open. When SegWit-0 is the loaded crypto wallet, crypto is the only writer of that changeset. When Taproot (or any other triple) is loaded, Arkade may persist SegWit-0 after a bumper wallet-wide sync (`createDescriptorWalletRowIfMissing` / `create_wallet_without_activating` so the crypto slot is not replaced). Dual in-memory BDKs remain until [crypto-owned descriptor spends](future/crypto-owned-descriptor-spends.md).
 
 Switching network from the header network drawer, or address type in Settings, means: persist the outgoing descriptor wallet’s BDK **changeset**, load the target descriptor wallet into WASM, update session/UI state, and (on live networks) refresh the dashboard from BDK and sync with Esplora.
 
-For how on-chain balance/history and stale indicators work after a switch, see [`onchain-bitboard-wallet-model.md`](onchain-bitboard-wallet-model.md).
+For how on-chain balance/history and stale indicators work after a switch, see [`onchain-bitcoin-codex-model.md`](onchain-bitcoin-codex-model.md).
 
 For post-sync anchor+chain reconcile (why dashboard sync is not “just call `bdk_esplora::sync`”), see [`esplora-bdk-anchor-reconcile.md`](esplora-bdk-anchor-reconcile.md).
 
@@ -189,7 +189,7 @@ First load after password entry uses [`orchestrateBootstrapUnlock` / `orchestrat
 Public Signet and Mutinynet both use the signet genesis block and both map to BDK `Network::Signet`. Their descriptors are identical (coin type 1), so BDK cannot tell their histories apart, and a changeset from one network can load under the other label without any error. The app tells them apart by **block height**: Mutinynet is far above `SIGNET_MUTINYNET_HEIGHT_BOUNDARY` (`1_000_000`), public Signet far below. The constant is defined twice, once per language, and each definition names the other location:
 
 - TypeScript: [`signet-mutinynet-chain-classifier.ts`](../frontend/src/lib/wallet/signet-mutinynet-chain-classifier.ts)
-- Rust: [`esplora_network_identity.rs`](../crypto/src/esplora_network_identity.rs)
+- Rust: [`esplora_network_identity.rs`](../bitcoin-codex-crypto/src/esplora_network_identity.rs)
 
 ### Chain repair migration (`signet-mutinynet-chain-repair`)
 
@@ -237,8 +237,8 @@ A one-block reorg of the newest anchor is still accepted, because the older save
 | Unlock bootstrap query | [`useActiveWalletLoadQuery.ts`](../frontend/src/hooks/useActiveWalletLoadQuery.ts) |
 | Signet / Mutinynet changeset classifier | [`signet-mutinynet-chain-classifier.ts`](../frontend/src/lib/wallet/signet-mutinynet-chain-classifier.ts) |
 | Signet / Mutinynet repair migration | [`signet-network-split-migration.ts`](../frontend/src/lib/wallet/signet-network-split-migration.ts) — `dropDescriptorWalletsContradictingTheirNetwork` |
-| Esplora network identity check | [`esplora_network_identity.rs`](../crypto/src/esplora_network_identity.rs) |
-| Fork-at-genesis guard | [`sync.rs`](../crypto/src/sync.rs) — `apply_update` |
+| Esplora network identity check | [`esplora_network_identity.rs`](../bitcoin-codex-crypto/src/esplora_network_identity.rs) |
+| Fork-at-genesis guard | [`sync.rs`](../bitcoin-codex-crypto/src/sync.rs) — `apply_update` |
 
 ## Error contracts (live switch)
 

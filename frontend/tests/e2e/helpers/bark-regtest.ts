@@ -9,7 +9,7 @@ import { goToWalletTab } from './wallet-nav'
 const execFileAsync = promisify(execFile)
 
 const CAPTAIND_REGTEST_CONTAINER =
-  process.env.CAPTAIND_REGTEST_CONTAINER ?? 'bitboard-regtest-captaind'
+  process.env.CAPTAIND_REGTEST_CONTAINER ?? 'bitcoin-codex-regtest-captaind'
 
 /** Blocks a board tx needs before captaind counts it spendable. */
 export const BARK_REGTEST_BOARD_CONFIRMATIONS = 3

@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge'
 
 /**
  * Placeholder card for the in-browser LDK Lightning node.
- * The underlying WASM PoC (bitboard-lightning crate) exists and compiles,
+ * The underlying WASM PoC (bitcoin-codex-lightning crate) exists and compiles,
  * but the feature is not yet user-facing. See the LDK Lightning Node
  * Roadmap in .cursor/architecture/plans/ for the full implementation plan.
  */

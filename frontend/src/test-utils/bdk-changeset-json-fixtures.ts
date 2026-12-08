@@ -1,5 +1,5 @@
 /**
- * Minimal BDK changeset JSON in the shape `crypto/tests/changeset_json_contract_tests.rs`
+ * Minimal BDK changeset JSON in the shape `bitcoin-codex-crypto/tests/changeset_json_contract_tests.rs`
  * pins: `local_chain.blocks` and `tx_graph.anchors`.
  */
 

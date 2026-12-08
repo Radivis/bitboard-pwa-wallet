@@ -1,6 +1,6 @@
 # Design
 
-This is the visual contract for the Bitboard redesign. It records which component to use and how color, type, and shape are chosen. Screen behavior stays in `doc/`. Implementation notes stay next to the code.
+This is the visual contract for the Bitcoin Codex redesign. It records which component to use and how color, type, and shape are chosen. Screen behavior stays in `doc/`. Implementation notes stay next to the code.
 
 The interface is not finished. The components below are the set to build from.
 

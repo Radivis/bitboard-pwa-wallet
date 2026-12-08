@@ -3,11 +3,11 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { readBitboardWalletVersion } from '../frontend/common/bitboard-wallet-version';
+import { readBitcoinCodexVersion } from '../frontend/common/bitcoin-codex-version';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
-const walletAppVersion = readBitboardWalletVersion();
+const walletAppVersion = readBitcoinCodexVersion();
 
 /** React packages from this app only — shared TSX under ../frontend/ must not resolve react from there. */
 const reactRoot = path.resolve(projectRoot, 'node_modules/react')

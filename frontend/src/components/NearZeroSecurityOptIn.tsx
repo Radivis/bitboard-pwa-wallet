@@ -48,7 +48,7 @@ export function NearZeroSecurityOptIn({ onSessionStarted }: NearZeroSecurityOptI
           <div className="min-w-0 space-y-2">
             <p className="design-type-emphasis">Near-zero security mode</p>
             <p className="design-type-regular">
-              Bitboard will generate a random secret and store it in this browser&apos;s database
+              Bitcoin Codex will generate a random secret and store it in this browser&apos;s database
               wrapped with a <span className="design-type-emphasis">fixed passphrase that is published in the
               source code</span>. Anyone who can read your stored data can decrypt your wallets—this
               is only slightly better than plaintext. Use this only to try the app; set a real

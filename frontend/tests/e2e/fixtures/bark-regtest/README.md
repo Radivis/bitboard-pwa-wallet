@@ -7,7 +7,7 @@ Local captaind on the existing arkade-regtest chain. Arkade-only start does not 
 | Image | `docker.io/secondark/captaind:0.8.0` |
 | Public RPC | `http://localhost:3535` |
 | Esplora | `http://localhost:7030/api` |
-| Container | `bitboard-regtest-captaind` |
+| Container | `bitcoin-codex-regtest-captaind` |
 | Default config | `docker/captaind/captaind.toml` |
 | Exit config | `docker/captaind/captaind.exit.toml` (`vtxo_exit_delta = 6`) |
 | Refresh config | `docker/captaind/captaind.refresh.toml` (`vtxo_lifetime = 20`) |
@@ -31,7 +31,7 @@ npm run test:e2e:bark-refresh-regtest
 
 `test:e2e:bark-regtest` writes `frontend/test-results/bark-boarded-fixture.json` after two spendable VTXOs. The offboard, spent-input, and claim Rust tests load that file. The rejected-board and past-gap recovery tests do not.
 
-From `bitboard-bark/`, against a default-config stack that is already up:
+From `bitcoin-codex-bark/`, against a default-config stack that is already up:
 
 ```bash
 BARK_REGTEST_RUN=1 cargo test --features regtest-support --test sync_while_server_stopped_regtest -- --ignored --test-threads=1

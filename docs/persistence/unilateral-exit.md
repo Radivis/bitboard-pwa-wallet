@@ -2,7 +2,7 @@
 
 Durable state for unilateral exit lives in **encrypted `sdkPersistenceJson`**. Abort and `CLEAR_JOB` only clear the **frontend job** bundle. WASM materials, VTXO exit records, pending deductions, and on-chain broadcasts survive abort (`ARK-EXIT-23`).
 
-Protocol and orchestration: [unilateral-exit.md](../unilateral-exit.md). Arkade envelope overview: [arkade.md](arkade.md). Wallet-model balance timing: [arkade-bitboard-wallet-model.md](../arkade-bitboard-wallet-model.md).
+Protocol and orchestration: [unilateral-exit.md](../unilateral-exit.md). Arkade envelope overview: [arkade.md](arkade.md). Wallet-model balance timing: [arkade-bitcoin-codex-model.md](../arkade-bitcoin-codex-model.md).
 
 ```mermaid
 flowchart TB
@@ -38,14 +38,14 @@ Memory caches are keyed by `walletId:networkMode:arkadeAccountId` (`arkadeWallet
 
 ## WASM / encrypted `sdkPersistenceJson`
 
-Flushed through the Arkade save lifecycle into `StoredArkadeAccount.sdkPersistenceJson`. Types: [`bitboard-arkade/src/persistence.rs`](../../bitboard-arkade/src/persistence.rs). Materials encode/decode: [`unilateral_exit_materials.rs`](../../bitboard-arkade/src/unilateral_exit_materials.rs). Frontend bundle I/O: [`unilateral-exit-frontend-sdk-persistence.ts`](../../frontend/src/lib/wallet/lifecycle/unilateral-exit-frontend-sdk-persistence.ts).
+Flushed through the Arkade save lifecycle into `StoredArkadeAccount.sdkPersistenceJson`. Types: [`bitcoin-codex-arkade/src/persistence.rs`](../../bitcoin-codex-arkade/src/persistence.rs). Materials encode/decode: [`unilateral_exit_materials.rs`](../../bitcoin-codex-arkade/src/unilateral_exit_materials.rs). Frontend bundle I/O: [`unilateral-exit-frontend-sdk-persistence.ts`](../../frontend/src/lib/wallet/lifecycle/unilateral-exit-frontend-sdk-persistence.ts).
 
-**Envelope version:** `BITBOARD_ARKADE_PERSISTENCE_VERSION = 12`. `parse_import` accepts 3–12. Published 0.3.3 wallets used v3; missing fields default (`unilateral_exit_frontend` is `None`, `host_tx_observations` is empty, `vtxo_exit_records` is empty, `autonomous_mode` is false). When `unilateral_exit_frontend` is `None`, a one-shot overlay reads leftover SQLite `settings` rows. On open / first Esplora probe, empty `vtxo_exit_records` heal from a published v3 blob: leftover pending unilateral deductions become `tagged`, snapshot `is_unrolled && !is_spent` rows become `unrolled`. Intermediate phases are not reconstructed (v3 had no host-tx observations). Leftover 0.3.4-dev `unilateral_exit_watches` JSON keys are ignored (never published; not healed into records). v11 `unilateral_exit_materials_by_leaf_tx` keys still import via serde alias.
+**Envelope version:** `BITCOIN_CODEX_PERSISTENCE_VERSION = 12`. `parse_import` accepts 3–12. Published 0.3.3 wallets used v3; missing fields default (`unilateral_exit_frontend` is `None`, `host_tx_observations` is empty, `vtxo_exit_records` is empty, `autonomous_mode` is false). When `unilateral_exit_frontend` is `None`, a one-shot overlay reads leftover SQLite `settings` rows. On open / first Esplora probe, empty `vtxo_exit_records` heal from a published v3 blob: leftover pending unilateral deductions become `tagged`, snapshot `is_unrolled && !is_spent` rows become `unrolled`. Intermediate phases are not reconstructed (v3 had no host-tx observations). Leftover 0.3.4-dev `unilateral_exit_watches` JSON keys are ignored (never published; not healed into records). v11 `unilateral_exit_materials_by_leaf_tx` keys still import via serde alias.
 
 | Version | What landed |
 |---------|-------------|
 | 8 | Last write before VTXO records. Import yields empty `host_tx_observations` and empty `vtxo_exit_records`. |
-| 9 | Records + observations fields exist on the type. Never a published Bitboard write. v3-style heal still applies if those maps are empty. |
+| 9 | Records + observations fields exist on the type. Never a published Bitcoin Codex write. v3-style heal still applies if those maps are empty. |
 | 10 | 0.3.4-dev write era still had `unilateral_exit_watches`. That key is ignored on import (never published). |
 | 11 | Adds `funding_lost`. Records are the pipeline source of truth. Leftover `unilateral_exit_watches` JSON keys are ignored. |
 | 12 | Current write. Renames materials map to `unilateral_exit_materials_by_host_tx` (v11 `…_by_leaf_tx` still imports). |
@@ -59,7 +59,7 @@ Flushed through the Arkade save lifecycle into `StoredArkadeAccount.sdkPersisten
 | `vtxo_exit_records` | `WalletDbSnapshot` | Per-outpoint exit pipeline (`ARK-EXIT-27`); spend-lock (pipeline ∪ `funding_lost`) for send/collab/renew/delegate; recover/migrate use pipeline membership only |
 | `host_tx_observations` | `WalletDbSnapshot` | Per virtual host txid: broadcast attempt, Esplora relay/confirmations, never-seen probe budget (`ARK-EXIT-28`) |
 | `cached_operator_info` | `WalletDbSnapshot` | Last `getInfo` snapshot for autonomous mode |
-| `autonomous_mode` | `BitboardArkadePersistence` | Per-ASP trust posture; default false; session open skips operator RPC when true |
+| `autonomous_mode` | `BitcoinCodexPersistence` | Per-ASP trust posture; default false; session open skips operator RPC when true |
 | `unilateral_exit_frontend` | `WalletDbSnapshot` | Frontend job bookmark, automation prefs, last failure |
 
 ### Materials (`UnilateralExitMaterialsRecord`)
@@ -94,7 +94,7 @@ Keyed by `"{txid}:{vout}"` on `WalletDbSnapshot` (same layer as observations, so
 
 ### Pending deductions
 
-Collaborative pending deductions are unchanged. Unilateral pending rows are no longer written independently at proceed; they are a derived mirror of records in `tagged`…`host_confirmed` (or unused for in-progress union). After local `is_unrolled`, the same sats are already out of gross spendable via the **exiting** sub-bucket. See the wallet-model [balance timing table](../arkade-bitboard-wallet-model.md#unilateral-vs-collaborative-exit-balance-timing).
+Collaborative pending deductions are unchanged. Unilateral pending rows are no longer written independently at proceed; they are a derived mirror of records in `tagged`…`host_confirmed` (or unused for in-progress union). After local `is_unrolled`, the same sats are already out of gross spendable via the **exiting** sub-bucket. See the wallet-model [balance timing table](../arkade-bitcoin-codex-model.md#unilateral-vs-collaborative-exit-balance-timing).
 
 ### Frontend bundle (`UnilateralExitFrontendPersistence`)
 

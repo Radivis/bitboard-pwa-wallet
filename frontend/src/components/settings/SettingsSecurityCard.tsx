@@ -27,7 +27,7 @@ export function SettingsSecurityCard({
     <InfomodeWrapper
       infoId="settings-security-card"
       infoTitle="Security"
-      infoText="Change the Bitboard app password that encrypts all wallets on this device. With a normal password you will need your current password; if you still use near-zero security mode, use Set a real password instead. All stored secrets are re-encrypted in one atomic step so your data never sits half-updated."
+      infoText="Change the Bitcoin Codex app password that encrypts all wallets on this device. With a normal password you will need your current password; if you still use near-zero security mode, use Set a real password instead. All stored secrets are re-encrypted in one atomic step so your data never sits half-updated."
       className="rounded-xl"
     >
       <DesignCard

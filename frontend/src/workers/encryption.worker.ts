@@ -21,11 +21,11 @@ const IV_LENGTH_BYTES = 12
 /** CI params are allowed only outside production builds. */
 const USE_CI_PARAMS = resolveArgon2CiParamsOrThrow()
 
-let encryptionWasmModule: typeof import('@/wasm-pkg/bitboard_encryption/bitboard_encryption') | null = null
+let encryptionWasmModule: typeof import('@/wasm-pkg/bitcoin_codex_encryption/bitcoin_codex_encryption') | null = null
 
 async function getWasm() {
   if (!encryptionWasmModule) {
-    encryptionWasmModule = await import('@/wasm-pkg/bitboard_encryption/bitboard_encryption')
+    encryptionWasmModule = await import('@/wasm-pkg/bitcoin_codex_encryption/bitcoin_codex_encryption')
   }
   return encryptionWasmModule
 }

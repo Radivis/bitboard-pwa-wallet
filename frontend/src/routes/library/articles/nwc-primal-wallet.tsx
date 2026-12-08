@@ -12,7 +12,7 @@ export const article: LibraryArticle = {
         <p>
           <strong>Primal</strong> is a Nostr-focused app with built-in wallet features. If you
           already use Nostr for social posts and zaps, Primal is a natural place to manage Lightning
-          and export an NWC connection for Bitboard. For Lightning basics, see{' '}
+          and export an NWC connection for Bitcoin Codex. For Lightning basics, see{' '}
           <ArticleLink slug="the-lightning-network">The Lightning network</ArticleLink>.
         </p>
       </ArticleSection>
@@ -40,9 +40,9 @@ export const article: LibraryArticle = {
             <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI.
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI.
           </li>
-          <li>Save. Bitboard can now request payments through your Primal wallet.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Primal wallet.</li>
         </ol>
       </ArticleSection>
 

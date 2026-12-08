@@ -1,11 +1,11 @@
 # Unilateral exit
 
-Developer handbook for Arkade unilateral exit in Bitboard. Lead with invariants that are easy to break; then the XState family (job host plus VTXO children) and what one WASM proceed step actually does.
+Developer handbook for Arkade unilateral exit in Bitcoin Codex. Lead with invariants that are easy to break; then the XState family (job host plus VTXO children) and what one WASM proceed step actually does.
 
 Related:
 
 - Persistence (WASM envelope + Zustand job/prefs/failure): [persistence/unilateral-exit.md](persistence/unilateral-exit.md)
-- Balance buckets and exit-line timing: [arkade-bitboard-wallet-model.md](arkade-bitboard-wallet-model.md)
+- Balance buckets and exit-line timing: [arkade-bitcoin-codex-model.md](arkade-bitcoin-codex-model.md)
 - Historical design notes (shipped): [unilateral-exit-vtxo-lifecycle-refactor.md](archive/unilateral-exit-vtxo-lifecycle-refactor.md)
 - Agent ownership rules: [`.cursor/rules/unilateral-exit-xstate.mdc`](../.cursor/rules/unilateral-exit-xstate.mdc)
 - Historic Mutinynet false-confirmation investigation (resolved; methodology is not current): [archive/unilateral-exit-false-confirmation-rca.md](archive/unilateral-exit-false-confirmation-rca.md)
@@ -50,18 +50,18 @@ Unroll can run while the Ark Service Provider (ASP) is reachable **or** while it
 
 - **Prefetch (sync time, not unroll time).** Operator sync stores per-host-tx materials in `unilateral_exit_materials_by_host_tx` (`ARK-EXIT-07`): VTXO chain topology plus virtual PSBTs. Unroll and complete build from that snapshot plus Esplora — never from live ASP indexer/batch APIs (`ARK-EXIT-06`).
 - **Esplora is always required.** Broadcast, confirmation depth, and reorg detection go through Esplora. There is no “ASP-only” unroll path. Finalize also fetches **commitment** transaction bodies from Esplora so tree PSBTs can fill `witness_utxo`. That fetch list is the union of the VTXO record’s `commitment_txids` and `chain_json` links with `type=commitment`, **restricted to txids a virtual unroll tx spends** (`ARK-EXIT-36`). The VTXO list alone can omit a parent the tree still spends; fetching unspent historical commitments stalls proceed when Esplora has no `/raw`.
-- **Autonomous mode** is a persisted per-ASP trust posture (`ARK-AUTO-01`): do not contact or ingest this operator until the user explicitly leaves. It reuses `cached_operator_info` and blocks non-exit Arkade RPCs (`ARK-EXIT-10`). Session open with the flag set uses `connect_with_cached_info` (no `getInfo`). Unilateral exit itself is still snapshot + Esplora in both modes. Implementation: [`bitboard-arkade/src/session/autonomous.rs`](../bitboard-arkade/src/session/autonomous.rs). Snapshot unroll/complete helpers live in [`snapshot_ops.rs`](../bitboard-arkade/src/session/unilateral_exit/snapshot_ops.rs).
+- **Autonomous mode** is a persisted per-ASP trust posture (`ARK-AUTO-01`): do not contact or ingest this operator until the user explicitly leaves. It reuses `cached_operator_info` and blocks non-exit Arkade RPCs (`ARK-EXIT-10`). Session open with the flag set uses `connect_with_cached_info` (no `getInfo`). Unilateral exit itself is still snapshot + Esplora in both modes. Implementation: [`bitcoin-codex-arkade/src/session/autonomous.rs`](../bitcoin-codex-arkade/src/session/autonomous.rs). Snapshot unroll/complete helpers live in [`snapshot_ops.rs`](../bitcoin-codex-arkade/src/session/unilateral_exit/snapshot_ops.rs).
 - **Background operator sync stays on during an exit job.** Unroll can take a long time and must not freeze boarding, collab, or other dashboard work. Users may also test exits while the ASP is still online. Dashboard poll skips ASP contact only while autonomous mode is active. Proceed/complete themselves still flush-only (no post-op operator sync).
 
 ### Do not coordinate with the ASP during unroll or complete
 
 Communicating with the ASP during unilateral exit does not advance the chain and is a race surface (indexer lag, sweep, checkpoint). Unroll and complete are **Esplora + local materials only**, regardless of autonomous mode.
 
-Vendored ark-client still has a live `build_unilateral_exit_branch` that talks to the Ark server; Bitboard must not call it on proceed/progress/complete. Prefetch remains on operator sync only. Do not add indexer/batch calls on the proceed/progress/complete path.
+Vendored ark-client still has a live `build_unilateral_exit_branch` that talks to the Ark server; Bitcoin Codex must not call it on proceed/progress/complete. Prefetch remains on operator sync only. Do not add indexer/batch calls on the proceed/progress/complete path.
 
 ### If the ASP is still online, finish quickly
 
-Partial unroll while the operator is reachable lets the ASP broadcast **checkpoint** transactions and reclaim VTXOs. That is protocol defense, not a Bitboard bug.
+Partial unroll while the operator is reachable lets the ASP broadcast **checkpoint** transactions and reclaim VTXOs. That is protocol defense, not a Bitcoin Codex bug.
 
 The XState machine treats ASP interference as **`terminated`**, never `complete`:
 
@@ -80,29 +80,29 @@ These are the invariants that break wallets when ignored.
 
 A virtual tx can carry several VTXO outpoints (payment + change on the same leaf). Broadcast cannot target a single vout toward Bitcoin or the ASP — the chain only sees the published tx.
 
-At host-tx finality (**6 confirmations**), WASM sets `is_unrolled` on **every** outpoint with that host txid (`ARK-EXIT-17`; `mark_virtual_tx_vtxos_unrolled_in_snapshot` via `reconcile_host_tx_finality` in [`bitboard-arkade/src/session/unilateral_exit/host_tx_finality.rs`](../bitboard-arkade/src/session/unilateral_exit/host_tx_finality.rs)). Sticky merge on sync promotes the same flags. The control page shows **one graph node per virtual tx** and selects sibling leaf outpoints atomically ([`unilateralExitControlStore.ts`](../frontend/src/stores/unilateralExitControlStore.ts)). Completion to on-chain remains **per outpoint**.
+At host-tx finality (**6 confirmations**), WASM sets `is_unrolled` on **every** outpoint with that host txid (`ARK-EXIT-17`; `mark_virtual_tx_vtxos_unrolled_in_snapshot` via `reconcile_host_tx_finality` in [`bitcoin-codex-arkade/src/session/unilateral_exit/host_tx_finality.rs`](../bitcoin-codex-arkade/src/session/unilateral_exit/host_tx_finality.rs)). Sticky merge on sync promotes the same flags. The control page shows **one graph node per virtual tx** and selects sibling leaf outpoints atomically ([`unilateralExitControlStore.ts`](../frontend/src/stores/unilateralExitControlStore.ts)). Completion to on-chain remains **per outpoint**.
 
 ### Intermediary (en-passant) VTXOs
 
 An exit branch can host exit-eligible VTXOs on upstream `tree` / `ark` virtual txs, not only on the selected leaves. After those txs reach **6 confirmations** on Esplora, those VTXOs must be marked unrolled so the user cannot start a **second** unilateral exit for funds already on the published branch.
 
-Implemented in `reconcile_host_tx_finality` ([`bitboard-arkade/src/session/unilateral_exit/host_tx_finality.rs`](../bitboard-arkade/src/session/unilateral_exit/host_tx_finality.rs)), which runs on session open (including autonomous), operator sync, proceed, progress, list, and complete (`ARK-EXIT-29`). It uses the same 6-conf rule for every host (`UNILATERAL_EXIT_HOST_TX_CONFIRMATIONS`), not mere tx presence.
+Implemented in `reconcile_host_tx_finality` ([`bitcoin-codex-arkade/src/session/unilateral_exit/host_tx_finality.rs`](../bitcoin-codex-arkade/src/session/unilateral_exit/host_tx_finality.rs)), which runs on session open (including autonomous), operator sync, proceed, progress, list, and complete (`ARK-EXIT-29`). It uses the same 6-conf rule for every host (`UNILATERAL_EXIT_HOST_TX_CONFIRMATIONS`), not mere tx presence.
 
 Frontend job reconcile must **not** treat a persisted job as stale when WASM reports no in-progress exits (pre-broadcast crash recovery). Non-overlapping in-progress outpoints are also not stale; intermediate VTXOs can differ from the original job leaves ([`unilateral-exit-job-reconcile.ts`](../frontend/src/lib/arkade/unilateral-exit-job-reconcile.ts)).
 
 ### Reorgs rewind progress
 
-Unroll progress is **not** a monotonic counter. `first_incomplete_step_index` in [`progress.rs`](../bitboard-arkade/src/session/unilateral_exit/progress.rs) walks `ordered_step_txids` and returns the first tx with fewer than **1** confirmation (`UNILATERAL_EXIT_STEP_CONFIRMATIONS`). A reorg that drops a later step back to 0 conf **rewinds** the current step; the next proceed/progress call broadcasts or waits again.
+Unroll progress is **not** a monotonic counter. `first_incomplete_step_index` in [`progress.rs`](../bitcoin-codex-arkade/src/session/unilateral_exit/progress.rs) walks `ordered_step_txids` and returns the first tx with fewer than **1** confirmation (`UNILATERAL_EXIT_STEP_CONFIRMATIONS`). A reorg that drops a later step back to 0 conf **rewinds** the current step; the next proceed/progress call broadcasts or waits again.
 
 **1-conf requires `/raw`.** `GET /tx/{txid}/status` with `confirmed: true` is not enough. On arkade-regtest, `esplora_gateway` proxies `/status` to mempool when bitcoind has not confirmed the tx; those virtual-tree JSON stubs can claim `confirmed: true` while `/raw` is 404. Treating that as step-complete skips the first virtual tx (UI “step 2”), then lock/unlock rebuilds WASM without the confirmation cache and the cursor snaps back to that same skip. The next `submitpackage` then hits `package-not-child-with-unconfirmed-parents` because the skipped parent was never on bitcoind. `map_tx_confirmations` therefore requires `/raw` (mempool or chain) before trusting `/status.confirmed`. See [arkade-regtest-esplora-quirks.md](arkade-regtest-esplora-quirks.md).
 
 The cursor also **does not skip** a later step this wallet has not yet broadcast (`wait_cap_holds_unbroadcast_successor`), even if Esplora already reports it confirmed (for example an ASP-published checkpoint). Skipping those used to produce `package-not-child-with-unconfirmed-parents` when submitting the next child. That skip is fixed; the same RPC can still fire for indexer/submit split, a reorg, or an unconfirmed CPFP bumper — see [`waitingForParentData`](#waitingforparentdata-submitpackage-parent-not-spendable). Historic skip write-up: [archive/unilateral-exit-false-confirmation-rca.md](archive/unilateral-exit-false-confirmation-rca.md).
 
-Host-tx `is_unrolled` waits for **6** confs (`UNILATERAL_EXIT_HOST_TX_CONFIRMATIONS` in [`bitboard-arkade/src/constants.rs`](../bitboard-arkade/src/constants.rs)) so shallow reorgs do not stamp unroll. Do not persist “step N done” independently of Esplora confirmation depth.
+Host-tx `is_unrolled` waits for **6** confs (`UNILATERAL_EXIT_HOST_TX_CONFIRMATIONS` in [`bitcoin-codex-arkade/src/constants.rs`](../bitcoin-codex-arkade/src/constants.rs)) so shallow reorgs do not stamp unroll. Do not persist “step N done” independently of Esplora confirmation depth.
 
 ### Register before Esplora; `never_seen` is the cleanup
 
-Esplora is required for unroll and is **unreliable in the short term**: indexer vs write node, mempool `/raw` 404 (especially regtest), transient GET failures, and false broadcast RPC errors after a package actually relayed. Bitboard therefore does **not** wait for a first Esplora “seen” before treating a proceed step as attempted, and it does **not** treat a single Esplora “not seen” (or a local `step_wait` stamp) as proof the tx never existed.
+Esplora is required for unroll and is **unreliable in the short term**: indexer vs write node, mempool `/raw` 404 (especially regtest), transient GET failures, and false broadcast RPC errors after a package actually relayed. Bitcoin Codex therefore does **not** wait for a first Esplora “seen” before treating a proceed step as attempted, and it does **not** treat a single Esplora “not seen” (or a local `step_wait` stamp) as proof the tx never existed.
 
 **Early proceed (defensive, `ARK-EXIT-28`):** as soon as the parent is built and the step txid is known, WASM **registers** a host-tx observation and advances matching VTXOs to `host_broadcast_attempted`, **then** calls `broadcast_unilateral_exit_step_at_fee_rate`. That closes the hole where a false broadcast error would skip the observation and let abort unlock while the tx is already on the network. Abort cannot untag those rows **while the observation exists** (`ARK-EXIT-30`).
 
@@ -115,7 +115,7 @@ Esplora is required for unroll and is **unreliable in the short term**: indexer 
 3. User may **re-proceed** (same deterministic txid re-registers and resets the window) — preferred if they still want the unroll.
 4. User may **abort**; abort now sees `tagged` + no observation and **unlocks**, same as abort before any register. That is intentional only **after** the budget. A broadcast error or the first Esplora miss must not untag.
 
-Constants: `HOST_TX_NEVER_SEEN_FIRST_PROBE_AFTER_SECS`, `HOST_TX_NEVER_SEEN_PROBE_SPACING_SECS`, `HOST_TX_NEVER_SEEN_MAX_ELIGIBLE_MISSES` in [`constants.rs`](../bitboard-arkade/src/constants.rs). Implementation: [`host_tx_finality.rs`](../bitboard-arkade/src/session/unilateral_exit/host_tx_finality.rs), register in [`proceed.rs`](../bitboard-arkade/src/session/unilateral_exit/proceed.rs). Persistence: [persistence/unilateral-exit.md](persistence/unilateral-exit.md#host-tx-observations-hosttxobservationrecord).
+Constants: `HOST_TX_NEVER_SEEN_FIRST_PROBE_AFTER_SECS`, `HOST_TX_NEVER_SEEN_PROBE_SPACING_SECS`, `HOST_TX_NEVER_SEEN_MAX_ELIGIBLE_MISSES` in [`constants.rs`](../bitcoin-codex-arkade/src/constants.rs). Implementation: [`host_tx_finality.rs`](../bitcoin-codex-arkade/src/session/unilateral_exit/host_tx_finality.rs), register in [`proceed.rs`](../bitcoin-codex-arkade/src/session/unilateral_exit/proceed.rs). Persistence: [persistence/unilateral-exit.md](persistence/unilateral-exit.md#host-tx-observations-hosttxobservationrecord).
 
 Residual risk: a tx that actually landed but that Esplora still omits for the whole budget can be abort-unlocked. The alternative is permanent spend-lock after a false-positive local submit, which is the failure this budget exists to recover from.
 
@@ -133,7 +133,7 @@ While a job is active, graph outpoints come from the **actor** (`resolveUnilater
 
 ---
 
-## Bitboard app behavior
+## Bitcoin Codex app behavior
 
 Route: `/wallet/arkade/unilateral-exit` ([`UnilateralExitControlPage.tsx`](../frontend/src/pages/wallet/UnilateralExitControlPage.tsx)).
 
@@ -188,13 +188,13 @@ Always enter `checkingProgress` before `proceeding` on hydrate, reload, automati
 
 ### `waitingForParentData` (submitpackage parent not spendable)
 
-`package-not-child-with-unconfirmed-parents` is Bitcoin Core `submitpackage` (Esplora `POST /txs/package`), not a missing `GET /tx/status` row. The package is always `[unroll_tx, cpfp_child]`. Core requires every unconfirmed parent of that package to be **inside** the hex. Bitboard does not include the previous unroll tx; it assumes that parent is already confirmed **on the submit node**.
+`package-not-child-with-unconfirmed-parents` is Bitcoin Core `submitpackage` (Esplora `POST /txs/package`), not a missing `GET /tx/status` row. The package is always `[unroll_tx, cpfp_child]`. Core requires every unconfirmed parent of that package to be **inside** the hex. Bitcoin Codex does not include the previous unroll tx; it assumes that parent is already confirmed **on the submit node**.
 
 Step-complete confirmation (`first_incomplete_step_index`) comes from `GET /tx/{txid}/status`. Those two endpoints are not one snapshot. Do **not** reuse `waitingConfirm` / the pickaxe overlay. Graph overlay is Lucide `UserRoundArrowLeft`. User copy: “Waiting for Esplora to acknowledge parent data” — the graph can already show the parent confirmed.
 
-**Not this wait:** skipping an unbroadcast successor because Esplora already painted it confirmed (ASP-published checkpoint). That was a Bitboard cursor bug. `wait_cap_holds_unbroadcast_successor` is the fix. Historic failure mode: [archive/unilateral-exit-false-confirmation-rca.md](archive/unilateral-exit-false-confirmation-rca.md).
+**Not this wait:** skipping an unbroadcast successor because Esplora already painted it confirmed (ASP-published checkpoint). That was a Bitcoin Codex cursor bug. `wait_cap_holds_unbroadcast_successor` is the fix. Historic failure mode: [archive/unilateral-exit-false-confirmation-rca.md](archive/unilateral-exit-false-confirmation-rca.md).
 
-**Why the wait still exists** when Bitboard sequenced correctly (parent may already show confirmations):
+**Why the wait still exists** when Bitcoin Codex sequenced correctly (parent may already show confirmations):
 
 1. **Indexer vs submit bitcoind.** Status is the Esplora indexer; `/txs/package` is `submitpackage` on a bitcoind. Same base URL does not mean the same backend. Public Mutinynet can report N confirmations on GET while the write node still treats the parent as unconfirmed or missing. Local arkade-regtest is less exposed (`esplora_gateway` serves `/status` from the same bitcoind).
 2. **Shallow reorg between poll and submit.** Progress walks can take many HTTP calls (`prepare_confirmation_scan` snapshots the tip once). On Mutinynet or regtest a parent can have ≥1 conf at GET, then drop before POST. The machine waited; the chain moved.
@@ -271,7 +271,7 @@ React components and hooks must not call `getArkadeWorker()` for proceed/progres
 
 ## WASM proceed step
 
-Primary RPC: `arkade_proceed_unilateral_exit_step` → `ArkadeSession::proceed_unilateral_exit_step` in [`proceed.rs`](../bitboard-arkade/src/session/unilateral_exit/proceed.rs).
+Primary RPC: `arkade_proceed_unilateral_exit_step` → `ArkadeSession::proceed_unilateral_exit_step` in [`proceed.rs`](../bitcoin-codex-arkade/src/session/unilateral_exit/proceed.rs).
 
 Proceed is **non-blocking**. It broadcasts (if needed) and returns `Waiting`; the machine polls Esplora via `waitingConfirm` → `checkingProgress`. Do not add a WASM 15s confirmation loop.
 
@@ -305,7 +305,7 @@ flowchart TD
 
 Register **before** broadcast on purpose. `step_wait` after a satisfied submit is the job cursor, not Esplora finality. Absent probes use the `never_seen` budget — see [Register before Esplora](#register-before-esplora-never_seen-is-the-cleanup).
 
-Confirmation and never-seen constants ([`bitboard-arkade/src/constants.rs`](../bitboard-arkade/src/constants.rs)):
+Confirmation and never-seen constants ([`bitcoin-codex-arkade/src/constants.rs`](../bitcoin-codex-arkade/src/constants.rs)):
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
@@ -328,11 +328,11 @@ Redundant mempool rejects (`-25` / `-26`) are ignored when the parent is already
 | Machine | `unilateral-exit.machine.ts` (states/transitions), `unilateral-exit-machine-setup.ts` (guards/actions/actors), `unilateral-exit.actors.ts` |
 | Persistence (frontend) | `unilateral-exit-lifecycle-persistence.ts`, `unilateral-exit-automation-prefs-persistence.ts`, `unilateral-exit-failure-persistence.ts`, `unilateral-exit-frontend-sdk-persistence.ts` |
 | Control page / DAG | `UnilateralExitControlPage.tsx`, `UnilateralExitTreeGraph.tsx`, `unilateral-exit-topology.ts` |
-| WASM plan / proceed / progress / probe | `bitboard-arkade/src/session/unilateral_exit/{plan,proceed,progress,host_tx_finality}.rs` |
-| Topology merge | `bitboard-arkade/src/session/unilateral_exit/topology.rs` |
-| Viability | `bitboard-arkade/src/session/unilateral_exit/viability.rs` |
-| Materials | `bitboard-arkade/src/unilateral_exit_materials.rs` |
-| Intermediate unroll | `bitboard-arkade/src/session/unilateral_exit/onchain.rs` |
-| WASM bindings | `bitboard-arkade/src/lib.rs` (`arkade_proceed_unilateral_exit_step`, …) |
+| WASM plan / proceed / progress / probe | `bitcoin-codex-arkade/src/session/unilateral_exit/{plan,proceed,progress,host_tx_finality}.rs` |
+| Topology merge | `bitcoin-codex-arkade/src/session/unilateral_exit/topology.rs` |
+| Viability | `bitcoin-codex-arkade/src/session/unilateral_exit/viability.rs` |
+| Materials | `bitcoin-codex-arkade/src/unilateral_exit_materials.rs` |
+| Intermediate unroll | `bitcoin-codex-arkade/src/session/unilateral_exit/onchain.rs` |
+| WASM bindings | `bitcoin-codex-arkade/src/lib.rs` (`arkade_proceed_unilateral_exit_step`, …) |
 | Vendored client TODO | `third_party/ark-client/src/unilateral_exit.rs` |
 | Esplora quirks | [arkade-regtest-esplora-quirks.md](arkade-regtest-esplora-quirks.md) |

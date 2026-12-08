@@ -1,10 +1,10 @@
 # Esplora / BDK anchor+chain reconcile
 
-Bitboard **invokes** a post-sync reconcile step after every incremental Esplora sync (`sync_wallet` in WASM). In most syncs that step is a cheap no-op; it only runs the full **repair job** when Esplora and BDK disagree on whether a receive is confirmed. This document explains **why that pass exists**, what symptom it fixes, and how it differs from Full rescan.
+Bitcoin Codex **invokes** a post-sync reconcile step after every incremental Esplora sync (`sync_wallet` in WASM). In most syncs that step is a cheap no-op; it only runs the full **repair job** when Esplora and BDK disagree on whether a receive is confirmed. This document explains **why that pass exists**, what symptom it fixes, and how it differs from Full rescan.
 
 For on-chain balance semantics and descriptor-wallet switching, see also:
 
-- [`onchain-bitboard-wallet-model.md`](onchain-bitboard-wallet-model.md)
+- [`onchain-bitcoin-codex-model.md`](onchain-bitcoin-codex-model.md)
 - [`descriptor-wallet-switching.md`](descriptor-wallet-switching.md)
 
 ## Symptom (what goes wrong without the fix)
@@ -84,7 +84,7 @@ The wallet also keeps a **local chain**: a sparse list of `(height → block has
 
 **Wrong hash at anchor height** means: the wallet has a checkpoint at that height, but it stores a **different** block hash than the one Esplora (and the tx anchor) say mined the block. Example from our integration test: height 177 stores `0xab…` locally, while `/tx` says the funding tx confirmed in block `0x3c…` at height 177 — BDK keeps the receive pending because the anchor does not match the chain entry.
 
-**Typical causes in Bitboard:**
+**Typical causes in Bitcoin Codex:**
 
 | Cause | How it happens |
 |-------|----------------|
@@ -99,9 +99,9 @@ Esplora endpoints can lag or disagree briefly (especially in CI: cold indexer, b
 
 BDK documents this model explicitly: chain sources must supply anchors or `seen_at`; promotion to confirmed is the applicator’s job ([BDK PR #2135](https://github.com/bitcoindevkit/bdk/pull/2135)). `bdk_esplora` does **not** run a second repair pass when those inputs are inconsistent.
 
-## What Bitboard’s fix does
+## What Bitcoin Codex’s fix does
 
-After each incremental `bdk_esplora` sync and `apply_update`, WASM **invokes** anchor+chain reconcile ([`crypto/src/esplora_tx_anchor_reconcile.rs`](../crypto/src/esplora_tx_anchor_reconcile.rs)). The repair job itself runs **only when Esplora and BDK disagree** on confirmation for at least one relevant transaction:
+After each incremental `bdk_esplora` sync and `apply_update`, WASM **invokes** anchor+chain reconcile ([`bitcoin-codex-crypto/src/esplora_tx_anchor_reconcile.rs`](../bitcoin-codex-crypto/src/esplora_tx_anchor_reconcile.rs)). The repair job itself runs **only when Esplora and BDK disagree** on confirmation for at least one relevant transaction:
 
 | BDK (after incremental sync) | Esplora `/tx/{txid}` | Reconcile action |
 |------------------------------|----------------------|------------------|
@@ -126,7 +126,7 @@ Only when step 2 finds at least one **Esplora-confirmed** tx that BDK still trea
 4. **`apply_update`** with both `tx_update.anchors` and `chain: Some(...)` — anchor-only updates are not applied without chain extension.
 5. **Up to two passes.** A pass that finds no complete `/tx` anchors yet still continues if Esplora later reports those txs confirmed (so we do not skip the second pass). If unconfirmed UTXOs remain whose Esplora `/tx` status already has a **full confirmed anchor**, sync **fails** with an explicit error (surfaces sync-error instead of silent pending). Genuine **mempool-only** receives (Esplora still unconfirmed) are left pending and sync **succeeds**.
 
-Entry point: `sync_wallet` → `apply_esplora_anchor_reconcile_passes` in [`crypto/src/lib.rs`](../crypto/src/lib.rs).
+Entry point: `sync_wallet` → `apply_esplora_anchor_reconcile_passes` in [`bitcoin-codex-crypto/src/lib.rs`](../bitcoin-codex-crypto/src/lib.rs).
 
 ```mermaid
 sequenceDiagram
@@ -180,7 +180,7 @@ It is not required for normal post-funding dashboard sync once reconcile is work
 
 | Location | Role |
 |----------|------|
-| [`crypto/tests/esplora_tx_anchor_reconcile_tests.rs`](../crypto/tests/esplora_tx_anchor_reconcile_tests.rs) | Rust integration tests (seen_at → confirmed, chain repair, wrong hash at anchor height, `/blocks` vs `/tx` disagreement, empty `/blocks` fallback) |
+| [`bitcoin-codex-crypto/tests/esplora_tx_anchor_reconcile_tests.rs`](../bitcoin-codex-crypto/tests/esplora_tx_anchor_reconcile_tests.rs) | Rust integration tests (seen_at → confirmed, chain repair, wrong hash at anchor height, `/blocks` vs `/tx` disagreement, empty `/blocks` fallback) |
 | [`frontend/tests/e2e/helpers/regtest-onchain-balance-diagnostics.ts`](../frontend/tests/e2e/helpers/regtest-onchain-balance-diagnostics.ts) | CI failure report: Esplora vs dashboard, `pending_incoming_only`, `/tx` anchor readiness |
 | [`frontend/tests/e2e/send.spec.ts`](../frontend/tests/e2e/send.spec.ts) `@regtest` | Strict e2e contract that exposed this bug in CI |
 

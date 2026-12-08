@@ -1,4 +1,4 @@
-# CI workflow for Bitboard PWA Wallet
+# CI workflow for Bitcoin Codex
 name: CI
 
 on:
@@ -50,7 +50,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-logs
-          path: target/nextest/junit.xml
+          path: target/nextest/ci/junit.xml
 
       - name: Run doctests
         run: cargo test --doc
@@ -68,13 +68,13 @@ jobs:
       - name: Enforce formatting
         run: |
           cargo fmt --check
-          cargo fmt --manifest-path bitboard-bark/Cargo.toml --check
+          cargo fmt --manifest-path bitcoin-codex-bark/Cargo.toml --check
 
   clippy:
     name: Clippy
     needs: version
     # Noble package pin in install-protobuf-compiler; ubuntu-latest may leave 24.04.
-    # bitboard-bark pulls bark-server-rpc, whose build script compiles protos with protoc.
+    # bitcoin-codex-bark pulls bark-server-rpc, whose build script compiles protos with protoc.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -87,7 +87,7 @@ jobs:
       - name: Linting
         run: |
           cargo clippy --workspace --all-targets -- -D warnings
-          cargo clippy --manifest-path bitboard-bark/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --manifest-path bitcoin-codex-bark/Cargo.toml --all-targets -- -D warnings
 
   frontend-quality:
     name: Frontend quality
@@ -114,11 +114,11 @@ jobs:
 
       - name: Build WASM
         run: |
-          cd crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
-          cd ../bitboard-encryption && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_encryption
-          cd ../bitboard-lightning && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_lightning
-          cd ../bitboard-arkade && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_arkade
-          cd ../bitboard-bark && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_bark
+          cd bitcoin-codex-crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
+          cd ../bitcoin-codex-encryption && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_encryption
+          cd ../bitcoin-codex-lightning && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_lightning
+          cd ../bitcoin-codex-arkade && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_arkade
+          cd ../bitcoin-codex-bark && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_bark
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -179,11 +179,11 @@ jobs:
 
       - name: Build WASM
         run: |
-          cd crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
-          cd ../bitboard-encryption && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_encryption
-          cd ../bitboard-lightning && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_lightning
-          cd ../bitboard-arkade && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_arkade
-          cd ../bitboard-bark && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_bark
+          cd bitcoin-codex-crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
+          cd ../bitcoin-codex-encryption && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_encryption
+          cd ../bitcoin-codex-lightning && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_lightning
+          cd ../bitcoin-codex-arkade && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_arkade
+          cd ../bitcoin-codex-bark && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_bark
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

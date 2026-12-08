@@ -2,7 +2,7 @@
 
 Core types and utilities for the Arkade protocol (vendored fork).
 
-## Bitboard fork
+## Bitcoin Codex fork
 
 Vendored from [ark-core 0.12.0](https://github.com/arkade-os/rust-sdk/tree/v0.12.0/ark-core), applied via `[patch.crates-io]` in the workspace root `Cargo.toml`.
 

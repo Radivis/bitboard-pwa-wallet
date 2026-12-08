@@ -69,7 +69,7 @@ When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or
 
 **Storage**
 
-- **Encrypted at rest:** The `wallet_secrets` table stores two ciphertexts per wallet row: a **payload** blob (`encrypted_data`, `iv`, `salt`, `kdf_phc`) for the non-mnemonic secrets JSON (descriptor wallets, Lightning NWC metadata, Arkade wallet metadata and SDK persistence blob), and a **separate mnemonic** blob (`mnemonic_encrypted_data`, `mnemonic_iv`, `mnemonic_salt`, `mnemonic_kdf_phc`). Both are encrypted with the Bitboard app password using **Argon2id** + **AES-256-GCM**; salt and IV are unique per encryption. Each blob has a **PHC-style Argon2id parameter string** (`kdf_phc` / `mnemonic_kdf_phc`) so the correct memory, time, and parallelism costs are always explicit at rest. Two parameter sets are used in practice:
+- **Encrypted at rest:** The `wallet_secrets` table stores two ciphertexts per wallet row: a **payload** blob (`encrypted_data`, `iv`, `salt`, `kdf_phc`) for the non-mnemonic secrets JSON (descriptor wallets, Lightning NWC metadata, Arkade wallet metadata and SDK persistence blob), and a **separate mnemonic** blob (`mnemonic_encrypted_data`, `mnemonic_iv`, `mnemonic_salt`, `mnemonic_kdf_phc`). Both are encrypted with the Bitcoin Codex app password using **Argon2id** + **AES-256-GCM**; salt and IV are unique per encryption. Each blob has a **PHC-style Argon2id parameter string** (`kdf_phc` / `mnemonic_kdf_phc`) so the correct memory, time, and parallelism costs are always explicit at rest. Two parameter sets are used in practice:
   - **Production (default):** 64 MB memory, 3 iterations, parallelism 4, 32-byte key. Used for new encryption when the app is not built with the CI flag.
   - **CI:** 64 MB memory, 2 iterations, parallelism 1, 32-byte key. Used when `VITE_ARGON2_CI=1` at build time (e.g. in CI for faster tests and E2E), and for decrypting data that was encrypted with these params.
 - **Unencrypted:** The `wallets` table (ids, names) and `settings` (e.g. custom Esplora URLs). No passwords or mnemonics are stored in settings.
@@ -80,7 +80,7 @@ When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or
 
 - **Payload descriptors are public:** After the `public-payload-descriptors` migration, each descriptor wallet stores the public descriptor (xpub with key origin and checksum), derived from the seed with an empty BIP39 passphrase. The mnemonic is what spends. The payload is still sensitive: it holds Lightning NWC connections, Arkade metadata and SDK persistence, and chain history that reveals addresses and balances. That one-time migration decrypts the old payload in the crypto worker and rewrites each private descriptor there. The main thread receives only the next ciphertext.
 
-- **Blast radius:** Bitboard **does not** aim to limit exposure to a **single** descriptor wallet. The payload JSON still contains **every materialized** descriptor wallet’s public descriptors and changesets (plus Lightning connection rows) in one structure; when that payload is decrypted for persistence, **all of that** can exist in memory for that operation. At runtime, **one** BDK wallet is loaded in WASM at a time, which limits **active** chain state. Signing keys live in that wallet only for the duration of one sign call. Further isolation (e.g. separate ciphertext per descriptor wallet) would be a larger architectural trade-off and is **not** currently planned.
+- **Blast radius:** Bitcoin Codex **does not** aim to limit exposure to a **single** descriptor wallet. The payload JSON still contains **every materialized** descriptor wallet’s public descriptors and changesets (plus Lightning connection rows) in one structure; when that payload is decrypted for persistence, **all of that** can exist in memory for that operation. At runtime, **one** BDK wallet is loaded in WASM at a time, which limits **active** chain state. Signing keys live in that wallet only for the duration of one sign call. Further isolation (e.g. separate ciphertext per descriptor wallet) would be a larger architectural trade-off and is **not** currently planned.
 
 **Clearing and lock**
 
@@ -92,11 +92,11 @@ When adding a flow that decrypts `wallet_secrets`, prefer the secrets channel or
 ### 2.2 Storage and persistence
 
 - **Backend:** SQLite via WaSqlite with OPFS; **two separate database files**: `bitboard-wallet` (wallet persistence: `wallets`, `settings`, `wallet_secrets`) and `bitboard-lab` (lab state: blocks, utxos, lab_addresses, etc.). See [ARCHITECTURE.md](ARCHITECTURE.md).
-- **Encryption algorithm:** Argon2id (production: 64 MB, 3 iter, 4 par; CI: 64 MB, 2 iter, 1 par) + AES-256-GCM; 16-byte random salt, 12-byte random IV per encryption. Implemented in the encryption worker and `bitboard_encryption` WASM. Set `VITE_ARGON2_CI=1` when building for CI to use the lighter CI params for new encryption and keep test runs fast.
+- **Encryption algorithm:** Argon2id (production: 64 MB, 3 iter, 4 par; CI: 64 MB, 2 iter, 1 par) + AES-256-GCM; 16-byte random salt, 12-byte random IV per encryption. Implemented in the encryption worker and `bitcoin_codex_encryption` WASM. Set `VITE_ARGON2_CI=1` when building for CI to use the lighter CI params for new encryption and keep test runs fast.
 
 **Multiple browser tabs**
 
-Bitboard may be open in more than one tab at once. Each tab runs its own workers and WASM session; lifecycle phase state is **not** shared across tabs. What is shared is the underlying OPFS SQLite files.
+Bitcoin Codex may be open in more than one tab at once. Each tab runs its own workers and WASM session; lifecycle phase state is **not** shared across tabs. What is shared is the underlying OPFS SQLite files.
 
 - **Writer serialization (Web Locks):** Mutating paths acquire an exclusive Web Lock before touching OPFS:
   - `bitboard-wallet-writer` — wallet secrets CAS updates, rail lifecycle save/sync orchestrators that persist ciphertext.
@@ -154,8 +154,8 @@ While near-zero is configured:
 
 **Recovery**
 
-- If the wrapped secret **decrypts** but **does not open** `wallet_secrets` (for example a “set a real password” upgrade that re-encrypted wallets and then failed before clearing near-zero settings), Bitboard **ends** that secrets session and shows the normal app-password unlock dialog. Enter the password you chose if you have one.
-- If the wrap itself cannot be read (corrupt settings), Bitboard does **not** factory-wipe from the failed-unlock screen: wipe still requires an unlocked wallet when wallets exist. Use the browser’s **clear this site’s data** (or equivalent). That deletes local wallets. Recover from a seed phrase or a signed wallet backup.
+- If the wrapped secret **decrypts** but **does not open** `wallet_secrets` (for example a “set a real password” upgrade that re-encrypted wallets and then failed before clearing near-zero settings), Bitcoin Codex **ends** that secrets session and shows the normal app-password unlock dialog. Enter the password you chose if you have one.
+- If the wrap itself cannot be read (corrupt settings), Bitcoin Codex does **not** factory-wipe from the failed-unlock screen: wipe still requires an unlocked wallet when wallets exist. Use the browser’s **clear this site’s data** (or equivalent). That deletes local wallets. Recover from a seed phrase or a signed wallet backup.
 
 ---
 
@@ -198,9 +198,9 @@ The following cannot be fully eliminated in a browser-based wallet:
 - **Mnemonic use:** The Arkade worker decrypts the mnemonic locally (via the encryption worker secrets channel) only to build a `MnemonicIdentity`. The mnemonic is not part of the persisted SDK blob and is not decrypted on the main thread during normal Arkade flows.
 - **Encrypted persistence:** Arkade SDK export, merge, and encrypt run entirely in the Arkade worker using the same MessageChannel secrets API as descriptor-wallet changesets. The main thread only reads and writes ciphertext blobs for `wallet_secrets` CAS updates; it never decrypts the payload JSON or receives plaintext `sdkPersistenceJson` during session open, flush, operator sync, or connection management.
 - **Local VTXO state:** Full Arkade SDK repository state (VTXOs, contracts, boarding UTXOs, tx history) is stored in `sdkPersistenceJson` inside the encrypted `wallet_secrets` payload. Boarding secret keys and other sensitive payload fields therefore stay off the main thread during Arkade persist paths. Reopening the wallet does not require the Arkade operator; cooperative operations (send, board, delegate) still use the operator when online.
-- **Third parties:** Arkade payments rely on the **Arkade operator** (batch settlement) and, when enabled, a **Bitboard Fulmine delegator** per network for VTXO renewal. Delegation uses presigned intents; the delegator cannot change outputs or take custody.
+- **Third parties:** Arkade payments rely on the **Arkade operator** (batch settlement) and, when enabled, a **Bitcoin Codex Fulmine delegator** per network for VTXO renewal. Delegation uses presigned intents; the delegator cannot change outputs or take custody.
 - **Exits:** Collaborative exit requires the operator. Unilateral exit broadcasts from local VTXO state and an on-chain bumper wallet (same mnemonic); it does not require the operator after unroll but needs sufficient bumper UTXOs for fees.
-- **Trust:** Users should understand preconfirmation vs on-chain finality. See [docs/arkade-bitboard-wallet-model.md](../docs/arkade-bitboard-wallet-model.md) and [Arkade security documentation](https://docs.arkadeos.com/learn/core-concepts/security-and-trust-model.md).
+- **Trust:** Users should understand preconfirmation vs on-chain finality. See [docs/arkade-bitcoin-codex-model.md](../docs/arkade-bitcoin-codex-model.md) and [Arkade security documentation](https://docs.arkadeos.com/learn/core-concepts/security-and-trust-model.md).
 
 
 ## References

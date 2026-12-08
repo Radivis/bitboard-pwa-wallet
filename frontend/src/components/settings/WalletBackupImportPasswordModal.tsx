@@ -69,7 +69,7 @@ export function WalletBackupImportPasswordModal({
       )}
     >
       <DialogDescription className="text-left">
-        Enter the password that was used when this backup was signed (often your Bitboard app
+        Enter the password that was used when this backup was signed (often your Bitcoin Codex app
         password). The file will only be imported if the signature matches.
       </DialogDescription>
       <div className="mt-4 space-y-2">

@@ -74,7 +74,7 @@ describe('WalletRouteSecretsGate unlock flow', () => {
 
     await expect(screen.getByRole('dialog', { name: 'Unlock Wallet' })).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('Bitboard app password'), TEST_PASSWORD)
+    await user.type(screen.getByLabelText('Bitcoin Codex app password'), TEST_PASSWORD)
     await user.click(screen.getByRole('button', { name: 'Unlock' }))
 
     await waitFor(() => {
@@ -97,7 +97,7 @@ describe('WalletRouteSecretsGate unlock flow', () => {
     const user = userEvent.setup()
     renderWithProviders(<WalletDashboardGateHarness />)
 
-    await user.type(screen.getByLabelText('Bitboard app password'), TEST_PASSWORD)
+    await user.type(screen.getByLabelText('Bitcoin Codex app password'), TEST_PASSWORD)
     await user.click(screen.getByRole('button', { name: 'Unlock' }))
 
     await waitFor(() => {

@@ -723,9 +723,9 @@ impl Sleeper for DefaultSleeper {
 
 #[cfg(target_arch = "wasm32")]
 impl Sleeper for DefaultSleeper {
-    type Sleep = bitboard_wasm_sleep::WasmSleep;
+    type Sleep = bitcoin_codex_wasm_sleep::WasmSleep;
 
     fn sleep(dur: std::time::Duration) -> Self::Sleep {
-        bitboard_wasm_sleep::sleep_for(dur)
+        bitcoin_codex_wasm_sleep::sleep_for(dur)
     }
 }

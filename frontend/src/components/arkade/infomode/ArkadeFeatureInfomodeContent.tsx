@@ -12,7 +12,7 @@ export function ArkadeFeatureInfomodeContent() {
       <InfomodeHeading>Arkade (offchain layer)</InfomodeHeading>
       <InfomodeParagraph>
         Arkade provides instant offchain payments using virtual balance units (VTXOs) without a
-        Lightning wallet. Bitboard derives Arkade from your same seed phrase but uses separate
+        Lightning wallet. Bitcoin Codex derives Arkade from your same seed phrase but uses separate
         ark1/tark1 addresses.
       </InfomodeParagraph>
       <InfomodeParagraph>

@@ -11,7 +11,7 @@ function operatorProxyRequest(pathname: string): VercelRequest {
   return {
     url: pathname,
     method: 'GET',
-    headers: { host: 'bitboard.example' },
+    headers: { host: 'bitcoin-codex.example' },
   } as unknown as VercelRequest
 }
 

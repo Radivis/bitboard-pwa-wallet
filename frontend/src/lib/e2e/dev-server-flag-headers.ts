@@ -1,8 +1,8 @@
 /** Response header sent by a Vite dev server started with `VITE_E2E_ARKADE_REGTEST=true`. */
-export const E2E_ARKADE_REGTEST_RESPONSE_HEADER = 'x-bitboard-e2e-arkade-regtest'
+export const E2E_ARKADE_REGTEST_RESPONSE_HEADER = 'x-bitcoin-codex-e2e-arkade-regtest'
 
 /** Response header sent by a Vite dev server started with `VITE_E2E_BARK_REGTEST=true`. */
-export const E2E_BARK_REGTEST_RESPONSE_HEADER = 'x-bitboard-e2e-bark-regtest'
+export const E2E_BARK_REGTEST_RESPONSE_HEADER = 'x-bitcoin-codex-e2e-bark-regtest'
 
 export type RequiredDevServerFlag = {
   headerName: string

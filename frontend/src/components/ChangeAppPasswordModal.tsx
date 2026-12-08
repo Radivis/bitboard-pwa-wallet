@@ -124,8 +124,8 @@ export function ChangeAppPasswordModal({
                     <InfomodeWrapper
                       as="span"
                       infoId="change-app-current-password-label"
-                      infoTitle="Current Bitboard app password"
-                      infoText="This must match the password that currently encrypts your wallets on this device. It is the same password you use to unlock Bitboard after locking or restarting."
+                      infoTitle="Current Bitcoin Codex app password"
+                      infoText="This must match the password that currently encrypts your wallets on this device. It is the same password you use to unlock Bitcoin Codex after locking or restarting."
                     >
                       Current password
                     </InfomodeWrapper>

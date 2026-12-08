@@ -21,7 +21,7 @@ export function CommittedDescriptorInfomodeContent() {
         script types, and extended public keys—without storing the seed phrase in that form.
       </DesignCardDescription>
       <DesignCardDescription>
-        Bitboard keeps a <strong className="design-type-emphasis text-popover-foreground">descriptor wallet</strong>{' '}
+        Bitcoin Codex keeps a <strong className="design-type-emphasis text-popover-foreground">descriptor wallet</strong>{' '}
         per Bitcoin network, address type, and account: one external (receiving) descriptor and one
         internal (change) descriptor. The line below is your{' '}
         <strong className="design-type-emphasis text-popover-foreground">external / receiving</strong>{' '}
@@ -30,7 +30,7 @@ export function CommittedDescriptorInfomodeContent() {
       <DesignCardDescription>
         You may notice the <strong className="design-type-emphasis text-popover-foreground">same</strong> text when
         switching between some networks (for example Testnet, Signet, and Labnet): the string mostly
-        describes your keys and paths, not which chain you are connected to. Bitboard still{' '}
+        describes your keys and paths, not which chain you are connected to. Bitcoin Codex still{' '}
         <strong className="design-type-emphasis text-popover-foreground">stores each network’s wallet
         separately</strong>, because Testnet, Signet, Labnet, and the others are different networks with
         different coins and history—your balances and activity must not get mixed together.
