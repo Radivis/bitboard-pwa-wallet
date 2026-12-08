@@ -321,10 +321,10 @@ export async function reorgExcludingMempool(depth: number = 1): Promise<void> {
 }
 
 /**
- * arkd container name (compose project `bitboard-regtest`). Overridable for non-default setups.
+ * arkd container name (compose project `arkade-regtest`, container prefix `bitcoin-codex-regtest-`). Overridable for non-default setups.
  */
 const ARKD_REGTEST_CONTAINER =
-  process.env.ARKD_REGTEST_CONTAINER ?? 'bitboard-regtest-arkd'
+  process.env.ARKD_REGTEST_CONTAINER ?? 'bitcoin-codex-regtest-arkd'
 
 const ARKD_REGTEST_ARK_DATADIR_VOLUME =
   process.env.ARKD_REGTEST_ARK_DATADIR_VOLUME ?? 'arkade-regtest_ark_datadir'

@@ -1,4 +1,4 @@
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
+import type { BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type { BarkVtxoList, BarkVtxoLockHolder, BarkVtxoRow, BarkVtxoState } from '@/workers/bark-api'
 import { BARK_VTXO_STATES } from '@/workers/bark-api'
 
@@ -27,7 +27,7 @@ export function readBarkVtxoListJson(value: unknown): BarkVtxoList {
 }
 
 export async function listVtxosFromWasm(
-  wasm: Pick<BitboardBarkWasm, 'bark_list_vtxos'>,
+  wasm: Pick<BitcoinCodexBarkWasm, 'bark_list_vtxos'>,
 ): Promise<BarkVtxoList> {
   return readBarkVtxoListJson(await wasm.bark_list_vtxos())
 }

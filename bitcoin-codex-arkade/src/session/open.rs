@@ -18,7 +18,7 @@ use crate::error::{ArkResult, ArkWasmError};
 use crate::esplora_blockchain::EsploraBlockchain;
 use crate::network::NetworkMode;
 use crate::persistence::{
-    BitboardArkadePersistence, JsonPersistenceDb, OperatorSignerMigrationHint, SharedPersistenceDb,
+    BitcoinCodexPersistence, JsonPersistenceDb, OperatorSignerMigrationHint, SharedPersistenceDb,
     operator_identity_for_connected_signer, persisted_operator_identity_for_open,
     validate_operator_identity,
 };
@@ -212,7 +212,7 @@ impl ArkadeSession {
             bumper_changeset_json,
             bumper_full_scan_done,
         } = params;
-        let parsed = BitboardArkadePersistence::parse_import(sdk_persistence_json);
+        let parsed = BitcoinCodexPersistence::parse_import(sdk_persistence_json);
         let autonomous_mode = parsed.autonomous_mode;
         let cached_operator_info = parsed.wallet_db.cached_operator_info.clone();
         let persisted_operator_identity = parsed.operator_identity.clone();
@@ -382,7 +382,7 @@ impl ArkadeSession {
             .set_offchain_next_derivation_index(next_index);
         let mut wallet_db = self.wallet_db.snapshot();
         wallet_db.offchain_next_derivation_index = next_index;
-        let mut envelope = BitboardArkadePersistence::empty(self.persisted_operator_identity());
+        let mut envelope = BitcoinCodexPersistence::empty(self.persisted_operator_identity());
         envelope.wallet_db = wallet_db;
         envelope.autonomous_mode = self.autonomous_mode();
         Ok(serde_json::to_string(&envelope)?)

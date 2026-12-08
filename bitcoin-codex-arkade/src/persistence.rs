@@ -12,12 +12,12 @@ use std::str::FromStr;
 
 /// Current on-disk Arkade persistence format (v12).
 ///
-/// Published 0.3.3 wallets used v3. [`BitboardArkadePersistence::parse_import`] accepts versions
+/// Published 0.3.3 wallets used v3. [`BitcoinCodexPersistence::parse_import`] accepts versions
 /// 3–12: missing fields default. Leftover v4–v11 blobs deserialize as the current types.
 /// Extra `unilateral_exit_watches` keys are ignored (never published; not healed).
 /// v12 renames `unilateral_exit_materials_by_leaf_tx` → `unilateral_exit_materials_by_host_tx`
 /// (serde alias keeps v11 keys readable).
-pub const BITBOARD_ARKADE_PERSISTENCE_VERSION: u32 = 12;
+pub const BITCOIN_CODEX_PERSISTENCE_VERSION: u32 = 12;
 /// Oldest envelope version `parse_import` will load (published 0.3.3).
 pub const MIN_SUPPORTED_ARKADE_PERSISTENCE_IMPORT_VERSION: u32 = 3;
 const PERSISTENCE_LOCK_POISONED: &str = "persistence lock poisoned";
@@ -416,7 +416,7 @@ pub struct WalletDbSnapshot {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct BitboardArkadePersistence {
+pub struct BitcoinCodexPersistence {
     pub version: u32,
     pub engine: String,
     pub ark_sdk_version: String,
@@ -442,7 +442,7 @@ fn default_parsed_arkade_persistence() -> ParsedArkadePersistence {
 }
 
 fn is_supported_persistence_import_version(version: u32) -> bool {
-    (MIN_SUPPORTED_ARKADE_PERSISTENCE_IMPORT_VERSION..=BITBOARD_ARKADE_PERSISTENCE_VERSION)
+    (MIN_SUPPORTED_ARKADE_PERSISTENCE_IMPORT_VERSION..=BITCOIN_CODEX_PERSISTENCE_VERSION)
         .contains(&version)
 }
 
@@ -457,10 +457,10 @@ fn warn_unknown_persistence_version(version: Option<u64>) {
     eprintln!("{message}");
 }
 
-impl BitboardArkadePersistence {
+impl BitcoinCodexPersistence {
     pub fn empty(operator_identity: OperatorIdentity) -> Self {
         Self {
-            version: BITBOARD_ARKADE_PERSISTENCE_VERSION,
+            version: BITCOIN_CODEX_PERSISTENCE_VERSION,
             engine: ARK_RS_ENGINE.to_string(),
             ark_sdk_version: ARK_RS_SDK_VERSION.to_string(),
             operator_identity,
@@ -493,7 +493,7 @@ impl BitboardArkadePersistence {
             return default_parsed_arkade_persistence();
         }
 
-        let envelope: BitboardArkadePersistence = match serde_json::from_value(envelope) {
+        let envelope: BitcoinCodexPersistence = match serde_json::from_value(envelope) {
             Ok(parsed) => parsed,
             Err(_) => return default_parsed_arkade_persistence(),
         };

@@ -8,8 +8,8 @@ use bitcoin::{Address, Amount, Network, ScriptBuf, Sequence};
 use crate::cached_operator_info::CachedOperatorInfoRecord;
 use crate::network::NetworkMode;
 use crate::persistence::{
-    ARK_RS_ENGINE, ARK_RS_SDK_VERSION, BITBOARD_ARKADE_PERSISTENCE_VERSION,
-    BitboardArkadePersistence, WalletDbSnapshot, operator_identity_for_connected_signer,
+    ARK_RS_ENGINE, ARK_RS_SDK_VERSION, BITCOIN_CODEX_PERSISTENCE_VERSION, BitcoinCodexPersistence,
+    WalletDbSnapshot, operator_identity_for_connected_signer,
 };
 use crate::session::{ArkadeSession, OpenArkadeSessionParams};
 
@@ -63,8 +63,8 @@ pub(crate) fn operator_info_record(digest: &str) -> CachedOperatorInfoRecord {
 /// Opens from cached operator info in autonomous mode, so open itself makes no network call.
 pub(crate) async fn open_offline_autonomous_session(wallet_db: WalletDbSnapshot) -> ArkadeSession {
     let signer = signer_public_key().x_only_public_key().0;
-    let envelope = BitboardArkadePersistence {
-        version: BITBOARD_ARKADE_PERSISTENCE_VERSION,
+    let envelope = BitcoinCodexPersistence {
+        version: BITCOIN_CODEX_PERSISTENCE_VERSION,
         engine: ARK_RS_ENGINE.to_string(),
         ark_sdk_version: ARK_RS_SDK_VERSION.to_string(),
         operator_identity: operator_identity_for_connected_signer(signer, Network::Signet),

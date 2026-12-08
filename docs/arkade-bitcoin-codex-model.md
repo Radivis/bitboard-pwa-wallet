@@ -14,13 +14,13 @@ For network switching and Esplora, see [`descriptor-wallet-switching.md`](descri
 
 - Arkade state is stored as **accounts** in encrypted `wallet_secrets` (`arkadeAccounts[]`). Each account is this wallet's local Arkade partition for one ASP on one network, with its own `sdkPersistenceJson`, URLs, and canonical `operatorSignerPkHex` from `getInfo`.
 - `activeArkadeAccountIdByNetwork` picks the account used for session, dashboard, and sync on `mainnet`, `testnet`, and `signet` (Mutinynet). Switching operators is adding/switching accounts—not merging blobs across ASPs.
-- **BitboardArkadePersistence** (`sdkPersistenceJson`, engine `ark-rs`, wire `version: 3`) includes `operator_identity` and an `offchain_vtxo_snapshot` inside `wallet_db`. Balance and history read from the loaded WASM session immediately after unlock (local snapshot + Esplora boarding + on-chain bumper).
+- **BitcoinCodexPersistence** (`sdkPersistenceJson`, engine `ark-rs`, wire `version: 3`) includes `operator_identity` and an `offchain_vtxo_snapshot` inside `wallet_db`. Balance and history read from the loaded WASM session immediately after unlock (local snapshot + Esplora boarding + on-chain bumper).
 - **Operator sync** (`sync_with_operator`) refreshes the snapshot and re-exports `sdkPersistenceJson` to the active account row. `lastSuccessfulOperatorSyncAt` on the account mirrors `lastSuccessfulEsploraSyncAt` for on-chain BDK.
 - **Local-first:** Operator failure during a session keeps the last-synced blob; the dashboard may show a stale banner until operator sync succeeds this unlock.
 
 ## Persistence in the worker
 
-`bitcoin-codex-arkade` exports a `BitboardArkadePersistence` JSON envelope (`version: 3`) after critical RPCs, operator sync, and on `closeSession`. Unsupported or malformed blobs start from an empty `wallet_db` on session open.
+`bitcoin-codex-arkade` exports a `BitcoinCodexPersistence` JSON envelope (`version: 3`) after critical RPCs, operator sync, and on `closeSession`. Unsupported or malformed blobs start from an empty `wallet_db` on session open.
 
 ### Offchain receive derivation cursor
 

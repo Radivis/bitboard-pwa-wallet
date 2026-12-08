@@ -1,9 +1,9 @@
 import { readBarkBoardFeeEstimate } from '@/lib/bark/bark-board-wasm'
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
+import type { BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type { BarkOffboardFeeEstimate } from '@/workers/bark-api'
 
 export type BarkOffboardWasm = Pick<
-  BitboardBarkWasm,
+  BitcoinCodexBarkWasm,
   | 'bark_estimate_send_onchain'
   | 'bark_send_onchain'
   | 'bark_estimate_offboard_all'

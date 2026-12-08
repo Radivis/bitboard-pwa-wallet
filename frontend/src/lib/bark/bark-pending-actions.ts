@@ -1,9 +1,9 @@
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
+import type { BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type { BarkPendingAction, BarkPendingActionKind } from '@/workers/bark-api'
 import { BARK_PENDING_ACTION_KINDS } from '@/workers/bark-api'
 
 export async function pendingActionsFromWasm(
-  wasm: Pick<BitboardBarkWasm, 'bark_pending_actions'>,
+  wasm: Pick<BitcoinCodexBarkWasm, 'bark_pending_actions'>,
 ): Promise<BarkPendingAction[]> {
   return readBarkPendingActionsJson(await wasm.bark_pending_actions())
 }

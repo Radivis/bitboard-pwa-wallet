@@ -5,7 +5,7 @@ import {
   readBarkEmergencyExitRows,
   readBarkExitGraph,
 } from '@/lib/bark/bark-emergency-exit'
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
+import type { BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type {
   BarkEmergencyExitDrain,
   BarkEmergencyExitEstimate,
@@ -15,7 +15,7 @@ import type {
 } from '@/workers/bark-api'
 
 export type BarkEmergencyExitWasm = Pick<
-  BitboardBarkWasm,
+  BitcoinCodexBarkWasm,
   | 'bark_estimate_emergency_exit'
   | 'bark_start_emergency_exit'
   | 'bark_list_emergency_exits'

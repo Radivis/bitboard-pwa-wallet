@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 pub const DEFAULT_CAPTAIND_URL: &str = "http://127.0.0.1:3535";
 pub const DEFAULT_ESPLORA_URL: &str = "http://localhost:7030/api";
-pub const DEFAULT_CAPTAIND_CONTAINER: &str = "bitboard-regtest-captaind";
+pub const DEFAULT_CAPTAIND_CONTAINER: &str = "bitcoin-codex-regtest-captaind";
 
 /// Fresh regtest wallet. The same phrase is safe to recreate; the dump lives in memory.
 pub const FRESH_REGTEST_MNEMONIC: &str =

@@ -13,7 +13,7 @@ use serde::Deserialize;
 pub const DEFAULT_ARKD_URL: &str = "http://localhost:7070";
 pub const DEFAULT_ARKD_ADMIN_URL: &str = "http://localhost:7071";
 pub const DEFAULT_ESPLORA_URL: &str = "http://localhost:7030/api";
-pub const DEFAULT_ARKD_CONTAINER: &str = "bitboard-regtest-arkd";
+pub const DEFAULT_ARKD_CONTAINER: &str = "bitcoin-codex-regtest-arkd";
 
 pub const DEFAULT_BOARD_SATS: u64 = 200_000;
 /// Self-send fraction used to split a boarded VTXO into two preconfirmed outputs (REG-07).
@@ -60,7 +60,7 @@ pub fn regtest_endpoints() -> RegtestEndpoints {
 }
 
 pub fn repo_root() -> PathBuf {
-    if let Ok(root) = std::env::var("BITBOARD_REPO_ROOT") {
+    if let Ok(root) = std::env::var("BITCOIN_CODEX_REPO_ROOT") {
         return PathBuf::from(root);
     }
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

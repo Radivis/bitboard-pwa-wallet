@@ -7,7 +7,7 @@ Local captaind on the existing arkade-regtest chain. Arkade-only start does not 
 | Image | `docker.io/secondark/captaind:0.8.0` |
 | Public RPC | `http://localhost:3535` |
 | Esplora | `http://localhost:7030/api` |
-| Container | `bitboard-regtest-captaind` |
+| Container | `bitcoin-codex-regtest-captaind` |
 | Default config | `docker/captaind/captaind.toml` |
 | Exit config | `docker/captaind/captaind.exit.toml` (`vtxo_exit_delta = 6`) |
 | Refresh config | `docker/captaind/captaind.refresh.toml` (`vtxo_lifetime = 20`) |

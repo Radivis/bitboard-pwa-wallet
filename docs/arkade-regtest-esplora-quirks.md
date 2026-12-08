@@ -97,7 +97,7 @@ Separate from step progress: detecting that the **final exit sweep** spent a VTX
 
 | Gap | Wallet handling |
 |-----|-----------------|
-| `GET /tx/{txid}/raw` missing on stock mempool electrum API | Bitcoin Codex `esplora_gateway` serves `/raw` from bitcoind; ensure container `bitboard-regtest-esplora-gateway` is running on `MEMPOOL_WEB_PORT` |
+| `GET /tx/{txid}/raw` missing on stock mempool electrum API | Bitcoin Codex `esplora_gateway` serves `/raw` from bitcoind; ensure container `bitcoin-codex-regtest-esplora-gateway` is running on `MEMPOOL_WEB_PORT` |
 | Browser WASM `Failed to fetch` on Esplora `/raw` (sync-error, topology errors) | `esplora_gateway` must send CORS headers on `/raw` responses (same as proxied mempool routes); rebuild/restart `esplora_gateway` after gateway code changes |
 | REG-07 stuck at “Step 1 of N” after mining (`/raw` 200, `/status` still `confirmed: false`) | Rebuild `esplora_gateway` so confirmed `/status` comes from bitcoind; stale mempool electrum status alone must not gate `step_index` |
 | REG-07 / progress polls hang for minutes (`checkingProgress`) | Rebuild `esplora_gateway` so `/merkle-proof` returns **404** immediately; mempool **500** triggers six esplora-client retries per node |

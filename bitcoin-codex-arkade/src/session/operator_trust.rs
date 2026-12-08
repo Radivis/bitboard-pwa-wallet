@@ -113,9 +113,7 @@ impl ArkadeSession {
 #[cfg(test)]
 mod operator_trust_session_tests {
     use crate::error::ArkWasmError;
-    use crate::persistence::{
-        BitboardArkadePersistence, ParsedArkadePersistence, WalletDbSnapshot,
-    };
+    use crate::persistence::{BitcoinCodexPersistence, ParsedArkadePersistence, WalletDbSnapshot};
     use crate::session::ArkadeSession;
     use crate::session::offline_session_fixtures::{
         open_offline_autonomous_session, operator_info_record,
@@ -135,7 +133,7 @@ mod operator_trust_session_tests {
 
     fn exported_persistence(session: &ArkadeSession) -> ParsedArkadePersistence {
         let json = session.export_persistence().expect("export persistence");
-        BitboardArkadePersistence::parse_import(Some(&json))
+        BitcoinCodexPersistence::parse_import(Some(&json))
     }
 
     #[tokio::test]

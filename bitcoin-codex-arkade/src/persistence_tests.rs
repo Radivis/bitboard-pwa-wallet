@@ -1,5 +1,5 @@
 use crate::persistence::{
-    BITBOARD_ARKADE_PERSISTENCE_VERSION, BitboardArkadePersistence, BoardingOutputSnapshot,
+    BITCOIN_CODEX_PERSISTENCE_VERSION, BitcoinCodexPersistence, BoardingOutputSnapshot,
     HostTxObservationRecord, JsonPersistenceDb, MIN_SUPPORTED_ARKADE_PERSISTENCE_IMPORT_VERSION,
     OperatorIdentity, OperatorSignerMigrationHint, PendingBatchIntentKind,
     PendingBatchIntentLifecyclePhase, PendingBatchIntentRecord, PendingBatchOutpointRecord,
@@ -194,9 +194,9 @@ fn persistence_round_trip_json() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let envelope = BitboardArkadePersistence::empty(identity.clone());
+    let envelope = BitcoinCodexPersistence::empty(identity.clone());
     let json = serde_json::to_string(&envelope).expect("serialize");
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     assert_eq!(parsed.operator_identity.as_ref(), Some(&identity));
     assert!(!parsed.autonomous_mode);
 }
@@ -213,8 +213,8 @@ fn persistence_export_version_is_current() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let envelope = BitboardArkadePersistence::empty(identity);
-    assert_eq!(envelope.version, BITBOARD_ARKADE_PERSISTENCE_VERSION);
+    let envelope = BitcoinCodexPersistence::empty(identity);
+    assert_eq!(envelope.version, BITCOIN_CODEX_PERSISTENCE_VERSION);
     let json = serde_json::to_value(&envelope).expect("serialize");
     assert!(json.get("swap_storage").is_none());
 }
@@ -223,7 +223,7 @@ fn persistence_export_version_is_current() {
 fn persistence_unknown_version_defaults_empty_wallet_db() {
     // v2 was a pre-production prototype format; production wallets only use v3.
     let legacy_v2_json = r#"{"version":2,"engine":"ark-rs","ark_sdk_version":"0.9.2","wallet_db":{"boarding_outputs":[],"secret_keys_by_owner_pk_hex":{}},"swap_storage":{}}"#;
-    let parsed = BitboardArkadePersistence::parse_import(Some(legacy_v2_json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(legacy_v2_json));
     assert!(parsed.operator_identity.is_none());
     assert_eq!(parsed.wallet_db.offchain_next_derivation_index, 0);
     assert!(parsed.wallet_db.boarding_outputs.is_empty());
@@ -233,7 +233,7 @@ fn persistence_unknown_version_defaults_empty_wallet_db() {
 fn persistence_v1_json_defaults_empty_wallet_db() {
     // v1 was a pre-production prototype envelope; reject and start empty.
     let v1 = r#"{"version":1,"wallet":{},"contract":{}}"#;
-    let parsed = BitboardArkadePersistence::parse_import(Some(v1));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(v1));
     assert!(parsed.operator_identity.is_none());
     assert!(parsed.wallet_db.boarding_outputs.is_empty());
 }
@@ -244,11 +244,11 @@ fn persistence_import_export_preserves_offchain_next_derivation_index() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.offchain_next_derivation_index = 2;
 
     let json = serde_json::to_string(&envelope).expect("serialize");
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
 
     assert_eq!(parsed.wallet_db.offchain_next_derivation_index, 2);
 }
@@ -263,7 +263,7 @@ fn persistence_round_trips_pending_batch_intent() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.pending_batch_intents = vec![PendingBatchIntentRecord {
         kind: PendingBatchIntentKind::Board,
         intent_id: Some("intent-abc".to_string()),
@@ -279,7 +279,7 @@ fn persistence_round_trips_pending_batch_intent() {
     }];
 
     let json = serde_json::to_string(&envelope).expect("serialize");
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     assert_eq!(parsed.wallet_db.pending_batch_intents.len(), 1);
     assert_eq!(
         parsed.wallet_db.pending_batch_intents[0]
@@ -309,7 +309,7 @@ fn missing_lifecycle_phase_deserializes_as_timed_out() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let envelope = BitboardArkadePersistence::empty(identity);
+    let envelope = BitcoinCodexPersistence::empty(identity);
     let json = serde_json::to_string(&envelope).expect("serialize");
     let mut value: serde_json::Value = serde_json::from_str(&json).expect("parse envelope json");
     value["wallet_db"]["pending_batch_intents"] = serde_json::json!([{
@@ -320,7 +320,7 @@ fn missing_lifecycle_phase_deserializes_as_timed_out() {
         "amount_sats": 1,
         "registered_at": 1
     }]);
-    let parsed: BitboardArkadePersistence =
+    let parsed: BitcoinCodexPersistence =
         serde_json::from_value(value).expect("deserialize without lifecycle_phase");
     assert_eq!(
         parsed.wallet_db.pending_batch_intents[0].lifecycle_phase,
@@ -338,7 +338,7 @@ fn destination_address_round_trips_on_pending_batch_intent() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.pending_batch_intents = vec![PendingBatchIntentRecord {
         kind: PendingBatchIntentKind::Offboard,
         intent_id: Some("intent-exit".to_string()),
@@ -353,7 +353,7 @@ fn destination_address_round_trips_on_pending_batch_intent() {
         lifecycle_phase: crate::persistence::PendingBatchIntentLifecyclePhase::TimedOut,
     }];
     let json = serde_json::to_string(&envelope).expect("serialize");
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     assert_eq!(
         parsed.wallet_db.pending_batch_intents[0]
             .destination_address
@@ -559,7 +559,7 @@ fn collaborative_deduction_record_serializes_as_offboard() {
 
 #[test]
 fn legacy_offboard_snapshot_loads_and_next_export_writes_offboard() {
-    let envelope = BitboardArkadePersistence::empty(OperatorIdentity {
+    let envelope = BitcoinCodexPersistence::empty(OperatorIdentity {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     });
@@ -586,7 +586,7 @@ fn legacy_offboard_snapshot_loads_and_next_export_writes_offboard() {
     assert!(legacy_json.contains("collaborative_exit"));
     assert!(legacy_json.contains("\"collaborative\""));
 
-    let parsed = BitboardArkadePersistence::parse_import(Some(&legacy_json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&legacy_json));
     assert_eq!(
         parsed.wallet_db.pending_batch_intents[0].kind,
         PendingBatchIntentKind::Offboard
@@ -615,7 +615,7 @@ fn legacy_offboard_snapshot_loads_and_next_export_writes_offboard() {
 
     let autonomous_mode = parsed.autonomous_mode;
     let identity = parsed.operator_identity.clone().expect("identity");
-    let mut exported = BitboardArkadePersistence::empty(identity);
+    let mut exported = BitcoinCodexPersistence::empty(identity);
     exported.wallet_db = parsed.wallet_db;
     exported.autonomous_mode = autonomous_mode;
     let exported_json = serde_json::to_string(&exported).expect("export");
@@ -632,7 +632,7 @@ fn legacy_offboard_snapshot_loads_and_next_export_writes_offboard() {
         "offboard"
     );
 
-    let reloaded = BitboardArkadePersistence::parse_import(Some(&exported_json));
+    let reloaded = BitcoinCodexPersistence::parse_import(Some(&exported_json));
     assert_eq!(
         reloaded.wallet_db.pending_batch_intents[0].kind,
         PendingBatchIntentKind::Offboard
@@ -742,7 +742,7 @@ fn persistence_round_trips_trust_fields() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.cached_operator_info = Some(operator_info_record("accepted-digest"));
     envelope.wallet_db.pending_operator_info = Some(operator_info_record("pending-digest"));
 
@@ -751,7 +751,7 @@ fn persistence_round_trips_trust_fields() {
         !json.contains("operator_trust_pending"),
         "stored trust flag must not be written"
     );
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     assert!(crate::operator_config_diff::stored_operator_trust_pending(
         parsed.wallet_db.cached_operator_info.as_ref(),
         parsed.wallet_db.pending_operator_info.as_ref(),
@@ -772,20 +772,20 @@ fn persistence_legacy_operator_trust_flag_does_not_decide_pending() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.cached_operator_info = Some(operator_info_record("accepted-digest"));
     envelope.wallet_db.pending_operator_info = Some(operator_info_record("pending-digest"));
     let mut legacy = serde_json::to_value(&envelope).expect("serialize");
     legacy["wallet_db"]["operator_trust_pending"] = serde_json::json!(true);
 
-    let parsed = BitboardArkadePersistence::parse_import(Some(&legacy.to_string()));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&legacy.to_string()));
     assert!(crate::operator_config_diff::stored_operator_trust_pending(
         parsed.wallet_db.cached_operator_info.as_ref(),
         parsed.wallet_db.pending_operator_info.as_ref(),
     ));
 
     legacy["wallet_db"]["pending_operator_info"] = serde_json::Value::Null;
-    let flag_only = BitboardArkadePersistence::parse_import(Some(&legacy.to_string()));
+    let flag_only = BitcoinCodexPersistence::parse_import(Some(&legacy.to_string()));
     assert!(flag_only.wallet_db.pending_operator_info.is_none());
     assert!(!crate::operator_config_diff::stored_operator_trust_pending(
         flag_only.wallet_db.cached_operator_info.as_ref(),
@@ -819,7 +819,7 @@ fn persistence_v3_production_import_defaults_current_fields() {
         secret_hex = secret_hex,
     );
 
-    let parsed = BitboardArkadePersistence::parse_import(Some(&v3_json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&v3_json));
     assert_eq!(
         parsed
             .operator_identity
@@ -848,7 +848,7 @@ fn persistence_leftover_branch_versions_import_without_wiping() {
         let json = format!(
             r#"{{"version":{version},"engine":"ark-rs","ark_sdk_version":"0.9.3","operator_identity":{{"signer_pk_hex":"02abc","network":"signet"}},"wallet_db":{{"boarding_outputs":[],"secret_keys_by_owner_pk_hex":{{}}}},"swap_storage":{{}}}}"#
         );
-        let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+        let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
         assert_eq!(
             parsed
                 .operator_identity
@@ -874,7 +874,7 @@ fn persistence_v9_blob_loads_empty_vtxo_exit_records() {
         "wallet_db":{"boarding_outputs":[],"secret_keys_by_owner_pk_hex":{}},
         "swap_storage":{}
     }"#;
-    let parsed = BitboardArkadePersistence::parse_import(Some(json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(json));
     assert!(parsed.wallet_db.vtxo_exit_records.is_empty());
     assert!(parsed.wallet_db.host_tx_observations.is_empty());
 }
@@ -885,7 +885,7 @@ fn persistence_v10_round_trips_vtxo_exit_records() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.vtxo_exit_records.insert(
         vtxo_exit_record_key(&"aa".repeat(32), 1),
         VtxoExitRecord {
@@ -898,7 +898,7 @@ fn persistence_v10_round_trips_vtxo_exit_records() {
 
     let json = serde_json::to_string(&envelope).expect("serialize");
     assert!(json.contains("\"version\":12"));
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     let row = parsed
         .wallet_db
         .vtxo_exit_records
@@ -915,7 +915,7 @@ fn persistence_v11_round_trips_funding_lost() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.vtxo_exit_records.insert(
         vtxo_exit_record_key(&"bb".repeat(32), 0),
         VtxoExitRecord {
@@ -929,7 +929,7 @@ fn persistence_v11_round_trips_funding_lost() {
     let json = serde_json::to_string(&envelope).expect("serialize");
     assert!(json.contains("\"version\":12"));
     assert!(json.contains("funding_lost"));
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     let row = parsed
         .wallet_db
         .vtxo_exit_records
@@ -945,7 +945,7 @@ fn parse_import_accepts_versions_3_through_12() {
         let json = format!(
             r#"{{"version":{version},"engine":"ark-rs","ark_sdk_version":"0.9.3","operator_identity":{{"signer_pk_hex":"02abc","network":"signet"}},"wallet_db":{{"boarding_outputs":[],"secret_keys_by_owner_pk_hex":{{}}}},"swap_storage":{{}}}}"#
         );
-        let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+        let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
         assert_eq!(
             parsed
                 .operator_identity
@@ -985,7 +985,7 @@ fn parse_import_v11_materials_by_leaf_tx_alias() {
             "swap_storage":{{}}
         }}"#
     );
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     let snapshot = parsed.wallet_db.offchain_vtxo_snapshot.expect("snapshot");
     let materials = snapshot
         .unilateral_exit_materials_by_host_tx
@@ -1017,7 +1017,7 @@ fn parse_import_ignores_leftover_unilateral_exit_watches() {
             "swap_storage":{{}}
         }}"#
     );
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     assert_eq!(
         parsed
             .operator_identity
@@ -1058,7 +1058,7 @@ fn persistence_v8_blob_loads_empty_host_tx_observations() {
         "wallet_db":{"boarding_outputs":[],"secret_keys_by_owner_pk_hex":{}},
         "swap_storage":{}
     }"#;
-    let parsed = BitboardArkadePersistence::parse_import(Some(json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(json));
     assert!(parsed.wallet_db.host_tx_observations.is_empty());
     assert_eq!(
         parsed
@@ -1075,7 +1075,7 @@ fn host_tx_observation_round_trips_in_envelope() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.host_tx_observations.insert(
         "aa".repeat(32),
         HostTxObservationRecord {
@@ -1088,7 +1088,7 @@ fn host_tx_observation_round_trips_in_envelope() {
     );
 
     let json = serde_json::to_string(&envelope).expect("serialize");
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     let row = parsed
         .wallet_db
         .host_tx_observations
@@ -1107,12 +1107,12 @@ fn persistence_round_trips_autonomous_mode_true() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.autonomous_mode = true;
 
     let json = serde_json::to_string(&envelope).expect("serialize");
     assert!(json.contains("\"autonomous_mode\":true"));
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     assert!(parsed.autonomous_mode);
 }
 
@@ -1122,7 +1122,7 @@ fn persistence_empty_omits_false_autonomous_mode() {
         signer_pk_hex: "02abc".to_string(),
         network: network_label(Network::Signet),
     };
-    let envelope = BitboardArkadePersistence::empty(identity);
+    let envelope = BitcoinCodexPersistence::empty(identity);
     let json = serde_json::to_string(&envelope).expect("serialize");
     assert!(!json.contains("autonomous_mode"));
 }
@@ -1137,7 +1137,7 @@ fn persistence_round_trips_unilateral_exit_frontend_bundle() {
         txid: "aa".repeat(32),
         vout: 1,
     };
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db.unilateral_exit_frontend = Some(UnilateralExitFrontendPersistence {
         job: UnilateralExitJobRecord {
             selected_leaf_outpoints: vec![leaf.clone()],
@@ -1160,7 +1160,7 @@ fn persistence_round_trips_unilateral_exit_frontend_bundle() {
     });
 
     let json = serde_json::to_string(&envelope).expect("serialize");
-    let parsed = BitboardArkadePersistence::parse_import(Some(&json));
+    let parsed = BitcoinCodexPersistence::parse_import(Some(&json));
     let bundle = parsed
         .wallet_db
         .unilateral_exit_frontend
@@ -1253,10 +1253,10 @@ const V3_OWNER_PK_HEX: &str = "1111111111111111111111111111111111111111111111111
 const V3_SECRET_HEX: &str = "2222222222222222222222222222222222222222222222222222222222222222";
 const V3_SIGNER_PK_HEX: &str = "3333333333333333333333333333333333333333333333333333333333333333";
 
-/// Published 0.3.3 write schema is git `b6bc57f` (`BITBOARD_ARKADE_PERSISTENCE_VERSION = 3`).
+/// Published 0.3.3 write schema is git `b6bc57f` (`BITCOIN_CODEX_PERSISTENCE_VERSION = 3`).
 #[test]
 fn published_v3_kitchen_sink_imports_heals_and_reexports_v12() {
-    let mut parsed = BitboardArkadePersistence::parse_import(Some(PUBLISHED_V3_KITCHEN_SINK_JSON));
+    let mut parsed = BitcoinCodexPersistence::parse_import(Some(PUBLISHED_V3_KITCHEN_SINK_JSON));
     let identity = parsed
         .operator_identity
         .clone()
@@ -1326,12 +1326,12 @@ fn published_v3_kitchen_sink_imports_heals_and_reexports_v12() {
     );
     assert_eq!(parsed.wallet_db.vtxo_exit_records.len(), 2);
 
-    let mut envelope = BitboardArkadePersistence::empty(identity);
+    let mut envelope = BitcoinCodexPersistence::empty(identity);
     envelope.wallet_db = parsed.wallet_db.clone();
     envelope.autonomous_mode = parsed.autonomous_mode;
     let exported = serde_json::to_value(&envelope).expect("re-export");
     assert_eq!(
-        exported["version"], BITBOARD_ARKADE_PERSISTENCE_VERSION,
+        exported["version"], BITCOIN_CODEX_PERSISTENCE_VERSION,
         "re-export must stamp the current envelope version"
     );
     assert!(exported.get("swap_storage").is_none());

@@ -190,8 +190,8 @@ mod session_receive_gap_tests {
     use crate::cached_operator_info::CachedOperatorInfoRecord;
     use crate::network::NetworkMode;
     use crate::persistence::{
-        ARK_RS_ENGINE, ARK_RS_SDK_VERSION, BITBOARD_ARKADE_PERSISTENCE_VERSION,
-        BitboardArkadePersistence, OffchainVtxoSnapshot, VirtualTxOutPointRecord, WalletDbSnapshot,
+        ARK_RS_ENGINE, ARK_RS_SDK_VERSION, BITCOIN_CODEX_PERSISTENCE_VERSION,
+        BitcoinCodexPersistence, OffchainVtxoSnapshot, VirtualTxOutPointRecord, WalletDbSnapshot,
         operator_identity_for_connected_signer,
     };
     use crate::session::{ArkadeSession, OpenArkadeSessionParams};
@@ -246,8 +246,8 @@ mod session_receive_gap_tests {
             cached_operator_info: Some(CachedOperatorInfoRecord::from_server_info(&info, None)),
             ..WalletDbSnapshot::default()
         };
-        let envelope = BitboardArkadePersistence {
-            version: BITBOARD_ARKADE_PERSISTENCE_VERSION,
+        let envelope = BitcoinCodexPersistence {
+            version: BITCOIN_CODEX_PERSISTENCE_VERSION,
             engine: ARK_RS_ENGINE.to_string(),
             ark_sdk_version: ARK_RS_SDK_VERSION.to_string(),
             operator_identity: operator_identity_for_connected_signer(signer, Network::Signet),
