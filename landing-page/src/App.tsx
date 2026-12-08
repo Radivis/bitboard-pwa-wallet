@@ -29,7 +29,7 @@ export default function App() {
 
       <div className="relative z-10">
         <RetroMarquee
-          text="BITBOARD PWA WALLET • FROM ZERO TO CLARITY • BITCOIN • LIGHTNING • EDUCATIONAL • WEB + MOBILE INSTALLABLE • SELF-CUSTODIAL • OPEN SOURCE • BLOCKCHAIN SIMULATOR"
+          text="BITCOIN CODEX • FROM ZERO TO CLARITY • BITCOIN • LIGHTNING • EDUCATIONAL • WEB + MOBILE INSTALLABLE • SELF-CUSTODIAL • OPEN SOURCE • BLOCKCHAIN SIMULATOR"
           reducedMotion={prefersReducedMotion ?? false}
         />
 

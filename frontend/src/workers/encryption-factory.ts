@@ -12,7 +12,7 @@ type EncryptionWorkerConstructor = () => Worker
  * worker, so an e2e probe talks to a second worker that has no secrets session.
  */
 export const ENCRYPTION_WORKER_CONSTRUCTOR = Symbol.for(
-  'bitboard.encryptionWorkerConstructor',
+  'bitcoin-codex.encryptionWorkerConstructor',
 )
 
 type EncryptionWorkerConstructorSlot = typeof globalThis & {

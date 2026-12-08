@@ -2,7 +2,7 @@ import { beforeEach, afterEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import type { Kysely } from 'kysely'
 import type { Database } from '../schema'
-import { readBitboardWalletVersion } from '@common/bitcoin-codex-version'
+import { readBitcoinCodexVersion } from '@common/bitcoin-codex-version'
 import { APP_SETTINGS_LAST_OPENED_AT_KEY } from '@/lib/shared/app-session-metadata'
 import { ARGON2_KDF_PHC_CI } from '@/lib/shared/kdf-phc-constants'
 import { createTestDatabase } from '../test-helpers'
@@ -137,7 +137,7 @@ describe('SQLite Database', () => {
     it('upserts a setting with onConflict', async () => {
       await walletDb
         .insertInto('settings')
-        .values({ key: 'app-version', value: readBitboardWalletVersion() })
+        .values({ key: 'app-version', value: readBitcoinCodexVersion() })
         .execute()
       await walletDb
         .insertInto('settings')

@@ -85,11 +85,11 @@ import {
   backgroundWorkAfterLeavingAutonomousMode,
   createSingleFlightScheduler,
 } from '@/lib/arkade/background-full-vtxo-reconcile'
-import { loadBitboardArkadeWasm } from '@/lib/arkade/load-bitboard-arkade-wasm'
+import { loadBitcoinCodexArkadeWasm } from '@/lib/arkade/load-bitcoin-codex-arkade-wasm'
 
-type BitboardArkadeWasm = Awaited<ReturnType<typeof loadBitboardArkadeWasm>>
+type BitcoinCodexArkadeWasm = Awaited<ReturnType<typeof loadBitcoinCodexArkadeWasm>>
 
-let arkadeWasmModule: BitboardArkadeWasm | null = null
+let arkadeWasmModule: BitcoinCodexArkadeWasm | null = null
 let wasmInitError: string | null = null
 let secretsProxy: Remote<SecretsChannelService> | null = null
 let encryptedWalletSecretsHost:
@@ -144,19 +144,19 @@ function getEncryptedPayloadDeps(): ArkadeEncryptedPayloadDeps {
   }
 }
 
-async function getArkadeWasm(): Promise<BitboardArkadeWasm> {
+async function getArkadeWasm(): Promise<BitcoinCodexArkadeWasm> {
   if (wasmInitError) {
     throw new Error(`WASM init failed: ${wasmInitError}`)
   }
   if (!arkadeWasmModule) {
-    arkadeWasmModule = await loadBitboardArkadeWasm()
+    arkadeWasmModule = await loadBitcoinCodexArkadeWasm()
   }
   return arkadeWasmModule
 }
 
 /** Ensures WASM failures surface with readable messages through Comlink (mirrors crypto.worker). */
 async function invokeWasmArkade<T>(
-  run: (wasmModule: BitboardArkadeWasm) => T | Promise<T>,
+  run: (wasmModule: BitcoinCodexArkadeWasm) => T | Promise<T>,
 ): Promise<T> {
   try {
     const wasmModule = await getArkadeWasm()
@@ -187,7 +187,7 @@ async function syncBumperWalletImpl(): Promise<void> {
 
 async function initWasm() {
   try {
-    arkadeWasmModule = await loadBitboardArkadeWasm()
+    arkadeWasmModule = await loadBitcoinCodexArkadeWasm()
     console.info('[arkade.worker] WASM module loaded successfully')
   } catch (err) {
     wasmInitError = err instanceof Error ? err.message : String(err)
@@ -416,7 +416,7 @@ async function persistBatchJoinResult(result: ArkadeBatchJoinResult): Promise<vo
 
 async function runBatchJoinAndPersist(
   run: (
-    wasmModule: BitboardArkadeWasm,
+    wasmModule: BitcoinCodexArkadeWasm,
     onRegistered: (intent: ArkadePendingBatchIntent) => Promise<void>,
   ) => unknown | Promise<unknown>,
   onRegistered?: (intent: ArkadePendingBatchIntent) => void,

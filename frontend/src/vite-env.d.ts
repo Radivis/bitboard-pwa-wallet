@@ -56,7 +56,7 @@ interface Window {
    * DEV + `VITE_E2E_BARK_REGTEST`: when true, a Bark sync does not progress live
    * emergency exits. The refresh regtest test sets this so it can still cancel.
    */
-  __bitboardE2eSkipBarkExitSettle?: boolean
+  __bitcoinCodexE2eSkipBarkExitSettle?: boolean
   /** DEV + `VITE_E2E_BARK_REGTEST`: mnemonic and Bark record envelope after a board flush. */
   __e2eExportBoardedBarkFixture?: (password: string) => Promise<
     import('@/lib/bark/e2e/e2e-bark-regtest-control').BarkBoardedFixture

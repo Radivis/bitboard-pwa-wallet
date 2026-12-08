@@ -64,9 +64,9 @@ import {
   withDecryptedSigningMnemonic,
 } from './active-wallet-signing-context';
 
-type BitboardCryptoModule = typeof import('@/wasm-pkg/bitcoin_codex_crypto');
+type BitcoinCodexCryptoModule = typeof import('@/wasm-pkg/bitcoin_codex_crypto');
 
-let cryptoWasmModule: BitboardCryptoModule | null = null;
+let cryptoWasmModule: BitcoinCodexCryptoModule | null = null;
 let wasmInitError: string | null = null;
 let secretsProxy: Remote<SecretsChannelService> | null = null;
 
@@ -79,7 +79,7 @@ async function getLightningWasm() {
   return lightningWasm;
 }
 
-async function getWasm(): Promise<BitboardCryptoModule> {
+async function getWasm(): Promise<BitcoinCodexCryptoModule> {
   if (wasmInitError) {
     throw new Error(`WASM init failed: ${wasmInitError}`);
   }
@@ -91,7 +91,7 @@ async function getWasm(): Promise<BitboardCryptoModule> {
 
 /** Ensures structured `{ code, message }` WASM errors survive Comlink on the main thread. */
 async function invokeWasmCrypto<T>(
-  run: (wasmModule: BitboardCryptoModule) => T | Promise<T>,
+  run: (wasmModule: BitcoinCodexCryptoModule) => T | Promise<T>,
 ): Promise<T> {
   try {
     const wasmModule = await getWasm();
@@ -114,7 +114,7 @@ type FundingPsbtWasm = {
   ): Promise<void>;
 };
 
-function fundingPsbtWasm(wasmModule: BitboardCryptoModule): FundingPsbtWasm {
+function fundingPsbtWasm(wasmModule: BitcoinCodexCryptoModule): FundingPsbtWasm {
   return wasmModule as unknown as FundingPsbtWasm;
 }
 
@@ -128,7 +128,7 @@ type P2aCpfpWasm = {
   ): Promise<string>;
 };
 
-function p2aCpfpWasm(wasmModule: BitboardCryptoModule): P2aCpfpWasm {
+function p2aCpfpWasm(wasmModule: BitcoinCodexCryptoModule): P2aCpfpWasm {
   return wasmModule as unknown as P2aCpfpWasm;
 }
 
@@ -148,7 +148,7 @@ type LabSignWasm = {
   build_and_sign_lab_transaction(params: LabSignWasmParams): Promise<unknown>
 }
 
-function labSignWasm(wasmModule: BitboardCryptoModule): LabSignWasm {
+function labSignWasm(wasmModule: BitcoinCodexCryptoModule): LabSignWasm {
   return wasmModule as unknown as LabSignWasm;
 }
 
@@ -177,7 +177,7 @@ function requestEncrypt(plaintext: string): Promise<EncryptedBlobMessage> {
 /** One WASM sign call with the active wallet's mnemonic decrypted for that call. */
 function invokeWasmCryptoWithSigningMaterial<T>(
   run: (
-    wasmModule: BitboardCryptoModule,
+    wasmModule: BitcoinCodexCryptoModule,
     signingMaterial: DecryptedSigningMaterial,
   ) => T | Promise<T>,
 ): Promise<T> {

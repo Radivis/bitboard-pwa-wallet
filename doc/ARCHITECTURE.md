@@ -151,7 +151,7 @@ Arkade, Bark, and Lightning also receive a main-thread DB callback, `setEncrypte
 
 ### Vite constraint
 
-The encryption worker’s module graph contains the four rail-worker URLs. The Arkade and Lightning bundles reach `encryption-factory.ts` through lifecycle and database imports. A `new Worker` of `encryption.worker.ts` in that factory is a cycle, and Vite rejects circular worker imports. The constructor stays in `encryption-worker-bootstrap.ts`, which only `main.tsx` imports. It is stored on the page under `Symbol.for('bitboard.encryptionWorkerConstructor')` because the dev server can load `encryption-factory` and `encryption-factory.ts` as two module instances. Both have to see the same constructor.
+The encryption worker’s module graph contains the four rail-worker URLs. The Arkade and Lightning bundles reach `encryption-factory.ts` through lifecycle and database imports. A `new Worker` of `encryption.worker.ts` in that factory is a cycle, and Vite rejects circular worker imports. The constructor stays in `encryption-worker-bootstrap.ts`, which only `main.tsx` imports. It is stored on the page under `Symbol.for('bitcoin-codex.encryptionWorkerConstructor')` because the dev server can load `encryption-factory` and `encryption-factory.ts` as two module instances. Both have to see the same constructor.
 
 ### Where the code lives
 

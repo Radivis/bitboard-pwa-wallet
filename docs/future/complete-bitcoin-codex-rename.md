@@ -1,6 +1,6 @@
 # Complete Bitcoin Codex rename
 
-Planning note. Nothing here is implemented.
+Planning note. Phase 1 is done. Phases 2–4 and the dangerous section are not implemented.
 
 This is the rest of the Bitboard to Bitcoin Codex rename. A search on 8 Dec 2026 found 195 occurrences of `bitboard` in 73 tracked files (`git grep -o -i bitboard`, excluding `wasm-pkg`, `target`, `node_modules`, and `dist`). The hits below add up to that 195.
 
@@ -59,19 +59,19 @@ Suggested names, only together with the OPFS migration: `bitcoin-codex-wallet-wr
 
 ## Phase 1 — Safe renames
 
-55 hits. No stored wallet, no wire identity, no account outside the repo. Rename the identifier and every import in one pass. No WASM rebuild: none of these names are written into a package or into OPFS.
+Done. The names below are the ones that landed. The Workbox cache id on the version-function line was left as `bitboard-wallet-${version}` for phase 2. The historical plan under `.cursor/architecture/plans/maybe/` was left as written.
 
-| Remnant | Hits | Suggested name |
-| --- | --- | --- |
-| `BitboardArkadeWasm`, `loadBitboardArkadeWasm`, `frontend/src/lib/arkade/load-bitboard-arkade-wasm.ts` | 13 | `BitcoinCodexArkadeWasm`, `loadBitcoinCodexArkadeWasm`, `load-bitcoin-codex-arkade-wasm.ts`. Ten hits are in `frontend/src/workers/arkade.worker.ts`. Move the file and the imports together, the same way the bark loader moved. |
-| `BitboardCryptoModule` in `frontend/src/workers/crypto.worker.ts` | 8 | `BitcoinCodexCryptoModule`. The type is local to that worker. |
-| `readBitboardWalletVersion` in `frontend/common/bitcoin-codex-version.ts` | 8 | `readBitcoinCodexVersion`. Importers: both Vite configs and `frontend/src/db/__tests__/database.test.ts`. One call sits on the Workbox cache-id line in `frontend/vite.config.ts`; that cache id itself is phase 2. |
-| E2E header, window flag, and encryption `Symbol` | 8 | `x-bitcoin-codex-e2e-arkade-regtest`, `x-bitcoin-codex-e2e-bark-regtest`, `window.__bitcoinCodexE2eSkipBarkExitSettle`, `Symbol.for('bitcoin-codex.encryptionWorkerConstructor')`. Sites: `frontend/src/lib/e2e/dev-server-flag-headers.ts`, `frontend/src/vite-env.d.ts`, `frontend/src/lib/bark/e2e/bark-regtest-env.ts`, `frontend/tests/e2e/bark-refresh-regtest.spec.ts`, `frontend/src/workers/encryption-factory.ts`, and one mention in `doc/ARCHITECTURE.md`. |
-| Favicon path `/bitboard-icon.png` | 5 | `bitcoin-codex-icon.png`. Rename `frontend/public/bitboard-icon.png` and `landing-page/public/bitboard-icon.png`, then the hrefs in `frontend/index.html` and the three landing HTML files. `ReceiveQrCode.test.tsx` asserts the QR image is not that icon. |
-| Landing marquee, sqlite redaction fixture, fake host | 4 | Replace `BITBOARD PWA WALLET` in `landing-page/src/App.tsx`. Update the `bitboard.sqlite` assertion in `SqliteStorageUnavailableBanner.test.tsx` and the `bitboard.example` host in `arkade-operator-vercel-function.test.ts`. |
-| Old plan `.cursor/architecture/plans/maybe/library_domain_evolution_56b386e4.plan.md` | 9 | Optional. The plan is historical. Edit it only if that note should match current names. |
+No WASM rebuild: none of these names are written into a package or into OPFS.
 
-Also rename the file `docs/future/bitboard-network-types.md` when its heading is already "Bitcoin Codex network types". The GitHub URL inside that file stays until phase 3. The filename itself is not part of the 195 content hits.
+| Remnant | Landed name |
+| --- | --- |
+| Arkade loader | `BitcoinCodexArkadeWasm`, `loadBitcoinCodexArkadeWasm`, `frontend/src/lib/arkade/load-bitcoin-codex-arkade-wasm.ts` |
+| Crypto worker type | `BitcoinCodexCryptoModule` in `frontend/src/workers/crypto.worker.ts` |
+| Version reader | `readBitcoinCodexVersion` in `frontend/common/bitcoin-codex-version.ts`, both Vite configs, and `database.test.ts` |
+| E2E and encryption symbol | `x-bitcoin-codex-e2e-arkade-regtest`, `x-bitcoin-codex-e2e-bark-regtest`, `window.__bitcoinCodexE2eSkipBarkExitSettle`, `Symbol.for('bitcoin-codex.encryptionWorkerConstructor')` |
+| Favicon | `/bitcoin-codex-icon.png` in `frontend/public/`, `landing-page/public/`, `frontend/index.html`, and the three landing HTML files |
+| Visible copy and fixtures | Landing marquee says `BITCOIN CODEX`. The sqlite redaction fixture and the operator-proxy test host use `bitcoin-codex`. |
+| Network-types note | `docs/future/bitcoin-codex-network-types.md`. The GitHub URL inside that file stays until phase 3. |
 
 ---
 
@@ -145,7 +145,7 @@ Sites: `frontend/src/lib/wallet/wallet-backup-constants.ts`, `frontend/src/lib/l
 
 | Remnant | Hits | Sites |
 | --- | --- | --- |
-| `github.com/Radivis/bitboard-pwa-wallet` | 4 | `frontend/common/public-links.ts` (`GITHUB_REPOSITORY_URL`), `README.md`, `landing-page/README.md`, `docs/future/bitboard-network-types.md` |
+| `github.com/Radivis/bitboard-pwa-wallet` | 4 | `frontend/common/public-links.ts` (`GITHUB_REPOSITORY_URL`), `README.md`, `landing-page/README.md`, `docs/future/bitcoin-codex-network-types.md` |
 | Comments that name the repo root `bitboard-pwa-wallet/` | 4 | `frontend/common/bitcoin-codex-version.ts`, `scripts/version-lib.mjs`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
 | npm package `bitboard-pwa-wallet` | 4 | `frontend/package.json`, `frontend/package-lock.json`, root `package-lock.json` |
 | npm package `bitboard-wallet-landing-page` | 5 | `landing-page/package.json`, `landing-page/package-lock.json`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
