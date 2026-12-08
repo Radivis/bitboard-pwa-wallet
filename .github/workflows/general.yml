@@ -50,7 +50,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-logs
-          path: target/nextest/junit.xml
+          path: target/nextest/ci/junit.xml
 
       - name: Run doctests
         run: cargo test --doc
