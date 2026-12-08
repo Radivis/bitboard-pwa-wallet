@@ -37,9 +37,6 @@ use crate::esplora_blockchain::EsploraBlockchain;
 use crate::network::NetworkMode;
 use crate::persistence::{JsonPersistenceDb, OperatorIdentity, SharedPersistenceDb};
 
-/// Sent as the client name on ark-client 0.9.3. OfflineClientConfig in 0.12.0 has no name field.
-#[allow(dead_code)]
-pub(crate) const CLIENT_NAME: &str = "bitboard-pwa-wallet";
 pub(crate) const BOLTZ_URL: &str = "https://api.boltz.exchange";
 pub(crate) const CLIENT_TIMEOUT: Duration = Duration::from_secs(30);
 
