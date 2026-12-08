@@ -71,7 +71,7 @@ export function PrivacyPolicyEn() {
       </p>
       <p>
         In addition, your language choice for legal texts (German/English) is stored locally in the
-        browser (<code>localStorage</code>, key <code>bitboard.legalLocale</code>).
+        browser (<code>localStorage</code>, key <code>bitcoin-codex.legalLocale</code>).
       </p>
       <p>
         This storage is a convenience feature that avoids having to choose the language again each
@@ -324,7 +324,7 @@ export function PrivacyPolicyEn() {
         <strong>directly</strong>, so <strong>Second can see your IP address</strong> and usual
         connection metadata (such as TLS and timing); Vercel does not see this traffic. With every
         request to the Ark server, the app also sends an <strong>app identifier including the Bitcoin Codex
-        version</strong> (<code>bitboard/</code> followed by the version number), which tells Second
+        version</strong> (<code>bitcoin-codex/</code> followed by the version number), which tells Second
         that the request comes from Bitcoin Codex.
       </p>
       <p>
@@ -468,7 +468,7 @@ export function PrivacyPolicyEn() {
         </li>
         <li>
           <strong>Storing the language preference in localStorage</strong> (key{' '}
-          <code>bitboard.legalLocale</code>): <strong>Art. 6(1)(f) GDPR</strong> (legitimate interests
+          <code>bitcoin-codex.legalLocale</code>): <strong>Art. 6(1)(f) GDPR</strong> (legitimate interests
           in a convenient user experience; convenience feature without tracking or profiling).
         </li>
         <li>

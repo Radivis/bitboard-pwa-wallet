@@ -77,7 +77,7 @@ export function PrivacyPolicyDe() {
       <p>
         Darüber hinaus wird Ihre Sprachauswahl für rechtliche Texte (Deutsch/Englisch) lokal im
         Browser gespeichert (<code>localStorage</code>, Schlüssel{' '}
-        <code>bitboard.legalLocale</code>).
+        <code>bitcoin-codex.legalLocale</code>).
       </p>
       <p>
         Diese Speicherung ist eine Komfortfunktion, die eine wiederholte Sprachauswahl beim Neuladen
@@ -354,7 +354,7 @@ export function PrivacyPolicyDe() {
         Server von Second <strong>direkt</strong>; <strong>Second kann daher Ihre IP-Adresse</strong>{' '}
         und übliche Verbindungsmetadaten (z. B. TLS und Zeitpunkte) sehen. Vercel sieht diesen Traffic
         nicht. Mit jeder Anfrage an den Ark-Server sendet die App zudem eine{' '}
-        <strong>App-Kennung einschließlich der Bitcoin Codex-Version</strong> (<code>bitboard/</code> gefolgt
+        <strong>App-Kennung einschließlich der Bitcoin Codex-Version</strong> (<code>bitcoin-codex/</code> gefolgt
         von der Versionsnummer), an der Second erkennt, dass die Anfrage von Bitcoin Codex stammt.
       </p>
       <p>
@@ -511,7 +511,7 @@ export function PrivacyPolicyDe() {
         </li>
         <li>
           <strong>Speicherung der Sprachpräferenz im localStorage</strong> (Schlüssel{' '}
-          <code>bitboard.legalLocale</code>): <strong>Art. 6 Abs. 1 lit. f DSGVO</strong> (berechtigtes
+          <code>bitcoin-codex.legalLocale</code>): <strong>Art. 6 Abs. 1 lit. f DSGVO</strong> (berechtigtes
           Interesse an einer komfortablen Nutzererfahrung; Komfortfunktion ohne Tracking- oder
           Profiling-Zweck).
         </li>

@@ -7,7 +7,7 @@
  *
  * Enable one of:
  *   - URL: `?labDebug=1` on first navigation
- *   - Console: `localStorage.setItem('bitboard_lab_debug', '1'); location.reload()`
+ *   - Console: `localStorage.setItem('bitcoin-codex_lab_debug', '1'); location.reload()`
  *
  * Reproduce the issue (e.g. mine in lab), then filter DevTools by `[lab-pipeline]`.
  * Expect utxoCount / totalSats after each step without overlapping mutations.
@@ -29,14 +29,25 @@
  *   console.log(blockEffects.new_utxos?.[0]?.amount_sats);  // expect 312500000
  */
 
-const STORAGE_KEY = 'bitboard_lab_debug'
+import { readBrowserStorageMigratingLegacyKey } from '@/lib/shared/migrate-browser-storage-key'
+
+const STORAGE_KEY = 'bitcoin-codex_lab_debug'
+const LEGACY_STORAGE_KEY = 'bitboard_lab_debug'
 const URL_PARAM = 'labDebug'
 
 export function isLabPipelineDebugEnabled(): boolean {
   if (!import.meta.env.DEV) return false
   if (typeof window === 'undefined') return false
   try {
-    if (window.localStorage?.getItem(STORAGE_KEY) === '1') return true
+    if (
+      readBrowserStorageMigratingLegacyKey(
+        window.localStorage,
+        STORAGE_KEY,
+        LEGACY_STORAGE_KEY,
+      ) === '1'
+    ) {
+      return true
+    }
     return new URLSearchParams(window.location.search).get(URL_PARAM) === '1'
   } catch {
     return false

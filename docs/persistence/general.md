@@ -85,8 +85,8 @@ Minimal use only — never for secrets.
 
 | Key / pattern | Storage | Data |
 |---------------|---------|------|
-| `bitboard.legalLocale` | `localStorage` | `en` / `de` |
-| `bitboard_lab_debug` | `localStorage` | Lab pipeline debug flag |
+| `bitcoin-codex.legalLocale` | `localStorage` | `en` / `de`. A one-shot read copies `bitboard.legalLocale` when the new key is empty. |
+| `bitcoin-codex_lab_debug` | `localStorage` | Lab pipeline debug flag. A one-shot read copies `bitboard_lab_debug`. |
 | Banner dismiss keys | `sessionStorage` | Tab-session UI dismissals (near-zero, no-mnemonic-backup, infomode hints) |
 
 ## Backup and import

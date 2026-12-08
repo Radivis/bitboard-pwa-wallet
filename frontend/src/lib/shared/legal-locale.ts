@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { readBrowserStorageMigratingLegacyKey } from '@/lib/shared/migrate-browser-storage-key'
 
 /**
  * Legal copy uses locale-specific TS/TSX modules plus small constants here (not i18next).
@@ -6,8 +7,10 @@ import { useCallback, useState } from 'react'
  * future; long-form legal text will likely stay in dedicated locale documents per language.
  */
 
-/** Shared with future privacy policy and other legal copy. */
-export const LEGAL_LOCALE_STORAGE_KEY = 'bitboard.legalLocale' as const
+/** Shared with the privacy policy and other legal copy. */
+export const LEGAL_LOCALE_STORAGE_KEY = 'bitcoin-codex.legalLocale' as const
+
+const LEGACY_LEGAL_LOCALE_STORAGE_KEY = 'bitboard.legalLocale'
 
 export const PRIVACY_PAGE_TITLE_DE = 'Datenschutzerklärung'
 export const PRIVACY_PAGE_TITLE_EN = 'Privacy Policy'
@@ -52,13 +55,18 @@ export function getNavigatorLegalLocale(): LegalLocale {
 
 export function readStoredLegalLocale(): LegalLocale | null {
   if (typeof window === 'undefined') return null
-  const storedLocale = localStorage.getItem(LEGAL_LOCALE_STORAGE_KEY)
+  const storedLocale = readBrowserStorageMigratingLegacyKey(
+    localStorage,
+    LEGAL_LOCALE_STORAGE_KEY,
+    LEGACY_LEGAL_LOCALE_STORAGE_KEY,
+  )
   if (storedLocale === 'de' || storedLocale === 'en') return storedLocale
   return null
 }
 
 export function writeStoredLegalLocale(locale: LegalLocale): void {
   localStorage.setItem(LEGAL_LOCALE_STORAGE_KEY, locale)
+  localStorage.removeItem(LEGACY_LEGAL_LOCALE_STORAGE_KEY)
 }
 
 function getInitialLegalLocale(): LegalLocale {

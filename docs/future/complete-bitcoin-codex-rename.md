@@ -59,7 +59,7 @@ Suggested names, only together with the OPFS migration: `bitcoin-codex-wallet-wr
 
 ## Phase 1 — Safe renames
 
-Done. The names below are the ones that landed. The Workbox cache id on the version-function line was left as `bitboard-wallet-${version}` for phase 2. The historical plan under `.cursor/architecture/plans/maybe/` was left as written.
+Done. The names below are the ones that landed. The historical plan under `.cursor/architecture/plans/maybe/` was left as written. The Workbox cache id later moved to `bitcoin-codex-${version}` in phase 2.
 
 No WASM rebuild: none of these names are written into a package or into OPFS.
 
@@ -83,47 +83,42 @@ No WASM rebuild: none of these names are written into a package or into OPFS.
 
 | Current name | File |
 | --- | --- |
-| `bitboard-wallet-db-changed` | `frontend/src/lib/wallet/wallet-cross-tab-sync.ts` |
-| `bitboard-lab-state-persisted` | `frontend/src/lib/lab/lab-cross-tab-sync.ts` |
+| `bitboard-wallet-db-changed` | `frontend/src/lib/wallet/wallet-cross-tab-sync.ts` (kept for now) |
+| `bitcoin-codex-lab-state-persisted` | `frontend/src/lib/lab/lab-cross-tab-sync.ts` (renamed) |
 
-Suggested names: `bitcoin-codex-wallet-db-changed` and `bitcoin-codex-lab-state-persisted`. Tabs on the old name stop hearing tabs on the new name until every tab has reloaded. No stored data.
+`bitboard-wallet-db-changed` stays until a later pass. Suggested name when that happens: `bitcoin-codex-wallet-db-changed`. Tabs that still have the old lab channel open stop hearing tabs on `bitcoin-codex-lab-state-persisted` until every tab has reloaded. No stored data.
 
 ### Browser storage keys (14)
 
-| Current key | Site |
+Done. Readers copy a legacy `bitboard` value into the new key once and then delete the old key. The privacy policies quote `bitcoin-codex.legalLocale`.
+
+| Key | Storage |
 | --- | --- |
-| `bitboard.legalLocale` | `LEGAL_LOCALE_STORAGE_KEY` in `frontend/src/lib/shared/legal-locale.ts`. Quoted in `PrivacyPolicyEn.tsx` and `PrivacyPolicyDe.tsx`. |
-| `bitboard_infomode_hint_shown` | `frontend/src/components/InfomodeHintToast.tsx` |
-| `bitboard_lab_debug` | `frontend/src/lib/lab/lab-pipeline-debug.ts`, `frontend/tests/e2e/helpers/lab-debug.ts` |
-| `bitboard_near_zero_banner_dismissed` | `frontend/src/components/NearZeroSecurityBanner.tsx` |
-| `bitboard_no_mnemonic_backup_banner_dismissed:${walletId}` | `frontend/src/components/NoMnemonicBackupBanner.tsx` |
-
-The other hits are docs in `docs/persistence/general.md` and `docs/persistence/lab.md`.
-
-Copy each key to the `bitcoin-codex` name once, then read the new key. Language, banner dismissals, and the lab debug flag otherwise reset. The privacy policy quotes `bitboard.legalLocale`, so both policy files change in the same edit.
+| `bitcoin-codex.legalLocale` | `localStorage` |
+| `bitcoin-codex_infomode_hint_shown` | `sessionStorage` |
+| `bitcoin-codex_lab_debug` | `localStorage` |
+| `bitcoin-codex_near_zero_banner_dismissed` | `sessionStorage` |
+| `bitcoin-codex_no_mnemonic_backup_banner_dismissed:${walletId}` | `sessionStorage` |
 
 ### Workbox cache id (1)
 
-`frontend/vite.config.ts` sets `` bitboard-wallet-${version} ``. Suggested template: `` bitcoin-codex-${version} ``. The next load downloads assets again. The old cache stays until the browser evicts it. No migration.
+Done. `frontend/vite.config.ts` sets `` bitcoin-codex-${version} ``. The next load downloads assets again. The old `bitboard-wallet-*` cache stays until the browser evicts it.
 
 ### Bark user-agent (6)
 
-| Current value | Site |
-| --- | --- |
-| `bitboard/{version}` | `bitcoin-codex-bark/src/session.rs`, `bitcoin-codex-bark/src/regtest_session.rs` |
-| `bitboard/server-notice` | `x-user-agent` in `frontend/api/bark/read-handshake-psa.ts` |
-| the token `bitboard/` | both privacy policies, and one mention in `docs/future/wallet-secrets-persistence-simplification.md` |
+Done. The wire prefix is `bitcoin-codex/`.
 
-Suggested prefix: `bitcoin-codex/`. The privacy policy quotes `bitboard/` because that is the byte string on the wire, so the policy changes with the constant. This is a bark WASM change: rebuild bark and hard-refresh after it.
+| Value | Site |
+| --- | --- |
+| `bitcoin-codex/{version}` | `bitcoin-codex-bark/src/session.rs`, `bitcoin-codex-bark/src/regtest_session.rs` |
+| `bitcoin-codex/server-notice` | `x-user-agent` in `frontend/api/bark/read-handshake-psa.ts` |
+| the token `bitcoin-codex/` | both privacy policies |
+
+`docs/future/wallet-secrets-persistence-simplification.md` still says `bitboard/wallet_secrets/v1/...`. That is a proposed ciphertext binding string, not the Bark user-agent, so it stays until that design is implemented.
 
 ### Regtest patch filenames (4)
 
-| Current path | Callers |
-| --- | --- |
-| `scripts/verify-arkade-regtest-bitboard-patches.sh` | `scripts/start-arkade-regtest.sh`, `scripts/start-bark-regtest.sh` |
-| `scripts/patches/arkade-regtest-bitboard.patch` | the verify script |
-
-Suggested names: `verify-arkade-regtest-patches.sh` and `arkade-regtest-bitcoin-codex.patch`. Rename the script, the patch, and both callers together. The container names inside the stack are already `bitcoin-codex-regtest-*`. This phase edits shell scripts, so it waits for an explicit yes.
+Done. The script is `scripts/verify-arkade-regtest-patches.sh`. The patch is `scripts/patches/arkade-regtest-bitcoin-codex.patch`. Both `scripts/start-arkade-regtest.sh` and `scripts/start-bark-regtest.sh` call the new script. Container names in the stack stay `bitcoin-codex-regtest-*`.
 
 ### Legacy backup entry names (6) — leave the values
 

@@ -48,7 +48,7 @@ impl Drop for MnemonicPlaintext {
 }
 
 fn bark_user_agent() -> String {
-    format!("bitboard/{}", env!("CARGO_PKG_VERSION"))
+    format!("bitcoin-codex/{}", env!("CARGO_PKG_VERSION"))
 }
 
 fn parse_open_network(network: &str) -> Result<Network, String> {

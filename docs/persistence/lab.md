@@ -69,7 +69,7 @@ Lab backup is an **unsigned** ZIP of the lab SQLite file. Import is replace-only
 
 ## Debug
 
-`localStorage` key `bitboard_lab_debug` enables lab pipeline debug logging (`lab-pipeline-debug.ts`). This is development-only and not part of durable chain state.
+`localStorage` key `bitcoin-codex_lab_debug` enables lab pipeline debug logging (`lab-pipeline-debug.ts`). A one-shot read copies `bitboard_lab_debug` when the new key is empty. This is development-only and not part of durable chain state.
 
 ## What is **not** in lab SQLite
 

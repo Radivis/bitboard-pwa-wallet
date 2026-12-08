@@ -95,7 +95,7 @@ export function readBarkHandshakePublicNotice(origin: string): Promise<string | 
       ':path': HANDSHAKE_PATH,
       'content-type': 'application/grpc',
       te: 'trailers',
-      'x-user-agent': 'bitboard/server-notice',
+      'x-user-agent': 'bitcoin-codex/server-notice',
     })
     const chunks: Buffer[] = []
     let receivedByteCount = 0

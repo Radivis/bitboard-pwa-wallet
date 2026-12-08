@@ -5,15 +5,32 @@ import { DesignBanner } from '@/components/design/DesignBanner'
 import { useWalletNoMnemonicBackupFlag } from '@/db/hooks'
 import { useWalletStore } from '@/stores/walletStore'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
+import {
+  readBrowserStorageMigratingLegacyKey,
+  removeBrowserStorageKeyAndLegacy,
+} from '@/lib/shared/migrate-browser-storage-key'
+
+const NO_MNEMONIC_BACKUP_BANNER_DISMISS_KEY_PREFIX =
+  'bitcoin-codex_no_mnemonic_backup_banner_dismissed'
+const LEGACY_NO_MNEMONIC_BACKUP_BANNER_DISMISS_KEY_PREFIX =
+  'bitboard_no_mnemonic_backup_banner_dismissed'
 
 export function noMnemonicBackupBannerSessionDismissKey(walletId: number): string {
-  return `bitboard_no_mnemonic_backup_banner_dismissed:${walletId}`
+  return `${NO_MNEMONIC_BACKUP_BANNER_DISMISS_KEY_PREFIX}:${walletId}`
+}
+
+function legacyNoMnemonicBackupBannerSessionDismissKey(walletId: number): string {
+  return `${LEGACY_NO_MNEMONIC_BACKUP_BANNER_DISMISS_KEY_PREFIX}:${walletId}`
 }
 
 function readDismissedForWallet(walletId: number | null): boolean {
   if (walletId === null || typeof sessionStorage === 'undefined') return false
   return (
-    sessionStorage.getItem(noMnemonicBackupBannerSessionDismissKey(walletId)) === '1'
+    readBrowserStorageMigratingLegacyKey(
+      sessionStorage,
+      noMnemonicBackupBannerSessionDismissKey(walletId),
+      legacyNoMnemonicBackupBannerSessionDismissKey(walletId),
+    ) === '1'
   )
 }
 
@@ -36,7 +53,11 @@ export function NoMnemonicBackupBanner() {
   useLayoutEffect(() => {
     if (location.pathname !== '/wallet/receive') return
     if (activeWalletId === null || typeof sessionStorage === 'undefined') return
-    sessionStorage.removeItem(noMnemonicBackupBannerSessionDismissKey(activeWalletId))
+    removeBrowserStorageKeyAndLegacy(
+      sessionStorage,
+      noMnemonicBackupBannerSessionDismissKey(activeWalletId),
+      legacyNoMnemonicBackupBannerSessionDismissKey(activeWalletId),
+    )
     setDismissed(false)
   }, [location.pathname, activeWalletId])
 

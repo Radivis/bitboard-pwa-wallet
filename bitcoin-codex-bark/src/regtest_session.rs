@@ -144,7 +144,7 @@ impl RegtestBarkWallet {
         let mut config = bark::Config::network_default(network);
         config.server_address = server_url.to_owned();
         config.esplora_address = Some(esplora_url.to_owned());
-        config.user_agent = Some(format!("bitboard/{}", env!("CARGO_PKG_VERSION")));
+        config.user_agent = Some(format!("bitcoin-codex/{}", env!("CARGO_PKG_VERSION")));
         if let Some(vtxo_key_gap_limit) = vtxo_key_gap_limit {
             config.vtxo_key_gap_limit = vtxo_key_gap_limit;
         }

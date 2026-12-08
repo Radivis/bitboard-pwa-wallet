@@ -26,7 +26,7 @@ function sanitizeWorkboxCacheIdSegment(version: string): string {
   return trimmed.length > 0 ? trimmed : 'unknown'
 }
 
-const workboxCacheId = `bitboard-wallet-${sanitizeWorkboxCacheIdSegment(readBitcoinCodexVersion())}`
+const workboxCacheId = `bitcoin-codex-${sanitizeWorkboxCacheIdSegment(readBitcoinCodexVersion())}`
 
 /** Same directive string Vercel sends. Only the dev server sends it report-only. */
 function walletContentSecurityPolicy(): string {
