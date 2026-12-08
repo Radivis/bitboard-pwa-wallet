@@ -21,7 +21,7 @@ function SetupWelcome() {
     <div className="space-y-6">
       <div className="text-center">
         <h1 className="design-type-hero flex items-center justify-center gap-3">
-          <DesignAppLogo className="h-10 w-[33px]" />
+          <DesignAppLogo className="h-10 w-auto" />
           Bitcoin Codex
         </h1>
         <AppDescription className="mt-2" />
