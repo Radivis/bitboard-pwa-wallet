@@ -1,17 +1,5 @@
-/* eslint-disable react-refresh/only-export-components -- settings block exports constants with the component */
-import { useState, useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe } from 'lucide-react'
-import { toast } from 'sonner'
-import {
-  useWalletStore,
-  NETWORK_LABELS,
-  selectCommittedNetworkMode,
-  getCommittedNetworkMode,
-  type NetworkMode,
-} from '@/stores/walletStore'
-import { DEFAULT_ESPLORA_URLS } from '@/lib/wallet/bitcoin-utils'
-import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
+import { NETWORK_LABELS } from '@/stores/walletStore'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DesignCheckbox } from '@/components/design/DesignCheckbox'
@@ -26,204 +14,31 @@ import { DesignInput } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { shouldWarnEsploraNotWhitelisted } from '@/lib/esplora/esplora-service-whitelist'
-import {
-  EsploraEndpointChainRejection,
-  isEsploraEndpointChainNetwork,
-  knownFallbackChainMismatch,
-} from '@/lib/esplora/esplora-fallback-chain'
-import {
-  DEFAULT_ESPLORA_FALLBACK_URLS,
-  isEsploraFallbackNetwork,
-  EMPTY_ESPLORA_FALLBACK_URL_MESSAGE,
-  loadEsploraFallbackPreference,
-  saveEsploraEndpointData,
-  type EsploraFallbackPreference,
-} from '@/lib/esplora/esplora-fallback-settings'
-
-/** Shown when the header network changes while an endpoint save is still in flight. */
-export const ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE =
-  'The network changed while saving the Esplora endpoint. Nothing was saved.'
-import { errorMessage } from '@/lib/shared/utils'
-import { notifyWalletDataMayHaveChangedAfterCommit } from '@/lib/wallet/wallet-cross-tab-sync'
-import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
-
-export const customEsploraUrlQueryKey = (networkMode: NetworkMode) =>
-  [...WALLET_DB_QUERY_KEY_ROOT, 'customEsploraUrl', networkMode] as const
-
-export const esploraFallbackPreferenceQueryKey = (networkMode: NetworkMode) =>
-  [...WALLET_DB_QUERY_KEY_ROOT, 'esploraFallback', networkMode] as const
-
-const EMPTY_FALLBACK_PREFERENCE: EsploraFallbackPreference = {
-  url: null,
-  enabled: false,
-}
-
-type FallbackChainNotice = {
-  url: string
-  tone: 'error' | 'warning'
-  message: string
-}
+import { EMPTY_ESPLORA_FALLBACK_URL_MESSAGE } from '@/lib/esplora/esplora-fallback-settings'
+import { useEsploraEndpointSettings } from '@/hooks/useEsploraEndpointSettings'
 
 export function EsploraUrlSettings() {
-  /** Same committed network as the header network drawer. */
-  const networkMode = useWalletStore(selectCommittedNetworkMode)
-  const queryClient = useQueryClient()
-  const defaultUrl = DEFAULT_ESPLORA_URLS[networkMode]
-  const fallbackNetwork = isEsploraFallbackNetwork(networkMode)
-  const defaultFallbackUrl = fallbackNetwork ? DEFAULT_ESPLORA_FALLBACK_URLS[networkMode] : ''
-
-  const { data: storedCustomUrl } = useQuery({
-    queryKey: customEsploraUrlQueryKey(networkMode),
-    queryFn: () => loadCustomEsploraUrl(networkMode),
-  })
-
-  const { data: storedFallback } = useQuery({
-    queryKey: esploraFallbackPreferenceQueryKey(networkMode),
-    queryFn: () => loadEsploraFallbackPreference(networkMode),
-  })
-
-  const [editUrl, setEditUrl] = useState(defaultUrl)
-  const [fallbackEditUrl, setFallbackEditUrl] = useState(defaultFallbackUrl)
-  const [useFallback, setUseFallback] = useState(false)
-  const [probeNotice, setProbeNotice] = useState<FallbackChainNotice | null>(null)
-  const [primaryProbeNotice, setPrimaryProbeNotice] = useState<FallbackChainNotice | null>(null)
-
-  useEffect(() => {
-    setEditUrl(storedCustomUrl ?? defaultUrl)
-  }, [storedCustomUrl, defaultUrl])
-
-  useEffect(() => {
-    const preference = storedFallback ?? EMPTY_FALLBACK_PREFERENCE
-    setFallbackEditUrl(preference.url ?? defaultFallbackUrl)
-    setUseFallback(preference.enabled)
-  }, [storedFallback, defaultFallbackUrl])
-
-  useEffect(() => {
-    setProbeNotice(null)
-    setPrimaryProbeNotice(null)
-  }, [networkMode])
-
-  useEffect(() => {
-    setProbeNotice((current) => {
-      if (current == null || current.url === fallbackEditUrl.trim()) return current
-      return null
-    })
-  }, [fallbackEditUrl])
-
-  useEffect(() => {
-    setPrimaryProbeNotice((current) => {
-      if (current == null || current.url === editUrl.trim()) return current
-      return null
-    })
-  }, [editUrl])
-
-  const isCustom = storedCustomUrl != null
-  const savedFallbackUrl = storedFallback?.url ?? defaultFallbackUrl
-  const trimmedFallbackUrl = fallbackEditUrl.trim()
-  const fallbackUrlIsEmpty = fallbackNetwork && trimmedFallbackUrl === ''
-  const trimmedPrimaryUrl = editUrl.trim()
-  const knownPrimaryChainMismatch =
-    isEsploraEndpointChainNetwork(networkMode) && trimmedPrimaryUrl !== ''
-      ? knownFallbackChainMismatch(trimmedPrimaryUrl, networkMode)
-      : null
-  const knownChainMismatch =
-    fallbackNetwork && trimmedFallbackUrl !== ''
-      ? knownFallbackChainMismatch(trimmedFallbackUrl, networkMode)
-      : null
-  const primaryProbeNoticeForDraft =
-    primaryProbeNotice != null && primaryProbeNotice.url === trimmedPrimaryUrl
-      ? primaryProbeNotice
-      : null
-  const primaryChainError =
-    knownPrimaryChainMismatch ??
-    (primaryProbeNoticeForDraft?.tone === 'error' ? primaryProbeNoticeForDraft.message : null)
-  const primaryChainWarning =
-    primaryChainError == null && primaryProbeNoticeForDraft?.tone === 'warning'
-      ? primaryProbeNoticeForDraft.message
-      : null
-  const probeNoticeForDraft =
-    probeNotice != null && probeNotice.url === trimmedFallbackUrl ? probeNotice : null
-  const fallbackChainError =
-    knownChainMismatch ??
-    (probeNoticeForDraft?.tone === 'error' ? probeNoticeForDraft.message : null)
-  const fallbackChainWarning =
-    fallbackChainError == null && probeNoticeForDraft?.tone === 'warning'
-      ? probeNoticeForDraft.message
-      : null
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      const networkAtSaveStart = getCommittedNetworkMode()
-      const saved = await saveEsploraEndpointData(
-        {
-          network: networkAtSaveStart,
-          primaryUrl: editUrl,
-          fallbackUrl: fallbackEditUrl,
-          useFallback,
-        },
-        {
-          confirmSelectedNetworkUnchanged: () => {
-            if (getCommittedNetworkMode() === networkAtSaveStart) return
-            throw new Error(ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE)
-          },
-        },
-      )
-      return { networkAtSaveStart, saved }
-    },
-    onSuccess: async ({ networkAtSaveStart, saved }) => {
-      if (getCommittedNetworkMode() !== networkAtSaveStart) {
-        toast.error(ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE)
-        return
-      }
-      queryClient.setQueryData(customEsploraUrlQueryKey(networkAtSaveStart), saved.primaryUrl)
-      queryClient.setQueryData(esploraFallbackPreferenceQueryKey(networkAtSaveStart), {
-        url: saved.fallbackUrl,
-        enabled: saved.useFallback,
-      })
-      await queryClient.invalidateQueries({
-        queryKey: customEsploraUrlQueryKey(networkAtSaveStart),
-        refetchType: 'none',
-      })
-      await queryClient.invalidateQueries({
-        queryKey: esploraFallbackPreferenceQueryKey(networkAtSaveStart),
-        refetchType: 'none',
-      })
-      notifyWalletDataMayHaveChangedAfterCommit()
-      if (saved.primaryChainWarning != null) {
-        setPrimaryProbeNotice({
-          url: editUrl.trim(),
-          tone: 'warning',
-          message: saved.primaryChainWarning,
-        })
-      } else {
-        setPrimaryProbeNotice(null)
-      }
-      if (saved.chainWarning != null) {
-        setProbeNotice({
-          url: fallbackEditUrl.trim(),
-          tone: 'warning',
-          message: saved.chainWarning,
-        })
-      } else {
-        setProbeNotice(null)
-      }
-      toast.success('Esplora endpoint saved')
-    },
-    onError: (err: unknown) => {
-      const message = errorMessage(err) || 'Failed to save endpoint'
-      if (err instanceof EsploraEndpointChainRejection) {
-        const notice = {
-          url: err.endpointField === 'primary' ? editUrl.trim() : fallbackEditUrl.trim(),
-          tone: 'error' as const,
-          message,
-        }
-        if (err.endpointField === 'primary') setPrimaryProbeNotice(notice)
-        else setProbeNotice(notice)
-        return
-      }
-      toast.error(message)
-    },
-  })
+  const {
+    networkMode,
+    defaultUrl,
+    fallbackNetwork,
+    defaultFallbackUrl,
+    editUrl,
+    setEditUrl,
+    fallbackEditUrl,
+    setFallbackEditUrl,
+    useFallback,
+    setUseFallback,
+    isCustom,
+    savedFallbackUrl,
+    fallbackUrlIsEmpty,
+    primaryChainError,
+    primaryChainWarning,
+    fallbackChainError,
+    fallbackChainWarning,
+    isSaving,
+    saveEndpoint,
+  } = useEsploraEndpointSettings()
 
   const showNonWhitelistedEsploraWarning =
     (editUrl.trim() !== '' && shouldWarnEsploraNotWhitelisted(editUrl, networkMode)) ||
@@ -274,7 +89,7 @@ export function EsploraUrlSettings() {
               resetTo={defaultUrl}
               onChange={(e) => setEditUrl(e.target.value)}
               placeholder={defaultUrl}
-              disabled={saveMutation.isPending}
+              disabled={isSaving}
               aria-invalid={primaryChainError != null || undefined}
               aria-describedby={
                 primaryChainError != null
@@ -313,7 +128,7 @@ export function EsploraUrlSettings() {
                 resetTo={savedFallbackUrl}
                 onChange={(e) => setFallbackEditUrl(e.target.value)}
                 placeholder={defaultFallbackUrl}
-                disabled={saveMutation.isPending}
+                disabled={isSaving}
                 aria-invalid={fallbackUrlIsEmpty || fallbackChainError != null || undefined}
                 aria-describedby={fallbackFieldDescribedBy({
                   empty: fallbackUrlIsEmpty,
@@ -351,7 +166,7 @@ export function EsploraUrlSettings() {
               <label className="design-type-regular flex items-center gap-2">
                 <DesignCheckbox
                   checked={useFallback}
-                  disabled={saveMutation.isPending}
+                  disabled={isSaving}
                   onChange={(event) => setUseFallback(event.target.checked)}
                 />
                 Use fallback
@@ -361,12 +176,8 @@ export function EsploraUrlSettings() {
           <div className="flex gap-2">
             <DesignButton
               type="button"
-              onClick={() => saveMutation.mutate()}
-              disabled={
-                saveMutation.isPending ||
-                fallbackChainError != null ||
-                primaryChainError != null
-              }
+              onClick={saveEndpoint}
+              disabled={isSaving || fallbackChainError != null || primaryChainError != null}
             >
               Save Endpoint Data
             </DesignButton>

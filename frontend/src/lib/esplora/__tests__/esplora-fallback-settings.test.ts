@@ -240,7 +240,7 @@ describe('saveEsploraEndpointData', () => {
     })
 
     expect(saved.primaryChainWarning).toBe(UNVERIFIED_CHAIN_MESSAGE)
-    expect(saved.chainWarning).toBe(UNVERIFIED_CHAIN_MESSAGE)
+    expect(saved.fallbackChainWarning).toBe(UNVERIFIED_CHAIN_MESSAGE)
     expect(settings.get('custom_esplora_url_mainnet')).toBe('https://mempool.example/api')
     expect(settings.get('esplora_fallback_url_mainnet')).toBe('https://esplora.example/api')
   })
@@ -254,7 +254,7 @@ describe('saveEsploraEndpointData', () => {
     })
 
     expect(saved.primaryChainWarning).toBe(UNVERIFIED_CHAIN_MESSAGE)
-    expect(saved.chainWarning).toBeNull()
+    expect(saved.fallbackChainWarning).toBeNull()
     expect(settings.get('custom_esplora_url_mainnet')).toBe('https://mempool.example/api')
     expect(settings.has('esplora_fallback_url_mainnet')).toBe(false)
   })

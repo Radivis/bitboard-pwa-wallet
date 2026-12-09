@@ -62,7 +62,7 @@ export type SavedEsploraEndpointData = {
   fallbackUrl: string | null
   useFallback: boolean
   /** Set when an unknown fallback URL was saved because its chain could not be verified. */
-  chainWarning: string | null
+  fallbackChainWarning: string | null
   /** Set when an unknown primary URL was saved because its chain could not be verified. */
   primaryChainWarning: string | null
 }
@@ -136,7 +136,11 @@ export async function saveEsploraEndpointData(
   const fallbackNetwork = isEsploraFallbackNetwork(input.network) ? input.network : null
   const fallbackUrl = input.fallbackUrl.trim()
   const primaryChainWarning = await endpointChainWarning(primaryUrl, input.network, 'primary')
-  const chainWarning = await fallbackChainWarning(fallbackNetwork, fallbackUrl, input.network)
+  const savedFallbackChainWarning = await fallbackChainWarning(
+    fallbackNetwork,
+    fallbackUrl,
+    input.network,
+  )
 
   await ensureSchemaAndDataMigrated()
   const primaryIsDefault = urlsMatch(primaryUrl, DEFAULT_ESPLORA_URLS[input.network])
@@ -152,7 +156,7 @@ export async function saveEsploraEndpointData(
         primaryUrl: primaryIsDefault ? null : primaryUrl,
         fallbackUrl: null,
         useFallback: false,
-        chainWarning: null,
+        fallbackChainWarning: null,
         primaryChainWarning,
       }
     }
@@ -170,7 +174,7 @@ export async function saveEsploraEndpointData(
       primaryUrl: primaryIsDefault ? null : primaryUrl,
       fallbackUrl: fallbackIsDefault ? null : fallbackUrl,
       useFallback: input.useFallback,
-      chainWarning,
+      fallbackChainWarning: savedFallbackChainWarning,
       primaryChainWarning,
     }
   })
