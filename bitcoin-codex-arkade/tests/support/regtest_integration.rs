@@ -21,8 +21,10 @@ pub const PRECONFIRMED_SELF_SEND_FRACTION: f64 = 0.4;
 /// Second-hop self-send fraction — below the first-hop payment so coin selection spends change
 /// from the first split, leaving a sibling vtxo on the upstream ark host (REG-07 topology).
 pub const PRECONFIRMED_CHAINED_SELF_SEND_FRACTION: f64 = 0.3;
-/// Matches E2E `BOARDING_COOPERATIVE_SETTLE_BUDGET_MS` — fund → settle must finish inside arkd's ~30s window.
-pub const BOARDING_COOPERATIVE_SETTLE_BUDGET: Duration = Duration::from_secs(25);
+/// Matches E2E `BOARDING_COOPERATIVE_SETTLE_BUDGET_MS`.
+/// `.env.regtest` `ARKD_BOARDING_EXIT_DELAY=180` is a ~180s wall-clock window; settle must
+/// finish 5s before that, measured from the confirmation block timestamp.
+pub const BOARDING_COOPERATIVE_SETTLE_BUDGET: Duration = Duration::from_secs(175);
 pub const BOARDING_ESPLORA_CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
 
 pub struct RegtestEndpoints {
@@ -206,6 +208,15 @@ struct EsploraUtxo {
 #[derive(Debug, Deserialize)]
 struct EsploraUtxoStatus {
     confirmed: bool,
+    #[serde(default)]
+    block_time: Option<u64>,
+}
+
+fn unix_now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("system clock before UNIX epoch")
+        .as_secs()
 }
 
 async fn http_get_ok(url: &str) -> bool {
@@ -244,7 +255,14 @@ pub async fn restart_arkd_operator(endpoints: &RegtestEndpoints) {
     wait_for_regtest_healthy(endpoints).await;
 }
 
-pub async fn wait_for_confirmed_esplora_sats(esplora_url: &str, address: &str, min_sats: u64) {
+/// Waits until Esplora shows `min_sats` confirmed at `address`.
+/// Returns the newest confirmation `block_time` (unix seconds). The cooperative
+/// boarding window starts at that timestamp.
+pub async fn wait_for_confirmed_esplora_sats(
+    esplora_url: &str,
+    address: &str,
+    min_sats: u64,
+) -> u64 {
     let client = reqwest::Client::new();
     let base = esplora_url.trim_end_matches('/');
     let deadline = std::time::Instant::now() + BOARDING_ESPLORA_CONFIRM_TIMEOUT;
@@ -254,13 +272,16 @@ pub async fn wait_for_confirmed_esplora_sats(esplora_url: &str, address: &str, m
             && response.status().is_success()
             && let Ok(utxos) = response.json::<Vec<EsploraUtxo>>().await
         {
-            let confirmed_total = utxos
-                .iter()
-                .filter(|utxo| utxo.status.confirmed)
-                .map(|utxo| utxo.value)
-                .sum::<u64>();
+            let confirmed: Vec<_> = utxos.iter().filter(|utxo| utxo.status.confirmed).collect();
+            let confirmed_total = confirmed.iter().map(|utxo| utxo.value).sum::<u64>();
             if confirmed_total >= min_sats {
-                return;
+                return confirmed
+                    .iter()
+                    .filter_map(|utxo| utxo.status.block_time)
+                    .max()
+                    .unwrap_or_else(|| {
+                        panic!("confirmed UTXO at {address} has no Esplora block_time")
+                    });
             }
         }
         tokio::time::sleep(Duration::from_millis(250)).await;
@@ -292,23 +313,35 @@ fn boarding_settle_error_must_not_retry(error_message: &str) -> bool {
     // `settle_vtxos` / `join_next_batch` registers an intent before the round completes.
     // Retrying after a mid-round client or operator failure re-registers inputs and wedges arkd
     // (`duplicated input`, `not a wallet script`, `not enough intent confirmations`).
-    error_message.contains("Failed to join batch") || error_message.contains("batch failed")
+    // An output that has left the cooperative window never becomes settleable again.
+    error_message.contains("Failed to join batch")
+        || error_message.contains("batch failed")
+        || error_message.contains("cooperative settle window")
+        || error_message.contains("spent unilaterally")
 }
 
 pub async fn board_wallet_to_arkade(
     session: &ArkadeSession,
-    fund_started_at: std::time::Instant,
+    confirmation_blocktime_secs: u64,
     board_sats: u64,
 ) {
-    let cooperative_deadline = fund_started_at + BOARDING_COOPERATIVE_SETTLE_BUDGET;
+    let cooperative_deadline_secs =
+        confirmation_blocktime_secs + BOARDING_COOPERATIVE_SETTLE_BUDGET.as_secs();
     let mut last_error = String::from("boarding settle never attempted");
 
-    while std::time::Instant::now() < cooperative_deadline {
+    while unix_now_secs() < cooperative_deadline_secs {
         session
             .sync_with_operator()
             .await
             .expect("sync during boarding settle");
         let status = session.boarding_status().await.expect("boarding status");
+        if status.expired_sats > 0 && status.spendable_sats < board_sats.saturating_sub(10_000) {
+            panic!(
+                "Boarding UTXO left cooperative settle window: expired {} sats \
+                 (confirmation block time {confirmation_blocktime_secs})",
+                status.expired_sats
+            );
+        }
         if status.spendable_sats < board_sats.saturating_sub(10_000) {
             tokio::time::sleep(Duration::from_millis(300)).await;
             continue;
@@ -319,6 +352,15 @@ pub async fn board_wallet_to_arkade(
             Ok(result) if result.status == "waiting_for_operator" => {
                 last_error = "waiting for operator batch".to_string();
                 let status = session.boarding_status().await.expect("boarding status");
+                if status.expired_sats > 0
+                    && status.spendable_sats < board_sats.saturating_sub(10_000)
+                {
+                    panic!(
+                        "Boarding UTXO left cooperative settle window: expired {} sats \
+                         (confirmation block time {confirmation_blocktime_secs})",
+                        status.expired_sats
+                    );
+                }
                 if status.spendable_sats < board_sats.saturating_sub(10_000) {
                     return;
                 }
@@ -353,10 +395,11 @@ pub async fn fund_and_board_wallet(
     board_sats: u64,
 ) {
     let boarding_address = session.boarding_address().expect("boarding address");
-    let fund_started_at = std::time::Instant::now();
     fund_regtest_address(&boarding_address, board_sats);
-    wait_for_confirmed_esplora_sats(&endpoints.esplora_url, &boarding_address, board_sats).await;
-    board_wallet_to_arkade(session, fund_started_at, board_sats).await;
+    let confirmation_blocktime_secs =
+        wait_for_confirmed_esplora_sats(&endpoints.esplora_url, &boarding_address, board_sats)
+            .await;
+    board_wallet_to_arkade(session, confirmation_blocktime_secs, board_sats).await;
 }
 
 /// Open a fresh wallet, fund the boarding address, and cooperatively settle on the **current**

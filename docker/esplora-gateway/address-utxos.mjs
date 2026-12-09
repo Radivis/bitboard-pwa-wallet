@@ -3,7 +3,8 @@
  * `GET /address/:address/utxo` objects (value in sats).
  *
  * Fulcrum's address index can lag a mined block by longer than arkd's
- * cooperative boarding window. Bitcoind already has the UTXO.
+ * cooperative boarding window (`ARKD_BOARDING_EXIT_DELAY` wall-clock seconds).
+ * Bitcoind already has the UTXO.
  */
 
 /** @param {unknown} amount BTC as returned by bitcoind JSON-RPC. */
