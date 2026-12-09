@@ -38,6 +38,12 @@ describe('SetupWelcomePage', () => {
     expect(screen.getByText('Create your first Bitcoin Codex wallet.')).toBeInTheDocument()
     expect(screen.queryByText('Add another Bitcoin Codex wallet.')).not.toBeInTheDocument()
     expect(document.querySelector('[data-slot="design-app-logo"]')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
+    const cards = document.querySelectorAll('[data-slot="design-card"]')
+    expect(cards).toHaveLength(2)
+    for (const card of cards) {
+      expect(card).toHaveClass('max-w-[368px]')
+    }
   })
 
   it('describes adding another wallet when one already exists', () => {

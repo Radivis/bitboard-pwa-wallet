@@ -24,7 +24,7 @@ export function SettingsAboutPage() {
           <DesignCardTitle>About</DesignCardTitle>
         </DesignCardHeader>
         <DesignCardContent className="design-type-regular gap-2 text-[var(--design-text-card-description)]">
-          <p>Bitcoin Codex &mdash; from zero to clarity.</p>
+          <p>Bitcoin Codex</p>
           <AppDescription />
           <p>Version {import.meta.env.VITE_APP_VERSION}</p>
           <p>

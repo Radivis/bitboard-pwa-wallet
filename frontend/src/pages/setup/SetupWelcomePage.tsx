@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { Plus, Download, Settings } from 'lucide-react'
+import { Plus, Download } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
 import { DesignButton } from '@/components/design/DesignButton'
+import { designButtonCardMaxWidthClassName } from '@/components/design/design-classes'
 import {
   DesignCard,
   DesignCardContent,
@@ -44,9 +45,9 @@ export function SetupWelcomePage() {
         infoId="setup-create-wallet-card"
         infoTitle="Create a brand-new wallet"
         infoText="Pick this if you have never used this app before. Bitcoin Codex will create a secret list of words called a recovery phrase (sometimes called a seed phrase). Those words are the backup for your money—there is no bank to reset your password. You will write them down and keep them safe. After that, you choose a password to lock the wallet on this device."
-        className="rounded-xl"
+        className={cn('mx-auto w-full rounded-xl', designButtonCardMaxWidthClassName)}
       >
-        <DesignCard>
+        <DesignCard className={cn('w-full', designButtonCardMaxWidthClassName)}>
           <DesignCardHeader>
             <DesignCardTitle>Create New Wallet</DesignCardTitle>
             <DesignCardDescription>
@@ -68,9 +69,9 @@ export function SetupWelcomePage() {
         infoId="setup-import-wallet-card"
         infoTitle="Bring back a wallet you already have"
         infoText="Choose this if you used another Bitcoin wallet before and still have your recovery phrase (your list of backup words). Typing those words here loads the same wallet into Bitcoin Codex—your balance and addresses come back with you. Never share these words with anyone; they control your funds."
-        className="rounded-xl"
+        className={cn('mx-auto w-full rounded-xl', designButtonCardMaxWidthClassName)}
       >
-        <DesignCard>
+        <DesignCard className={cn('w-full', designButtonCardMaxWidthClassName)}>
           <DesignCardHeader>
             <DesignCardTitle>Import Existing Wallet</DesignCardTitle>
             <DesignCardDescription>
@@ -87,14 +88,6 @@ export function SetupWelcomePage() {
           </DesignCardContent>
         </DesignCard>
       </InfomodeWrapper>
-
-      <div className="flex justify-center">
-        <Link to="/settings">
-          <DesignButton appearance="tertiary" icon={<Settings />}>
-            Settings
-          </DesignButton>
-        </Link>
-      </div>
     </div>
   )
 }
