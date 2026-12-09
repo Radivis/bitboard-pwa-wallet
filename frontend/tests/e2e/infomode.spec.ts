@@ -51,7 +51,7 @@ test.describe('Infomode on Create Wallet', () => {
     await page.goto('/wallet/setup')
     await page.getByRole('button', { name: 'Create New Wallet' }).click()
     await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
-    await expect(page.getByText('Step 1 of 3')).toBeVisible()
+    await expect(page.getByText('Step 1/3')).toBeVisible()
 
     await page.getByRole('button', { name: 'Turn on infomode' }).click()
     await expect(page.getByText('Infomode on')).toBeVisible()
@@ -68,7 +68,7 @@ test.describe('Infomode on Create Wallet', () => {
     await expect(page.getByText(suppressionMessage)).toBeVisible()
     await expect(infomodeDialog).toBeVisible()
     await expect(infomodeDialog.getByRole('heading', { name: '24-word backup' })).toBeVisible()
-    await expect(page.getByRole('button', { name: '12 Words' })).toHaveClass(/bg-primary/)
-    await expect(page.getByRole('button', { name: '24 Words' })).not.toHaveClass(/\bbg-primary\b/)
+    await expect(page.getByRole('button', { name: '12 Words' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: '24 Words' })).toHaveAttribute('aria-pressed', 'false')
   })
 })

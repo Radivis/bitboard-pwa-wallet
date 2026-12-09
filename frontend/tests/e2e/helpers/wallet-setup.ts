@@ -65,25 +65,32 @@ export async function dismissSetupUnlockIfPresent(page: Page, password: string) 
   await expect(heading).not.toBeVisible({ timeout: 60_000 })
 }
 
+export async function readCreateWalletBackupWords(page: Page): Promise<string[]> {
+  const badges = page.locator('[data-slot="design-badge"]')
+  await expect(badges.first()).toBeVisible()
+  const count = await badges.count()
+  const words: string[] = []
+  for (let index = 0; index < count; index++) {
+    const text = (await badges.nth(index).textContent())?.trim() ?? ''
+    const separatorIndex = text.indexOf(' ')
+    const word = separatorIndex === -1 ? text : text.slice(separatorIndex + 1)
+    if (word) words.push(word)
+  }
+  return words
+}
+
 export async function finishCreateWalletFromGenerateStep(page: Page): Promise<void> {
-  await expect(page.getByText('Step 1 of 3')).toBeVisible()
-  const generateButton = page.getByRole('button', { name: 'Generate & Continue' })
+  await expect(page.getByText('Step 1/3')).toBeVisible()
+  const generateButton = page.getByRole('button', { name: 'Generate and show words' })
   await expect(generateButton).toBeEnabled()
   await generateButton.click()
 
-  await expect(page.getByText('Step 2 of 3')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('Step 2/3')).toBeVisible({ timeout: 30000 })
 
-  const wordSpans = page.locator('.design-type-addresses:not(input):not(textarea):not(select)')
-  await expect(wordSpans.first()).toBeVisible()
-  const words: string[] = []
-  const count = await wordSpans.count()
-  for (let i = 0; i < count; i++) {
-    const text = await wordSpans.nth(i).textContent()
-    if (text) words.push(text.trim())
-  }
+  const words = await readCreateWalletBackupWords(page)
 
   await page.getByRole('button', { name: "I've Written It Down" }).click()
-  await expect(page.getByText('Step 3 of 3')).toBeVisible()
+  await expect(page.getByText('Step 3/3')).toBeVisible()
 
   const inputs = page.getByPlaceholder(/Enter word #/)
   const inputCount = await inputs.count()

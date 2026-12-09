@@ -61,22 +61,27 @@ feature:
           - click_event:
             - if no wallets exist yet: end secrets session and clear near-zero settings so the app-password / near-zero choice can be made again, then go to /wallet/setup
             - if any wallet exists: go to /wallet/setup without clearing the session
-        - step indicator showing current step out of total steps (three steps)
+        - step indicator showing Step n/3 and a progress bar labeled Step n of 3
+        - bottom step navigation (First, Previous, Next, Last), including the hide/show toggle. The chevrons are buttons and stay in component state
         - Step 1 - Generate:
-          - word count selector (12 or 24 words)
-          - generate button (uses session app password for encryption; no inline password fields)
-            - click_event:
-              - generate BIP39 mnemonic and advance to step 2
+          - word count switch with the options 12 Words and 24 Words. The selected option is pressed
+          - Generate and show words is the primary button and does the same as Next: generate a BIP39 mnemonic with the session app password (no inline password fields) and advance to step 2. Last does the same and does not skip verification
+          - when a phrase is already in memory, Generate and show words, Next, and Last return to step 2 without generating again
+          - Generate but skip backup, including its warning modal, still creates the wallet without showing the words
         - Step 2 - Backup:
-          - mnemonic word grid displaying all words with numbered positions
-          - warning text advising user to write down the words
-          - continue button
+          - each seed word in a badge, numbered in order (for example 1 abandon)
+          - risk banner titled "Write down these words in order. You will need them to recover your wallet."
+          - I've Written It Down is the primary button and advances to step 3. Next and Last do the same. Previous returns to the word count and keeps the generated phrase in memory
+          - Skip – let's do that later
             - click_event:
-              - advance to step 3
+              - open the Quick start without viewing backup warning: the phrase stays encrypted on this device and can be backed up later from Wallet → Management; continuing to the next step is safer; skipping makes permanent loss the expected outcome if the device, data, or app password is lost
+              - Abort closes the warning and stays on the backup step
+              - Understood! Proceed! persists the already encrypted wallet with markNoMnemonicBackup and finishes setup, so the seed-phrase-not-backed-up banner shows on the wallet screens
         - Step 3 - Confirm:
           - prompt to enter specific words by position (e.g. "Enter word #3, #7, #11")
-          - input fields for the requested words
-          - confirm button (disabled until correct words entered)
+          - DesignInput fields for the requested words
+          - Previous and First return to earlier steps. There is no forward chevron
+          - Confirm & Finish button (disabled until correct words entered)
             - click_event:
               - validate words match, persist encrypted secrets with session app password, navigate to Dashboard
     - ImportWallet:

@@ -2,11 +2,16 @@ import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignButton } from '@/components/design/DesignButton'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { EnterAppPasswordModal } from '@/components/EnterAppPasswordModal'
@@ -138,14 +143,14 @@ export function ImportWalletPage() {
           />
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Enter Seed Phrase</CardTitle>
+        <DesignCard>
+          <DesignCardHeader>
+            <DesignCardTitle>Enter Seed Phrase</DesignCardTitle>
             <DesignCardDescription>
               Enter your 12 or 24-word seed phrase to restore your wallet.
             </DesignCardDescription>
-          </CardHeader>
-          <CardContent>
+          </DesignCardHeader>
+          <DesignCardContent>
             <form
               className="space-y-4"
               onSubmit={(e) => {
@@ -192,18 +197,13 @@ export function ImportWalletPage() {
               {restoreMutation.isPending ? (
                 <LoadingSpinner text="Restoring wallet..." />
               ) : (
-                <Button
-                  type="submit"
-                  className="w-full"
-                  size="lg"
-                  disabled={!canRestore}
-                >
+                <DesignButton type="submit" className="w-full" disabled={!canRestore}>
                   Restore Wallet
-                </Button>
+                </DesignButton>
               )}
             </form>
-          </CardContent>
-        </Card>
+          </DesignCardContent>
+        </DesignCard>
 
         <EnterAppPasswordModal
           open={confirmPasswordOpen}
