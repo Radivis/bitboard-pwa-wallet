@@ -162,6 +162,55 @@ describe('saveEsploraEndpointData', () => {
     expect(settings.get('esplora_fallback_url_mainnet')).toBe('https://esplora.example/api')
   })
 
+  it('does not write when the selected network changed after the chain probe', async () => {
+    settings.set('custom_esplora_url_mainnet', 'https://old.example/api')
+
+    await expect(
+      saveEsploraEndpointData(
+        {
+          network: 'mainnet',
+          primaryUrl: 'https://new.example/api',
+          fallbackUrl: 'https://esplora.example/api',
+          useFallback: true,
+        },
+        {
+          confirmSelectedNetworkUnchanged: () => {
+            throw new Error('network changed')
+          },
+        },
+      ),
+    ).rejects.toThrow('network changed')
+
+    expect(fetch).toHaveBeenCalled()
+    expect(settings.get('custom_esplora_url_mainnet')).toBe('https://old.example/api')
+    expect(settings.has('esplora_fallback_url_mainnet')).toBe(false)
+  })
+
+  it('rejects a signet genesis on mainnet when the tip height cannot be read', async () => {
+    settings.set('custom_esplora_url_mainnet', 'https://old.example/api')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/block-height/0')) {
+          return new Response(ESPLORA_GENESIS_HASH.signet)
+        }
+        return new Response('missing', { status: 404 })
+      }),
+    )
+
+    await expect(
+      saveEsploraEndpointData({
+        network: 'mainnet',
+        primaryUrl: 'https://new.example/api',
+        fallbackUrl: 'https://esplora.example/api',
+        useFallback: true,
+      }),
+    ).rejects.toThrow('This endpoint is Signet or Mutinynet. This network is mainnet.')
+
+    expect(settings.get('custom_esplora_url_mainnet')).toBe('https://old.example/api')
+    expect(settings.has('esplora_fallback_url_mainnet')).toBe(false)
+  })
+
   it('rejects a probed genesis from another chain before writing', async () => {
     settings.set('custom_esplora_url_signet', 'https://old.example/api')
     vi.stubGlobal(

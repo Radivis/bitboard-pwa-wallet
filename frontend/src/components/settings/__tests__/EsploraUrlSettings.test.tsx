@@ -1,12 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { useWalletStore } from '@/stores/walletStore'
 import {
   resetSettingsTableTestDouble,
   settingsTableRows as settings,
 } from '@/test-utils/settings-table-test-double'
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}))
 
 vi.mock('@/db/storage-adapter', () => ({
   sqliteStorage: {
@@ -26,7 +34,10 @@ vi.mock('@/db/database', async () => {
   }
 })
 
-import { EsploraUrlSettings } from '@/components/settings/EsploraUrlSettings'
+import {
+  ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE,
+  EsploraUrlSettings,
+} from '@/components/settings/EsploraUrlSettings'
 import { EMPTY_ESPLORA_FALLBACK_URL_MESSAGE } from '@/lib/esplora/esplora-fallback-settings'
 
 async function replaceInput(user: ReturnType<typeof userEvent.setup>, input: HTMLElement, nextValue: string) {
@@ -39,6 +50,8 @@ async function replaceInput(user: ReturnType<typeof userEvent.setup>, input: HTM
 describe('EsploraUrlSettings fallback', () => {
   beforeEach(() => {
     resetSettingsTableTestDouble()
+    vi.mocked(toast.success).mockClear()
+    vi.mocked(toast.error).mockClear()
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     useWalletStore.setState({ networkMode: 'mainnet', loadedDescriptorWallet: null })
   })
@@ -105,6 +118,37 @@ describe('EsploraUrlSettings fallback', () => {
       'This endpoint is testnet3. This network is testnet4.',
     )
     expect(screen.getByRole('button', { name: 'Save Endpoint Data' })).toBeDisabled()
+    expect(settings.size).toBe(0)
+  })
+
+  it('cancels the save and shows an error when the network changes during the chain probe', async () => {
+    let releaseProbe: ((response: Response) => void) | undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            releaseProbe = resolve
+          }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<EsploraUrlSettings />)
+
+    const fallback = await screen.findByLabelText('Fallback endpoint')
+    await replaceInput(user, fallback, 'https://esplora.example/api')
+    await user.click(screen.getByRole('button', { name: 'Save Endpoint Data' }))
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalled()
+    })
+
+    useWalletStore.setState({ networkMode: 'signet', loadedDescriptorWallet: null })
+    releaseProbe?.(new Response('missing', { status: 404 }))
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE)
+    })
+    expect(toast.success).not.toHaveBeenCalled()
     expect(settings.size).toBe(0)
   })
 

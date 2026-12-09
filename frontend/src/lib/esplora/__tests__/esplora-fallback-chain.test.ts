@@ -118,4 +118,43 @@ describe('unknown fallback URLs', () => {
       message: 'This endpoint is Signet or Mutinynet. This network is mainnet.',
     })
   })
+
+  it('rejects a signet genesis on mainnet and testnet when the tip height cannot be read', async () => {
+    stubEsploraFetch((url) => {
+      if (url.endsWith('/block-height/0')) return new Response(ESPLORA_GENESIS_HASH.signet)
+      return new Response('missing', { status: 404 })
+    })
+
+    await expect(inspectEsploraFallbackChain(CUSTOM_BASE, 'mainnet')).resolves.toEqual({
+      action: 'reject',
+      message: 'This endpoint is Signet or Mutinynet. This network is mainnet.',
+    })
+    await expect(inspectEsploraFallbackChain(CUSTOM_BASE, 'testnet')).resolves.toEqual({
+      action: 'reject',
+      message: 'This endpoint is Signet or Mutinynet. This network is testnet4.',
+    })
+
+    stubEsploraFetch((url) => {
+      if (url.endsWith('/block-height/0')) return new Response(ESPLORA_GENESIS_HASH.signet)
+      if (url.endsWith('/blocks/tip/height')) return new Response('not-a-height')
+      return new Response('missing', { status: 404 })
+    })
+    await expect(inspectEsploraFallbackChain(CUSTOM_BASE, 'mainnet')).resolves.toEqual({
+      action: 'reject',
+      message: 'This endpoint is Signet or Mutinynet. This network is mainnet.',
+    })
+  })
+
+  it('saves a signet fallback when the tip height cannot be read', async () => {
+    stubEsploraFetch((url) => {
+      if (url.endsWith('/block-height/0')) return new Response(ESPLORA_GENESIS_HASH.signet)
+      return new Response('missing', { status: 404 })
+    })
+
+    await expect(inspectEsploraFallbackChain(CUSTOM_BASE, 'signet')).resolves.toEqual({
+      action: 'save-with-warning',
+      message:
+        'Could not tell Signet from Mutinynet because the tip height could not be read. It was saved anyway.',
+    })
+  })
 })

@@ -38,6 +38,10 @@ import {
   saveEsploraEndpointData,
   type EsploraFallbackPreference,
 } from '@/lib/esplora/esplora-fallback-settings'
+
+/** Shown when the header network changes while an endpoint save is still in flight. */
+export const ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE =
+  'The network changed while saving the Esplora endpoint. Nothing was saved.'
 import { errorMessage } from '@/lib/shared/utils'
 import { notifyWalletDataMayHaveChangedAfterCommit } from '@/lib/wallet/wallet-cross-tab-sync'
 import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
@@ -123,27 +127,39 @@ export function EsploraUrlSettings() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const mode = getCommittedNetworkMode()
-      return saveEsploraEndpointData({
-        network: mode,
-        primaryUrl: editUrl,
-        fallbackUrl: fallbackEditUrl,
-        useFallback,
-      })
+      const networkAtSaveStart = getCommittedNetworkMode()
+      const saved = await saveEsploraEndpointData(
+        {
+          network: networkAtSaveStart,
+          primaryUrl: editUrl,
+          fallbackUrl: fallbackEditUrl,
+          useFallback,
+        },
+        {
+          confirmSelectedNetworkUnchanged: () => {
+            if (getCommittedNetworkMode() === networkAtSaveStart) return
+            throw new Error(ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE)
+          },
+        },
+      )
+      return { networkAtSaveStart, saved }
     },
-    onSuccess: async (saved) => {
-      const mode = getCommittedNetworkMode()
-      queryClient.setQueryData(customEsploraUrlQueryKey(mode), saved.primaryUrl)
-      queryClient.setQueryData(esploraFallbackPreferenceQueryKey(mode), {
+    onSuccess: async ({ networkAtSaveStart, saved }) => {
+      if (getCommittedNetworkMode() !== networkAtSaveStart) {
+        toast.error(ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE)
+        return
+      }
+      queryClient.setQueryData(customEsploraUrlQueryKey(networkAtSaveStart), saved.primaryUrl)
+      queryClient.setQueryData(esploraFallbackPreferenceQueryKey(networkAtSaveStart), {
         url: saved.fallbackUrl,
         enabled: saved.useFallback,
       })
       await queryClient.invalidateQueries({
-        queryKey: customEsploraUrlQueryKey(mode),
+        queryKey: customEsploraUrlQueryKey(networkAtSaveStart),
         refetchType: 'none',
       })
       await queryClient.invalidateQueries({
-        queryKey: esploraFallbackPreferenceQueryKey(mode),
+        queryKey: esploraFallbackPreferenceQueryKey(networkAtSaveStart),
         refetchType: 'none',
       })
       notifyWalletDataMayHaveChangedAfterCommit()

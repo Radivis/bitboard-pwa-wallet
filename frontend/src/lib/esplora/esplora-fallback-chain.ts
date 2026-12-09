@@ -43,6 +43,9 @@ const UNVERIFIED_CHAIN_MESSAGE =
 const SIGNET_FAMILY_TIP_UNKNOWN_MESSAGE =
   'Could not tell Signet from Mutinynet because the tip is still the genesis block. It was saved anyway.'
 
+const SIGNET_FAMILY_TIP_UNREADABLE_MESSAGE =
+  'Could not tell Signet from Mutinynet because the tip height could not be read. It was saved anyway.'
+
 export type EsploraFallbackChainInspection =
   | { action: 'save' }
   | { action: 'save-with-warning'; message: string }
@@ -109,6 +112,7 @@ export function isEsploraFallbackChainRejectionMessage(message: string): boolean
  * Known bases are compared locally. An unknown URL is asked for its genesis hash,
  * then the Signet/Mutinynet tip boundary when that genesis is the signet genesis.
  * A probe that cannot reach the server does not block the save.
+ * A signet genesis whose tip height cannot be read is rejected on mainnet and testnet.
  */
 export async function inspectEsploraFallbackChain(
   url: string,
@@ -123,13 +127,10 @@ export async function inspectEsploraFallbackChain(
     return { action: 'save-with-warning', message: UNVERIFIED_CHAIN_MESSAGE }
   }
   if (probed.status === 'signet-family-unknown-tip') {
-    if (network === 'signet') {
-      return { action: 'save-with-warning', message: SIGNET_FAMILY_TIP_UNKNOWN_MESSAGE }
-    }
-    return {
-      action: 'reject',
-      message: chainMismatchMessage('Signet or Mutinynet', expectedChain(network)),
-    }
+    return signetFamilyInspection(network, SIGNET_FAMILY_TIP_UNKNOWN_MESSAGE)
+  }
+  if (probed.status === 'signet-family-tip-unreadable') {
+    return signetFamilyInspection(network, SIGNET_FAMILY_TIP_UNREADABLE_MESSAGE)
   }
   if (probed.status === 'different-chain') {
     return {
@@ -145,8 +146,21 @@ export async function inspectEsploraFallbackChain(
 type ProbedEsploraChain =
   | { status: 'chain'; chain: KnownEsploraChain }
   | { status: 'signet-family-unknown-tip' }
+  | { status: 'signet-family-tip-unreadable' }
   | { status: 'different-chain' }
   | { status: 'unreachable' }
+
+/** Signet and Mutinynet share a genesis. Other networks can reject that family without a tip. */
+function signetFamilyInspection(
+  network: EsploraFallbackChainNetwork,
+  signetWarning: string,
+): EsploraFallbackChainInspection {
+  if (network === 'signet') return { action: 'save-with-warning', message: signetWarning }
+  return {
+    action: 'reject',
+    message: chainMismatchMessage('Signet or Mutinynet', expectedChain(network)),
+  }
+}
 
 async function probeUnknownEsploraChain(url: string): Promise<ProbedEsploraChain> {
   const base = normalizeEsploraBaseUrl(url)
@@ -169,9 +183,11 @@ async function classifySignetFamilyTip(base: string): Promise<ProbedEsploraChain
   try {
     tipHeight = Number((await readEsploraText(`${base}/blocks/tip/height`)).trim())
   } catch {
-    return { status: 'unreachable' }
+    return { status: 'signet-family-tip-unreadable' }
   }
-  if (!Number.isInteger(tipHeight) || tipHeight < 0) return { status: 'unreachable' }
+  if (!Number.isInteger(tipHeight) || tipHeight < 0) {
+    return { status: 'signet-family-tip-unreadable' }
+  }
   if (tipHeight === 0) return { status: 'signet-family-unknown-tip' }
   if (tipHeight >= SIGNET_MUTINYNET_HEIGHT_BOUNDARY) {
     return { status: 'chain', chain: 'mutinynet' }

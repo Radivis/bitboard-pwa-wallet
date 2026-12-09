@@ -42,6 +42,14 @@ export type EsploraEndpointData = {
   useFallback: boolean
 }
 
+export type SaveEsploraEndpointOptions = {
+  /**
+   * Called after the chain probe and before any settings write.
+   * Throw to cancel the save, for example when the selected network changed.
+   */
+  confirmSelectedNetworkUnchanged?: () => void
+}
+
 export type SavedEsploraEndpointData = {
   /** Null when the network default is in use and no custom row is stored. */
   primaryUrl: string | null
@@ -97,6 +105,7 @@ export async function loadEsploraFallbackPreference(
  */
 export async function saveEsploraEndpointData(
   input: EsploraEndpointData,
+  options?: SaveEsploraEndpointOptions,
 ): Promise<SavedEsploraEndpointData> {
   const primaryUrl = input.primaryUrl.trim()
   validateEsploraUrl(primaryUrl, input.network)
@@ -108,6 +117,7 @@ export async function saveEsploraEndpointData(
   const primaryIsDefault = urlsMatch(primaryUrl, DEFAULT_ESPLORA_URLS[input.network])
   const walletDb = getDatabase()
   return walletDb.transaction().execute(async (transaction) => {
+    options?.confirmSelectedNetworkUnchanged?.()
     const primaryKey = `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${input.network}`
     if (primaryIsDefault) await deleteSetting(transaction, primaryKey)
     else await writeSetting(transaction, primaryKey, primaryUrl)
