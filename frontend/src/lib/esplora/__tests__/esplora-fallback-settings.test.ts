@@ -15,13 +15,20 @@ vi.mock('@/db/database', async () => {
   }
 })
 
-import { ESPLORA_GENESIS_HASH } from '@/lib/esplora/esplora-fallback-chain'
 import {
+  ESPLORA_GENESIS_HASH,
+  EsploraEndpointChainRejection,
+} from '@/lib/esplora/esplora-fallback-chain'
+import {
+  DEFAULT_ESPLORA_FALLBACK_URLS,
   EMPTY_ESPLORA_FALLBACK_URL_MESSAGE,
   loadEsploraFallbackPreference,
   saveEsploraEndpointData,
 } from '@/lib/esplora/esplora-fallback-settings'
 import { DEFAULT_ESPLORA_URLS } from '@/lib/wallet/bitcoin-utils'
+
+const UNVERIFIED_CHAIN_MESSAGE =
+  'Could not verify which chain this endpoint serves. It was saved anyway.'
 
 describe('saveEsploraEndpointData', () => {
   beforeEach(() => {
@@ -159,10 +166,53 @@ describe('saveEsploraEndpointData', () => {
       useFallback: true,
     })
 
-    expect(saved.chainWarning).toBe(
-      'Could not verify which chain this endpoint serves. It was saved anyway.',
-    )
+    expect(saved.primaryChainWarning).toBe(UNVERIFIED_CHAIN_MESSAGE)
+    expect(saved.chainWarning).toBe(UNVERIFIED_CHAIN_MESSAGE)
+    expect(settings.get('custom_esplora_url_mainnet')).toBe('https://mempool.example/api')
     expect(settings.get('esplora_fallback_url_mainnet')).toBe('https://esplora.example/api')
+  })
+
+  it('saves an unreachable custom primary and reports that only that chain was not verified', async () => {
+    const saved = await saveEsploraEndpointData({
+      network: 'mainnet',
+      primaryUrl: 'https://mempool.example/api',
+      fallbackUrl: DEFAULT_ESPLORA_FALLBACK_URLS.mainnet,
+      useFallback: false,
+    })
+
+    expect(saved.primaryChainWarning).toBe(UNVERIFIED_CHAIN_MESSAGE)
+    expect(saved.chainWarning).toBeNull()
+    expect(settings.get('custom_esplora_url_mainnet')).toBe('https://mempool.example/api')
+    expect(settings.has('esplora_fallback_url_mainnet')).toBe(false)
+  })
+
+  it('rejects a probed primary from another chain before writing', async () => {
+    settings.set('custom_esplora_url_testnet', 'https://old.example/api')
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/block-height/0')) {
+        return new Response(ESPLORA_GENESIS_HASH.mainnet)
+      }
+      return new Response('missing', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const rejection = saveEsploraEndpointData({
+      network: 'testnet',
+      primaryUrl: 'https://custom.example/api',
+      fallbackUrl: DEFAULT_ESPLORA_FALLBACK_URLS.testnet,
+      useFallback: false,
+    })
+
+    await expect(rejection).rejects.toBeInstanceOf(EsploraEndpointChainRejection)
+    await expect(rejection).rejects.toMatchObject({
+      endpointField: 'primary',
+      message: 'This endpoint is mainnet. This network is testnet4.',
+    })
+    expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual([
+      'https://custom.example/api/block-height/0',
+    ])
+    expect(settings.get('custom_esplora_url_testnet')).toBe('https://old.example/api')
+    expect(settings.has('esplora_fallback_url_testnet')).toBe(false)
   })
 
   it('does not write when the selected network changed after the chain probe', async () => {

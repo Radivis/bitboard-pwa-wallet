@@ -38,6 +38,7 @@ import {
   ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE,
   EsploraUrlSettings,
 } from '@/components/settings/EsploraUrlSettings'
+import { ESPLORA_GENESIS_HASH } from '@/lib/esplora/esplora-fallback-chain'
 import { EMPTY_ESPLORA_FALLBACK_URL_MESSAGE } from '@/lib/esplora/esplora-fallback-settings'
 
 async function replaceInput(user: ReturnType<typeof userEvent.setup>, input: HTMLElement, nextValue: string) {
@@ -118,6 +119,31 @@ describe('EsploraUrlSettings fallback', () => {
       'This endpoint is testnet3. This network is testnet4.',
     )
     expect(screen.getByRole('button', { name: 'Save Endpoint Data' })).toBeDisabled()
+    expect(settings.size).toBe(0)
+  })
+
+  it('shows a probed wrong-chain primary under the endpoint field and does not save', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/block-height/0')) {
+          return new Response(ESPLORA_GENESIS_HASH.testnet4)
+        }
+        return new Response('missing', { status: 404 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<EsploraUrlSettings />)
+
+    const primary = await screen.findByLabelText('Endpoint URL')
+    await replaceInput(user, primary, 'https://custom.example/api')
+    await user.click(screen.getByRole('button', { name: 'Save Endpoint Data' }))
+
+    const primaryAlert = await screen.findByRole('alert')
+    expect(primaryAlert).toHaveAttribute('id', 'esplora-primary-chain-error')
+    expect(primaryAlert).toHaveTextContent('This endpoint is testnet4. This network is mainnet.')
+    expect(primary).toHaveAttribute('aria-describedby', 'esplora-primary-chain-error')
+    expect(screen.getByLabelText('Fallback endpoint')).not.toHaveAttribute('aria-describedby')
     expect(settings.size).toBe(0)
   })
 
