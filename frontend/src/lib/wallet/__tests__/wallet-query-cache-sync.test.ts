@@ -11,7 +11,7 @@ import {
 } from '@/lib/lightning/lightning-query-keys'
 import { ESPLORA_FEE_PRESETS_QUERY_KEY } from '@/hooks/useEsploraFeePresets'
 import { COMMITTED_EXTERNAL_DESCRIPTOR_QUERY_KEY } from '@/hooks/useCommittedExternalDescriptor'
-import { customEsploraUrlQueryKey } from '@/components/settings/EsploraUrlSettings'
+import { customEsploraUrlQueryKey } from '@/hooks/useEsploraEndpointSettings'
 import { labChainStateQueryKey } from '@/lib/lab/lab-chain-query'
 import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
 import { invalidateWalletRelatedQueries } from '@/lib/wallet/wallet-query-cache-sync'

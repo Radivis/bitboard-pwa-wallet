@@ -34,10 +34,8 @@ vi.mock('@/db/database', async () => {
   }
 })
 
-import {
-  ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE,
-  EsploraUrlSettings,
-} from '@/components/settings/EsploraUrlSettings'
+import { EsploraUrlSettings } from '@/components/settings/EsploraUrlSettings'
+import { ESPLORA_ENDPOINT_SAVE_NETWORK_CHANGED_MESSAGE } from '@/hooks/useEsploraEndpointSettings'
 import { ESPLORA_GENESIS_HASH } from '@/lib/esplora/esplora-fallback-chain'
 import {
   DEFAULT_ESPLORA_FALLBACK_URLS,
