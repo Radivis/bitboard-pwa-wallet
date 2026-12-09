@@ -12,8 +12,8 @@ import { CardGrid, cardGridCellClassName } from '@/components/lab/CardGrid'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignInput } from '@/components/design/DesignInput'
 import { DesignBadge } from '@/components/design/DesignBadge'
+import { DesignSwitch } from '@/components/design/DesignSwitch'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { CardPagination } from '@/components/CardPagination'
 import { LabAddressTypeBadge } from '@/components/lab/LabAddressTypeBadge'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
@@ -49,6 +49,11 @@ const labEntityActionButtonClassName = 'size-12 p-0 lg:size-8'
 /** Matches button inset at each breakpoint (`size-11` / `size-7`). */
 const labEntityActionIconClassName = 'size-11 lg:size-7'
 
+const LAB_ENTITY_ADDRESS_TYPE_OPTIONS = [
+  { value: AddressType.Taproot, label: 'Taproot' },
+  { value: AddressType.SegWit, label: 'SegWit' },
+] as const
+
 export function LabEntitiesCard() {
   const labNetworkEnabled = useWalletStore((walletState) => walletState.networkMode === 'lab')
   const isSegwitAddressesEnabled = useFeatureStore((featureState) => featureState.isSegwitAddressesEnabled)
@@ -59,14 +64,12 @@ export function LabEntitiesCard() {
   const [renameDraft, setRenameDraft] = useState('')
   const [deleteId, setDeleteId] = useState<number | null>(null)
   /** Taproot vs SegWit for the next create — defaults to Settings / committed wallet address type. */
-  const [newEntityUseTaproot, setNewEntityUseTaproot] = useState(
-    () =>
-      selectCommittedAddressType(useWalletStore.getState()) ===
-      AddressType.Taproot,
+  const [newEntityAddressType, setNewEntityAddressType] = useState(() =>
+    selectCommittedAddressType(useWalletStore.getState()),
   )
 
   useEffect(() => {
-    setNewEntityUseTaproot(committedAddressType === AddressType.Taproot)
+    setNewEntityAddressType(committedAddressType)
   }, [committedAddressType])
 
   const { data: labState } = useLabChainStateQuery()
@@ -100,9 +103,7 @@ export function LabEntitiesCard() {
 
   const onCreate = () => {
     const trimmed = newEntityName.trim()
-    const labAddressType = newEntityUseTaproot
-      ? AddressType.Taproot
-      : AddressType.SegWit
+    const labAddressType = newEntityAddressType
     if (trimmed.length > 0) {
       const validationResult = validateLabEntityRenameName(trimmed, entitiesForValidation, -1)
       if (!validationResult.ok) {
@@ -117,10 +118,7 @@ export function LabEntitiesCard() {
       {
         onSuccess: () => {
           setNewEntityName('')
-          setNewEntityUseTaproot(
-            selectCommittedAddressType(useWalletStore.getState()) ===
-              AddressType.Taproot,
-          )
+          setNewEntityAddressType(selectCommittedAddressType(useWalletStore.getState()))
           void refetch()
         },
       },
@@ -284,25 +282,18 @@ export function LabEntitiesCard() {
                 </DesignButton>
               </div>
               {isSegwitAddressesEnabled ? (
-                <div className="flex flex-col gap-2 max-w-md">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="new-lab-entity-address-type" className="design-type-regular">
-                        Address type
-                      </Label>
-                      <DesignCardDescription>
-                        {newEntityUseTaproot ? 'Taproot (BIP86)' : 'SegWit (BIP84)'} — matches Settings until
-                        you change this switch.
-                      </DesignCardDescription>
-                    </div>
-                    <Switch
-                      id="new-lab-entity-address-type"
-                      checked={newEntityUseTaproot}
-                      onCheckedChange={setNewEntityUseTaproot}
-                      disabled={!labNetworkEnabled || busy}
-                      aria-label="Use Taproot address type (BIP86); off for SegWit (BIP84)"
-                    />
-                  </div>
+                <div className="flex flex-col gap-2">
+                  <Label className="design-type-regular">Address type</Label>
+                  <DesignSwitch
+                    aria-label="Address type"
+                    value={newEntityAddressType}
+                    onValueChange={setNewEntityAddressType}
+                    disabled={!labNetworkEnabled || busy}
+                    options={LAB_ENTITY_ADDRESS_TYPE_OPTIONS}
+                  />
+                  <DesignCardDescription>
+                    Matches Settings until you change this switch.
+                  </DesignCardDescription>
                 </div>
               ) : null}
             </div>

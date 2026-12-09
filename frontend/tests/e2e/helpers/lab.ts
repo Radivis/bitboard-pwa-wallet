@@ -17,6 +17,7 @@ import {
   waitForSettingsNetworkSwitchComplete,
 } from './settings-waits'
 import { enableSegwitAddressesFeature } from './segwit-addresses-feature'
+import { designSwitchOption } from './design-on-off-switch'
 import { E2E_IS_CI } from './regtest'
 import {
   satsFromFirstFormattedBitcoinDisplayInRoot,
@@ -121,15 +122,11 @@ export async function createLabEntityViaControl(
   await page.getByRole('navigation', { name: 'Lab', exact: true }).getByRole('link', { name: 'Control' }).click()
   await expect(page.getByRole('heading', { name: 'Control' })).toBeVisible({ timeout: 15000 })
 
-  const taprootAddressTypeSwitch = page.getByRole('switch', {
-    name: /Use Taproot address type/,
-  })
+  const addressTypeGroup = page.getByRole('group', { name: 'Address type' })
   if (addressType === AddressType.SegWit) {
-    await taprootAddressTypeSwitch.setChecked(false)
-  } else {
-    if (await taprootAddressTypeSwitch.isVisible()) {
-      await taprootAddressTypeSwitch.setChecked(true)
-    }
+    await designSwitchOption(addressTypeGroup, 'SegWit').click()
+  } else if (await addressTypeGroup.isVisible()) {
+    await designSwitchOption(addressTypeGroup, 'Taproot').click()
   }
   const nameInput = page.getByLabel(/Name \(optional\)/)
   await nameInput.clear()
