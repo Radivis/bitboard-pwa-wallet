@@ -23,6 +23,10 @@ const ESPLORA_FALLBACK_ENABLED_KEY_PREFIX = 'esplora_fallback_enabled_'
 const ESPLORA_FALLBACK_URL_KEY_PREFIX = 'esplora_fallback_url_'
 const FALLBACK_ENABLED_VALUE = '1'
 
+/** Shown when a fallback network is saved with a blank fallback field. */
+export const EMPTY_ESPLORA_FALLBACK_URL_MESSAGE =
+  'The fallback endpoint is empty. Reset it to the default, or enter a valid URL.'
+
 export type EsploraFallbackPreference = {
   /** Null when the Blockstream default for that network should be shown. */
   url: string | null
@@ -117,6 +121,7 @@ export async function saveEsploraEndpointData(
   const fallbackNetwork = isEsploraFallbackNetwork(input.network) ? input.network : null
   const fallbackUrl = input.fallbackUrl.trim()
   if (fallbackNetwork != null) {
+    if (fallbackUrl === '') throw new Error(EMPTY_ESPLORA_FALLBACK_URL_MESSAGE)
     validateEsploraUrl(fallbackUrl, input.network)
   }
 

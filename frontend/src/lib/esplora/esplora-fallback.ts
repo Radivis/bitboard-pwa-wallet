@@ -4,7 +4,7 @@ import {
   isEsploraFallbackNetwork,
   loadEsploraFallbackPreference,
 } from '@/lib/esplora/esplora-fallback-settings'
-import { SyncSupersededError } from '@/lib/shared/wasm-crypto-error'
+import { isSyncSupersededError } from '@/lib/shared/wasm-crypto-error'
 import { errorMessage } from '@/lib/shared/utils'
 import { getEsploraUrl } from '@/lib/wallet/bitcoin-utils'
 import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
@@ -19,7 +19,6 @@ function httpStatusFromError(error: unknown): number | null {
 function messageSkipsEsploraFallback(message: string): boolean {
   const normalized = message.toLowerCase()
   if (normalized.includes('cancelled') || normalized.includes('canceled')) return true
-  if (normalized.includes('superseded')) return true
   if (normalized.includes('bad request') || normalized.includes('not found')) return true
   return /\b(400|404)\b/.test(normalized)
 }
@@ -29,7 +28,7 @@ function messageSkipsEsploraFallback(message: string): boolean {
  * Client errors and a scan that was cancelled or superseded stay on the primary error.
  */
 export function shouldRetryEsploraOperationOnFallback(error: unknown): boolean {
-  if (error instanceof SyncSupersededError) return false
+  if (isSyncSupersededError(error)) return false
   const status = httpStatusFromError(error)
   if (status === 400 || status === 404) return false
   return !messageSkipsEsploraFallback(errorMessage(error))

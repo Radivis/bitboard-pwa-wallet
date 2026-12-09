@@ -29,6 +29,7 @@ import { shouldWarnEsploraNotWhitelisted } from '@/lib/esplora/esplora-service-w
 import {
   DEFAULT_ESPLORA_FALLBACK_URLS,
   isEsploraFallbackNetwork,
+  EMPTY_ESPLORA_FALLBACK_URL_MESSAGE,
   loadEsploraFallbackPreference,
   saveEsploraEndpointData,
   type EsploraFallbackPreference,
@@ -82,6 +83,7 @@ export function EsploraUrlSettings() {
 
   const isCustom = storedCustomUrl != null
   const savedFallbackUrl = storedFallback?.url ?? defaultFallbackUrl
+  const fallbackUrlIsEmpty = fallbackNetwork && fallbackEditUrl.trim() === ''
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -179,7 +181,20 @@ export function EsploraUrlSettings() {
                 onChange={(e) => setFallbackEditUrl(e.target.value)}
                 placeholder={defaultFallbackUrl}
                 disabled={saveMutation.isPending}
+                aria-invalid={fallbackUrlIsEmpty || undefined}
+                aria-describedby={
+                  fallbackUrlIsEmpty ? 'esplora-fallback-empty-error' : undefined
+                }
               />
+              {fallbackUrlIsEmpty && (
+                <p
+                  id="esplora-fallback-empty-error"
+                  role="alert"
+                  className="design-type-regular text-destructive"
+                >
+                  {EMPTY_ESPLORA_FALLBACK_URL_MESSAGE}
+                </p>
+              )}
               <label className="design-type-regular flex items-center gap-2">
                 <DesignCheckbox
                   checked={useFallback}

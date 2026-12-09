@@ -999,20 +999,10 @@ fn is_package_not_child_with_unconfirmed_parents_message(message: &str) -> bool 
         .contains("package-not-child-with-unconfirmed-parents")
 }
 
-/// True when a broadcast error means the node already has the transaction.
-/// Includes mempool wording and bitcoind RPC code `-25` (`txn-already-in-mempool` /
-/// `txn-already-known`).
+/// True when a broadcast error means the node already has this exact transaction.
+/// Wording and RPC `-25` / `-27` live in `esplora_client::is_already_relayed_broadcast_message`.
 fn is_already_relayed_broadcast_error_message(message: &str) -> bool {
-    let lowered = message.to_ascii_lowercase();
-    lowered.contains("already in mempool")
-        || lowered.contains("txn-already-in-mempool")
-        || lowered.contains("txn-already-known")
-        || lowered.contains("already known")
-        || lowered.contains("code\":-25")
-        || lowered.contains("code\": -25")
-        || lowered.contains("\"code\":-25")
-        || lowered.contains("\"code\": -25")
-        || (lowered.contains("sendrawtransaction") && lowered.contains("-25"))
+    esplora_client::is_already_relayed_broadcast_message(message)
 }
 
 /// Accept a package result only when `package_msg` is `success` and no transaction has an error.
@@ -1125,6 +1115,15 @@ mod tests {
         let error = esplora_client::Error::HttpResponse {
             status: 400,
             message: r#"{"error":"sendrawtransaction RPC error: {\"code\":-25}"}"#.to_string(),
+        };
+        assert!(is_transaction_already_relayed_error(&error));
+    }
+
+    #[test]
+    fn rpc_minus_27_broadcast_error_is_treated_as_already_relayed() {
+        let error = esplora_client::Error::HttpResponse {
+            status: 400,
+            message: r#"{"code":-27,"message":"Transaction already in block chain"}"#.to_string(),
         };
         assert!(is_transaction_already_relayed_error(&error));
     }

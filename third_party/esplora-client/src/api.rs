@@ -21,9 +21,9 @@ pub use bitcoin::consensus::{deserialize, serialize};
 use bitcoin::hash_types::TxMerkleNode;
 pub use bitcoin::hex::FromHex;
 pub use bitcoin::{
-    absolute, block, transaction, Address, Amount, Block, BlockHash, CompactTarget, FeeRate,
-    OutPoint, Script, ScriptBuf, ScriptHash, Transaction, TxIn, TxOut, Txid, Weight, Witness,
-    Wtxid,
+    Address, Amount, Block, BlockHash, CompactTarget, FeeRate, OutPoint, Script, ScriptBuf,
+    ScriptHash, Transaction, TxIn, TxOut, Txid, Weight, Witness, Wtxid, absolute, block,
+    transaction,
 };
 
 /// Information about a previous output.

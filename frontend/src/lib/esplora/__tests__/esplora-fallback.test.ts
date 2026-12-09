@@ -97,4 +97,21 @@ describe('runWithOptionalEsploraFallback', () => {
     )
     expect(superseded).toHaveBeenCalledTimes(1)
   })
+
+  it('does not call the fallback when the worker reports sync_superseded', async () => {
+    preference.enabled = true
+    const run = vi.fn(async () => {
+      throw new Error(
+        JSON.stringify({
+          code: 'sync_superseded',
+          message: 'On-chain sync was discarded because the loaded wallet changed',
+        }),
+      )
+    })
+
+    await expect(runWithOptionalEsploraFallback('mainnet', run)).rejects.toThrow(
+      'loaded wallet changed',
+    )
+    expect(run).toHaveBeenCalledTimes(1)
+  })
 })

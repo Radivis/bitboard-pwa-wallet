@@ -163,6 +163,12 @@ function blockchainScanWasCancelled(generation: number): boolean {
   return generation !== 0 && generation === cancelledBlockchainScanGeneration
 }
 
+function throwIfBlockchainScanWasCancelled(generation: number): void {
+  if (blockchainScanWasCancelled(generation)) {
+    throw new Error('On-chain scan cancelled')
+  }
+}
+
 /** Stable id so a Lab switch can dismiss a scan that is still waiting on Esplora. */
 export const ONCHAIN_BLOCKCHAIN_SCAN_TOAST_ID = 'onchain-blockchain-scan'
 
@@ -215,17 +221,14 @@ export async function syncActiveWalletAndUpdateState(
     try {
       syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
         const scanOnce = async () => {
+          throwIfBlockchainScanWasCancelled(scanGeneration)
           throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
           await fullScanWallet(url, FULL_SCAN_STOP_GAP)
         }
-        if (url === esploraUrl) await withEsploraFullScanRetries(scanOnce)
-        else await scanOnce()
+        await withEsploraFullScanRetries(scanOnce)
         return url
       })
-      if (blockchainScanWasCancelled(scanGeneration)) {
-        toast.dismiss(fullScanToastId)
-        throw new Error('On-chain scan cancelled')
-      }
+      throwIfBlockchainScanWasCancelled(scanGeneration)
     } catch (err) {
       toast.dismiss(fullScanToastId)
       if (activeBlockchainScanToastId === fullScanToastId) {

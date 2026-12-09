@@ -48,6 +48,7 @@ vi.mock('@/db/database', () => ({
 }))
 
 import {
+  EMPTY_ESPLORA_FALLBACK_URL_MESSAGE,
   loadEsploraFallbackPreference,
   saveEsploraEndpointData,
 } from '@/lib/esplora/esplora-fallback-settings'
@@ -107,6 +108,22 @@ describe('saveEsploraEndpointData', () => {
       url: 'https://esplora.example/api',
       enabled: false,
     })
+  })
+
+  it('rejects an empty fallback URL before writing the primary URL', async () => {
+    settings.set('custom_esplora_url_mainnet', 'https://old.example/api')
+
+    await expect(
+      saveEsploraEndpointData({
+        network: 'mainnet',
+        primaryUrl: 'https://new.example/api',
+        fallbackUrl: '   ',
+        useFallback: false,
+      }),
+    ).rejects.toThrow(EMPTY_ESPLORA_FALLBACK_URL_MESSAGE)
+
+    expect(settings.get('custom_esplora_url_mainnet')).toBe('https://old.example/api')
+    expect(settings.has('esplora_fallback_url_mainnet')).toBe(false)
   })
 
   it('does not store a fallback for mutinynet', async () => {

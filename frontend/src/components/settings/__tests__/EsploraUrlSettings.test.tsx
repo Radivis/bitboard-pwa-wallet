@@ -60,6 +60,7 @@ vi.mock('@/db/database', () => ({
 }))
 
 import { EsploraUrlSettings } from '@/components/settings/EsploraUrlSettings'
+import { EMPTY_ESPLORA_FALLBACK_URL_MESSAGE } from '@/lib/esplora/esplora-fallback-settings'
 
 async function replaceInput(user: ReturnType<typeof userEvent.setup>, input: HTMLElement, nextValue: string) {
   const field = input.closest('[data-slot="design-input"]')
@@ -99,6 +100,25 @@ describe('EsploraUrlSettings fallback', () => {
     })
     expect(settings.get('esplora_fallback_url_mainnet')).toBe('https://esplora.example/api')
     expect(settings.get('esplora_fallback_enabled_mainnet')).toBe('1')
+  })
+
+  it('shows an empty fallback error and does not save the primary URL', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<EsploraUrlSettings />)
+
+    const primary = await screen.findByLabelText('Endpoint URL')
+    const fallback = screen.getByLabelText('Fallback endpoint')
+    await replaceInput(user, primary, 'https://mempool.example/api')
+    const fallbackField = fallback.closest('[data-slot="design-input"]')
+    if (fallbackField == null) throw new Error('Fallback input is missing its field')
+    await user.click(within(fallbackField as HTMLElement).getByRole('button', { name: 'Clear' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(EMPTY_ESPLORA_FALLBACK_URL_MESSAGE)
+    await user.click(screen.getByRole('button', { name: 'Save Endpoint Data' }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save Endpoint Data' })).toBeEnabled()
+    })
+    expect(settings.has('custom_esplora_url_mainnet')).toBe(false)
   })
 
   it('restores the fallback draft without writing', async () => {

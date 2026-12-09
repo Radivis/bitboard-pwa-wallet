@@ -175,6 +175,79 @@ async fn broadcast_handles_rejection() {
     assert!(result.is_err(), "Rejected broadcast must return an error");
 }
 
+#[tokio::test]
+async fn broadcast_returns_local_txid_when_server_already_has_the_transaction_in_mempool() {
+    let server = start_mock_esplora().await;
+    mock_broadcast_rejection(
+        &server,
+        "sendrawtransaction RPC error: txn-already-in-mempool",
+    )
+    .await;
+
+    let client = EsploraClient::new(&server.uri()).expect("Client creation should succeed");
+    let tx = signed_test_transaction();
+
+    let result = client.broadcast(&tx).await;
+    assert_eq!(
+        result.expect("already in mempool is a successful relay of this transaction"),
+        tx.compute_txid()
+    );
+}
+
+#[tokio::test]
+async fn broadcast_returns_local_txid_when_server_already_has_the_transaction_in_a_block() {
+    let server = start_mock_esplora().await;
+    mock_broadcast_rejection(
+        &server,
+        r#"sendrawtransaction RPC error: {"code":-27,"message":"Transaction already in block chain"}"#,
+    )
+    .await;
+
+    let client = EsploraClient::new(&server.uri()).expect("Client creation should succeed");
+    let tx = signed_test_transaction();
+
+    let result = client.broadcast(&tx).await;
+    assert_eq!(
+        result.expect("already in a block is a successful relay of this transaction"),
+        tx.compute_txid()
+    );
+}
+
+#[tokio::test]
+async fn broadcast_still_fails_when_server_reports_a_mempool_conflict() {
+    let server = start_mock_esplora().await;
+    mock_broadcast_rejection(
+        &server,
+        "sendrawtransaction RPC error: txn-mempool-conflict",
+    )
+    .await;
+
+    let client = EsploraClient::new(&server.uri()).expect("Client creation should succeed");
+    let tx = signed_test_transaction();
+
+    let result = client.broadcast(&tx).await;
+    assert!(
+        result.is_err(),
+        "a conflict means this transaction is not the one in the mempool"
+    );
+}
+
+fn signed_test_transaction() -> Transaction {
+    let mut wallet = create_test_wallet(DEFAULT_NETWORK, DEFAULT_ADDRESS_TYPE);
+    fund_test_wallet(&mut wallet, 100_000);
+    let mut psbt = bitcoin_codex_crypto::transaction::build_transaction(
+        &mut wallet,
+        "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",
+        10_000,
+        2.0,
+        bitcoin::Network::Testnet,
+    )
+    .expect("Build should succeed");
+    bitcoin_codex_crypto::transaction::sign_transaction(&wallet, &mut psbt)
+        .expect("Sign should succeed");
+    bitcoin_codex_crypto::transaction::extract_transaction(psbt).expect("Extract should succeed")
+}
+
 // --- Transaction history tests ---
 
 #[test]
