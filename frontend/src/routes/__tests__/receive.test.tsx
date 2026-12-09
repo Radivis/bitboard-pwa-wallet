@@ -164,17 +164,17 @@ describe('ReceivePage', () => {
     renderWithProviders(<ReceivePage />)
 
     expect(
-      await screen.findByRole('heading', { name: 'Demo mode (Mainnet)' }),
+      await screen.findByRole('heading', { name: 'Early beta (Mainnet)' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/Bitcoin Codex is still in DEMO MODE/i),
+      screen.getByText(/Bitcoin Codex is still in early beta/i),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'OK' }))
 
     await waitFor(() => {
       expect(
-        screen.queryByRole('heading', { name: 'Demo mode (Mainnet)' }),
+        screen.queryByRole('heading', { name: 'Early beta (Mainnet)' }),
       ).not.toBeInTheDocument()
     })
     expect(screen.getByRole('heading', { name: 'Receive Bitcoin' })).toBeInTheDocument()
@@ -185,7 +185,7 @@ describe('ReceivePage', () => {
     renderWithProviders(<ReceivePage />)
 
     expect(
-      screen.queryByRole('heading', { name: 'Demo mode (Mainnet)' }),
+      screen.queryByRole('heading', { name: 'Early beta (Mainnet)' }),
     ).not.toBeInTheDocument()
   })
 

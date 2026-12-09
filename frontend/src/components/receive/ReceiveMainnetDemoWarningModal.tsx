@@ -22,7 +22,7 @@ export function ReceiveMainnetDemoWarningModal({
       isOpen={open}
       onOpenChange={onOpenChange}
       onCancel={() => onOpenChange(false)}
-      title="Demo mode (Mainnet)"
+      title="Early beta (Mainnet)"
       isCloseButtonHidden
       onInteractOutside={(e) => e.preventDefault()}
       onEscapeKeyDown={(e) => e.preventDefault()}
@@ -34,10 +34,10 @@ export function ReceiveMainnetDemoWarningModal({
     >
       <DesignCardDescription className="space-y-3">
         <DialogDescription className="sr-only">
-          Warning that Bitcoin Codex is in demo mode on Mainnet and funds are not secure.
+          Warning that Bitcoin Codex is in early beta on Mainnet and funds are not secure.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Bitcoin Codex is still in DEMO MODE.</strong>
+          <strong className="text-foreground">Bitcoin Codex is still in early beta.</strong>
         </p>
         <p>
           Funds in this wallet must{' '}

@@ -67,7 +67,7 @@ export function MainnetAccessConfirmModal({
         </p>
         <p>
           <strong className="text-foreground">Stability is not guaranteed</strong> during
-          this demo phase. Safeguarding coins depends crucially on having a{' '}
+          early beta phase. Safeguarding coins depends crucially on having a{' '}
           <strong className="text-foreground">secure backup of your seed phrase</strong>.
         </p>
       </DesignCardDescription>
