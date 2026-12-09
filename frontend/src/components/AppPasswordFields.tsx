@@ -91,10 +91,12 @@ export function AppPasswordFields({
           value={confirmPassword}
           onChange={(e) => onConfirmPasswordChange(e.target.value)}
           placeholder="Confirm your password"
+          notifications={
+            confirmPassword && !passwordsMatch
+              ? [{ type: 'error', message: 'Passwords do not match' }]
+              : undefined
+          }
         />
-        {confirmPassword && !passwordsMatch && (
-          <p className="design-type-regular text-destructive">Passwords do not match</p>
-        )}
       </div>
     </>
   )

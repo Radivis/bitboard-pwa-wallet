@@ -7,6 +7,7 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 import { APP_PASSWORD_MIN_LENGTH } from '@/lib/shared/app-password-policy'
 import { DesignCardDescription } from '@/components/design/DesignCard'
+import type { InputNotification } from '@/components/design/DesignInput'
 
 export type AppPasswordCompareResult =
   | { match: true; skipped: false }
@@ -54,6 +55,12 @@ export function WalletBackupExportPasswordModal({
     meetsMinLength
 
   const canSubmit = canCompare && !comparePending && compareResult !== null
+  const confirmPasswordNotifications = confirmFieldNotifications({
+    password,
+    confirmPassword,
+    passwordsMatch,
+    meetsMinLength,
+  })
 
   useEffect(() => {
     if (!open) {
@@ -162,21 +169,9 @@ export function WalletBackupExportPasswordModal({
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             disabled={isBusy}
+            notifications={confirmPasswordNotifications}
           />
         </div>
-        {password.length > 0 && confirmPassword.length > 0 && !passwordsMatch ? (
-          <p className="design-type-regular text-destructive" role="alert">
-            Passwords do not match.
-          </p>
-        ) : null}
-        {password.length > 0 &&
-        confirmPassword.length > 0 &&
-        passwordsMatch &&
-        !meetsMinLength ? (
-          <p className="design-type-regular text-destructive" role="alert">
-            Use at least {APP_PASSWORD_MIN_LENGTH} characters (Bitcoin Codex’s minimum app password length).
-          </p>
-        ) : null}
         {canCompare ? (
           <div className="space-y-2" aria-live="polite">
             {comparePending ? (
@@ -215,4 +210,26 @@ export function WalletBackupExportPasswordModal({
       </div>
     </DesignModal>
   )
+}
+
+function confirmFieldNotifications(fields: {
+  password: string
+  confirmPassword: string
+  passwordsMatch: boolean
+  meetsMinLength: boolean
+}): InputNotification[] {
+  const bothFilled = fields.password.length > 0 && fields.confirmPassword.length > 0
+  if (!bothFilled) return []
+  if (!fields.passwordsMatch) {
+    return [{ type: 'error', message: 'Passwords do not match.' }]
+  }
+  if (!fields.meetsMinLength) {
+    return [
+      {
+        type: 'error',
+        message: `Use at least ${APP_PASSWORD_MIN_LENGTH} characters (Bitcoin Codex’s minimum app password length).`,
+      },
+    ]
+  }
+  return []
 }

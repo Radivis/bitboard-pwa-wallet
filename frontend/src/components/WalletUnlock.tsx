@@ -132,12 +132,13 @@ export function WalletUnlock({
               placeholder="Enter your Bitcoin Codex app password"
               disabled={unlockMutation.isPending}
               autoFocus
+              notifications={
+                unlockErrorMessage != null
+                  ? [{ type: 'error', message: unlockErrorMessage }]
+                  : undefined
+              }
             />
           </div>
-
-          {unlockErrorMessage != null && (
-            <p className="design-type-regular text-destructive">{unlockErrorMessage}</p>
-          )}
 
           {unlockMutation.isPending ? <LoadingSpinner text="Unlocking wallet..." /> : null}
         </form>

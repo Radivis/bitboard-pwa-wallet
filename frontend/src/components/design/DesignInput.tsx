@@ -4,7 +4,42 @@ import { BrushCleaning, Eye, EyeOff, SquarePen, type LucideIcon } from 'lucide-r
 import { cn } from '@/lib/shared/utils'
 import { DesignButton } from '@/components/design/DesignButton'
 import { designFocusClassName } from '@/components/design/design-classes'
+import { DesignStatusIcon } from '@/components/design/design-status'
 import { designTypeClassName } from '@/components/design/design-type'
+
+export type InputNotificationType = 'info' | 'warning' | 'error'
+
+export type InputNotification = {
+  type: InputNotificationType
+  message: React.ReactNode
+  id?: string
+  testId?: string
+}
+
+const notificationForegroundClassName: Record<InputNotificationType, string> = {
+  info: 'text-[var(--design-status-info-foreground)]',
+  warning: 'text-[var(--design-status-warning-foreground)]',
+  error: 'text-[var(--design-status-error-foreground)]',
+}
+
+function notificationRole(type: InputNotificationType): 'alert' | 'status' {
+  if (type === 'error') return 'alert'
+  return 'status'
+}
+
+function notificationListKey(notification: InputNotification): string {
+  if (notification.id != null) return notification.id
+  return `${notification.type}-${notificationMessageText(notification.message)}`
+}
+
+function notificationMessageText(message: React.ReactNode): string {
+  if (typeof message === 'string' || typeof message === 'number') return String(message)
+  if (Array.isArray(message)) return message.map(notificationMessageText).join('')
+  if (React.isValidElement<{ children?: React.ReactNode }>(message)) {
+    return notificationMessageText(message.props.children)
+  }
+  return ''
+}
 
 type InputWithValueTracker = HTMLInputElement & {
   _valueTracker?: { setValue: (value: string) => void }
@@ -34,12 +69,14 @@ export const DesignInput = React.forwardRef<
     leadingIcon?: LucideIcon
     resetTo?: string
     onReset?: () => void
+    notifications?: InputNotification[]
   }
 >(function DesignInput(
   {
     leadingIcon: LeadingIcon,
     resetTo,
     onReset,
+    notifications,
     className,
     disabled,
     readOnly,
@@ -190,6 +227,23 @@ export const DesignInput = React.forwardRef<
           </button>
         ) : null}
       </div>
+      {notifications?.map((notification) => (
+        <p
+          key={notificationListKey(notification)}
+          id={notification.id}
+          role={notificationRole(notification.type)}
+          data-testid={notification.testId}
+          data-slot="design-input-notification"
+          className={cn(
+            'flex w-full items-start gap-2',
+            designTypeClassName.regular,
+            notificationForegroundClassName[notification.type],
+          )}
+        >
+          <DesignStatusIcon status={notification.type} />
+          <span className="min-w-0">{notification.message}</span>
+        </p>
+      ))}
       {showReset ? (
         <DesignButton
           type="button"

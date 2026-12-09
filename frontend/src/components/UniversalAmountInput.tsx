@@ -1,6 +1,6 @@
 import { Coins } from 'lucide-react'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
-import { DesignInput } from '@/components/design/DesignInput'
+import { DesignInput, type InputNotification } from '@/components/design/DesignInput'
 import { fiatAmountInputPlaceholder } from '@/lib/fiat/format-fiat-display'
 import { amountInputPlaceholderForUnit } from '@/lib/wallet/bitcoin-display-unit'
 import {
@@ -25,6 +25,7 @@ export type UniversalAmountInputProps = {
   inputTestId?: string
   previewTestId?: string
   priceUnavailableTestId?: string
+  notifications?: InputNotification[]
   allowFetchWhenPortfolioZeroForReceivePage?: boolean
 }
 
@@ -39,6 +40,7 @@ export function UniversalAmountInput({
   inputTestId,
   previewTestId,
   priceUnavailableTestId,
+  notifications,
   allowFetchWhenPortfolioZeroForReceivePage,
 }: UniversalAmountInputProps) {
   const rateFetchOptions: UniversalAmountEntryOptions | undefined =
@@ -57,6 +59,11 @@ export function UniversalAmountInput({
   const showBitcoinPreview =
     amountEntry.mode === 'fiat' && amountEntry.hasUsableFiatSpot && previewAmountSats != null
   const showPriceUnavailable = amountEntry.mode === 'fiat' && !amountEntry.hasUsableFiatSpot
+  const fieldNotifications = amountFieldNotifications({
+    notifications,
+    showPriceUnavailable,
+    priceUnavailableTestId,
+  })
 
   return (
     <div className="space-y-1">
@@ -73,6 +80,7 @@ export function UniversalAmountInput({
           onChange(event.target.value)
         }}
         data-testid={inputTestId}
+        notifications={fieldNotifications}
       />
       {showBitcoinPreview ? (
         <DesignCardDescription data-testid={previewTestId}>
@@ -85,11 +93,22 @@ export function UniversalAmountInput({
           />
         </DesignCardDescription>
       ) : null}
-      {showPriceUnavailable ? (
-        <p className="design-type-regular text-destructive" data-testid={priceUnavailableTestId}>
-          {BITCOIN_PRICE_UNAVAILABLE_MESSAGE}
-        </p>
-      ) : null}
     </div>
   )
+}
+
+function amountFieldNotifications(fields: {
+  notifications: InputNotification[] | undefined
+  showPriceUnavailable: boolean
+  priceUnavailableTestId: string | undefined
+}): InputNotification[] {
+  const fieldNotifications = [...(fields.notifications ?? [])]
+  if (fields.showPriceUnavailable) {
+    fieldNotifications.push({
+      type: 'error',
+      message: BITCOIN_PRICE_UNAVAILABLE_MESSAGE,
+      testId: fields.priceUnavailableTestId,
+    })
+  }
+  return fieldNotifications
 }

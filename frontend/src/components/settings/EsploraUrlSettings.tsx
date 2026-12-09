@@ -10,7 +10,7 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
-import { DesignInput } from '@/components/design/DesignInput'
+import { DesignInput, type InputNotification } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { shouldWarnEsploraNotWhitelisted } from '@/lib/esplora/esplora-service-whitelist'
@@ -98,25 +98,13 @@ export function EsploraUrlSettings() {
                     ? 'esplora-primary-chain-warning'
                     : undefined
               }
+              notifications={endpointNotifications({
+                error: primaryChainError,
+                errorId: 'esplora-primary-chain-error',
+                warning: primaryChainWarning,
+                warningId: 'esplora-primary-chain-warning',
+              })}
             />
-            {primaryChainError != null && (
-              <p
-                id="esplora-primary-chain-error"
-                role="alert"
-                className="design-type-regular text-destructive"
-              >
-                {primaryChainError}
-              </p>
-            )}
-            {primaryChainWarning != null && (
-              <p
-                id="esplora-primary-chain-warning"
-                role="status"
-                className="design-type-regular text-amber-800 dark:text-amber-200"
-              >
-                {primaryChainWarning}
-              </p>
-            )}
           </div>
           {fallbackNetwork && (
             <div className="space-y-2 border-t border-border pt-3">
@@ -135,34 +123,12 @@ export function EsploraUrlSettings() {
                   chainError: fallbackChainError != null,
                   chainWarning: fallbackChainWarning != null,
                 })}
+                notifications={fallbackEndpointNotifications({
+                  empty: fallbackUrlIsEmpty,
+                  chainError: fallbackChainError,
+                  chainWarning: fallbackChainWarning,
+                })}
               />
-              {fallbackUrlIsEmpty && (
-                <p
-                  id="esplora-fallback-empty-error"
-                  role="alert"
-                  className="design-type-regular text-destructive"
-                >
-                  {EMPTY_ESPLORA_FALLBACK_URL_MESSAGE}
-                </p>
-              )}
-              {!fallbackUrlIsEmpty && fallbackChainError != null && (
-                <p
-                  id="esplora-fallback-chain-error"
-                  role="alert"
-                  className="design-type-regular text-destructive"
-                >
-                  {fallbackChainError}
-                </p>
-              )}
-              {fallbackChainWarning != null && (
-                <p
-                  id="esplora-fallback-chain-warning"
-                  role="status"
-                  className="design-type-regular text-amber-800 dark:text-amber-200"
-                >
-                  {fallbackChainWarning}
-                </p>
-              )}
               <label className="design-type-regular flex items-center gap-2">
                 <DesignCheckbox
                   checked={useFallback}
@@ -197,4 +163,35 @@ function fallbackFieldDescribedBy(fields: {
   if (fields.chainError) return 'esplora-fallback-chain-error'
   if (fields.chainWarning) return 'esplora-fallback-chain-warning'
   return undefined
+}
+
+function endpointNotifications(fields: {
+  error: string | null
+  errorId: string
+  warning: string | null
+  warningId: string
+}): InputNotification[] {
+  const notifications: InputNotification[] = []
+  if (fields.error != null) {
+    notifications.push({ type: 'error', id: fields.errorId, message: fields.error })
+  }
+  if (fields.warning != null) {
+    notifications.push({ type: 'warning', id: fields.warningId, message: fields.warning })
+  }
+  return notifications
+}
+
+function fallbackEndpointNotifications(fields: {
+  empty: boolean
+  chainError: string | null
+  chainWarning: string | null
+}): InputNotification[] {
+  const error = fields.empty ? EMPTY_ESPLORA_FALLBACK_URL_MESSAGE : fields.chainError
+  const errorId = fields.empty ? 'esplora-fallback-empty-error' : 'esplora-fallback-chain-error'
+  return endpointNotifications({
+    error,
+    errorId,
+    warning: fields.chainWarning,
+    warningId: 'esplora-fallback-chain-warning',
+  })
 }

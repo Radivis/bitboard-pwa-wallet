@@ -80,12 +80,10 @@ export function WalletBackupImportPasswordModal({
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           disabled={isBusy}
+          notifications={
+            verificationError ? [{ type: 'error', message: verificationError }] : undefined
+          }
         />
-        {verificationError ? (
-          <p className="design-type-regular text-destructive" role="alert" aria-live="assertive">
-            {verificationError}
-          </p>
-        ) : null}
       </div>
     </DesignModal>
   )

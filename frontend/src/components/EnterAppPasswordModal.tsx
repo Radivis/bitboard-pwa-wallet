@@ -96,10 +96,8 @@ export function EnterAppPasswordModal({
               placeholder="Enter your Bitcoin Codex app password"
               disabled={isBusy}
               autoFocus
+              notifications={error ? [{ type: 'error', message: error }] : undefined}
             />
-            {error ? (
-              <p className="design-type-regular text-destructive">{error}</p>
-            ) : null}
           </div>
 
           {isBusy ? <LoadingSpinner text={loadingText} /> : null}

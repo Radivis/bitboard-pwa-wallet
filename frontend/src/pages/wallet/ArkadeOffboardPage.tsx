@@ -180,6 +180,9 @@ export function ArkadeOffboardContent({ exitFlow }: ArkadeOffboardContentProps) 
           value={collabAmountSats}
           onChange={setCollabAmountSats}
           placeholder="Leave empty for full balance"
+          notifications={
+            collabAmountError ? [{ type: 'error', message: collabAmountError }] : undefined
+          }
         />
         {balanceQuery.data && (
           <DesignCardDescription className="space-y-0.5">
@@ -204,7 +207,6 @@ export function ArkadeOffboardContent({ exitFlow }: ArkadeOffboardContentProps) 
             )}
           </DesignCardDescription>
         )}
-        {collabAmountError && <p className="design-type-regular text-destructive">{collabAmountError}</p>}
       </div>
       <ArkadeOffboardFeeEstimateView collaborativeFeeQuery={collaborativeFeeQuery} />
       <div className="flex flex-wrap gap-2">

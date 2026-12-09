@@ -19,7 +19,7 @@ import {
   DesignCardTitle,
   DesignCardDescription,
 } from '@/components/design/DesignCard'
-import { DesignInput } from '@/components/design/DesignInput'
+import { DesignInput, type InputNotification } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { NETWORK_LABELS, type NetworkMode } from '@/stores/walletStore'
@@ -53,6 +53,97 @@ type LightningBalanceQuerySlice = {
 type DecodedBolt11ForMemo = {
   description?: string | null
 } | null
+
+function recipientFieldNotifications(fields: {
+  recipient: string
+  recipientFormatValid: boolean
+  onchainAddressCheckPending: boolean | undefined
+  isLightningSendMode: boolean
+  isArkadeSendMode: boolean
+  barkAvailable: boolean
+  arkadeAvailable: boolean
+  lightningAvailable: boolean
+  networkMode: NetworkMode
+  lightningRecipientOk: boolean
+  hasAnyLightningConnection: boolean
+  normalizedRecipient: string
+  bolt11NetworkMismatch: boolean
+  bolt11DecodeOk: boolean
+}): InputNotification[] {
+  const notifications: InputNotification[] = []
+  if (fields.recipient && !fields.recipientFormatValid && !fields.onchainAddressCheckPending) {
+    notifications.push({
+      type: 'error',
+      message: sendRecipientFormatErrorMessage({
+        isLightningSendMode: fields.isLightningSendMode,
+        isArkadeSendMode: fields.isArkadeSendMode,
+        barkAvailable: fields.barkAvailable,
+        arkadeAvailable: fields.arkadeAvailable,
+        lightningAvailable: fields.lightningAvailable,
+        networkMode: fields.networkMode,
+      }),
+    })
+  }
+  if (fields.recipient && fields.isLightningSendMode && !fields.lightningRecipientOk) {
+    notifications.push({
+      type: 'warning',
+      message: fields.hasAnyLightningConnection ? (
+        <>
+          No Lightning wallet for {NETWORK_LABELS[fields.networkMode]}. Connect one for this
+          network in{' '}
+          <Link to="/wallet/management" className="underline">
+            Management
+          </Link>
+          .
+        </>
+      ) : (
+        <>
+          No Lightning wallet connected. Connect one in{' '}
+          <Link to="/wallet/management" className="underline">
+            Management
+          </Link>
+          .
+        </>
+      ),
+    })
+  }
+  if (
+    fields.isLightningSendMode &&
+    isValidBolt11Invoice(fields.normalizedRecipient) &&
+    fields.bolt11NetworkMismatch
+  ) {
+    notifications.push({
+      type: 'warning',
+      message: (
+        <>
+          This invoice is for a different Bitcoin network than your current mode. Switch network
+          in{' '}
+          <Link to="/settings" className="design-type-emphasis underline">
+            Settings
+          </Link>
+          .
+        </>
+      ),
+    })
+  }
+  if (
+    fields.isLightningSendMode &&
+    isValidBolt11Invoice(fields.normalizedRecipient) &&
+    !fields.bolt11DecodeOk
+  ) {
+    notifications.push({
+      type: 'error',
+      message: 'Could not read this BOLT11 invoice. Check the payment request and try again.',
+    })
+  }
+  if (fields.isLightningSendMode && !isLightningPayloadLengthOk(fields.normalizedRecipient)) {
+    notifications.push({
+      type: 'error',
+      message: `Payment request is too long (${MAX_BOLT11_PAYMENT_REQUEST_LENGTH} characters max).`,
+    })
+  }
+  return notifications
+}
 
 export function SendTransactionEntryCard({
   pageTitle,
@@ -215,6 +306,24 @@ export function SendTransactionEntryCard({
     hideEditableAmountForZeroMainnet &&
     isLightningSendMode &&
     !needsUserLightningAmount
+  const recipientNotifications = recipientFieldNotifications({
+    recipient,
+    recipientFormatValid,
+    onchainAddressCheckPending,
+    isLightningSendMode,
+    isArkadeSendMode,
+    barkAvailable,
+    arkadeAvailable,
+    lightningAvailable,
+    networkMode,
+    lightningRecipientOk,
+    hasAnyLightningConnection,
+    normalizedRecipient,
+    bolt11NetworkMismatch,
+    bolt11DecodeOk,
+  })
+  const showLabNoBalanceWarning =
+    isLabWithNoBalance && !isLightningSendMode && !isBarkSendMode && !isArkadeSendMode
 
   const showFiatLayout = mainnetFiatMode && hasUsableFiatSpot
 
@@ -307,41 +416,8 @@ export function SendTransactionEntryCard({
                   networkMode,
                 })}
                 disabled={isPending}
+                notifications={recipientNotifications}
               />
-              {recipient && !recipientFormatValid && !onchainAddressCheckPending && (
-                <p className="design-type-regular text-destructive">
-                  {sendRecipientFormatErrorMessage({
-                    isLightningSendMode,
-                    isArkadeSendMode,
-                    barkAvailable,
-                    arkadeAvailable,
-                    lightningAvailable,
-                    networkMode,
-                  })}
-                </p>
-              )}
-              {recipient && isLightningSendMode && !lightningRecipientOk && (
-                <p className="design-type-regular text-amber-600 dark:text-amber-400">
-                  {hasAnyLightningConnection ? (
-                    <>
-                      No Lightning wallet for {NETWORK_LABELS[networkMode]}. Connect
-                      one for this network in{' '}
-                      <Link to="/wallet/management" className="underline">
-                        Management
-                      </Link>
-                      .
-                    </>
-                  ) : (
-                    <>
-                      No Lightning wallet connected. Connect one in{' '}
-                      <Link to="/wallet/management" className="underline">
-                        Management
-                      </Link>
-                      .
-                    </>
-                  )}
-                </p>
-              )}
               {isLightningSendMode &&
                 signetFamilyNeedsConfirmation &&
                 !bolt11NetworkMismatch && (
@@ -363,33 +439,6 @@ export function SendTransactionEntryCard({
                     </Label>
                   </div>
                 )}
-              {isLightningSendMode &&
-                isValidBolt11Invoice(normalizedRecipient) &&
-                bolt11NetworkMismatch && (
-                  <p className="design-type-regular text-amber-700 dark:text-amber-400">
-                    This invoice is for a different Bitcoin network than your
-                    current mode. Switch network in{' '}
-                    <Link to="/settings" className="design-type-emphasis underline">
-                      Settings
-                    </Link>
-                    .
-                  </p>
-                )}
-              {isLightningSendMode &&
-                isValidBolt11Invoice(normalizedRecipient) &&
-                !bolt11DecodeOk && (
-                  <p className="design-type-regular text-destructive">
-                    Could not read this BOLT11 invoice. Check the payment request
-                    and try again.
-                  </p>
-                )}
-              {isLightningSendMode &&
-                !isLightningPayloadLengthOk(normalizedRecipient) && (
-                <p className="design-type-regular text-destructive">
-                  Payment request is too long (
-                  {MAX_BOLT11_PAYMENT_REQUEST_LENGTH} characters max).
-                </p>
-              )}
             </div>
 
             <RecipientQrScanModal
@@ -475,6 +524,17 @@ export function SendTransactionEntryCard({
                     onAmountChange(nextAmount, { fromUser: true })
                   }
                   disabled={isPending}
+                  notifications={
+                    showLabNoBalanceWarning
+                      ? [
+                          {
+                            type: 'warning',
+                            message:
+                              'No balance. Mine blocks or make a transaction to your wallet in the lab.',
+                          },
+                        ]
+                      : undefined
+                  }
                 />
               )}
               <DesignCardDescription>
@@ -517,15 +577,6 @@ export function SendTransactionEntryCard({
                   </>
                 )}
               </DesignCardDescription>
-              {isLabWithNoBalance &&
-                !isLightningSendMode &&
-                !isBarkSendMode &&
-                !isArkadeSendMode && (
-                <p className="design-type-regular text-amber-600 dark:text-amber-400">
-                  No balance. Mine blocks or make a transaction to your wallet in
-                  the lab.
-                </p>
-              )}
             </div>
 
             {!isLightningSendMode && !isBarkSendMode && !isArkadeSendMode && (

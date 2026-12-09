@@ -390,12 +390,12 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
               resetTest()
             }}
             placeholder="nostr+walletconnect://..."
+            notifications={
+              connectionString.trim().length > 0 && !connectionStringValid
+                ? [{ type: 'error', message: 'Must start with nostr+walletconnect://' }]
+                : undefined
+            }
           />
-          {connectionString.trim().length > 0 && !connectionStringValid && (
-            <p className="design-type-regular text-destructive">
-              Must start with nostr+walletconnect://
-            </p>
-          )}
         </div>
 
         {testSucceeded && testMutation.data.ok && (

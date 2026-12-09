@@ -276,4 +276,83 @@ describe('DesignInput', () => {
     expect(screen.queryByRole('button', { name: 'Show password' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
   })
+
+  it('omits notification rows when none are provided', () => {
+    const { rerender } = render(<DesignInput aria-label="Amount" />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    rerender(<DesignInput aria-label="Amount" notifications={[]} />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows info, warning, and error notifications with the status icon and foreground color', () => {
+    render(
+      <DesignInput
+        aria-label="Endpoint URL"
+        notifications={[
+          { type: 'info', message: 'Public mirror' },
+          { type: 'warning', message: 'Chain was not verified' },
+          { type: 'error', message: 'This endpoint is testnet3' },
+        ]}
+      />,
+    )
+
+    const info = screen.getByText('Public mirror').closest('[data-slot="design-input-notification"]')
+    const warning = screen
+      .getByText('Chain was not verified')
+      .closest('[data-slot="design-input-notification"]')
+    const error = screen
+      .getByText('This endpoint is testnet3')
+      .closest('[data-slot="design-input-notification"]')
+
+    expect(info).toHaveAttribute('role', 'status')
+    expect(warning).toHaveAttribute('role', 'status')
+    expect(error).toHaveAttribute('role', 'alert')
+
+    expect(info.querySelector('.lucide-info')).toBeInTheDocument()
+    expect(info).toHaveClass('text-[var(--design-status-info-foreground)]', 'design-type-regular')
+    expect(warning.querySelector('.lucide-triangle-alert')).toBeInTheDocument()
+    expect(warning).toHaveClass('text-[var(--design-status-warning-foreground)]')
+    expect(error.querySelector('.lucide-circle-x')).toBeInTheDocument()
+    expect(error).toHaveClass('text-[var(--design-status-error-foreground)]')
+  })
+
+  it('places notifications after the field and before reset, keeping id and rich text', () => {
+    render(
+      <DesignInput
+        aria-label="Endpoint URL"
+        value="https://custom"
+        resetTo="https://default"
+        onChange={() => undefined}
+        notifications={[
+          {
+            type: 'warning',
+            id: 'esplora-primary-chain-warning',
+            message: (
+              <>
+                Connect one in <a href="/wallet/management">Management</a>.
+              </>
+            ),
+          },
+          { type: 'error', id: 'esplora-primary-chain-error', message: 'Wrong chain' },
+        ]}
+      />,
+    )
+
+    const field = document.querySelector('[data-slot="design-input"]')
+    const warning = document.getElementById('esplora-primary-chain-warning')
+    const error = document.getElementById('esplora-primary-chain-error')
+    const reset = screen.getByRole('button', { name: 'Reset to default' })
+
+    expect(warning).toHaveTextContent('Connect one in Management.')
+    expect(warning?.querySelector('a')).toHaveAttribute('href', '/wallet/management')
+    expect(field).not.toBeNull()
+    expect(warning).not.toBeNull()
+    expect(error).not.toBeNull()
+    expect(field!.compareDocumentPosition(warning!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(warning!.compareDocumentPosition(error!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(error!.compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })
