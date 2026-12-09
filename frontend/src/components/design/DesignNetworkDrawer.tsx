@@ -7,6 +7,10 @@ import {
   DrawerBackdrop,
   DrawerSectionLabel,
 } from '@/components/design/design-drawer-chrome'
+import {
+  selectorDrawerCornerClassName,
+  useSelectorDrawerLeft,
+} from '@/components/design/selector-drawer-placement'
 import { useDrawerEscape } from '@/components/design/use-drawer-escape'
 import {
   DRAWER_ENTER_FROM_TOP_CLASS,
@@ -64,6 +68,11 @@ export function DesignNetworkDrawer({
 }: DesignNetworkDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const { mounted, motion } = useDrawerPresence(open)
+  const selectorDrawerLeft = useSelectorDrawerLeft(
+    panelRef,
+    DESIGN_NETWORK_DRAWER_ID,
+    mounted && motion === 'enter',
+  )
   const committedNetwork = useWalletStore(selectCommittedNetworkMode)
   const regtestEnabled = useFeatureStore((featureState) => featureState.isRegtestModeEnabled)
   const lastOnlineNetwork = useNetworkConnectivityStore((state) => state.lastOnlineNetwork)
@@ -109,9 +118,12 @@ export function DesignNetworkDrawer({
         data-motion={motion}
         className={cn(
           designDrawerPanelClassName,
+          'right-auto',
+          selectorDrawerCornerClassName(selectorDrawerLeft),
           motion === 'enter' ? DRAWER_ENTER_FROM_TOP_CLASS : DRAWER_EXIT_TO_TOP_CLASS,
           motion === 'exit' && 'pointer-events-none',
         )}
+        style={{ left: selectorDrawerLeft }}
       >
         <DesignSwitch
           aria-label="Network type"

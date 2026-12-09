@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DesignNetworkDrawer, DESIGN_NETWORK_DRAWER_ID } from '@/components/design/DesignNetworkDrawer'
+import { stubSelectorTrigger } from '@/components/design/__tests__/stub-selector-trigger'
 import {
   DRAWER_ENTER_FROM_TOP_CLASS,
   DRAWER_EXIT_TO_TOP_CLASS,
@@ -102,4 +103,87 @@ describe('DesignNetworkDrawer', () => {
       expect(document.getElementById(DESIGN_NETWORK_DRAWER_ID)).toBeNull()
     })
   })
+
+  describe('panel placement', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('starts at the network button when the panel fits, and keeps that left while closing', async () => {
+      const user = userEvent.setup()
+      stubSelectorTrigger(DESIGN_NETWORK_DRAWER_ID, 120, 800)
+      function ClosingDrawer() {
+        const [open, setOpen] = useState(true)
+        return (
+          <>
+            <button type="button" aria-controls={DESIGN_NETWORK_DRAWER_ID} aria-label="Network trigger">
+              Network
+            </button>
+            <button type="button" onClick={() => setOpen(false)}>
+              Close network
+            </button>
+            <DesignNetworkDrawer
+              open={open}
+              onOpen={() => setOpen(true)}
+              onClose={() => setOpen(false)}
+              onSelectNetwork={vi.fn()}
+            />
+          </>
+        )
+      }
+      render(<ClosingDrawer />)
+
+      const panel = screen.getByRole('dialog', { name: 'Network' })
+      expect(panel).toHaveStyle({ left: '120px' })
+      expect(panel).toHaveClass('right-auto')
+      expect(panel).toHaveClass('rounded-bl-[32px]')
+      expect(panel).toHaveClass('rounded-br-[32px]')
+      expect(panel).not.toHaveClass('right-0')
+
+      await user.click(screen.getByRole('button', { name: 'Close network' }))
+
+      expect(document.getElementById(DESIGN_NETWORK_DRAWER_ID)).toHaveStyle({ left: '120px' })
+    })
+
+    it('pins to the left edge when aligning to the network button would overflow', () => {
+      stubSelectorTrigger(DESIGN_NETWORK_DRAWER_ID, 200, 400)
+      render(
+        <>
+          <button type="button" aria-controls={DESIGN_NETWORK_DRAWER_ID} aria-label="Network trigger">
+            Network
+          </button>
+          <DesignNetworkDrawer open onOpen={vi.fn()} onClose={vi.fn()} onSelectNetwork={vi.fn()} />
+        </>,
+      )
+
+      const panel = screen.getByRole('dialog', { name: 'Network' })
+      expect(panel).toHaveStyle({ left: '0px' })
+      expect(panel).toHaveClass('rounded-br-[32px]')
+      expect(panel).not.toHaveClass('rounded-bl-[32px]')
+    })
+
+    it('moves to the left edge when a resize makes the anchored panel overflow', () => {
+      stubSelectorTrigger(DESIGN_NETWORK_DRAWER_ID, 200, 800)
+      render(
+        <>
+          <button type="button" aria-controls={DESIGN_NETWORK_DRAWER_ID} aria-label="Network trigger">
+            Network
+          </button>
+          <DesignNetworkDrawer open onOpen={vi.fn()} onClose={vi.fn()} onSelectNetwork={vi.fn()} />
+        </>,
+      )
+
+      const panel = screen.getByRole('dialog', { name: 'Network' })
+      expect(panel).toHaveStyle({ left: '200px' })
+
+      act(() => {
+        vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(400)
+        window.dispatchEvent(new Event('resize'))
+      })
+
+      expect(panel).toHaveStyle({ left: '0px' })
+      expect(panel).not.toHaveClass('rounded-bl-[32px]')
+    })
+  })
 })
+

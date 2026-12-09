@@ -6,6 +6,10 @@ import {
   DrawerBackdrop,
   DrawerSectionLabel,
 } from '@/components/design/design-drawer-chrome'
+import {
+  selectorDrawerCornerClassName,
+  useSelectorDrawerLeft,
+} from '@/components/design/selector-drawer-placement'
 import { useDrawerEscape } from '@/components/design/use-drawer-escape'
 import {
   DRAWER_ENTER_FROM_TOP_CLASS,
@@ -42,6 +46,11 @@ export function DesignWalletDrawer({
 }: DesignWalletDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const { mounted, motion } = useDrawerPresence(open)
+  const selectorDrawerLeft = useSelectorDrawerLeft(
+    panelRef,
+    DESIGN_WALLET_DRAWER_ID,
+    mounted && motion === 'enter',
+  )
   const { data: wallets = [] } = useWallets()
   const activeWalletId = useWalletStore((walletState) => walletState.activeWalletId)
   useWalletDrawerSwipe({ open, panelRef, onOpen, onClose })
@@ -68,9 +77,12 @@ export function DesignWalletDrawer({
         data-motion={motion}
         className={cn(
           designDrawerPanelClassName,
+          'right-auto',
+          selectorDrawerCornerClassName(selectorDrawerLeft),
           motion === 'enter' ? DRAWER_ENTER_FROM_TOP_CLASS : DRAWER_EXIT_TO_TOP_CLASS,
           motion === 'exit' && 'pointer-events-none',
         )}
+        style={{ left: selectorDrawerLeft }}
       >
         <div className="flex flex-col gap-2">
           <DrawerSectionLabel>Select wallet</DrawerSectionLabel>

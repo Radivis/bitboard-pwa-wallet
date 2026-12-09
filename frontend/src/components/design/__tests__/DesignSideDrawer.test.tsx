@@ -156,6 +156,9 @@ describe('DesignSideDrawer', () => {
     const panel = await screen.findByRole('dialog', { name: 'Menu' })
     expect(panel).toHaveAttribute('data-motion', 'enter')
     expect(panel).toHaveClass(DRAWER_ENTER_FROM_RIGHT_CLASS)
+    expect(panel).toHaveClass('right-0')
+    expect(panel).toHaveClass('rounded-bl-[32px]')
+    expect(panel.style.left).toBe('')
     expect(screen.getByTestId('design-side-drawer-backdrop')).toHaveAttribute('data-motion', 'enter')
     await waitFor(() => {
       expect(screen.getByTestId('design-side-drawer-backdrop')).toHaveAttribute('data-revealed', '')

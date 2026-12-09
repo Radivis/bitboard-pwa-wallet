@@ -6,6 +6,7 @@ import { DesignNavButton } from '@/components/design/DesignNavButton'
 import { DesignThemeSwitcher } from '@/components/design/DesignThemeSwitcher'
 import {
   designDrawerPanelClassName,
+  designSideDrawerPlacementClassName,
   DrawerBackdrop,
   DrawerSectionLabel,
 } from '@/components/design/design-drawer-chrome'
@@ -71,6 +72,7 @@ export function DesignSideDrawer({ open, onOpen, onClose, navItems }: DesignSide
         data-motion={motion}
         className={cn(
           designDrawerPanelClassName,
+          designSideDrawerPlacementClassName,
           motion === 'enter' ? DRAWER_ENTER_FROM_RIGHT_CLASS : DRAWER_EXIT_TO_RIGHT_CLASS,
           motion === 'exit' && 'pointer-events-none',
         )}

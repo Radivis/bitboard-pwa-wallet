@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DesignWalletDrawer, DESIGN_WALLET_DRAWER_ID } from '@/components/design/DesignWalletDrawer'
+import { stubSelectorTrigger } from '@/components/design/__tests__/stub-selector-trigger'
 import {
   DRAWER_ENTER_FROM_TOP_CLASS,
   DRAWER_EXIT_TO_TOP_CLASS,
@@ -108,4 +109,47 @@ describe('DesignWalletDrawer', () => {
       expect(document.getElementById(DESIGN_WALLET_DRAWER_ID)).toBeNull()
     })
   })
+
+  describe('panel placement', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('starts at the wallet button when the panel fits', () => {
+      stubSelectorTrigger(DESIGN_WALLET_DRAWER_ID, 160, 800)
+      render(
+        <>
+          <button type="button" aria-controls={DESIGN_WALLET_DRAWER_ID} aria-label="Wallets">
+            Wallets
+          </button>
+          <DesignWalletDrawer open onOpen={vi.fn()} onClose={vi.fn()} onSelectWallet={vi.fn()} />
+        </>,
+      )
+
+      const panel = screen.getByRole('dialog', { name: 'Select wallet' })
+      expect(panel).toHaveStyle({ left: '160px' })
+      expect(panel).toHaveClass('right-auto')
+      expect(panel).toHaveClass('rounded-bl-[32px]')
+      expect(panel).toHaveClass('rounded-br-[32px]')
+      expect(panel).not.toHaveClass('right-0')
+    })
+
+    it('pins to the left edge when aligning to the wallet button would overflow', () => {
+      stubSelectorTrigger(DESIGN_WALLET_DRAWER_ID, 180, 400)
+      render(
+        <>
+          <button type="button" aria-controls={DESIGN_WALLET_DRAWER_ID} aria-label="Wallets">
+            Wallets
+          </button>
+          <DesignWalletDrawer open onOpen={vi.fn()} onClose={vi.fn()} onSelectWallet={vi.fn()} />
+        </>,
+      )
+
+      const panel = screen.getByRole('dialog', { name: 'Select wallet' })
+      expect(panel).toHaveStyle({ left: '0px' })
+      expect(panel).toHaveClass('rounded-br-[32px]')
+      expect(panel).not.toHaveClass('rounded-bl-[32px]')
+    })
+  })
 })
+

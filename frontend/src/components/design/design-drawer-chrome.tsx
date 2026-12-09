@@ -8,7 +8,10 @@ export const designNavBarSurfaceClassName =
 
 /* Above the bottom nav (z-40) and its toggle (z-50). The header is z-50 and does not overlap this panel. */
 export const designDrawerPanelClassName =
-  `design-ui fixed top-14 right-0 z-[70] flex w-[248px] flex-col gap-3 overflow-hidden rounded-bl-[32px] bg-[var(--design-elevation-drawer)] p-4 shadow-[0_12px_24px_-8px_rgb(0_0_0/0.4)] ${designGlassBlurClassName} outline-none`
+  `design-ui fixed top-14 z-[70] flex w-[248px] flex-col gap-3 overflow-hidden bg-[var(--design-elevation-drawer)] p-4 shadow-[0_12px_24px_-8px_rgb(0_0_0/0.4)] ${designGlassBlurClassName} outline-none`
+
+/** Navigation menu stays flush to the right edge, with the inner bottom corner rounded. */
+export const designSideDrawerPlacementClassName = 'right-0 rounded-bl-[32px]'
 
 export const designDrawerBackdropClassName = 'fixed inset-x-0 top-14 bottom-0 z-[60]'
 
