@@ -13,7 +13,7 @@ import { HowToGetBitcoinPage } from '@/pages/guides/HowToGetBitcoinPage'
 function cardFor(title: string) {
   const card = screen.getByText(title).closest('[data-slot="design-card"]')
   expect(card).not.toBeNull()
-  return within(card as HTMLElement)
+  return card as HTMLElement
 }
 
 function renderHowToGetBitcoin() {
@@ -39,22 +39,27 @@ describe('HowToGetBitcoinPage', () => {
   it('groups the five ways to get Bitcoin and links only Exchanges', async () => {
     renderHowToGetBitcoin()
 
-    expect(await screen.findByRole('heading', { name: 'How to get Bitcoin' })).toBeInTheDocument()
+    const heading = await screen.findByRole('heading', { name: 'How to get Bitcoin' })
+    expect(heading.querySelector('.lucide-bitcoin')).toBeInTheDocument()
     expect(screen.getByText('From easiest to hardest')).toBeInTheDocument()
 
     const kycCard = cardFor('Typically requiring KYC procedures')
-    expect(kycCard.getByRole('link', { name: 'Exchanges' })).toHaveAttribute(
-      'href',
-      '/guides/how-to-get-bitcoin/exchanges',
-    )
-    expect(kycCard.getByRole('button', { name: 'Apps' })).toBeInTheDocument()
+    const exchangesLink = within(kycCard).getByRole('link', { name: 'Exchanges' })
+    expect(exchangesLink).toHaveAttribute('href', '/guides/how-to-get-bitcoin/exchanges')
+    expect(exchangesLink.querySelector('.lucide-arrow-left-right')).toBeInTheDocument()
+    expect(within(kycCard).getByRole('button', { name: 'Apps' }).querySelector('.lucide-tablet-smartphone')).toBeInTheDocument()
+    expect(kycCard).toHaveClass('max-w-[368px]')
 
     const locationCard = cardFor('Depending on your location')
-    expect(locationCard.getByRole('button', { name: 'People' })).toBeInTheDocument()
-    expect(locationCard.getByRole('button', { name: 'Bitcoin ATMs' })).toBeInTheDocument()
+    expect(within(locationCard).getByRole('button', { name: 'People' }).querySelector('.lucide-user-round-exclamation-point')).toBeInTheDocument()
+    expect(within(locationCard).getByRole('button', { name: 'Bitcoin ATMs' }).querySelector('.lucide-credit-card-reader')).toBeInTheDocument()
+    expect(locationCard).toHaveClass('max-w-[368px]')
 
     const miningCard = cardFor('For truly dedicated people')
-    expect(miningCard.getByRole('button', { name: 'Mining' })).toHaveAttribute('data-type', 'tertiary')
+    const miningButton = within(miningCard).getByRole('button', { name: 'Mining' })
+    expect(miningButton).toHaveAttribute('data-type', 'tertiary')
+    expect(miningButton.querySelector('.lucide-pickaxe')).toBeInTheDocument()
+    expect(miningCard).toHaveClass('max-w-[368px]')
 
     expect(screen.getAllByRole('link')).toHaveLength(1)
   })
