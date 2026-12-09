@@ -1,12 +1,11 @@
 /**
- * Arkade core flows against live arkd (arkade-regtest), short-VTXO-expiry stack.
+ * Arkade core flows against live arkd (arkade-regtest).
  *
  * Run: `npm run test:e2e:arkade-regtest` from `frontend/`.
  *
- * Recovery (REG-01) and renewal (REG-02) rely on the deliberately short VTXO-tree expiry
- * (`.env.regtest`, ARKD_VTXO_TREE_EXPIRY=40) so VTXOs expire/become recoverable quickly. The
- * exit flows that instead need a long-lived VTXO (collaborative exit, unilateral unroll) live in
- * `arkade-exit-flows-regtest.spec.ts` and run against a long-expiry stack.
+ * Recovery (REG-01) and renewal (REG-02) use `.env.regtest` `ARKD_VTXO_TREE_EXPIRY=200`.
+ * REG-01 mines one block past that expiry. REG-02 mines until the last 10% of the lifetime
+ * remains. Exit flows stay under this expiry and live in `arkade-exit-flows-regtest.spec.ts`.
  *
  * Contracts: E2E-ARK-REG-01 / E2E-ARK-REG-02 — see doc/features/arkade-regtest-contract.yaml
  */

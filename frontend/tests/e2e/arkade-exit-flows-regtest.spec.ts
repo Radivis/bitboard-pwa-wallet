@@ -4,9 +4,9 @@
  * Run: `npm run test:e2e:arkade-regtest-longexpiry` from `frontend/`.
  *
  * Offboard (REG-03) and full unilateral unroll (REG-04) need a VTXO that stays LIVE
- * (settled, unexpired, unswept) across a multi-step on-chain flow. The recovery/renewal suite runs
- * against a deliberately short VTXO-tree expiry (`.env.regtest`, ARKD_VTXO_TREE_EXPIRY=40). The
- * long-expiry npm script boots the same stack with ARKD_VTXO_TREE_EXPIRY=200.
+ * (settled, unexpired, unswept) across a multi-step on-chain flow. `.env.regtest` sets
+ * `ARKD_VTXO_TREE_EXPIRY=200`. These flows mine far fewer blocks than that. Recovery mines
+ * past the same expiry in `arkade-core-flows-regtest.spec.ts`.
  *
  * Contracts: E2E-ARK-REG-03 / E2E-ARK-REG-04 — see doc/features/arkade-regtest-contract.yaml
  */

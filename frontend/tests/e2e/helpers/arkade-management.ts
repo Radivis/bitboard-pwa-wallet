@@ -12,6 +12,7 @@ import { goToWalletTab } from './wallet-nav'
 import {
   fundRegtestAddress,
   fundRegtestWalletReceiveAddress,
+  readLatestConfirmedUtxoBlockTimeMs,
   waitForConfirmedBalance,
 } from './regtest'
 import { clickDrawerNavLink } from './drawer-nav'
@@ -100,80 +101,136 @@ export async function readBoardingAddress(page: Page): Promise<string> {
 }
 
 /**
- * arkd `validateBoardingInput` treats block-based `boardingExitDelay` as wall-clock seconds
- * (30 blocks → ~30s cooperative settle window). Fund and settle within this budget.
+ * arkd `validateBoardingInput` treats block-based `boardingExitDelay` as wall-clock seconds.
+ * `.env.regtest` sets `ARKD_BOARDING_EXIT_DELAY=180`, so the cooperative window is ~180s
+ * from the confirmation block timestamp. The budget leaves 5s of margin and includes the round.
  */
-const BOARDING_COOPERATIVE_SETTLE_BUDGET_MS = 25_000
+const BOARDING_COOPERATIVE_WINDOW_MS = 180_000
+const BOARDING_COOPERATIVE_SETTLE_MARGIN_MS = 5_000
+const BOARDING_COOPERATIVE_SETTLE_BUDGET_MS =
+  BOARDING_COOPERATIVE_WINDOW_MS - BOARDING_COOPERATIVE_SETTLE_MARGIN_MS
 
-/** Sats shown on the board page's "Ready to settle" line. `0` is not a positive amount. */
-function readyToSettleSats(readyText: string): number {
-  const match = readyText.match(/Ready to settle:\s*(\d+)/)
+/**
+ * Default `ARKD_SESSION_DURATION` is 30s. Do not register a round without time left to finish it.
+ */
+const BOARDING_OPERATOR_ROUND_RESERVE_MS = 40_000
+const SETTLE_POLL_INTERVAL_MS = 500
+
+function labeledSats(lineText: string, label: string): number {
+  const match = lineText.match(new RegExp(`${label}:\\s*([\\d,]+)`))
   if (match == null) {
     return 0
   }
-  return Number(match[1])
+  return Number(match[1].replace(/,/g, ''))
 }
 
-export async function settleBoardingUtxo(page: Page, _boardSats: number): Promise<void> {
+type BoardingSettleObservation =
+  | { kind: 'completed' }
+  | { kind: 'in_progress' }
+  | { kind: 'expired'; text: string }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready' }
+  | { kind: 'waiting' }
+
+async function observeBoardingSettle(page: Page): Promise<BoardingSettleObservation> {
+  if (
+    (await page.getByText('Boarding settlement completed').isVisible()) ||
+    (await page.getByText('Boarding settlement submitted to operator').isVisible())
+  ) {
+    return { kind: 'completed' }
+  }
+
+  const expiredLine = page.locator('li').filter({ hasText: 'Unilateral exit only:' })
+  const expiredText = (await expiredLine.textContent()) ?? ''
+  const expiredSats = labeledSats(expiredText, 'Unilateral exit only')
+  if (expiredSats > 0) {
+    return { kind: 'expired', text: expiredText.trim() }
+  }
+
+  const errorToast = page.locator('[data-sonner-toast]').filter({
+    hasText: /failed|error|timed out|expired/i,
+  })
+  if (await errorToast.first().isVisible()) {
+    const message = ((await errorToast.first().textContent()) ?? 'unknown').trim()
+    return { kind: 'error', message }
+  }
+
+  const isSettling = await page.getByRole('button', { name: 'Settling…' }).isVisible()
+  const isProcessingBoard = await page
+    .getByText(/The Arkade server is processing your boarding/)
+    .isVisible()
+  const isWaitingOperator = await page.getByText('Waiting for Arkade operator').isVisible()
+  const pendingIntentBanner = page.getByTestId('arkade-pending-batch-intent-banner')
+  if (
+    isSettling ||
+    isProcessingBoard ||
+    isWaitingOperator ||
+    (await pendingIntentBanner.isVisible())
+  ) {
+    return { kind: 'in_progress' }
+  }
+
+  const readyLine = page.locator('li').filter({ hasText: 'Ready to settle:' })
+  const readyText = (await readyLine.textContent()) ?? ''
+  if (labeledSats(readyText, 'Ready to settle') > 0) {
+    return { kind: 'ready' }
+  }
+  return { kind: 'waiting' }
+}
+
+/**
+ * Click settle once the boarding output is ready, and keep polling until the round finishes.
+ * An expired output or a settle error toast fails immediately. Those states do not recover,
+ * so they must not be retried for the rest of a `toPass` timeout.
+ */
+export async function settleBoardingUtxo(
+  page: Page,
+  confirmationBlockTimeMs: number,
+): Promise<void> {
+  const deadlineMs = confirmationBlockTimeMs + BOARDING_COOPERATIVE_SETTLE_BUDGET_MS
   let lastSettleClickAt = 0
 
-  await expect(async () => {
-    const isSettling = await page.getByRole('button', { name: 'Settling…' }).isVisible()
-    const isProcessingBoard = await page
-      .getByText(/The Arkade server is processing your boarding/)
-      .isVisible()
-    const isWaitingOperator = await page.getByText('Waiting for Arkade operator').isVisible()
-    const pendingIntentBanner = page.getByTestId('arkade-pending-batch-intent-banner')
-    const settleButton = page.getByRole('button', { name: 'Settle boarding UTXO' })
-    const readyLine = page.locator('li').filter({ hasText: 'Ready to settle:' })
-    const readyText = (await readyLine.textContent()) ?? ''
-    const readySats = readyToSettleSats(readyText)
-
-    if (
-      isSettling ||
-      isProcessingBoard ||
-      isWaitingOperator ||
-      (await pendingIntentBanner.isVisible())
-    ) {
-      throw new Error('Boarding settle still in progress')
-    }
-
-    if (
-      (await page.getByText('Boarding settlement completed').isVisible()) ||
-      (await page.getByText('Boarding settlement submitted to operator').isVisible())
-    ) {
+  while (Date.now() < deadlineMs) {
+    const observation = await observeBoardingSettle(page)
+    if (observation.kind === 'completed') {
       return
     }
-
-    const expiredLine = page.locator('li').filter({ hasText: 'Unilateral exit only:' })
-    const expiredText = (await expiredLine.textContent()) ?? ''
-    const expiredMatch = expiredText.match(/Unilateral exit only:\s*([\d,]+)/)
-    const expiredSats = expiredMatch ? Number(expiredMatch[1].replace(/,/g, '')) : 0
-    if (expiredSats > 0) {
-      throw new Error(`Boarding UTXO left cooperative settle window: ${expiredText.trim()}`)
+    if (observation.kind === 'expired') {
+      throw new Error(`Boarding UTXO left cooperative settle window: ${observation.text}`)
+    }
+    if (observation.kind === 'error') {
+      throw new Error(`Boarding settle failed: ${observation.message}`)
+    }
+    if (observation.kind === 'in_progress') {
+      await page.waitForTimeout(SETTLE_POLL_INTERVAL_MS)
+      continue
     }
 
-    const errorToast = page.locator('[data-sonner-toast]').filter({
-      hasText: /failed|error|timed out|expired/i,
-    })
-    if (await errorToast.first().isVisible()) {
-      const message = ((await errorToast.first().textContent()) ?? 'unknown').trim()
-      throw new Error(`Boarding settle failed: ${message}`)
+    const remainingMs = deadlineMs - Date.now()
+    if (observation.kind === 'ready' && remainingMs < BOARDING_OPERATOR_ROUND_RESERVE_MS) {
+      throw new Error(
+        `Boarding UTXO is ready to settle but only ${remainingMs}ms remain before the cooperative budget ` +
+          `(${confirmationBlockTimeMs} + ${BOARDING_COOPERATIVE_SETTLE_BUDGET_MS}ms). ` +
+          `The operator round needs ${BOARDING_OPERATOR_ROUND_RESERVE_MS}ms.`,
+      )
     }
 
+    const settleButton = page.getByRole('button', { name: 'Settle boarding UTXO' })
     const settleClickCooldownElapsed = Date.now() - lastSettleClickAt > 2_000
-    if (readySats > 0 && settleClickCooldownElapsed && (await settleButton.isEnabled())) {
+    if (
+      observation.kind === 'ready' &&
+      settleClickCooldownElapsed &&
+      (await settleButton.isEnabled())
+    ) {
       await settleButton.click()
       lastSettleClickAt = Date.now()
-      throw new Error('Boarding settle started')
     }
+    await page.waitForTimeout(SETTLE_POLL_INTERVAL_MS)
+  }
 
-    if (lastSettleClickAt > 0) {
-      throw new Error(`Boarding settle still in progress (${readyText.trim()})`)
-    }
-
-    throw new Error(`Waiting for a boarding UTXO to be ready to settle (${readyText.trim()})`)
-  }).toPass({ timeout: 300_000 })
+  throw new Error(
+    `Boarding cooperative settle did not finish within ${BOARDING_COOPERATIVE_SETTLE_BUDGET_MS}ms of confirmation block time ${confirmationBlockTimeMs}`,
+  )
 }
 
 export async function fundAndBoardToArkade(
@@ -183,26 +240,11 @@ export async function fundAndBoardToArkade(
   const boardingAddress = await readBoardingAddress(page)
   await fundRegtestAddress(boardingAddress, boardSats)
   await waitForConfirmedBalance(boardingAddress, boardSats, 20_000)
-  // Window starts at confirmation. Stay on the board page so its empty-status poll
-  // can see the UTXO without a dashboard scan or a reload (reload locks the wallet).
-  const confirmedAt = Date.now()
-  await expect
-    .poll(
-      async () => {
-        const readyLine = page.locator('li').filter({ hasText: 'Ready to settle:' })
-        const text = (await readyLine.textContent()) ?? ''
-        return readyToSettleSats(text) > 0
-      },
-      { timeout: 15_000, intervals: [500, 1000, 2000] },
-    )
-    .toBe(true)
-  const elapsedMs = Date.now() - confirmedAt
-  if (elapsedMs > BOARDING_COOPERATIVE_SETTLE_BUDGET_MS) {
-    throw new Error(
-      `Boarding UTXO cooperative settle window likely expired before settle (${elapsedMs}ms since fund; budget ${BOARDING_COOPERATIVE_SETTLE_BUDGET_MS}ms)`,
-    )
-  }
-  await settleBoardingUtxo(page, boardSats)
+  // Window starts at the confirmation block timestamp, not when Esplora first answers.
+  // Stay on the board page so its empty-status poll can see the UTXO without a dashboard
+  // scan or a reload (reload locks the wallet).
+  const confirmationBlockTimeMs = await readLatestConfirmedUtxoBlockTimeMs(boardingAddress)
+  await settleBoardingUtxo(page, confirmationBlockTimeMs)
   await goToWalletTab(page, 'Dashboard')
   await triggerArkadeRailSync(page, 120_000)
   const minOffchainSats = boardSats - Math.ceil(boardSats * 0.02)

@@ -366,7 +366,11 @@ export async function restartArkadeOperator(): Promise<void> {
   await waitForArkadeRegtestHealthy({ timeoutMs: ARKD_RESTART_HEALTH_TIMEOUT_MS })
 }
 
-/** Baseline values from `.env.regtest` + `regtest/.env.defaults` for operator-trust E2E. */
+/**
+ * Values pinned by `test:e2e:arkade-regtest-operator-trust`, not the `.env.regtest` defaults.
+ * That script keeps boarding exit delay at 30 so the mismatch case can move it to 31.
+ * The default stack uses `ARKD_BOARDING_EXIT_DELAY=180`.
+ */
 export const OPERATOR_TRUST_REGTEST_BASELINE = {
   sessionDuration: 30,
   unilateralExitDelay: 20,
@@ -542,7 +546,27 @@ interface EsploraUtxo {
   txid: string
   vout: number
   value: number
-  status: { confirmed: boolean; block_height?: number }
+  status: { confirmed: boolean; block_height?: number; block_time?: number }
+}
+
+/**
+ * Unix time in milliseconds of the newest confirmed UTXO at `address`.
+ * arkd's cooperative boarding window starts at this block timestamp.
+ */
+export async function readLatestConfirmedUtxoBlockTimeMs(address: string): Promise<number> {
+  const res = await fetch(`${ESPLORA_URL}/address/${address}/utxo`)
+  if (!res.ok) {
+    throw new Error(`Esplora UTXO lookup failed for ${address} (${res.status})`)
+  }
+  const utxos: EsploraUtxo[] = await res.json()
+  const blockTimes = utxos
+    .filter((utxo) => utxo.status.confirmed && utxo.status.block_time != null)
+    .map((utxo) => utxo.status.block_time as number)
+  const latestBlockTimeSeconds = Math.max(...blockTimes)
+  if (!Number.isFinite(latestBlockTimeSeconds) || latestBlockTimeSeconds <= 0) {
+    throw new Error(`Confirmed UTXO at ${address} has no Esplora block_time`)
+  }
+  return latestBlockTimeSeconds * 1_000
 }
 
 /** Send flow needs a non-dust on-chain view; 1000 sats matches typical regtest headroom. */
