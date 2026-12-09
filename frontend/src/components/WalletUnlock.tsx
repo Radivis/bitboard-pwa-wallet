@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Lock } from 'lucide-react'
-import { toast } from 'sonner'
 import { DialogDescription } from '@/components/ui/dialog'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
@@ -75,9 +74,7 @@ export function WalletUnlock({
       onUnlockSuccess?.()
     },
     onError: (err) => {
-      const message = toUserFriendlyWalletSecretsError(err)
-      setUnlockErrorMessage(message)
-      toast.error(message)
+      setUnlockErrorMessage(toUserFriendlyWalletSecretsError(err))
     },
   })
 
