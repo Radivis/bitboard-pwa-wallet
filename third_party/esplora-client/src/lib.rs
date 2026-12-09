@@ -256,9 +256,12 @@ impl fmt::Display for Error {
 /// True when a `sendrawtransaction` body means this exact transaction is already
 /// in the mempool or already in a block.
 ///
-/// Bitcoind uses RPC `-25` for `txn-already-in-mempool` / `txn-already-known`
-/// and RPC `-27` for `Transaction already in block chain`. A mempool conflict
-/// (`-26`, `txn-mempool-conflict`) is a different transaction and stays false.
+/// The match is the reject text (`txn-already-in-mempool`, `txn-already-known`,
+/// already in a block) or RPC `-27` (`RPC_VERIFY_ALREADY_IN_UTXO_SET`).
+/// RPC `-25` (`RPC_VERIFY_ERROR`, including a maxfeerate rejection) and a
+/// mempool conflict (`-26`, `txn-mempool-conflict`) stay unmatched: `-25` is a
+/// general verify failure, and current `sendrawtransaction` returns the txid
+/// when the exact transaction is already in the mempool.
 pub fn is_already_relayed_broadcast_message(message: &str) -> bool {
     let lowered = message.to_ascii_lowercase();
     lowered.contains("already in mempool")
@@ -266,7 +269,6 @@ pub fn is_already_relayed_broadcast_message(message: &str) -> bool {
         || lowered.contains("txn-already-known")
         || lowered.contains("already known")
         || lowered.contains("already in block")
-        || message_has_rpc_code(&lowered, "-25")
         || message_has_rpc_code(&lowered, "-27")
 }
 

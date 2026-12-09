@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
@@ -39,7 +39,12 @@ async function replaceInput(user: ReturnType<typeof userEvent.setup>, input: HTM
 describe('EsploraUrlSettings fallback', () => {
   beforeEach(() => {
     resetSettingsTableTestDouble()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     useWalletStore.setState({ networkMode: 'mainnet', loadedDescriptorWallet: null })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('shows the Blockstream URL and an unchecked Use fallback box on mainnet', async () => {
@@ -86,6 +91,38 @@ describe('EsploraUrlSettings fallback', () => {
       expect(screen.getByRole('button', { name: 'Save Endpoint Data' })).toBeEnabled()
     })
     expect(settings.has('custom_esplora_url_mainnet')).toBe(false)
+  })
+
+  it('shows a known chain mismatch under the fallback field and does not save', async () => {
+    useWalletStore.setState({ networkMode: 'testnet', loadedDescriptorWallet: null })
+    const user = userEvent.setup()
+    renderWithProviders(<EsploraUrlSettings />)
+
+    const fallback = await screen.findByLabelText('Fallback endpoint')
+    await replaceInput(user, fallback, 'https://blockstream.info/testnet/api')
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This endpoint is testnet3. This network is testnet4.',
+    )
+    expect(screen.getByRole('button', { name: 'Save Endpoint Data' })).toBeDisabled()
+    expect(settings.size).toBe(0)
+  })
+
+  it('shows that an unreachable custom fallback was saved anyway', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<EsploraUrlSettings />)
+
+    const fallback = await screen.findByLabelText('Fallback endpoint')
+    await replaceInput(user, fallback, 'https://esplora.example/api')
+    await user.click(screen.getByRole('checkbox', { name: 'Use fallback' }))
+    await user.click(screen.getByRole('button', { name: 'Save Endpoint Data' }))
+
+    expect(
+      await screen.findByText(
+        'Could not verify which chain this endpoint serves. It was saved anyway.',
+      ),
+    ).toBeInTheDocument()
+    expect(settings.get('esplora_fallback_url_mainnet')).toBe('https://esplora.example/api')
   })
 
   it('restores the fallback draft without writing', async () => {

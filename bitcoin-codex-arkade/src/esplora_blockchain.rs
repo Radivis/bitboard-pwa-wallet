@@ -1000,7 +1000,7 @@ fn is_package_not_child_with_unconfirmed_parents_message(message: &str) -> bool 
 }
 
 /// True when a broadcast error means the node already has this exact transaction.
-/// Wording and RPC `-25` / `-27` live in `esplora_client::is_already_relayed_broadcast_message`.
+/// Wording and RPC `-27` live in `esplora_client::is_already_relayed_broadcast_message`.
 fn is_already_relayed_broadcast_error_message(message: &str) -> bool {
     esplora_client::is_already_relayed_broadcast_message(message)
 }
@@ -1111,10 +1111,30 @@ mod tests {
     }
 
     #[test]
-    fn rpc_minus_25_broadcast_error_is_treated_as_already_relayed() {
-        let error = esplora_client::Error::HttpResponse {
+    fn rpc_minus_25_verify_error_is_not_an_already_relayed_broadcast() {
+        let fee_rejection = esplora_client::Error::HttpResponse {
+            status: 400,
+            message: r#"sendrawtransaction RPC error: {"code":-25,"message":"Fee rate exceeds maximum configured by user (maxfeerate)"}"#.to_string(),
+        };
+        assert!(
+            !is_transaction_already_relayed_error(&fee_rejection),
+            "RPC -25 is a general verify error, including a maxfeerate rejection"
+        );
+
+        let code_only = esplora_client::Error::HttpResponse {
             status: 400,
             message: r#"{"error":"sendrawtransaction RPC error: {\"code\":-25}"}"#.to_string(),
+        };
+        assert!(!is_transaction_already_relayed_error(&code_only));
+    }
+
+    #[test]
+    fn already_in_mempool_wording_stays_relayed_when_the_rpc_code_is_minus_25() {
+        let error = esplora_client::Error::HttpResponse {
+            status: 400,
+            message:
+                r#"sendrawtransaction RPC error: {"code":-25,"message":"txn-already-in-mempool"}"#
+                    .to_string(),
         };
         assert!(is_transaction_already_relayed_error(&error));
     }

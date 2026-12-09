@@ -2,6 +2,7 @@ import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
 import { deleteSetting, readSetting, writeSetting } from '@/db/settings-rows'
 import { normalizeEsploraBaseUrl } from '@/lib/esplora/esplora-service-whitelist'
 import { DEFAULT_ESPLORA_URLS, validateEsploraUrl } from '@/lib/wallet/bitcoin-utils'
+import { inspectEsploraFallbackChain } from '@/lib/esplora/esplora-fallback-chain'
 import { CUSTOM_ESPLORA_URL_KEY_PREFIX } from '@/lib/wallet/historical-signet-onchain-chain'
 import type { NetworkMode } from '@/stores/walletStore'
 
@@ -47,6 +48,8 @@ export type SavedEsploraEndpointData = {
   /** Null when the Blockstream default is in use and no custom row is stored. */
   fallbackUrl: string | null
   useFallback: boolean
+  /** Set when an unknown fallback URL was saved because its chain could not be verified. */
+  chainWarning: string | null
 }
 
 export function isEsploraFallbackNetwork(
@@ -99,10 +102,7 @@ export async function saveEsploraEndpointData(
   validateEsploraUrl(primaryUrl, input.network)
   const fallbackNetwork = isEsploraFallbackNetwork(input.network) ? input.network : null
   const fallbackUrl = input.fallbackUrl.trim()
-  if (fallbackNetwork != null) {
-    if (fallbackUrl === '') throw new Error(EMPTY_ESPLORA_FALLBACK_URL_MESSAGE)
-    validateEsploraUrl(fallbackUrl, input.network)
-  }
+  const chainWarning = await fallbackChainWarning(fallbackNetwork, fallbackUrl, input.network)
 
   await ensureSchemaAndDataMigrated()
   const primaryIsDefault = urlsMatch(primaryUrl, DEFAULT_ESPLORA_URLS[input.network])
@@ -117,6 +117,7 @@ export async function saveEsploraEndpointData(
         primaryUrl: primaryIsDefault ? null : primaryUrl,
         fallbackUrl: null,
         useFallback: false,
+        chainWarning: null,
       }
     }
 
@@ -133,6 +134,25 @@ export async function saveEsploraEndpointData(
       primaryUrl: primaryIsDefault ? null : primaryUrl,
       fallbackUrl: fallbackIsDefault ? null : fallbackUrl,
       useFallback: input.useFallback,
+      chainWarning,
     }
   })
+}
+
+/**
+ * A known base on the wrong chain throws before any settings write.
+ * An unknown URL is probed. A probe that cannot reach the server still saves.
+ */
+async function fallbackChainWarning(
+  fallbackNetwork: EsploraFallbackNetwork | null,
+  fallbackUrl: string,
+  network: NetworkMode,
+): Promise<string | null> {
+  if (fallbackNetwork == null) return null
+  if (fallbackUrl === '') throw new Error(EMPTY_ESPLORA_FALLBACK_URL_MESSAGE)
+  validateEsploraUrl(fallbackUrl, network)
+  const inspection = await inspectEsploraFallbackChain(fallbackUrl, fallbackNetwork)
+  if (inspection.action === 'reject') throw new Error(inspection.message)
+  if (inspection.action === 'save-with-warning') return inspection.message
+  return null
 }

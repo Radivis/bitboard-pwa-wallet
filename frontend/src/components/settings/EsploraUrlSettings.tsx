@@ -27,6 +27,10 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { shouldWarnEsploraNotWhitelisted } from '@/lib/esplora/esplora-service-whitelist'
 import {
+  isEsploraFallbackChainRejectionMessage,
+  knownFallbackChainMismatch,
+} from '@/lib/esplora/esplora-fallback-chain'
+import {
   DEFAULT_ESPLORA_FALLBACK_URLS,
   isEsploraFallbackNetwork,
   EMPTY_ESPLORA_FALLBACK_URL_MESSAGE,
@@ -47,6 +51,12 @@ export const esploraFallbackPreferenceQueryKey = (networkMode: NetworkMode) =>
 const EMPTY_FALLBACK_PREFERENCE: EsploraFallbackPreference = {
   url: null,
   enabled: false,
+}
+
+type FallbackChainNotice = {
+  url: string
+  tone: 'error' | 'warning'
+  message: string
 }
 
 export function EsploraUrlSettings() {
@@ -70,6 +80,7 @@ export function EsploraUrlSettings() {
   const [editUrl, setEditUrl] = useState(defaultUrl)
   const [fallbackEditUrl, setFallbackEditUrl] = useState(defaultFallbackUrl)
   const [useFallback, setUseFallback] = useState(false)
+  const [probeNotice, setProbeNotice] = useState<FallbackChainNotice | null>(null)
 
   useEffect(() => {
     setEditUrl(storedCustomUrl ?? defaultUrl)
@@ -81,9 +92,34 @@ export function EsploraUrlSettings() {
     setUseFallback(preference.enabled)
   }, [storedFallback, defaultFallbackUrl])
 
+  useEffect(() => {
+    setProbeNotice(null)
+  }, [networkMode])
+
+  useEffect(() => {
+    setProbeNotice((current) => {
+      if (current == null || current.url === fallbackEditUrl.trim()) return current
+      return null
+    })
+  }, [fallbackEditUrl])
+
   const isCustom = storedCustomUrl != null
   const savedFallbackUrl = storedFallback?.url ?? defaultFallbackUrl
-  const fallbackUrlIsEmpty = fallbackNetwork && fallbackEditUrl.trim() === ''
+  const trimmedFallbackUrl = fallbackEditUrl.trim()
+  const fallbackUrlIsEmpty = fallbackNetwork && trimmedFallbackUrl === ''
+  const knownChainMismatch =
+    fallbackNetwork && trimmedFallbackUrl !== ''
+      ? knownFallbackChainMismatch(trimmedFallbackUrl, networkMode)
+      : null
+  const probeNoticeForDraft =
+    probeNotice != null && probeNotice.url === trimmedFallbackUrl ? probeNotice : null
+  const fallbackChainError =
+    knownChainMismatch ??
+    (probeNoticeForDraft?.tone === 'error' ? probeNoticeForDraft.message : null)
+  const fallbackChainWarning =
+    fallbackChainError == null && probeNoticeForDraft?.tone === 'warning'
+      ? probeNoticeForDraft.message
+      : null
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -111,10 +147,24 @@ export function EsploraUrlSettings() {
         refetchType: 'none',
       })
       notifyWalletDataMayHaveChangedAfterCommit()
+      if (saved.chainWarning != null) {
+        setProbeNotice({
+          url: fallbackEditUrl.trim(),
+          tone: 'warning',
+          message: saved.chainWarning,
+        })
+      } else {
+        setProbeNotice(null)
+      }
       toast.success('Esplora endpoint saved')
     },
     onError: (err: unknown) => {
-      toast.error(errorMessage(err) || 'Failed to save endpoint')
+      const message = errorMessage(err) || 'Failed to save endpoint'
+      if (isEsploraFallbackChainRejectionMessage(message)) {
+        setProbeNotice({ url: fallbackEditUrl.trim(), tone: 'error', message })
+        return
+      }
+      toast.error(message)
     },
   })
 
@@ -181,10 +231,12 @@ export function EsploraUrlSettings() {
                 onChange={(e) => setFallbackEditUrl(e.target.value)}
                 placeholder={defaultFallbackUrl}
                 disabled={saveMutation.isPending}
-                aria-invalid={fallbackUrlIsEmpty || undefined}
-                aria-describedby={
-                  fallbackUrlIsEmpty ? 'esplora-fallback-empty-error' : undefined
-                }
+                aria-invalid={fallbackUrlIsEmpty || fallbackChainError != null || undefined}
+                aria-describedby={fallbackFieldDescribedBy({
+                  empty: fallbackUrlIsEmpty,
+                  chainError: fallbackChainError != null,
+                  chainWarning: fallbackChainWarning != null,
+                })}
               />
               {fallbackUrlIsEmpty && (
                 <p
@@ -193,6 +245,24 @@ export function EsploraUrlSettings() {
                   className="design-type-regular text-destructive"
                 >
                   {EMPTY_ESPLORA_FALLBACK_URL_MESSAGE}
+                </p>
+              )}
+              {!fallbackUrlIsEmpty && fallbackChainError != null && (
+                <p
+                  id="esplora-fallback-chain-error"
+                  role="alert"
+                  className="design-type-regular text-destructive"
+                >
+                  {fallbackChainError}
+                </p>
+              )}
+              {fallbackChainWarning != null && (
+                <p
+                  id="esplora-fallback-chain-warning"
+                  role="status"
+                  className="design-type-regular text-amber-800 dark:text-amber-200"
+                >
+                  {fallbackChainWarning}
                 </p>
               )}
               <label className="design-type-regular flex items-center gap-2">
@@ -209,7 +279,7 @@ export function EsploraUrlSettings() {
             <DesignButton
               type="button"
               onClick={() => saveMutation.mutate()}
-              disabled={saveMutation.isPending}
+              disabled={saveMutation.isPending || fallbackChainError != null}
             >
               Save Endpoint Data
             </DesignButton>
@@ -218,4 +288,15 @@ export function EsploraUrlSettings() {
       </DesignCard>
     </InfomodeWrapper>
   )
+}
+
+function fallbackFieldDescribedBy(fields: {
+  empty: boolean
+  chainError: boolean
+  chainWarning: boolean
+}): string | undefined {
+  if (fields.empty) return 'esplora-fallback-empty-error'
+  if (fields.chainError) return 'esplora-fallback-chain-error'
+  if (fields.chainWarning) return 'esplora-fallback-chain-warning'
+  return undefined
 }

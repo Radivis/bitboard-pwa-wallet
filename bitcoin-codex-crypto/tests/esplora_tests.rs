@@ -214,6 +214,25 @@ async fn broadcast_returns_local_txid_when_server_already_has_the_transaction_in
 }
 
 #[tokio::test]
+async fn broadcast_still_fails_when_server_returns_rpc_verify_error() {
+    let server = start_mock_esplora().await;
+    mock_broadcast_rejection(
+        &server,
+        r#"sendrawtransaction RPC error: {"code":-25,"message":"Fee rate exceeds maximum configured by user (maxfeerate)"}"#,
+    )
+    .await;
+
+    let client = EsploraClient::new(&server.uri()).expect("Client creation should succeed");
+    let tx = signed_test_transaction();
+
+    let result = client.broadcast(&tx).await;
+    assert!(
+        result.is_err(),
+        "RPC -25 is a verify error, so the broadcast must not report the local txid"
+    );
+}
+
+#[tokio::test]
 async fn broadcast_still_fails_when_server_reports_a_mempool_conflict() {
     let server = start_mock_esplora().await;
     mock_broadcast_rejection(
