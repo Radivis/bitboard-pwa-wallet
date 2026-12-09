@@ -209,7 +209,7 @@ describe('SendPage', () => {
   it('redirects to setup when no active wallet', () => {
     walletStoreState.activeWalletId = null
     renderWithProviders(<SendPage />)
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/setup' })
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/wallet/setup' })
   })
 
   it('shows Send Lab Bitcoin heading when network is lab', () => {

@@ -108,7 +108,7 @@ export function WalletManagement({
             infoTitle="Add wallet"
             infoText="Opens the setup flow so you can create a brand-new wallet or import another recovery phrase. Use the same Bitcoin Codex app password you already set—it encrypts every wallet on this device. If your session is locked, you will unlock first. You can switch between wallets from the wallet list when you have more than one."
           >
-            <DesignButton appearance="secondary" onClick={() => navigate({ to: '/setup' })}>
+            <DesignButton appearance="secondary" onClick={() => navigate({ to: '/wallet/setup' })}>
               Add Wallet
             </DesignButton>
           </InfomodeWrapper>

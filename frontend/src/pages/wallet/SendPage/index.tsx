@@ -68,7 +68,7 @@ export function SendPage() {
   const activeWalletId = useWalletStore((walletState) => walletState.activeWalletId)
 
   if (!activeWalletId) {
-    navigate({ to: '/setup' })
+    navigate({ to: '/wallet/setup' })
     return null
   }
 

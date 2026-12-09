@@ -59,7 +59,7 @@ function renderSetupLayout() {
   })
   const setupRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: 'setup',
+    path: 'wallet/setup',
     component: () => (
       <WalletLayout>
         <div>setup</div>
@@ -76,7 +76,7 @@ function renderSetupLayout() {
   )
   const router = createRouter({
     routeTree: rootRoute.addChildren([setupRoute, ...destinationRoutes]),
-    history: createMemoryHistory({ initialEntries: ['/setup'] }),
+    history: createMemoryHistory({ initialEntries: ['/wallet/setup'] }),
   })
 
   return render(<RouterProvider router={router} />)

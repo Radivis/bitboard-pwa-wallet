@@ -48,7 +48,7 @@ export function WalletUnlock({
       return
     }
     if (variant === 'setup') {
-      navigate({ to: '/setup' })
+      navigate({ to: '/wallet/setup' })
       return
     }
     navigateAwayFromWalletUnlockPrompt()

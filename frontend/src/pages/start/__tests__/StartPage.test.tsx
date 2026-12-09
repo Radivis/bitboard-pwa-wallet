@@ -37,7 +37,7 @@ function renderStartPage() {
       </InfomodeProvider>
     ),
   })
-  const paths = ['/', 'wallet', 'setup', 'lab/blocks', 'library', 'guides', 'settings']
+  const paths = ['/', 'wallet', 'wallet/setup', 'lab/blocks', 'library', 'guides', 'settings']
   const routes = paths.map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
@@ -62,7 +62,7 @@ describe('StartPage', () => {
     walletsState.wallets = []
     renderStartPage()
 
-    expect(await screen.findByRole('link', { name: 'Wallet' })).toHaveAttribute('href', '/setup')
+    expect(await screen.findByRole('link', { name: 'Wallet' })).toHaveAttribute('href', '/wallet/setup')
     expect(screen.getByRole('link', { name: 'Lab' })).toHaveAttribute('href', '/lab/blocks')
     expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/library')
     expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute('href', '/guides')

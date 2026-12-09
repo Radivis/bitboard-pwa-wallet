@@ -157,7 +157,7 @@ test.describe('Funded testnet wallet (live Esplora)', () => {
   }) => {
     test.setTimeout(600_000)
 
-    await page.goto('/setup')
+    await page.goto('/wallet/setup')
     await page.getByRole('button', { name: 'Import Wallet' }).click()
 
     await dismissSetAppPasswordModalIfPresent(page, appPassword!)

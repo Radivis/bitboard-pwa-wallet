@@ -7,7 +7,7 @@ import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
 import { userFacingErrorMessage } from '@/lib/shared/utils'
 import { abandonFirstRunAppPasswordChoiceIfNoWallets } from '@/lib/wallet/abandon-first-run-app-password-choice'
 
-/** Returns to /setup and unlocks the first-run password / near-zero choice when no wallet exists yet. */
+/** Returns to /wallet/setup and unlocks the first-run password / near-zero choice when no wallet exists yet. */
 export function SetupBackToWelcomeButton() {
   const navigate = useNavigate()
   const [isLeaving, setIsLeaving] = useState(false)
@@ -16,7 +16,7 @@ export function SetupBackToWelcomeButton() {
     try {
       await ensureSchemaAndDataMigrated()
       await abandonFirstRunAppPasswordChoiceIfNoWallets(getDatabase())
-      await navigate({ to: '/setup' })
+      await navigate({ to: '/wallet/setup' })
     } catch (err) {
       toast.error(userFacingErrorMessage(err))
       setIsLeaving(false)

@@ -102,7 +102,7 @@ describe('SetAppPasswordModal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back to setup' }))
 
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/setup' })
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/wallet/setup' })
   })
 
   it('submits matching passwords of at least 12 chars and starts wallet secrets session', async () => {

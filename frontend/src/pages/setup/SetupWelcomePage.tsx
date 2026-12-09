@@ -56,7 +56,7 @@ export function SetupWelcomePage() {
             </DesignCardDescription>
           </DesignCardHeader>
           <DesignCardContent>
-            <Link to="/setup/create" className="block">
+            <Link to="/wallet/setup/create" className="block">
               <DesignButton className="w-full" icon={<Plus />}>
                 Create New Wallet
               </DesignButton>
@@ -80,7 +80,7 @@ export function SetupWelcomePage() {
             </DesignCardDescription>
           </DesignCardHeader>
           <DesignCardContent>
-            <Link to="/setup/import" className="block">
+            <Link to="/wallet/setup/import" className="block">
               <DesignButton appearance="secondary" className="w-full" icon={<Download />}>
                 Import Wallet
               </DesignButton>

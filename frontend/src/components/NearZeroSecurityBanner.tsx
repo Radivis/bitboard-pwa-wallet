@@ -4,6 +4,7 @@ import { DesignBanner } from '@/components/design/DesignBanner'
 import { UpgradeFromNearZeroPasswordModal } from '@/components/UpgradeFromNearZeroPasswordModal'
 import { useWalletStore } from '@/stores/walletStore'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
+import { pathnameIsWalletSetupRoute } from '@/lib/shared/pathname-is-wallet-route'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import {
   readBrowserStorageMigratingLegacyKey,
@@ -47,7 +48,7 @@ export function NearZeroSecurityBanner() {
     setDismissed(false)
   }, [location.pathname])
 
-  if (location.pathname.startsWith('/setup')) {
+  if (pathnameIsWalletSetupRoute(location.pathname)) {
     return null
   }
 

@@ -48,7 +48,7 @@ test.describe('Infomode on Create Wallet', () => {
     const suppressionMessage = /Action has been suppressed due to active infomode/
     const infomodeDialog = page.getByRole('dialog', { name: 'Infomode explanation' })
 
-    await page.goto('/setup')
+    await page.goto('/wallet/setup')
     await page.getByRole('button', { name: 'Create New Wallet' }).click()
     await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
     await expect(page.getByText('Step 1 of 3')).toBeVisible()

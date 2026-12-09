@@ -88,7 +88,7 @@ export function DeleteWalletSection({
       closeAll()
       if (activeWalletIsBeingDeleted) {
         if (nextActiveWalletId === null) {
-          navigate({ to: '/setup' })
+          navigate({ to: '/wallet/setup' })
         } else {
           navigate({ to: '/wallet' })
         }

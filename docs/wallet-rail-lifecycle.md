@@ -680,7 +680,7 @@ Audit of the codebase against [Route independence and wallet hydration](#route-i
 | Location | What happens | Notes |
 |----------|----------------|-------|
 | [`lab-route-before-load.ts`](../frontend/src/lib/lab/lab-route-before-load.ts) via [`routes/lab.tsx`](../frontend/src/routes/lab.tsx) | `beforeLoad` runs `switchToLabNetwork` (persist, `loadDescriptorWalletWithoutSync`, network mode → lab). | **Network/lab UX**, not a substitute for `requireUnlockedWallet`. Wallet-backed lab actions still need action-time unlock. Refactor may narrow what runs on entry vs on first wallet-backed action. |
-| [`AppInitializer.tsx`](../frontend/src/components/AppInitializer.tsx) | Wallet-list effects redirect to `/setup`, `/wallet/wallets`, etc. based on pathname. | Navigation policy, not rail lifecycle — OK. |
+| [`AppInitializer.tsx`](../frontend/src/components/AppInitializer.tsx) | Wallet-list effects redirect to `/wallet/setup`, `/wallet/wallets`, etc. based on pathname. | Navigation policy, not rail lifecycle — OK. |
 
 ### Intentional / aligned behavior (not violations)
 

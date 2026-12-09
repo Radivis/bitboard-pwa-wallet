@@ -385,6 +385,6 @@ describe('CreateWalletPage', () => {
     await waitFor(() => {
       expect(mockAbandonFirstRunAppPasswordChoiceIfNoWallets).toHaveBeenCalledTimes(1)
     })
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/setup' })
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/wallet/setup' })
   })
 })

@@ -210,7 +210,7 @@ export function ReceivePage() {
   }, [currentAddress])
 
   if (!activeWalletId) {
-    navigate({ to: '/setup' })
+    navigate({ to: '/wallet/setup' })
     return null
   }
 

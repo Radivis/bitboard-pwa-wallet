@@ -4,6 +4,7 @@ import { useLocation } from '@tanstack/react-router'
 import { DesignBanner } from '@/components/design/DesignBanner'
 import { useWalletNoMnemonicBackupFlag } from '@/db/hooks'
 import { useWalletStore } from '@/stores/walletStore'
+import { pathnameIsWalletSetupRoute } from '@/lib/shared/pathname-is-wallet-route'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import {
   readBrowserStorageMigratingLegacyKey,
@@ -61,7 +62,7 @@ export function NoMnemonicBackupBanner() {
     setDismissed(false)
   }, [location.pathname, activeWalletId])
 
-  if (location.pathname.startsWith('/setup')) {
+  if (pathnameIsWalletSetupRoute(location.pathname)) {
     return null
   }
 

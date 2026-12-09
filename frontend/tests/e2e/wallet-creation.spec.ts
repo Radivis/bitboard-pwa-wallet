@@ -7,7 +7,7 @@ import {
 
 test.describe('Wallet Creation Flow', () => {
   test('wallet creation full flow', async ({ page }) => {
-    await page.goto('/setup')
+    await page.goto('/wallet/setup')
 
     await expect(page.getByRole('button', { name: 'Create New Wallet' })).toBeVisible({
       timeout: 30_000,

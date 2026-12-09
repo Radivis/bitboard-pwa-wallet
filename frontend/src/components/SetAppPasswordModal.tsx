@@ -75,7 +75,7 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
   }
 
   const handleBackToSetup = () => {
-    navigate({ to: '/setup' })
+    navigate({ to: '/wallet/setup' })
   }
 
   return (
@@ -95,7 +95,7 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
       footer={
         <>
           <DesignButton appearance="secondary" asChild>
-            <Link to="/setup">Back to setup</Link>
+            <Link to="/wallet/setup">Back to setup</Link>
           </DesignButton>
           <DesignButton
             type="submit"

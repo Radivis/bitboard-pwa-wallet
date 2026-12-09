@@ -646,7 +646,7 @@ export function DashboardPage() {
   const hasCompanionRailBalance = useHasCompanionRailBalance()
 
   if (!activeWalletId) {
-    navigate({ to: '/setup' })
+    navigate({ to: '/wallet/setup' })
     return null
   }
 

@@ -43,6 +43,7 @@ import { PostLockPrivacyBanner } from '@/components/PostLockPrivacyBanner'
 import { NoMnemonicBackupBanner } from '@/components/NoMnemonicBackupBanner'
 import { SqliteStorageUnavailableBanner } from '@/components/SqliteStorageUnavailableBanner'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
+import { pathnameIsWalletSetupRoute } from '@/lib/shared/pathname-is-wallet-route'
 import { cn } from '@/lib/shared/utils'
 
 interface WalletLayoutProps {
@@ -420,7 +421,7 @@ export function WalletLayout({ children }: WalletLayoutProps) {
   const { data: wallets } = useWallets()
   const rememberNetwork = useNetworkConnectivityStore((state) => state.rememberNetwork)
   const { selectNetwork, isSwitching, statusLine, unlockDialog } = useNetworkModeSelection()
-  const isSetupRoute = location.pathname.startsWith('/setup')
+  const isSetupRoute = pathnameIsWalletSetupRoute(location.pathname)
   const showLibrarySubNav = !isSetupRoute && isLibrarySectionPath(location.pathname)
   const showWalletSubNav = !isSetupRoute && isWalletSectionPath(location.pathname)
   const showLabSubNav = !isSetupRoute && isLabSectionPath(location.pathname)

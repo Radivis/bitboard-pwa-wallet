@@ -7,7 +7,7 @@ import { useWallets } from '@/db/hooks'
 
 export function StartPage() {
   const { data: wallets } = useWallets()
-  const walletDestination = wallets != null && wallets.length === 0 ? '/setup' : '/wallet'
+  const walletDestination = wallets != null && wallets.length === 0 ? '/wallet/setup' : '/wallet'
 
   return (
     <div className="flex flex-col items-center gap-8">

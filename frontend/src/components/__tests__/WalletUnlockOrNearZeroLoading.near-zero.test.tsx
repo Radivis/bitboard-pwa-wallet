@@ -22,6 +22,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   return {
     ...actual,
     Outlet: () => <div data-testid="unlocked-content">Dashboard content</div>,
+    useLocation: () => ({ pathname: '/wallet' }),
   }
 })
 

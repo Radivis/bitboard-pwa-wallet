@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 
-export const Route = createFileRoute('/setup')({
+export const Route = createFileRoute('/wallet/setup')({
   component: SetupLayout,
 })
 

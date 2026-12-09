@@ -22,7 +22,7 @@ export async function expectNoInitialWalletSyncErrorToast(page: Page) {
   await expect(syncErrorToast).not.toBeVisible({ timeout: 12_000 })
 }
 
-/** First-run blocking dialog on /setup/create and /setup/import when no wallets exist yet. */
+/** First-run blocking dialog on /wallet/setup/create and /wallet/setup/import when no wallets exist yet. */
 export async function dismissSetAppPasswordModalIfPresent(page: Page, password: string) {
   const heading = page.getByRole('heading', { name: 'Set Bitcoin Codex app password' })
   try {
@@ -102,7 +102,7 @@ export async function finishCreateWalletFromGenerateStep(page: Page): Promise<vo
 }
 
 export async function createWalletViaUI(page: Page) {
-  await page.goto('/setup')
+  await page.goto('/wallet/setup')
   await page.getByRole('button', { name: 'Create New Wallet' }).click()
 
   await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
@@ -133,9 +133,9 @@ export async function importWalletViaUI(
   mnemonic: string = TEST_MNEMONIC,
   password: string = TEST_PASSWORD,
 ) {
-  await page.goto('/setup')
+  await page.goto('/wallet/setup')
   await page.getByRole('button', { name: 'Import Wallet' }).click()
-  await page.waitForURL(/\/setup\/import(?:\/|\?|$)/)
+  await page.waitForURL(/\/wallet\/setup\/import(?:\/|\?|$)/)
 
   await dismissSetAppPasswordModalIfPresent(page, password)
   await dismissSetupUnlockIfPresent(page, password)

@@ -191,7 +191,7 @@ test('a hosted Lightning worker projects only public data from an encrypted wall
     route.fulfill({ path: COMLINK_MODULE, contentType: 'text/javascript' }),
   )
 
-  const setup = await page.goto('/setup')
+  const setup = await page.goto('/wallet/setup')
   expect(setup?.headers()['content-security-policy']).toBeTruthy()
   await page.getByRole('button', { name: 'Import Wallet' }).click()
   await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)

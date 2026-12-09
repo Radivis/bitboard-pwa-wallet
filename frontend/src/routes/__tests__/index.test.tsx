@@ -234,7 +234,7 @@ describe('DashboardPage', () => {
   it('redirects to setup when no active wallet', () => {
     walletStoreState.activeWalletId = null
     renderWithProviders(<DashboardPage />)
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/setup' })
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/wallet/setup' })
   })
 
   it('displays balance with BitcoinAmountDisplay', () => {

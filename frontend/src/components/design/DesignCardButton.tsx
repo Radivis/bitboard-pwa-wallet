@@ -8,7 +8,7 @@ import { cn } from '@/lib/shared/utils'
 type DesignCardButtonDestination =
   | '/'
   | '/wallet'
-  | '/setup'
+  | '/wallet/setup'
   | '/lab/blocks'
   | '/library'
   | '/guides'

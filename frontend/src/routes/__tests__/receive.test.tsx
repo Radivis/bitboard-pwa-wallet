@@ -145,7 +145,7 @@ describe('ReceivePage', () => {
   it('redirects to setup when no active wallet', () => {
     walletStoreState.activeWalletId = null
     renderWithProviders(<ReceivePage />)
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/setup' })
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/wallet/setup' })
   })
 
   it('calls getNewAddress on mount when unlocked and no address', async () => {
