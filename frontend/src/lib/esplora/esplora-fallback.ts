@@ -7,8 +7,11 @@ import {
 import { isSyncSupersededError } from '@/lib/shared/wasm-crypto-error'
 import { errorMessage } from '@/lib/shared/utils'
 import { getEsploraUrl } from '@/lib/wallet/bitcoin-utils'
+import { isOnchainScanCancelledError } from '@/lib/wallet/onchain-scan-cancelled'
 import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
 import type { NetworkMode } from '@/stores/walletStore'
+
+const CLIENT_ERROR_HTTP_STATUSES = [400, 404] as const
 
 function httpStatusFromError(error: unknown): number | null {
   if (typeof error !== 'object' || error == null || !('status' in error)) return null
@@ -16,22 +19,50 @@ function httpStatusFromError(error: unknown): number | null {
   return typeof status === 'number' ? status : null
 }
 
-function messageSkipsEsploraFallback(message: string): boolean {
-  const normalized = message.toLowerCase()
-  if (normalized.includes('cancelled') || normalized.includes('canceled')) return true
-  if (normalized.includes('bad request') || normalized.includes('not found')) return true
-  return /\b(400|404)\b/.test(normalized)
+function isAsciiDigit(character: string): boolean {
+  return character >= '0' && character <= '9'
+}
+
+/** True when `token` appears and the next character does not continue a longer number. */
+function messageContainsBoundedToken(message: string, token: string): boolean {
+  let searchFrom = 0
+  while (searchFrom <= message.length) {
+    const start = message.indexOf(token, searchFrom)
+    if (start < 0) return false
+    const characterAfterToken = message[start + token.length]
+    if (characterAfterToken == null || !isAsciiDigit(characterAfterToken)) return true
+    searchFrom = start + token.length
+  }
+  return false
+}
+
+/**
+ * Fee and tip helpers throw `HTTP 400` / `HTTP 404`.
+ * The Esplora client surfaces the same statuses as `status: 400` inside the error text.
+ */
+function messageReportsClientHttpStatus(message: string): boolean {
+  return CLIENT_ERROR_HTTP_STATUSES.some(
+    (status) =>
+      messageContainsBoundedToken(message, `HTTP ${status}`) ||
+      messageContainsBoundedToken(message, `status: ${status}`) ||
+      messageContainsBoundedToken(message, `status:${status}`),
+  )
+}
+
+function clientHttpStatusSkipsEsploraFallback(error: unknown): boolean {
+  const status = httpStatusFromError(error)
+  if (status === 400 || status === 404) return true
+  return messageReportsClientHttpStatus(errorMessage(error))
 }
 
 /**
  * A failed Esplora operation may try the fallback URL once.
- * Client errors and a scan that was cancelled or superseded stay on the primary error.
+ * A superseded or cancelled scan, and HTTP 400 or 404, stay on the primary error.
  */
 export function shouldRetryEsploraOperationOnFallback(error: unknown): boolean {
   if (isSyncSupersededError(error)) return false
-  const status = httpStatusFromError(error)
-  if (status === 400 || status === 404) return false
-  return !messageSkipsEsploraFallback(errorMessage(error))
+  if (isOnchainScanCancelledError(error)) return false
+  return !clientHttpStatusSkipsEsploraFallback(error)
 }
 
 function sameResolvedEsploraUrl(left: string, right: string): boolean {

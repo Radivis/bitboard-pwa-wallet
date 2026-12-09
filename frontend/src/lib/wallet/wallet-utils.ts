@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 
 import { getDatabase, ensureSchemaAndDataMigrated } from '@/db/database'
+import { deleteSetting, readSetting, writeSetting } from '@/db/settings-rows'
 import type { NetworkMode } from '@/stores/walletStore'
 import { useWalletStore } from '@/stores/walletStore'
 import { useCryptoStore } from '@/stores/cryptoStore'
@@ -33,6 +34,7 @@ import { startArkadeLoadAfterUnlock } from '@/lib/wallet/lifecycle/rail-load-sta
 import { startBarkLoadAfterUnlock } from '@/lib/bark/bark-session-service'
 import type { OnchainSyncThenSaveParams } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-types'
 import { CUSTOM_ESPLORA_URL_KEY_PREFIX } from '@/lib/wallet/historical-signet-onchain-chain'
+import { ONCHAIN_SCAN_CANCELLED_MESSAGE } from '@/lib/wallet/onchain-scan-cancelled'
 
 async function orchestrateOnchainSyncThenSaveFromWalletUtils(
   params: OnchainSyncThenSaveParams,
@@ -87,58 +89,31 @@ export function getWalletInitials(name: string): string {
     .slice(0, 2)
 }
 
+function customEsploraUrlSettingsKey(network: NetworkMode): string {
+  return `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`
+}
+
 export async function saveCustomEsploraUrl(
   network: NetworkMode,
   url: string,
 ): Promise<void> {
   validateEsploraUrl(url, network)
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  const settingsKey = `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`
-
-  const existing = await walletDb
-    .selectFrom('settings')
-    .select('key')
-    .where('key', '=', settingsKey)
-    .executeTakeFirst()
-
-  if (existing) {
-    await walletDb
-      .updateTable('settings')
-      .set({ value: url })
-      .where('key', '=', settingsKey)
-      .execute()
-  } else {
-    await walletDb
-      .insertInto('settings')
-      .values({ key: settingsKey, value: url })
-      .execute()
-  }
+  await writeSetting(getDatabase(), customEsploraUrlSettingsKey(network), url)
 }
 
 export async function deleteCustomEsploraUrl(
   network: NetworkMode,
 ): Promise<void> {
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  await walletDb
-    .deleteFrom('settings')
-    .where('key', '=', `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`)
-    .execute()
+  await deleteSetting(getDatabase(), customEsploraUrlSettingsKey(network))
 }
 
 export async function loadCustomEsploraUrl(
   network: NetworkMode,
 ): Promise<string | null> {
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  const settingsRow = await walletDb
-    .selectFrom('settings')
-    .select('value')
-    .where('key', '=', `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`)
-    .executeTakeFirst()
-
-  return settingsRow?.value ?? null
+  return readSetting(getDatabase(), customEsploraUrlSettingsKey(network))
 }
 
 /** Stop-gap for full scan (consecutive unused addresses before stopping). Match import flow. */
@@ -165,7 +140,7 @@ function blockchainScanWasCancelled(generation: number): boolean {
 
 function throwIfBlockchainScanWasCancelled(generation: number): void {
   if (blockchainScanWasCancelled(generation)) {
-    throw new Error('On-chain scan cancelled')
+    throw new Error(ONCHAIN_SCAN_CANCELLED_MESSAGE)
   }
 }
 

@@ -1,51 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  failNextSettingsWrite,
+  resetSettingsTableTestDouble,
+  settingsTableRows as settings,
+} from '@/test-utils/settings-table-test-double'
 
-const settings = new Map<string, string>()
-
-function settingsQuery(column: string) {
+vi.mock('@/db/database', async () => {
+  const { settingsTableDatabaseDouble } = await import(
+    '@/test-utils/settings-table-test-double'
+  )
   return {
-    where: (_column: string, _op: string, key: string) => ({
-      executeTakeFirst: async () => {
-        const value = settings.get(key)
-        if (value == null) return undefined
-        if (column === 'key') return { key }
-        return { value }
-      },
-    }),
+    ensureSchemaAndDataMigrated: vi.fn(async () => undefined),
+    getDatabase: () => settingsTableDatabaseDouble,
   }
-}
-
-vi.mock('@/db/database', () => ({
-  ensureSchemaAndDataMigrated: vi.fn(async () => undefined),
-  getDatabase: () => ({
-    selectFrom: () => ({
-      select: (column: string) => settingsQuery(column),
-    }),
-    updateTable: () => ({
-      set: (patch: { value: string }) => ({
-        where: (_column: string, _op: string, key: string) => ({
-          execute: async () => {
-            settings.set(key, patch.value)
-          },
-        }),
-      }),
-    }),
-    insertInto: () => ({
-      values: (row: { key: string; value: string }) => ({
-        execute: async () => {
-          settings.set(row.key, row.value)
-        },
-      }),
-    }),
-    deleteFrom: () => ({
-      where: (_column: string, _op: string, key: string) => ({
-        execute: async () => {
-          settings.delete(key)
-        },
-      }),
-    }),
-  }),
-}))
+})
 
 import {
   EMPTY_ESPLORA_FALLBACK_URL_MESSAGE,
@@ -56,7 +24,7 @@ import { DEFAULT_ESPLORA_URLS } from '@/lib/wallet/bitcoin-utils'
 
 describe('saveEsploraEndpointData', () => {
   beforeEach(() => {
-    settings.clear()
+    resetSettingsTableTestDouble()
   })
 
   it('stores nothing when the defaults are saved with Use fallback off', async () => {
@@ -108,6 +76,24 @@ describe('saveEsploraEndpointData', () => {
       url: 'https://esplora.example/api',
       enabled: false,
     })
+  })
+
+  it('keeps the previous endpoint rows when a later settings write fails', async () => {
+    settings.set('custom_esplora_url_mainnet', 'https://old.example/api')
+    failNextSettingsWrite('esplora_fallback_enabled_mainnet')
+
+    await expect(
+      saveEsploraEndpointData({
+        network: 'mainnet',
+        primaryUrl: 'https://new.example/api',
+        fallbackUrl: 'https://esplora.example/api',
+        useFallback: true,
+      }),
+    ).rejects.toThrow('settings write failed')
+
+    expect(settings.get('custom_esplora_url_mainnet')).toBe('https://old.example/api')
+    expect(settings.has('esplora_fallback_url_mainnet')).toBe(false)
+    expect(settings.has('esplora_fallback_enabled_mainnet')).toBe(false)
   })
 
   it('rejects an empty fallback URL before writing the primary URL', async () => {

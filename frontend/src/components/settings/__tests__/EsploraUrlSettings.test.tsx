@@ -3,21 +3,10 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { useWalletStore } from '@/stores/walletStore'
-
-const settings = new Map<string, string>()
-
-function settingsQuery(column: string) {
-  return {
-    where: (_column: string, _op: string, key: string) => ({
-      executeTakeFirst: async () => {
-        const value = settings.get(key)
-        if (value == null) return undefined
-        if (column === 'key') return { key }
-        return { value }
-      },
-    }),
-  }
-}
+import {
+  resetSettingsTableTestDouble,
+  settingsTableRows as settings,
+} from '@/test-utils/settings-table-test-double'
 
 vi.mock('@/db/storage-adapter', () => ({
   sqliteStorage: {
@@ -27,37 +16,15 @@ vi.mock('@/db/storage-adapter', () => ({
   },
 }))
 
-vi.mock('@/db/database', () => ({
-  ensureSchemaAndDataMigrated: vi.fn(async () => undefined),
-  getDatabase: () => ({
-    selectFrom: () => ({
-      select: (column: string) => settingsQuery(column),
-    }),
-    updateTable: () => ({
-      set: (patch: { value: string }) => ({
-        where: (_column: string, _op: string, key: string) => ({
-          execute: async () => {
-            settings.set(key, patch.value)
-          },
-        }),
-      }),
-    }),
-    insertInto: () => ({
-      values: (row: { key: string; value: string }) => ({
-        execute: async () => {
-          settings.set(row.key, row.value)
-        },
-      }),
-    }),
-    deleteFrom: () => ({
-      where: (_column: string, _op: string, key: string) => ({
-        execute: async () => {
-          settings.delete(key)
-        },
-      }),
-    }),
-  }),
-}))
+vi.mock('@/db/database', async () => {
+  const { settingsTableDatabaseDouble } = await import(
+    '@/test-utils/settings-table-test-double'
+  )
+  return {
+    ensureSchemaAndDataMigrated: vi.fn(async () => undefined),
+    getDatabase: () => settingsTableDatabaseDouble,
+  }
+})
 
 import { EsploraUrlSettings } from '@/components/settings/EsploraUrlSettings'
 import { EMPTY_ESPLORA_FALLBACK_URL_MESSAGE } from '@/lib/esplora/esplora-fallback-settings'
@@ -71,7 +38,7 @@ async function replaceInput(user: ReturnType<typeof userEvent.setup>, input: HTM
 
 describe('EsploraUrlSettings fallback', () => {
   beforeEach(() => {
-    settings.clear()
+    resetSettingsTableTestDouble()
     useWalletStore.setState({ networkMode: 'mainnet', loadedDescriptorWallet: null })
   })
 

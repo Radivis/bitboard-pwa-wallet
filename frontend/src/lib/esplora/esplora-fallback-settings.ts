@@ -1,7 +1,8 @@
 import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
+import { deleteSetting, readSetting, writeSetting } from '@/db/settings-rows'
 import { normalizeEsploraBaseUrl } from '@/lib/esplora/esplora-service-whitelist'
 import { DEFAULT_ESPLORA_URLS, validateEsploraUrl } from '@/lib/wallet/bitcoin-utils'
-import { deleteCustomEsploraUrl, saveCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
+import { CUSTOM_ESPLORA_URL_KEY_PREFIX } from '@/lib/wallet/historical-signet-onchain-chain'
 import type { NetworkMode } from '@/stores/walletStore'
 
 /** Networks that can retry a failed Esplora operation against a second URL. */
@@ -69,33 +70,9 @@ function urlsMatch(left: string, right: string): boolean {
   return normalizedLeft === normalizedRight
 }
 
-async function readSetting(key: string): Promise<string | null> {
-  const settingsRow = await getDatabase()
-    .selectFrom('settings')
-    .select('value')
-    .where('key', '=', key)
-    .executeTakeFirst()
-  const value = settingsRow?.value
+function storedSettingValue(value: string | null): string | null {
   if (value == null || value.trim() === '') return null
   return value
-}
-
-async function writeSetting(key: string, value: string): Promise<void> {
-  const walletDb = getDatabase()
-  const existing = await walletDb
-    .selectFrom('settings')
-    .select('key')
-    .where('key', '=', key)
-    .executeTakeFirst()
-  if (existing) {
-    await walletDb.updateTable('settings').set({ value }).where('key', '=', key).execute()
-    return
-  }
-  await walletDb.insertInto('settings').values({ key, value }).execute()
-}
-
-async function deleteSetting(key: string): Promise<void> {
-  await getDatabase().deleteFrom('settings').where('key', '=', key).execute()
 }
 
 export async function loadEsploraFallbackPreference(
@@ -103,15 +80,17 @@ export async function loadEsploraFallbackPreference(
 ): Promise<EsploraFallbackPreference> {
   if (!isEsploraFallbackNetwork(network)) return { url: null, enabled: false }
   await ensureSchemaAndDataMigrated()
-  const url = await readSetting(fallbackUrlSettingsKey(network))
-  const enabledValue = await readSetting(fallbackEnabledSettingsKey(network))
+  const walletDb = getDatabase()
+  const url = storedSettingValue(await readSetting(walletDb, fallbackUrlSettingsKey(network)))
+  const enabledValue = await readSetting(walletDb, fallbackEnabledSettingsKey(network))
   return { url, enabled: enabledValue === FALLBACK_ENABLED_VALUE }
 }
 
 /**
- * Writes the primary URL, the fallback URL, and the Use fallback flag together.
- * A URL that matches its default is stored by deleting the row. The flag is
- * stored only when it is on.
+ * Writes the primary URL, the fallback URL, and the Use fallback flag in one
+ * transaction. A URL that matches its default is stored by deleting the row.
+ * The flag is stored only when it is on. A failed statement rolls the whole
+ * write back.
  */
 export async function saveEsploraEndpointData(
   input: EsploraEndpointData,
@@ -127,25 +106,33 @@ export async function saveEsploraEndpointData(
 
   await ensureSchemaAndDataMigrated()
   const primaryIsDefault = urlsMatch(primaryUrl, DEFAULT_ESPLORA_URLS[input.network])
-  if (primaryIsDefault) await deleteCustomEsploraUrl(input.network)
-  else await saveCustomEsploraUrl(input.network, primaryUrl)
+  const walletDb = getDatabase()
+  return walletDb.transaction().execute(async (transaction) => {
+    const primaryKey = `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${input.network}`
+    if (primaryIsDefault) await deleteSetting(transaction, primaryKey)
+    else await writeSetting(transaction, primaryKey, primaryUrl)
 
-  if (fallbackNetwork == null) {
-    return { primaryUrl: primaryIsDefault ? null : primaryUrl, fallbackUrl: null, useFallback: false }
-  }
+    if (fallbackNetwork == null) {
+      return {
+        primaryUrl: primaryIsDefault ? null : primaryUrl,
+        fallbackUrl: null,
+        useFallback: false,
+      }
+    }
 
-  const fallbackIsDefault = urlsMatch(fallbackUrl, DEFAULT_ESPLORA_FALLBACK_URLS[fallbackNetwork])
-  const fallbackKey = fallbackUrlSettingsKey(fallbackNetwork)
-  if (fallbackIsDefault) await deleteSetting(fallbackKey)
-  else await writeSetting(fallbackKey, fallbackUrl)
+    const fallbackIsDefault = urlsMatch(fallbackUrl, DEFAULT_ESPLORA_FALLBACK_URLS[fallbackNetwork])
+    const fallbackKey = fallbackUrlSettingsKey(fallbackNetwork)
+    if (fallbackIsDefault) await deleteSetting(transaction, fallbackKey)
+    else await writeSetting(transaction, fallbackKey, fallbackUrl)
 
-  const enabledKey = fallbackEnabledSettingsKey(fallbackNetwork)
-  if (input.useFallback) await writeSetting(enabledKey, FALLBACK_ENABLED_VALUE)
-  else await deleteSetting(enabledKey)
+    const enabledKey = fallbackEnabledSettingsKey(fallbackNetwork)
+    if (input.useFallback) await writeSetting(transaction, enabledKey, FALLBACK_ENABLED_VALUE)
+    else await deleteSetting(transaction, enabledKey)
 
-  return {
-    primaryUrl: primaryIsDefault ? null : primaryUrl,
-    fallbackUrl: fallbackIsDefault ? null : fallbackUrl,
-    useFallback: input.useFallback,
-  }
+    return {
+      primaryUrl: primaryIsDefault ? null : primaryUrl,
+      fallbackUrl: fallbackIsDefault ? null : fallbackUrl,
+      useFallback: input.useFallback,
+    }
+  })
 }

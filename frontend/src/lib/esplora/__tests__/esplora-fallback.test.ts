@@ -65,6 +65,31 @@ describe('runWithOptionalEsploraFallback', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
+  it('calls the fallback when the error text says not found', async () => {
+    preference.enabled = true
+    const run = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Transaction not found in block 400'))
+      .mockResolvedValueOnce('fallback-ok')
+
+    await expect(runWithOptionalEsploraFallback('mainnet', run)).resolves.toBe('fallback-ok')
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not call the fallback when the blockchain error reports HTTP status 400', async () => {
+    preference.enabled = true
+    const run = vi.fn(async () => {
+      throw new Error(
+        'Blockchain error: HttpResponse { status: 400, message: "txn-mempool-conflict" }',
+      )
+    })
+
+    await expect(runWithOptionalEsploraFallback('mainnet', run)).rejects.toThrow(
+      'txn-mempool-conflict',
+    )
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
   it('does not call the fallback for HTTP 400 or HTTP 404', async () => {
     preference.enabled = true
     const run = vi.fn(async () => {
