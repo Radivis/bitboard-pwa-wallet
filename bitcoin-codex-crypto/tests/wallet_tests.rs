@@ -4,8 +4,8 @@ mod common;
 
 use bdk_wallet::chain::BlockId;
 use bdk_wallet::{KeychainKind, Update};
-use bitcoin::BlockHash;
 use bitcoin::hashes::Hash;
+use bitcoin::{BlockHash, Network};
 use bitcoin_codex_crypto::descriptors;
 use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
 use bitcoin_codex_crypto::wallet;
@@ -383,6 +383,50 @@ fn same_descriptors_produce_same_wallet() {
         addr1, addr2,
         "Same descriptors must produce the same first address"
     );
+}
+
+#[test]
+fn load_wallet_rejects_a_testnet3_changeset_for_the_testnet_slot() {
+    let pair = descriptors_for_test(BitcoinNetwork::Testnet, DEFAULT_ADDRESS_TYPE);
+    let mut testnet3_wallet = wallet::create_wallet_with_bdk_network(
+        &pair.external_descriptor,
+        &pair.internal_descriptor,
+        Network::Testnet,
+    )
+    .expect("testnet3 wallet");
+    let changeset = testnet3_wallet.take_staged().expect("initial changeset");
+
+    let error = wallet::load_wallet(
+        &pair.external_descriptor,
+        &pair.internal_descriptor,
+        BitcoinNetwork::Testnet,
+        changeset,
+    )
+    .expect_err("testnet3 chain is discarded");
+
+    let message = error.to_string();
+    assert!(message.contains("Network mismatch"), "{message}");
+    assert!(message.contains("testnet3"), "{message}");
+}
+
+#[test]
+fn load_wallet_keeps_a_testnet4_changeset() {
+    let pair = descriptors_for_test(BitcoinNetwork::Testnet, DEFAULT_ADDRESS_TYPE);
+    let mut testnet4_wallet = wallet::create_wallet(
+        &pair.external_descriptor,
+        &pair.internal_descriptor,
+        BitcoinNetwork::Testnet,
+    )
+    .expect("testnet4 wallet");
+    let changeset = testnet4_wallet.take_staged().expect("initial changeset");
+
+    wallet::load_wallet(
+        &pair.external_descriptor,
+        &pair.internal_descriptor,
+        BitcoinNetwork::Testnet,
+        changeset,
+    )
+    .expect("testnet4 chain still loads");
 }
 
 // --- Error case tests ---

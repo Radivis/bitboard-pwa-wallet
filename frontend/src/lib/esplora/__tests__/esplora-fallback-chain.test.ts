@@ -27,6 +27,9 @@ describe('known fallback bases', () => {
     expect(knownFallbackChainMismatch('https://blockstream.info/api', 'testnet')).toBe(
       'This endpoint is mainnet. This network is testnet4.',
     )
+    expect(knownFallbackChainMismatch('https://mempool.space/testnet/api', 'testnet')).toBe(
+      'This endpoint is testnet3. This network is testnet4.',
+    )
     expect(knownFallbackChainMismatch('https://mutinynet.com/api', 'signet')).toBe(
       'This endpoint is Mutinynet. This network is Signet.',
     )

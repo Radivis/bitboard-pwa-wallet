@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removing a NWC connected Lightning wallet now requires confirmation within a modal
 - Moved password check and re-encryption of wallet secrets after password change to encryption worker
 - On-chain wallets store public descriptors. Signing decrypts the recovery phrase in the crypto worker for that signature only, then removes the keys from the wallet. Existing wallets are converted the next time they are unlocked
+- Removed support for testnet3: Trying to connect to testnet3 in the testnet4 network mode reads as network mismatch error
 
 ### Fixed
 

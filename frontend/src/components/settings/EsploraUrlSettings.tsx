@@ -27,7 +27,8 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { shouldWarnEsploraNotWhitelisted } from '@/lib/esplora/esplora-service-whitelist'
 import {
-  isEsploraFallbackChainRejectionMessage,
+  EsploraEndpointChainRejection,
+  isEsploraEndpointChainNetwork,
   knownFallbackChainMismatch,
 } from '@/lib/esplora/esplora-fallback-chain'
 import {
@@ -85,6 +86,7 @@ export function EsploraUrlSettings() {
   const [fallbackEditUrl, setFallbackEditUrl] = useState(defaultFallbackUrl)
   const [useFallback, setUseFallback] = useState(false)
   const [probeNotice, setProbeNotice] = useState<FallbackChainNotice | null>(null)
+  const [primaryProbeNotice, setPrimaryProbeNotice] = useState<FallbackChainNotice | null>(null)
 
   useEffect(() => {
     setEditUrl(storedCustomUrl ?? defaultUrl)
@@ -98,6 +100,7 @@ export function EsploraUrlSettings() {
 
   useEffect(() => {
     setProbeNotice(null)
+    setPrimaryProbeNotice(null)
   }, [networkMode])
 
   useEffect(() => {
@@ -107,13 +110,36 @@ export function EsploraUrlSettings() {
     })
   }, [fallbackEditUrl])
 
+  useEffect(() => {
+    setPrimaryProbeNotice((current) => {
+      if (current == null || current.url === editUrl.trim()) return current
+      return null
+    })
+  }, [editUrl])
+
   const isCustom = storedCustomUrl != null
   const savedFallbackUrl = storedFallback?.url ?? defaultFallbackUrl
   const trimmedFallbackUrl = fallbackEditUrl.trim()
   const fallbackUrlIsEmpty = fallbackNetwork && trimmedFallbackUrl === ''
+  const trimmedPrimaryUrl = editUrl.trim()
+  const knownPrimaryChainMismatch =
+    isEsploraEndpointChainNetwork(networkMode) && trimmedPrimaryUrl !== ''
+      ? knownFallbackChainMismatch(trimmedPrimaryUrl, networkMode)
+      : null
   const knownChainMismatch =
     fallbackNetwork && trimmedFallbackUrl !== ''
       ? knownFallbackChainMismatch(trimmedFallbackUrl, networkMode)
+      : null
+  const primaryProbeNoticeForDraft =
+    primaryProbeNotice != null && primaryProbeNotice.url === trimmedPrimaryUrl
+      ? primaryProbeNotice
+      : null
+  const primaryChainError =
+    knownPrimaryChainMismatch ??
+    (primaryProbeNoticeForDraft?.tone === 'error' ? primaryProbeNoticeForDraft.message : null)
+  const primaryChainWarning =
+    primaryChainError == null && primaryProbeNoticeForDraft?.tone === 'warning'
+      ? primaryProbeNoticeForDraft.message
       : null
   const probeNoticeForDraft =
     probeNotice != null && probeNotice.url === trimmedFallbackUrl ? probeNotice : null
@@ -163,6 +189,15 @@ export function EsploraUrlSettings() {
         refetchType: 'none',
       })
       notifyWalletDataMayHaveChangedAfterCommit()
+      if (saved.primaryChainWarning != null) {
+        setPrimaryProbeNotice({
+          url: editUrl.trim(),
+          tone: 'warning',
+          message: saved.primaryChainWarning,
+        })
+      } else {
+        setPrimaryProbeNotice(null)
+      }
       if (saved.chainWarning != null) {
         setProbeNotice({
           url: fallbackEditUrl.trim(),
@@ -176,8 +211,14 @@ export function EsploraUrlSettings() {
     },
     onError: (err: unknown) => {
       const message = errorMessage(err) || 'Failed to save endpoint'
-      if (isEsploraFallbackChainRejectionMessage(message)) {
-        setProbeNotice({ url: fallbackEditUrl.trim(), tone: 'error', message })
+      if (err instanceof EsploraEndpointChainRejection) {
+        const notice = {
+          url: err.endpointField === 'primary' ? editUrl.trim() : fallbackEditUrl.trim(),
+          tone: 'error' as const,
+          message,
+        }
+        if (err.endpointField === 'primary') setPrimaryProbeNotice(notice)
+        else setProbeNotice(notice)
         return
       }
       toast.error(message)
@@ -234,7 +275,33 @@ export function EsploraUrlSettings() {
               onChange={(e) => setEditUrl(e.target.value)}
               placeholder={defaultUrl}
               disabled={saveMutation.isPending}
+              aria-invalid={primaryChainError != null || undefined}
+              aria-describedby={
+                primaryChainError != null
+                  ? 'esplora-primary-chain-error'
+                  : primaryChainWarning != null
+                    ? 'esplora-primary-chain-warning'
+                    : undefined
+              }
             />
+            {primaryChainError != null && (
+              <p
+                id="esplora-primary-chain-error"
+                role="alert"
+                className="design-type-regular text-destructive"
+              >
+                {primaryChainError}
+              </p>
+            )}
+            {primaryChainWarning != null && (
+              <p
+                id="esplora-primary-chain-warning"
+                role="status"
+                className="design-type-regular text-amber-800 dark:text-amber-200"
+              >
+                {primaryChainWarning}
+              </p>
+            )}
           </div>
           {fallbackNetwork && (
             <div className="space-y-2 border-t border-border pt-3">
@@ -295,7 +362,11 @@ export function EsploraUrlSettings() {
             <DesignButton
               type="button"
               onClick={() => saveMutation.mutate()}
-              disabled={saveMutation.isPending || fallbackChainError != null}
+              disabled={
+                saveMutation.isPending ||
+                fallbackChainError != null ||
+                primaryChainError != null
+              }
             >
               Save Endpoint Data
             </DesignButton>

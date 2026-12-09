@@ -6,7 +6,7 @@ export const config = {
 
 // Inlined from src/lib/esplora/esplora-service-whitelist.ts
 type EsploraProxyNetwork = 'mainnet' | 'testnet' | 'signet' | 'mutinynet'
-type EsploraProviderId = 'default' | 'blockstream' | 'legacy'
+type EsploraProviderId = 'default' | 'blockstream'
 type ProviderBases = Partial<Record<EsploraProxyNetwork, string>>
 
 const ESPLORA_PROVIDER_BASES: Record<EsploraProviderId, ProviderBases> = {
@@ -21,9 +21,6 @@ const ESPLORA_PROVIDER_BASES: Record<EsploraProviderId, ProviderBases> = {
     testnet: 'https://blockstream.info/testnet4/api',
     signet: 'https://blockstream.info/signet/api',
   },
-  legacy: {
-    testnet: 'https://blockstream.info/testnet/api',
-  },
 }
 
 function isEsploraProxyNetwork(mode: string): mode is EsploraProxyNetwork {
@@ -36,7 +33,7 @@ function isEsploraProxyNetwork(mode: string): mode is EsploraProxyNetwork {
 }
 
 function isKnownEsploraProviderId(id: string): id is EsploraProviderId {
-  return id === 'default' || id === 'blockstream' || id === 'legacy'
+  return id === 'default' || id === 'blockstream'
 }
 
 function getUpstreamBaseForEsploraProxy(

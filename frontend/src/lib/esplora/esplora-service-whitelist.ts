@@ -1,7 +1,7 @@
 /** Networks that use the same-origin Esplora proxy on hosted builds. */
 export type EsploraProxyNetwork = 'mainnet' | 'testnet' | 'signet' | 'mutinynet'
 
-export type EsploraProviderId = 'default' | 'blockstream' | 'legacy'
+export type EsploraProviderId = 'default' | 'blockstream'
 
 type ProviderBases = Partial<Record<EsploraProxyNetwork, string>>
 
@@ -17,18 +17,11 @@ export const ESPLORA_PROVIDER_BASES: Record<EsploraProviderId, ProviderBases> = 
     signet: 'https://mempool.space/signet/api',
     mutinynet: 'https://mutinynet.com/api',
   },
-  /** Public Blockstream Esplora mirrors. Testnet here is testnet4, not legacy testnet3. */
+  /** Public Blockstream Esplora mirrors. Testnet here is testnet4. */
   blockstream: {
     mainnet: 'https://blockstream.info/api',
     testnet: 'https://blockstream.info/testnet4/api',
     signet: 'https://blockstream.info/signet/api',
-  },
-  /**
-   * Bitcoin testnet **3** (not testnet4). Public Signet is the default provider,
-   * so this row does not repeat that URL.
-   */
-  legacy: {
-    testnet: 'https://blockstream.info/testnet/api',
   },
 }
 
@@ -87,7 +80,7 @@ export function customEsploraMatchesWhitelistedBase(
   const normalizedUser = normalizeEsploraBaseUrl(customUrl)
   if (normalizedUser == null) return null
 
-  const providerOrder: EsploraProviderId[] = ['blockstream', 'legacy', 'default']
+  const providerOrder: EsploraProviderId[] = ['blockstream', 'default']
   for (const providerId of providerOrder) {
     const base = ESPLORA_PROVIDER_BASES[providerId][networkMode]
     if (base == null) continue
@@ -130,7 +123,7 @@ export function getUpstreamBaseForEsploraProxy(
 }
 
 export function isKnownEsploraProviderId(id: string): id is EsploraProviderId {
-  return id === 'default' || id === 'blockstream' || id === 'legacy'
+  return id === 'default' || id === 'blockstream'
 }
 
 export type EsploraViteProxyEntry = {

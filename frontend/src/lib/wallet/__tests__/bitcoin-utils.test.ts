@@ -120,9 +120,12 @@ describe('getEsploraUrl', () => {
     )
   })
 
-  it('maps legacy testnet3 base to legacy proxy', () => {
+  it('ignores a stored testnet3 base and uses the testnet4 default', () => {
     expect(getEsploraUrl('testnet', 'https://blockstream.info/testnet/api')).toBe(
-      `${window.location.origin}/api/esplora/legacy/testnet`,
+      `${window.location.origin}/api/esplora/default/testnet`,
+    )
+    expect(getEsploraUrl('testnet', 'https://mempool.space/testnet/api')).toBe(
+      `${window.location.origin}/api/esplora/default/testnet`,
     )
   })
 
@@ -148,7 +151,7 @@ describe('validateEsploraUrl', () => {
 
   it('accepts valid https URL for testnet', () => {
     expect(() =>
-      validateEsploraUrl('https://mempool.space/testnet/api', 'testnet'),
+      validateEsploraUrl('https://mempool.space/testnet4/api', 'testnet'),
     ).not.toThrow()
   })
 

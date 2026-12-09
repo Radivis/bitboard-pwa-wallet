@@ -106,6 +106,21 @@ describe('EsploraUrlSettings fallback', () => {
     expect(settings.has('custom_esplora_url_mainnet')).toBe(false)
   })
 
+  it('shows a testnet3 primary under the endpoint field and does not save', async () => {
+    useWalletStore.setState({ networkMode: 'testnet', loadedDescriptorWallet: null })
+    const user = userEvent.setup()
+    renderWithProviders(<EsploraUrlSettings />)
+
+    const primary = await screen.findByLabelText('Endpoint URL')
+    await replaceInput(user, primary, 'https://blockstream.info/testnet/api')
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This endpoint is testnet3. This network is testnet4.',
+    )
+    expect(screen.getByRole('button', { name: 'Save Endpoint Data' })).toBeDisabled()
+    expect(settings.size).toBe(0)
+  })
+
   it('shows a known chain mismatch under the fallback field and does not save', async () => {
     useWalletStore.setState({ networkMode: 'testnet', loadedDescriptorWallet: null })
     const user = userEvent.setup()

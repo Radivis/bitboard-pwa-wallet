@@ -126,7 +126,7 @@ describe('saveEsploraEndpointData', () => {
     await expect(
       saveEsploraEndpointData({
         network: 'testnet',
-        primaryUrl: 'https://new.example/api',
+        primaryUrl: DEFAULT_ESPLORA_URLS.testnet,
         fallbackUrl: 'https://blockstream.info/testnet/api',
         useFallback: false,
       }),
@@ -136,16 +136,19 @@ describe('saveEsploraEndpointData', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('still saves testnet3 as the primary URL', async () => {
-    await saveEsploraEndpointData({
-      network: 'testnet',
-      primaryUrl: 'https://blockstream.info/testnet/api',
-      fallbackUrl: 'https://blockstream.info/testnet4/api',
-      useFallback: false,
-    })
+  it('rejects a testnet3 primary URL before writing', async () => {
+    settings.set('custom_esplora_url_testnet', 'https://old.example/api')
 
-    expect(settings.get('custom_esplora_url_testnet')).toBe('https://blockstream.info/testnet/api')
-    expect(settings.has('esplora_fallback_url_testnet')).toBe(false)
+    await expect(
+      saveEsploraEndpointData({
+        network: 'testnet',
+        primaryUrl: 'https://blockstream.info/testnet/api',
+        fallbackUrl: 'https://blockstream.info/testnet4/api',
+        useFallback: false,
+      }),
+    ).rejects.toThrow('This endpoint is testnet3. This network is testnet4.')
+
+    expect(settings.get('custom_esplora_url_testnet')).toBe('https://old.example/api')
   })
 
   it('saves an unreachable custom fallback and reports that the chain was not verified', async () => {
@@ -201,7 +204,7 @@ describe('saveEsploraEndpointData', () => {
     await expect(
       saveEsploraEndpointData({
         network: 'mainnet',
-        primaryUrl: 'https://new.example/api',
+        primaryUrl: DEFAULT_ESPLORA_URLS.mainnet,
         fallbackUrl: 'https://esplora.example/api',
         useFallback: true,
       }),
@@ -226,7 +229,7 @@ describe('saveEsploraEndpointData', () => {
     await expect(
       saveEsploraEndpointData({
         network: 'signet',
-        primaryUrl: 'https://new.example/api',
+        primaryUrl: DEFAULT_ESPLORA_URLS.signet,
         fallbackUrl: 'https://esplora.example/api',
         useFallback: true,
       }),

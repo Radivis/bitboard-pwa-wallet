@@ -61,13 +61,13 @@ describe('customEsploraMatchesWhitelistedBase', () => {
     ).toEqual({ providerId: 'blockstream' })
   })
 
-  it('matches legacy testnet3 (Blockstream testnet API)', () => {
+  it('does not proxy testnet3 Blockstream', () => {
     expect(
       customEsploraMatchesWhitelistedBase(
         'https://blockstream.info/testnet/api',
         'testnet',
       ),
-    ).toEqual({ providerId: 'legacy' })
+    ).toBeNull()
   })
 
   it('matches default public signet (mempool signet)', () => {
@@ -115,10 +115,8 @@ describe('getUpstreamBaseForEsploraProxy', () => {
     )
   })
 
-  it('resolves legacy testnet and has no legacy signet row', () => {
-    expect(getUpstreamBaseForEsploraProxy('legacy', 'testnet')).toBe(
-      ESPLORA_PROVIDER_BASES.legacy.testnet,
-    )
+  it('does not resolve a legacy provider', () => {
+    expect(getUpstreamBaseForEsploraProxy('legacy', 'testnet')).toBeNull()
     expect(getUpstreamBaseForEsploraProxy('legacy', 'signet')).toBeNull()
   })
 })
@@ -127,7 +125,7 @@ describe('isKnownEsploraProviderId', () => {
   it('accepts configured ids only', () => {
     expect(isKnownEsploraProviderId('default')).toBe(true)
     expect(isKnownEsploraProviderId('blockstream')).toBe(true)
-    expect(isKnownEsploraProviderId('legacy')).toBe(true)
+    expect(isKnownEsploraProviderId('legacy')).toBe(false)
     expect(isKnownEsploraProviderId('other')).toBe(false)
   })
 })

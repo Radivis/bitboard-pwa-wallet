@@ -2,15 +2,27 @@ import {
   ESPLORA_PROVIDER_BASES,
   ESPLORA_PROVIDER_IDS,
   normalizeEsploraBaseUrl,
-  type EsploraProviderId,
   type EsploraProxyNetwork,
 } from '@/lib/esplora/esplora-service-whitelist'
 import { SIGNET_MUTINYNET_HEIGHT_BOUNDARY } from '@/lib/wallet/signet-mutinynet-chain-classifier'
+import type { NetworkMode } from '@/stores/walletStore'
 
 /** Chains a public Esplora base or a genesis hash can be pinned to. */
 export type KnownEsploraChain = 'mainnet' | 'testnet4' | 'testnet3' | 'signet' | 'mutinynet'
 
 export type EsploraFallbackChainNetwork = 'mainnet' | 'testnet' | 'signet'
+
+/** Networks whose Esplora URL can be pinned to a known chain. */
+export type EsploraEndpointChainNetwork = EsploraFallbackChainNetwork | 'mutinynet'
+
+/**
+ * Public testnet3 bases. They are not proxied. Settings and URL resolution
+ * recognize them so a saved testnet3 URL is rejected instead of contacted.
+ */
+const TESTNET3_ESPLORA_BASES = [
+  'https://blockstream.info/testnet/api',
+  'https://mempool.space/testnet/api',
+] as const
 
 /**
  * Display-hex genesis hashes. Mainnet, testnet4, and signet match
@@ -62,25 +74,44 @@ function knownChainByNormalizedBase(): Map<string, KnownEsploraChain> {
       if (baseUrl == null) continue
       const normalized = normalizeEsploraBaseUrl(baseUrl)
       if (normalized == null) continue
-      chains.set(normalized, chainForAllowlistedBase(providerId, network))
+      chains.set(normalized, chainForAllowlistedBase(network))
     }
+  }
+  for (const testnet3Base of TESTNET3_ESPLORA_BASES) {
+    const normalized = normalizeEsploraBaseUrl(testnet3Base)
+    if (normalized != null) chains.set(normalized, 'testnet3')
   }
   return chains
 }
 
-/** `legacy` testnet is testnet3. The app's `testnet` network is testnet4. */
-function chainForAllowlistedBase(
-  providerId: EsploraProviderId,
-  network: EsploraProxyNetwork,
-): KnownEsploraChain {
-  if (providerId === 'legacy') return 'testnet3'
+/** The app's `testnet` network is testnet4. */
+function chainForAllowlistedBase(network: EsploraProxyNetwork): KnownEsploraChain {
   if (network === 'testnet') return 'testnet4'
   return network
 }
 
-function expectedChain(network: EsploraFallbackChainNetwork): KnownEsploraChain {
+export function isEsploraEndpointChainNetwork(
+  network: NetworkMode,
+): network is EsploraEndpointChainNetwork {
+  return (
+    network === 'mainnet' ||
+    network === 'testnet' ||
+    network === 'signet' ||
+    network === 'mutinynet'
+  )
+}
+
+function expectedChain(network: EsploraEndpointChainNetwork): KnownEsploraChain {
   if (network === 'testnet') return 'testnet4'
   return network
+}
+
+/** True when the URL is unknown or its known chain is the one this network uses. */
+export function knownEsploraBaseServesNetwork(url: string, network: NetworkMode): boolean {
+  const known = knownEsploraChainForBaseUrl(url)
+  if (known == null) return true
+  if (!isEsploraEndpointChainNetwork(network)) return false
+  return known === expectedChain(network)
 }
 
 export function knownEsploraChainForBaseUrl(url: string): KnownEsploraChain | null {
@@ -92,7 +123,7 @@ export function knownEsploraChainForBaseUrl(url: string): KnownEsploraChain | nu
 /** Message when a known public base is a different chain than the fallback network. */
 export function knownFallbackChainMismatch(
   url: string,
-  network: EsploraFallbackChainNetwork,
+  network: EsploraEndpointChainNetwork,
 ): string | null {
   const known = knownEsploraChainForBaseUrl(url)
   if (known == null) return null
@@ -108,6 +139,17 @@ export function isEsploraFallbackChainRejectionMessage(message: string): boolean
   )
 }
 
+/** Thrown before a settings write when a primary or fallback URL is the wrong chain. */
+export class EsploraEndpointChainRejection extends Error {
+  readonly endpointField: 'primary' | 'fallback'
+
+  constructor(endpointField: 'primary' | 'fallback', message: string) {
+    super(message)
+    this.name = 'EsploraEndpointChainRejection'
+    this.endpointField = endpointField
+  }
+}
+
 /**
  * Known bases are compared locally. An unknown URL is asked for its genesis hash,
  * then the Signet/Mutinynet tip boundary when that genesis is the signet genesis.
@@ -116,7 +158,7 @@ export function isEsploraFallbackChainRejectionMessage(message: string): boolean
  */
 export async function inspectEsploraFallbackChain(
   url: string,
-  network: EsploraFallbackChainNetwork,
+  network: EsploraEndpointChainNetwork,
 ): Promise<EsploraFallbackChainInspection> {
   const knownMismatch = knownFallbackChainMismatch(url, network)
   if (knownMismatch != null) return { action: 'reject', message: knownMismatch }
@@ -152,7 +194,7 @@ type ProbedEsploraChain =
 
 /** Signet and Mutinynet share a genesis. Other networks can reject that family without a tip. */
 function signetFamilyInspection(
-  network: EsploraFallbackChainNetwork,
+  network: EsploraEndpointChainNetwork,
   signetWarning: string,
 ): EsploraFallbackChainInspection {
   if (network === 'signet') return { action: 'save-with-warning', message: signetWarning }

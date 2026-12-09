@@ -260,7 +260,9 @@ pub fn create_wallet_without_activating(
 /// (ignoring `changeset_json`) so the next sync uses the correct chain genesis. The UI
 /// uses this only as a **fallback** after a normal load fails (network/genesis mismatch or
 /// unloadable changeset), not for every testnet load — otherwise switching networks would
-/// discard persisted tx state. For that fallback on testnet, BDK's Testnet4 matches
+/// discard persisted tx state. A changeset that only loads as testnet3 fails with
+/// `Network mismatch`, so this fallback replaces it with an empty testnet4 chain.
+/// For that fallback on testnet, BDK's Testnet4 matches
 /// default Esplora. BDK's load returns None for an empty changeset, so we use create +
 /// take_staged instead of load.
 #[wasm_bindgen]
