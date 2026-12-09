@@ -6,7 +6,7 @@ export const config = {
 
 // Inlined from src/lib/esplora/esplora-service-whitelist.ts
 type EsploraProxyNetwork = 'mainnet' | 'testnet' | 'signet' | 'mutinynet'
-type EsploraProviderId = 'default' | 'blockstream' | 'legacy'
+type EsploraProviderId = 'default' | 'blockstream'
 type ProviderBases = Partial<Record<EsploraProxyNetwork, string>>
 
 const ESPLORA_PROVIDER_BASES: Record<EsploraProviderId, ProviderBases> = {
@@ -21,9 +21,6 @@ const ESPLORA_PROVIDER_BASES: Record<EsploraProviderId, ProviderBases> = {
     testnet: 'https://blockstream.info/testnet4/api',
     signet: 'https://blockstream.info/signet/api',
   },
-  legacy: {
-    testnet: 'https://blockstream.info/testnet/api',
-  },
 }
 
 function isEsploraProxyNetwork(mode: string): mode is EsploraProxyNetwork {
@@ -36,7 +33,7 @@ function isEsploraProxyNetwork(mode: string): mode is EsploraProxyNetwork {
 }
 
 function isKnownEsploraProviderId(id: string): id is EsploraProviderId {
-  return id === 'default' || id === 'blockstream' || id === 'legacy'
+  return id === 'default' || id === 'blockstream'
 }
 
 function getUpstreamBaseForEsploraProxy(
@@ -76,59 +73,10 @@ function isProxiedUrlPathWithinAllowlistedBase(
   return resPath.startsWith(`${basePath}/`)
 }
 
-// Constants
 // Stay below Vercel Hobby's ~10s function cap so the proxy fails fast (502) instead of
 // FUNCTION_INVOCATION_TIMEOUT (504). WASM retries transient failures at higher layers.
 const UPSTREAM_TIMEOUT_MS = 9_000
-const PRIMARY_ATTEMPT_MS = 2_000
-/** Leaves room for the 2s probe under Vercel's function cap. */
-const FALLBACK_AFTER_PROBE_MS = 7_000
-const UNREACHABLE_COOLDOWN_MS = 60_000
 const MAX_POST_BODY_BYTES = 512_000
-
-const skipPreferredHostUntilMs = new Map<string, number>()
-const preferredHostHasAnswered = new Set<string>()
-
-function esploraFallbackBase(providerId: string, network: string): string | null {
-  if (providerId !== 'default') return null
-  if (network !== 'mainnet' && network !== 'testnet' && network !== 'signet') return null
-  return ESPLORA_PROVIDER_BASES.blockstream[network] ?? null
-}
-
-// Inlined from src/lib/esplora/esplora-service-whitelist.ts
-// (`isEsploraUpstreamFailoverStatus`, `decideEsploraMirrorResponse`).
-// Vercel functions cannot import `src/`. Keep this copy in sync.
-const ESPLORA_UPSTREAM_FAILOVER_STATUSES = new Set([502, 503, 504])
-const ESPLORA_RATE_LIMIT_STATUS = 429
-
-function isEsploraUpstreamFailoverStatus(status: number): boolean {
-  return ESPLORA_UPSTREAM_FAILOVER_STATUSES.has(status)
-}
-
-function decideEsploraMirrorResponse(
-  preferredStatus: number | null,
-  fallbackStatus: number,
-): { useFallbackResponse: boolean; markPreferredHostDown: boolean } {
-  const fallbackIsRateLimited = fallbackStatus === ESPLORA_RATE_LIMIT_STATUS
-  if (preferredStatus == null) {
-    return {
-      useFallbackResponse: true,
-      markPreferredHostDown: !fallbackIsRateLimited,
-    }
-  }
-  if (!isEsploraUpstreamFailoverStatus(preferredStatus)) {
-    return { useFallbackResponse: false, markPreferredHostDown: false }
-  }
-  if (fallbackIsRateLimited) {
-    return { useFallbackResponse: false, markPreferredHostDown: false }
-  }
-  return { useFallbackResponse: true, markPreferredHostDown: true }
-}
-
-function rememberPreferredHostFailure(preferredBase: string): void {
-  preferredHostHasAnswered.delete(preferredBase)
-  skipPreferredHostUntilMs.set(preferredBase, Date.now() + UNREACHABLE_COOLDOWN_MS)
-}
 
 // CORS headers for browser requests
 function setCorsHeaders(res: VercelResponse): void {
@@ -211,19 +159,6 @@ export default async function handler(
     res.status(400).send('Bad path')
     return
   }
-  const fallbackBase = esploraFallbackBase(providerId, network)
-  const fallbackTrim = fallbackBase?.replace(/\/$/, '') ?? null
-  const fallbackUrl =
-    fallbackTrim == null ? null : `${fallbackTrim}${pathSuffix}${url.search}`
-  if (
-    fallbackUrl != null &&
-    fallbackTrim != null &&
-    !isProxiedUrlPathWithinAllowlistedBase(fallbackUrl, fallbackTrim)
-  ) {
-    res.status(400).send('Bad path')
-    return
-  }
-
   const forwardHeaders: Record<string, string> = {}
   const accept = req.headers['accept']
   if (accept && typeof accept === 'string') forwardHeaders['accept'] = accept
@@ -249,48 +184,14 @@ export default async function handler(
   }
 
   let upstream: Response
-  const preferredOnCooldown =
-    fallbackUrl != null && (skipPreferredHostUntilMs.get(baseTrim) ?? 0) > Date.now()
-  const attemptUpstream = (targetUrl: string, timeoutMs: number) =>
-    fetch(targetUrl, { ...init, signal: AbortSignal.timeout(timeoutMs) })
-
   try {
-    if (preferredOnCooldown && fallbackUrl != null) {
-      upstream = await attemptUpstream(fallbackUrl, UPSTREAM_TIMEOUT_MS)
-    } else {
-      upstream = await attemptUpstream(
-        upstreamUrl,
-        fallbackUrl == null || preferredHostHasAnswered.has(baseTrim)
-          ? UPSTREAM_TIMEOUT_MS
-          : PRIMARY_ATTEMPT_MS,
-      )
-      if (fallbackUrl != null && isEsploraUpstreamFailoverStatus(upstream.status)) {
-        const preferred = upstream
-        const fallback = await attemptUpstream(fallbackUrl, FALLBACK_AFTER_PROBE_MS)
-        const decision = decideEsploraMirrorResponse(preferred.status, fallback.status)
-        if (decision.markPreferredHostDown) {
-          rememberPreferredHostFailure(baseTrim)
-        }
-        upstream = decision.useFallbackResponse ? fallback : preferred
-      } else {
-        preferredHostHasAnswered.add(baseTrim)
-      }
-    }
+    upstream = await fetch(upstreamUrl, {
+      ...init,
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    })
   } catch {
-    if (fallbackUrl == null) {
-      res.status(502).send('Upstream unreachable')
-      return
-    }
-    try {
-      upstream = await attemptUpstream(fallbackUrl, FALLBACK_AFTER_PROBE_MS)
-      const decision = decideEsploraMirrorResponse(null, upstream.status)
-      if (decision.markPreferredHostDown) {
-        rememberPreferredHostFailure(baseTrim)
-      }
-    } catch {
-      res.status(502).send('Upstream unreachable')
-      return
-    }
+    res.status(502).send('Upstream unreachable')
+    return
   }
 
   const outHeaders: Record<string, string> = {}

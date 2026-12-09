@@ -73,7 +73,7 @@ test.describe('Settings Page', () => {
     await expect(urlInput).toBeVisible()
 
     await expect(
-      page.getByRole('button', { name: 'Save Endpoint' }),
+      page.getByRole('button', { name: 'Save Endpoint Data' }),
     ).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Reset to default' }),
@@ -82,7 +82,7 @@ test.describe('Settings Page', () => {
     await urlInput.fill('http://custom-esplora:3002')
     await expect(urlInput).toHaveValue('http://custom-esplora:3002')
 
-    await page.getByRole('button', { name: 'Save Endpoint' }).click()
+    await page.getByRole('button', { name: 'Save Endpoint Data' }).click()
 
     // Persisted custom URL (TanStack Query refetch) enables reset; more reliable than toast or badge timing.
     await expect(page.getByRole('button', { name: 'Reset to default' })).toBeEnabled({

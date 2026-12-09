@@ -120,9 +120,30 @@ describe('getEsploraUrl', () => {
     )
   })
 
-  it('maps legacy testnet3 base to legacy proxy', () => {
+  it('ignores a stored testnet3 base and uses the testnet4 default', () => {
     expect(getEsploraUrl('testnet', 'https://blockstream.info/testnet/api')).toBe(
-      `${window.location.origin}/api/esplora/legacy/testnet`,
+      `${window.location.origin}/api/esplora/default/testnet`,
+    )
+    expect(getEsploraUrl('testnet', 'https://mempool.space/testnet/api')).toBe(
+      `${window.location.origin}/api/esplora/default/testnet`,
+    )
+  })
+
+  it('ignores a stored testnet3 base on signet and uses the signet default', () => {
+    expect(getEsploraUrl('signet', 'https://blockstream.info/testnet/api')).toBe(
+      `${window.location.origin}/api/esplora/default/signet`,
+    )
+  })
+
+  it('keeps a saved Mutinynet URL while the wallet is on Signet', () => {
+    expect(getEsploraUrl('signet', 'https://mutinynet.com/api')).toBe(
+      'https://mutinynet.com/api',
+    )
+  })
+
+  it('keeps a saved Signet URL while the wallet is on Mutinynet', () => {
+    expect(getEsploraUrl('mutinynet', 'https://mempool.space/signet/api')).toBe(
+      'https://mempool.space/signet/api',
     )
   })
 
@@ -148,7 +169,7 @@ describe('validateEsploraUrl', () => {
 
   it('accepts valid https URL for testnet', () => {
     expect(() =>
-      validateEsploraUrl('https://mempool.space/testnet/api', 'testnet'),
+      validateEsploraUrl('https://mempool.space/testnet4/api', 'testnet'),
     ).not.toThrow()
   })
 

@@ -85,10 +85,10 @@ pub mod r#async;
 pub mod blocking;
 
 pub use api::*;
-#[cfg(feature = "blocking")]
-pub use blocking::BlockingClient;
 #[cfg(feature = "async")]
 pub use r#async::AsyncClient;
+#[cfg(feature = "blocking")]
+pub use blocking::BlockingClient;
 
 /// Response status codes for which the request may be retried.
 ///
@@ -253,6 +253,33 @@ impl fmt::Display for Error {
     }
 }
 
+/// True when a `sendrawtransaction` body means this exact transaction is already
+/// in the mempool or already in a block.
+///
+/// The match is the reject text (`txn-already-in-mempool`, `txn-already-known`,
+/// already in a block) or RPC `-27` (`RPC_VERIFY_ALREADY_IN_UTXO_SET`).
+/// RPC `-25` (`RPC_VERIFY_ERROR`, including a maxfeerate rejection) and a
+/// mempool conflict (`-26`, `txn-mempool-conflict`) stay unmatched: `-25` is a
+/// general verify failure, and current `sendrawtransaction` returns the txid
+/// when the exact transaction is already in the mempool.
+pub fn is_already_relayed_broadcast_message(message: &str) -> bool {
+    let lowered = message.to_ascii_lowercase();
+    lowered.contains("already in mempool")
+        || lowered.contains("txn-already-in-mempool")
+        || lowered.contains("txn-already-known")
+        || lowered.contains("already known")
+        || lowered.contains("already in block")
+        || message_has_rpc_code(&lowered, "-27")
+}
+
+fn message_has_rpc_code(lowered: &str, rpc_code: &str) -> bool {
+    let compact = format!("code\":{rpc_code}");
+    let spaced = format!("code\": {rpc_code}");
+    lowered.contains(&compact)
+        || lowered.contains(&spaced)
+        || (lowered.contains("sendrawtransaction") && lowered.contains(rpc_code))
+}
+
 macro_rules! impl_error {
     ( $from:ty, $to:ident ) => {
         impl_error!($from, $to, Error);
@@ -279,14 +306,14 @@ impl_error!(bitcoin::hex::HexToBytesError, HexToBytes, Error);
 #[cfg(test)]
 mod test {
     use super::*;
-    use electrsd::{corepc_node, ElectrsD};
+    use electrsd::{ElectrsD, corepc_node};
     use lazy_static::lazy_static;
     use std::env;
     use std::str::FromStr;
     use tokio::sync::Mutex;
     #[cfg(all(feature = "blocking", feature = "async"))]
     use {
-        bitcoin::{hashes::Hash, Amount},
+        bitcoin::{Amount, hashes::Hash},
         corepc_node::AddressType,
         electrsd::electrum_client::ElectrumApi,
         std::time::Duration,

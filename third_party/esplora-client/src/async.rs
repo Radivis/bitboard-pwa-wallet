@@ -21,20 +21,20 @@ static GET_HEIGHT_CACHE_BUSTER: AtomicU64 = AtomicU64::new(1);
 
 use bitcoin::block::Header as BlockHeader;
 use bitcoin::consensus::encode::serialize_hex;
-use bitcoin::consensus::{deserialize, serialize, Decodable};
-use bitcoin::hashes::{sha256, Hash};
+use bitcoin::consensus::{Decodable, deserialize, serialize};
+use bitcoin::hashes::{Hash, sha256};
 use bitcoin::hex::{DisplayHex, FromHex};
 use bitcoin::{Address, Block, BlockHash, MerkleBlock, Script, Transaction, Txid};
 
 #[allow(unused_imports)]
 use log::{debug, error, info, trace};
 
-use reqwest::{header, Body, Client, Response};
+use reqwest::{Body, Client, Response, header};
 
 use crate::{
-    AddressStats, BlockInfo, BlockStatus, BlockSummary, Builder, Error, MempoolRecentTx,
-    MempoolStats, MerkleProof, OutputStatus, ScriptHashStats, SubmitPackageResult, Tx, TxStatus,
-    Utxo, BASE_BACKOFF_MILLIS, RETRYABLE_ERROR_CODES,
+    AddressStats, BASE_BACKOFF_MILLIS, BlockInfo, BlockStatus, BlockSummary, Builder, Error,
+    MempoolRecentTx, MempoolStats, MerkleProof, OutputStatus, RETRYABLE_ERROR_CODES,
+    ScriptHashStats, SubmitPackageResult, Tx, TxStatus, Utxo,
 };
 
 /// An async client for interacting with an Esplora API server.

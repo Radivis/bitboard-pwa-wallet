@@ -64,6 +64,11 @@ export const article: LibraryArticle = {
             requests. Settings shows a warning for this case.
           </li>
           <li>
+            <strong>Use fallback</strong> (mainnet, testnet, and signet) is off until you save it on.
+            Blockstream receives queries only after the primary endpoint fails, and only when that
+            checkbox is on.
+          </li>
+          <li>
             <strong>Regtest and Labnet:</strong> Esplora traffic stays local (for example{' '}
             <code>localhost</code>) or on your own regtest setup — not through the public proxy.
           </li>

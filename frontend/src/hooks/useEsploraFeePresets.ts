@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { getEsploraUrl } from '@/lib/wallet/bitcoin-utils'
 import {
   fetchFeeEstimates,
   NON_ESPLORA_FEE_PRESET_RATES_SAT_PER_VB,
   pickPresetRatesFromEsploraOrFallback,
   type SendFeePresetLabel,
 } from '@/lib/esplora/esplora-fee-estimates'
+import { runWithOptionalEsploraFallback } from '@/lib/esplora/esplora-fallback'
 import { errorMessage } from '@/lib/shared/utils'
 import type { NetworkMode } from '@/stores/walletStore'
-import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
 import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
 
 /** React Query stable key fragment (custom Esplora URL is resolved inside the fetcher). */
@@ -23,19 +22,16 @@ export async function presetRatesForNetwork(
   if (networkMode === 'lab') {
     return { ...pickPresetRatesFromEsploraOrFallback(null) }
   }
-  const customUrl = await loadCustomEsploraUrl(networkMode)
-  const esploraUrl = getEsploraUrl(networkMode, customUrl)
-  if (!esploraUrl) {
-    return { ...pickPresetRatesFromEsploraOrFallback(null) }
-  }
   try {
-    const estimates = await fetchFeeEstimates(esploraUrl)
+    const estimates = await runWithOptionalEsploraFallback(networkMode, (esploraUrl) =>
+      fetchFeeEstimates(esploraUrl),
+    )
     return pickPresetRatesFromEsploraOrFallback(estimates)
   } catch (err) {
     if (import.meta.env.DEV) {
       console.debug(
         '[esplora-fee-presets] Fee estimates request failed; using static fallback rates.',
-        { networkMode, esploraBaseUrl: esploraUrl, error: errorMessage(err) },
+        { networkMode, error: errorMessage(err) },
       )
     }
     return { ...pickPresetRatesFromEsploraOrFallback(null) }

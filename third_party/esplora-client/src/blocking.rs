@@ -26,15 +26,15 @@ use log::{debug, error, info, trace};
 use minreq::{Proxy, Request, Response};
 
 use bitcoin::block::Header as BlockHeader;
-use bitcoin::consensus::{deserialize, serialize, Decodable};
-use bitcoin::hashes::{sha256, Hash};
+use bitcoin::consensus::{Decodable, deserialize, serialize};
+use bitcoin::hashes::{Hash, sha256};
 use bitcoin::hex::{DisplayHex, FromHex};
 use bitcoin::{Address, Block, BlockHash, MerkleBlock, Script, Transaction, Txid};
 
 use crate::{
-    AddressStats, BlockInfo, BlockStatus, BlockSummary, Builder, Error, MempoolRecentTx,
-    MempoolStats, MerkleProof, OutputStatus, ScriptHashStats, SubmitPackageResult, Tx, TxStatus,
-    Utxo, BASE_BACKOFF_MILLIS, RETRYABLE_ERROR_CODES,
+    AddressStats, BASE_BACKOFF_MILLIS, BlockInfo, BlockStatus, BlockSummary, Builder, Error,
+    MempoolRecentTx, MempoolStats, MerkleProof, OutputStatus, RETRYABLE_ERROR_CODES,
+    ScriptHashStats, SubmitPackageResult, Tx, TxStatus, Utxo,
 };
 
 /// A blocking client for interacting with an Esplora API server.

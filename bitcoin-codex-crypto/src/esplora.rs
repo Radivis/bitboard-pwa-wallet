@@ -96,7 +96,20 @@ impl BlockchainClient for EsploraClient {
     }
 
     async fn broadcast(&self, tx: &Transaction) -> Result<Txid, CryptoError> {
-        self.async_client.broadcast(tx).await?;
-        Ok(tx.compute_txid())
+        match self.async_client.broadcast(tx).await {
+            Ok(()) => Ok(tx.compute_txid()),
+            Err(error) if broadcast_was_already_relayed(&error) => Ok(tx.compute_txid()),
+            Err(error) => Err(error.into()),
+        }
+    }
+}
+
+/// The node already has this exact transaction. The txid is computed locally.
+fn broadcast_was_already_relayed(error: &bdk_esplora::esplora_client::Error) -> bool {
+    match error {
+        bdk_esplora::esplora_client::Error::HttpResponse { message, .. } => {
+            bdk_esplora::esplora_client::is_already_relayed_broadcast_message(message)
+        }
+        _ => false,
     }
 }

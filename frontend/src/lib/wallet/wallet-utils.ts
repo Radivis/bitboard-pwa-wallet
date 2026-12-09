@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 
 import { getDatabase, ensureSchemaAndDataMigrated } from '@/db/database'
+import { deleteSetting, writeSetting } from '@/db/settings-rows'
 import type { NetworkMode } from '@/stores/walletStore'
 import { useWalletStore } from '@/stores/walletStore'
 import { useCryptoStore } from '@/stores/cryptoStore'
@@ -32,7 +33,9 @@ import {
 import { startArkadeLoadAfterUnlock } from '@/lib/wallet/lifecycle/rail-load-starters'
 import { startBarkLoadAfterUnlock } from '@/lib/bark/bark-session-service'
 import type { OnchainSyncThenSaveParams } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-types'
+import { readSettingForgettingTestnet3Base } from '@/lib/esplora/esplora-fallback-settings'
 import { CUSTOM_ESPLORA_URL_KEY_PREFIX } from '@/lib/wallet/historical-signet-onchain-chain'
+import { ONCHAIN_SCAN_CANCELLED_MESSAGE } from '@/lib/wallet/onchain-scan-cancelled'
 
 async function orchestrateOnchainSyncThenSaveFromWalletUtils(
   params: OnchainSyncThenSaveParams,
@@ -87,58 +90,34 @@ export function getWalletInitials(name: string): string {
     .slice(0, 2)
 }
 
+function customEsploraUrlSettingsKey(network: NetworkMode): string {
+  return `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`
+}
+
 export async function saveCustomEsploraUrl(
   network: NetworkMode,
   url: string,
 ): Promise<void> {
   validateEsploraUrl(url, network)
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  const settingsKey = `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`
-
-  const existing = await walletDb
-    .selectFrom('settings')
-    .select('key')
-    .where('key', '=', settingsKey)
-    .executeTakeFirst()
-
-  if (existing) {
-    await walletDb
-      .updateTable('settings')
-      .set({ value: url })
-      .where('key', '=', settingsKey)
-      .execute()
-  } else {
-    await walletDb
-      .insertInto('settings')
-      .values({ key: settingsKey, value: url })
-      .execute()
-  }
+  await writeSetting(getDatabase(), customEsploraUrlSettingsKey(network), url)
 }
 
 export async function deleteCustomEsploraUrl(
   network: NetworkMode,
 ): Promise<void> {
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  await walletDb
-    .deleteFrom('settings')
-    .where('key', '=', `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`)
-    .execute()
+  await deleteSetting(getDatabase(), customEsploraUrlSettingsKey(network))
 }
 
 export async function loadCustomEsploraUrl(
   network: NetworkMode,
 ): Promise<string | null> {
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  const settingsRow = await walletDb
-    .selectFrom('settings')
-    .select('value')
-    .where('key', '=', `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`)
-    .executeTakeFirst()
-
-  return settingsRow?.value ?? null
+  return readSettingForgettingTestnet3Base(
+    getDatabase(),
+    customEsploraUrlSettingsKey(network),
+  )
 }
 
 /** Stop-gap for full scan (consecutive unused addresses before stopping). Match import flow. */
@@ -161,6 +140,12 @@ export function dismissAbandonedBlockchainScan(): void {
 
 function blockchainScanWasCancelled(generation: number): boolean {
   return generation !== 0 && generation === cancelledBlockchainScanGeneration
+}
+
+function throwIfBlockchainScanWasCancelled(generation: number): void {
+  if (blockchainScanWasCancelled(generation)) {
+    throw new Error(ONCHAIN_SCAN_CANCELLED_MESSAGE)
+  }
 }
 
 /** Stable id so a Lab switch can dismiss a scan that is still waiting on Esplora. */
@@ -201,7 +186,11 @@ export async function syncActiveWalletAndUpdateState(
     return
   }
 
+  // Dynamic import: this module exports loadCustomEsploraUrl, which the helper reads.
+  const { runWithOptionalEsploraFallback } = await import('@/lib/esplora/esplora-fallback')
+
   let fullScanToastId: string | number | undefined
+  let syncedEsploraUrl = esploraUrl
   if (options?.useFullScan) {
     const scanGeneration = ++blockchainScanGeneration
     fullScanToastId = toast.loading('Scanning blockchain…', {
@@ -209,14 +198,16 @@ export async function syncActiveWalletAndUpdateState(
     })
     activeBlockchainScanToastId = fullScanToastId
     try {
-      await withEsploraFullScanRetries(async () => {
-        throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-        await fullScanWallet(esploraUrl, FULL_SCAN_STOP_GAP)
+      syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
+        const scanOnce = async () => {
+          throwIfBlockchainScanWasCancelled(scanGeneration)
+          throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+          await fullScanWallet(url, FULL_SCAN_STOP_GAP)
+        }
+        await withEsploraFullScanRetries(scanOnce)
+        return url
       })
-      if (blockchainScanWasCancelled(scanGeneration)) {
-        toast.dismiss(fullScanToastId)
-        throw new Error('On-chain scan cancelled')
-      }
+      throwIfBlockchainScanWasCancelled(scanGeneration)
     } catch (err) {
       toast.dismiss(fullScanToastId)
       if (activeBlockchainScanToastId === fullScanToastId) {
@@ -225,16 +216,19 @@ export async function syncActiveWalletAndUpdateState(
       throw err
     }
   } else {
-    throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-    await syncWallet(esploraUrl)
-    throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+    syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
+      throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+      await syncWallet(url)
+      throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+      return url
+    })
     const balance = await getBalance()
     // Primary repair: WASM sync_wallet runs anchor+chain reconcile after bdk_esplora.
     // This optional second call is a timing buffer if the indexer still lags.
     // See docs/esplora-bdk-anchor-reconcile.md.
     if (balance.confirmedSats === 0 && balance.untrustedPendingSats > 0) {
       throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-      await syncWallet(esploraUrl)
+      await syncWallet(syncedEsploraUrl)
     }
   }
 

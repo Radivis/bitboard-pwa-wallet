@@ -93,53 +93,77 @@ pub fn create_wallet_with_bdk_network(
 /// `None` for an empty changeset). A changeset written from the private form of the same
 /// descriptors still loads, because both forms share a descriptor id.
 ///
-/// For [`BitcoinNetwork::Testnet`], tries Testnet4 first (matches current Esplora defaults), then
-/// BDK's legacy Testnet3 so older persisted wallets still load.
+/// Loads the changeset on the BDK network this app uses for `network`.
+///
+/// A testnet changeset that loads only as BDK `Network::Testnet` (testnet3) is not returned.
+/// The error text includes `Network mismatch` so the app replaces that chain with an empty
+/// testnet4 wallet. Testnet3 history is not kept and is not moved to another network.
 pub fn load_wallet(
     external_descriptor: &str,
     internal_descriptor: &str,
     network: BitcoinNetwork,
     changeset: ChangeSet,
 ) -> Result<Wallet, CryptoError> {
-    let external_descriptor_string = external_descriptor.to_string();
-    let internal_descriptor_string = internal_descriptor.to_string();
-
-    let networks_to_try: Vec<BdkNetwork> = match network {
-        BitcoinNetwork::Testnet => vec![bdk_network_for_app(network), BdkNetwork::Testnet],
-        _ => vec![bdk_network_for_app(network)],
-    };
-
-    let mut last_err: Option<CryptoError> = None;
-
-    for network_candidate in networks_to_try {
-        match Wallet::load()
-            .descriptor(
-                KeychainKind::External,
-                Some(external_descriptor_string.clone()),
-            )
-            .descriptor(
-                KeychainKind::Internal,
-                Some(internal_descriptor_string.clone()),
-            )
-            .extract_keys()
-            .check_network(network_candidate)
-            .load_wallet_no_persist(changeset.clone())
-        {
-            Ok(Some(loaded_wallet)) => return Ok(loaded_wallet),
-            Ok(None) => {
-                last_err = Some(CryptoError::Wallet(
-                    "Wallet could not be loaded from changeset".to_string(),
+    let app_bdk_network = bdk_network_for_app(network);
+    match load_wallet_on_bdk_network(
+        external_descriptor,
+        internal_descriptor,
+        app_bdk_network,
+        changeset.clone(),
+    ) {
+        Ok(Some(loaded_wallet)) => Ok(loaded_wallet),
+        Ok(None) => Err(CryptoError::Wallet(
+            "Wallet could not be loaded from changeset".to_string(),
+        )),
+        Err(app_network_error) => {
+            if network == BitcoinNetwork::Testnet
+                && changeset_loads_as_testnet3(external_descriptor, internal_descriptor, changeset)
+            {
+                return Err(CryptoError::Wallet(
+                    "Network mismatch: persisted chain is testnet3, this network is testnet4"
+                        .to_string(),
                 ));
             }
-            Err(e) => {
-                last_err = Some(CryptoError::Wallet(e.to_string()));
-            }
+            Err(CryptoError::Wallet(app_network_error))
         }
     }
+}
 
-    Err(last_err.unwrap_or_else(|| {
-        CryptoError::Wallet("Wallet could not be loaded from changeset".to_string())
-    }))
+fn load_wallet_on_bdk_network(
+    external_descriptor: &str,
+    internal_descriptor: &str,
+    bdk_network: BdkNetwork,
+    changeset: ChangeSet,
+) -> Result<Option<Wallet>, String> {
+    Wallet::load()
+        .descriptor(
+            KeychainKind::External,
+            Some(external_descriptor.to_string()),
+        )
+        .descriptor(
+            KeychainKind::Internal,
+            Some(internal_descriptor.to_string()),
+        )
+        .extract_keys()
+        .check_network(bdk_network)
+        .load_wallet_no_persist(changeset)
+        .map_err(|error| error.to_string())
+}
+
+fn changeset_loads_as_testnet3(
+    external_descriptor: &str,
+    internal_descriptor: &str,
+    changeset: ChangeSet,
+) -> bool {
+    matches!(
+        load_wallet_on_bdk_network(
+            external_descriptor,
+            internal_descriptor,
+            BdkNetwork::Testnet,
+            changeset,
+        ),
+        Ok(Some(_)),
+    )
 }
 
 /// Reveal the next unused external address and return it as a string.
