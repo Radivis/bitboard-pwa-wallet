@@ -206,7 +206,7 @@ A transient status message. `Type` is Success, Error, Warning, Info, or Risk. It
 
 A status message that stays on the page. Its corner radius is 24. It uses the same five types and the same status tokens as Toast. It has no close icon. Title and description are centered. `optionalContent` sits between the description and the action panel, full width and left-aligned, for lists, diffs, or other detail that is not a second paragraph.
 
-The banner pads 16px on the sides and 8px on the top and bottom, with 8px between the status icon and the body. Title, description, and optional content are 8px apart. Above the action row, the text block has 16px of bottom padding and the body adds another 4px. The action row pads 4px and separates its buttons by 16px.
+The banner pads 16px on the sides and 8px on the top and bottom, with 8px between the status icon and the body. Title, description, and optional content are 8px apart. Above the action row, the text block has 16px of bottom padding and the body adds another 4px. The action row pads 4px and separates its buttons by 16px. Buttons in that row are vertically centered with each other, including when one label wraps and the button grows taller.
 
 `has-primary-action` shows a secondary Button. `has-secondary-action` shows a tertiary Button. `show-optional-content` reveals that middle section. The sample labels are Retry and Dismiss. The banner surface does not follow the network. Those buttons do.
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowLeft, X } from 'lucide-react'
 import { DesignBanner } from '@/components/design/DesignBanner'
 import { WalletUnlock } from '@/components/WalletUnlock'
 import { usePostLockWalletReturn } from '@/hooks/usePostLockWalletReturn'
@@ -50,10 +51,12 @@ export function PostLockPrivacyBanner() {
         description="You left the wallet area so balances and activity are not visible on screen. You can dismiss this note or unlock and return to where you were."
         primaryAction={{
           label: 'Unlock wallet and go to previous page',
+          icon: <ArrowLeft aria-hidden />,
           onClick: handleUnlockAndReturn,
         }}
         secondaryAction={{
           label: 'Dismiss',
+          icon: <X aria-hidden />,
           onClick: () => dismiss(),
         }}
       />

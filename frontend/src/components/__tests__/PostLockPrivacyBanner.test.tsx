@@ -62,7 +62,10 @@ describe('PostLockPrivacyBanner', () => {
 
     expect(await screen.findByRole('region', { name: 'Wallet lock privacy notice' })).toBeInTheDocument()
     expect(screen.getByText('Wallet locked — moved to start for privacy')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Unlock wallet and go to previous page' })).toBeInTheDocument()
+    const unlockButton = screen.getByRole('button', { name: 'Unlock wallet and go to previous page' })
+    const dismissButton = screen.getByRole('button', { name: 'Dismiss' })
+    expect(unlockButton.querySelector('svg.lucide-arrow-left')).toBeInTheDocument()
+    expect(dismissButton.querySelector('svg.lucide-x')).toBeInTheDocument()
   })
 
   it('stays hidden when the wallet is unlocked', async () => {

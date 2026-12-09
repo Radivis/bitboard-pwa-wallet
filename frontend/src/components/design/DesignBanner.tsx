@@ -78,7 +78,7 @@ export function DesignBanner({
           ) : null}
         </div>
         {hasActions ? (
-          <div data-slot="design-banner-actions" className="flex flex-wrap items-start gap-4 p-1">
+          <div data-slot="design-banner-actions" className="flex flex-wrap items-center gap-4 p-1">
             {primaryAction != null ? (
               <DesignBannerActionButton action={primaryAction} appearance="secondary" />
             ) : null}
