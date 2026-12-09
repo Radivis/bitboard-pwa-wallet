@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 
 import { getDatabase, ensureSchemaAndDataMigrated } from '@/db/database'
-import { deleteSetting, readSetting, writeSetting } from '@/db/settings-rows'
+import { deleteSetting, writeSetting } from '@/db/settings-rows'
 import type { NetworkMode } from '@/stores/walletStore'
 import { useWalletStore } from '@/stores/walletStore'
 import { useCryptoStore } from '@/stores/cryptoStore'
@@ -33,6 +33,7 @@ import {
 import { startArkadeLoadAfterUnlock } from '@/lib/wallet/lifecycle/rail-load-starters'
 import { startBarkLoadAfterUnlock } from '@/lib/bark/bark-session-service'
 import type { OnchainSyncThenSaveParams } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-types'
+import { readSettingForgettingTestnet3Base } from '@/lib/esplora/esplora-fallback-settings'
 import { CUSTOM_ESPLORA_URL_KEY_PREFIX } from '@/lib/wallet/historical-signet-onchain-chain'
 import { ONCHAIN_SCAN_CANCELLED_MESSAGE } from '@/lib/wallet/onchain-scan-cancelled'
 
@@ -113,7 +114,10 @@ export async function loadCustomEsploraUrl(
   network: NetworkMode,
 ): Promise<string | null> {
   await ensureSchemaAndDataMigrated()
-  return readSetting(getDatabase(), customEsploraUrlSettingsKey(network))
+  return readSettingForgettingTestnet3Base(
+    getDatabase(),
+    customEsploraUrlSettingsKey(network),
+  )
 }
 
 /** Stop-gap for full scan (consecutive unused addresses before stopping). Match import flow. */

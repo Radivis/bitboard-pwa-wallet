@@ -4,6 +4,7 @@ import { normalizeEsploraBaseUrl } from '@/lib/esplora/esplora-service-whitelist
 import { DEFAULT_ESPLORA_URLS, validateEsploraUrl } from '@/lib/wallet/bitcoin-utils'
 import {
   EsploraEndpointChainRejection,
+  esploraUrlServesTestnet3,
   inspectEsploraFallbackChain,
   isEsploraEndpointChainNetwork,
 } from '@/lib/esplora/esplora-fallback-chain'
@@ -92,13 +93,30 @@ function storedSettingValue(value: string | null): string | null {
   return value
 }
 
+/**
+ * A saved testnet3 endpoint is removed on read. That includes the two public
+ * bases and any other URL whose genesis hash is testnet3. Settings then shows
+ * the network default, and an enabled fallback can retry the Blockstream default.
+ */
+export async function readSettingForgettingTestnet3Base(
+  walletDb: Parameters<typeof readSetting>[0],
+  settingsKey: string,
+): Promise<string | null> {
+  const storedValue = await readSetting(walletDb, settingsKey)
+  if (storedValue == null || !(await esploraUrlServesTestnet3(storedValue))) return storedValue
+  await deleteSetting(walletDb, settingsKey)
+  return null
+}
+
 export async function loadEsploraFallbackPreference(
   network: NetworkMode,
 ): Promise<EsploraFallbackPreference> {
   if (!isEsploraFallbackNetwork(network)) return { url: null, enabled: false }
   await ensureSchemaAndDataMigrated()
   const walletDb = getDatabase()
-  const url = storedSettingValue(await readSetting(walletDb, fallbackUrlSettingsKey(network)))
+  const url = storedSettingValue(
+    await readSettingForgettingTestnet3Base(walletDb, fallbackUrlSettingsKey(network)),
+  )
   const enabledValue = await readSetting(walletDb, fallbackEnabledSettingsKey(network))
   return { url, enabled: enabledValue === FALLBACK_ENABLED_VALUE }
 }

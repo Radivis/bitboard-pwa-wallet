@@ -106,18 +106,44 @@ function expectedChain(network: EsploraEndpointChainNetwork): KnownEsploraChain 
   return network
 }
 
-/** True when the URL is unknown or its known chain is the one this network uses. */
-export function knownEsploraBaseServesNetwork(url: string, network: NetworkMode): boolean {
-  const known = knownEsploraChainForBaseUrl(url)
-  if (known == null) return true
-  if (!isEsploraEndpointChainNetwork(network)) return false
-  return known === expectedChain(network)
-}
-
 export function knownEsploraChainForBaseUrl(url: string): KnownEsploraChain | null {
   const normalized = normalizeEsploraBaseUrl(url)
   if (normalized == null) return null
   return KNOWN_CHAIN_BY_NORMALIZED_BASE.get(normalized) ?? null
+}
+
+/** Public testnet3 bases are not contacted. */
+export function isKnownTestnet3EsploraBase(url: string): boolean {
+  return knownEsploraChainForBaseUrl(url) === 'testnet3'
+}
+
+/**
+ * Unknown bases are asked for their genesis once per page load.
+ * A failed request is remembered too, so sync does not wait on this check again
+ * until the page is reloaded.
+ */
+const normalizedEsploraBasesAlreadyCheckedForTestnet3 = new Set<string>()
+
+/** True when the URL is a public testnet3 base or its genesis hash is testnet3. */
+export async function esploraUrlServesTestnet3(url: string): Promise<boolean> {
+  const knownChain = knownEsploraChainForBaseUrl(url)
+  if (knownChain === 'testnet3') return true
+  if (knownChain != null) return false
+  const normalized = normalizeEsploraBaseUrl(url)
+  if (normalized == null) return false
+  if (normalizedEsploraBasesAlreadyCheckedForTestnet3.has(normalized)) return false
+  const servesTestnet3 = await unknownBaseServesTestnet3(normalized)
+  if (!servesTestnet3) normalizedEsploraBasesAlreadyCheckedForTestnet3.add(normalized)
+  return servesTestnet3
+}
+
+async function unknownBaseServesTestnet3(normalizedBase: string): Promise<boolean> {
+  try {
+    const genesisHash = (await readEsploraText(`${normalizedBase}/block-height/0`)).toLowerCase()
+    return genesisHash === ESPLORA_GENESIS_HASH.testnet3
+  } catch {
+    return false
+  }
 }
 
 /** Message when a known public base is a different chain than the fallback network. */
@@ -130,13 +156,6 @@ export function knownFallbackChainMismatch(
   const expected = expectedChain(network)
   if (known === expected) return null
   return chainMismatchMessage(CHAIN_LABEL[known], expected)
-}
-
-export function isEsploraFallbackChainRejectionMessage(message: string): boolean {
-  return (
-    message.startsWith('This endpoint is ') ||
-    message.startsWith('This endpoint serves a different chain.')
-  )
 }
 
 /** Thrown before a settings write when a primary or fallback URL is the wrong chain. */

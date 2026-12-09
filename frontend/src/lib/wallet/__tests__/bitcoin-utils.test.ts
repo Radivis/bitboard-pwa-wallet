@@ -129,6 +129,24 @@ describe('getEsploraUrl', () => {
     )
   })
 
+  it('ignores a stored testnet3 base on signet and uses the signet default', () => {
+    expect(getEsploraUrl('signet', 'https://blockstream.info/testnet/api')).toBe(
+      `${window.location.origin}/api/esplora/default/signet`,
+    )
+  })
+
+  it('keeps a saved Mutinynet URL while the wallet is on Signet', () => {
+    expect(getEsploraUrl('signet', 'https://mutinynet.com/api')).toBe(
+      'https://mutinynet.com/api',
+    )
+  })
+
+  it('keeps a saved Signet URL while the wallet is on Mutinynet', () => {
+    expect(getEsploraUrl('mutinynet', 'https://mempool.space/signet/api')).toBe(
+      'https://mempool.space/signet/api',
+    )
+  })
+
   it('maps public signet base to the default proxy', () => {
     expect(getEsploraUrl('signet', 'https://mempool.space/signet/api')).toBe(
       `${window.location.origin}/api/esplora/default/signet`,

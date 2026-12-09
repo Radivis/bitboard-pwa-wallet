@@ -39,7 +39,11 @@ import {
   EsploraUrlSettings,
 } from '@/components/settings/EsploraUrlSettings'
 import { ESPLORA_GENESIS_HASH } from '@/lib/esplora/esplora-fallback-chain'
-import { EMPTY_ESPLORA_FALLBACK_URL_MESSAGE } from '@/lib/esplora/esplora-fallback-settings'
+import {
+  DEFAULT_ESPLORA_FALLBACK_URLS,
+  EMPTY_ESPLORA_FALLBACK_URL_MESSAGE,
+} from '@/lib/esplora/esplora-fallback-settings'
+import { DEFAULT_ESPLORA_URLS } from '@/lib/wallet/bitcoin-utils'
 
 async function replaceInput(user: ReturnType<typeof userEvent.setup>, input: HTMLElement, nextValue: string) {
   const field = input.closest('[data-slot="design-input"]')
@@ -105,6 +109,30 @@ describe('EsploraUrlSettings fallback', () => {
       expect(screen.getByRole('button', { name: 'Save Endpoint Data' })).toBeEnabled()
     })
     expect(settings.has('custom_esplora_url_mainnet')).toBe(false)
+  })
+
+  it('replaces a stored testnet3 endpoint with the network defaults', async () => {
+    useWalletStore.setState({ networkMode: 'testnet', loadedDescriptorWallet: null })
+    settings.set('custom_esplora_url_testnet', 'https://blockstream.info/testnet/api')
+    settings.set('esplora_fallback_url_testnet', 'https://mempool.space/testnet/api')
+    settings.set('esplora_fallback_enabled_testnet', '1')
+    renderWithProviders(<EsploraUrlSettings />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('checkbox', { name: 'Use fallback' })).toBeChecked()
+    })
+    expect(screen.getByLabelText('Endpoint URL')).toHaveValue(DEFAULT_ESPLORA_URLS.testnet)
+    expect(screen.getByLabelText('Fallback endpoint')).toHaveValue(
+      DEFAULT_ESPLORA_FALLBACK_URLS.testnet,
+    )
+    expect(screen.queryByText('Custom')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save Endpoint Data' })).toBeEnabled()
+    await waitFor(() => {
+      expect(settings.has('custom_esplora_url_testnet')).toBe(false)
+      expect(settings.has('esplora_fallback_url_testnet')).toBe(false)
+    })
+    expect(settings.get('esplora_fallback_enabled_testnet')).toBe('1')
   })
 
   it('shows a testnet3 primary under the endpoint field and does not save', async () => {

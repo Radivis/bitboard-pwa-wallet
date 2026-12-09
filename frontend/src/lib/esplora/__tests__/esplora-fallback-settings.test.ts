@@ -25,7 +25,8 @@ import {
   loadEsploraFallbackPreference,
   saveEsploraEndpointData,
 } from '@/lib/esplora/esplora-fallback-settings'
-import { DEFAULT_ESPLORA_URLS } from '@/lib/wallet/bitcoin-utils'
+import { DEFAULT_ESPLORA_URLS, getEsploraUrl } from '@/lib/wallet/bitcoin-utils'
+import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
 
 const UNVERIFIED_CHAIN_MESSAGE =
   'Could not verify which chain this endpoint serves. It was saved anyway.'
@@ -141,6 +142,78 @@ describe('saveEsploraEndpointData', () => {
 
     expect(settings.get('custom_esplora_url_testnet')).toBe('https://old.example/api')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('deletes a stored testnet3 primary and fallback while keeping Use fallback', async () => {
+    settings.set('custom_esplora_url_testnet', 'https://blockstream.info/testnet/api')
+    settings.set('esplora_fallback_url_testnet', 'https://mempool.space/testnet/api/')
+    settings.set('esplora_fallback_enabled_testnet', '1')
+
+    await expect(loadCustomEsploraUrl('testnet')).resolves.toBeNull()
+    await expect(loadEsploraFallbackPreference('testnet')).resolves.toEqual({
+      url: null,
+      enabled: true,
+    })
+
+    expect(settings.has('custom_esplora_url_testnet')).toBe(false)
+    expect(settings.has('esplora_fallback_url_testnet')).toBe(false)
+    expect(settings.get('esplora_fallback_enabled_testnet')).toBe('1')
+    expect(getEsploraUrl('testnet', null)).not.toBe(
+      getEsploraUrl('testnet', DEFAULT_ESPLORA_FALLBACK_URLS.testnet),
+    )
+  })
+
+  it('keeps a stored Mutinynet fallback while the network is Signet', async () => {
+    settings.set('esplora_fallback_url_signet', 'https://mutinynet.com/api')
+
+    await expect(loadEsploraFallbackPreference('signet')).resolves.toEqual({
+      url: 'https://mutinynet.com/api',
+      enabled: false,
+    })
+    expect(settings.get('esplora_fallback_url_signet')).toBe('https://mutinynet.com/api')
+  })
+
+  it('deletes a stored custom endpoint whose genesis is testnet3', async () => {
+    settings.set('custom_esplora_url_signet', 'https://old-testnet3.example/api')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/block-height/0')) {
+          return new Response(ESPLORA_GENESIS_HASH.testnet3)
+        }
+        return new Response('missing', { status: 404 })
+      }),
+    )
+
+    await expect(loadCustomEsploraUrl('signet')).resolves.toBeNull()
+    expect(settings.has('custom_esplora_url_signet')).toBe(false)
+  })
+
+  it('keeps a stored custom endpoint that serves testnet4 and probes its genesis once', async () => {
+    settings.set('custom_esplora_url_testnet', 'https://my-testnet4.example/api')
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/block-height/0')) {
+        return new Response(ESPLORA_GENESIS_HASH.testnet4)
+      }
+      return new Response('missing', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(loadCustomEsploraUrl('testnet')).resolves.toBe('https://my-testnet4.example/api')
+    await expect(loadCustomEsploraUrl('testnet')).resolves.toBe('https://my-testnet4.example/api')
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(settings.get('custom_esplora_url_testnet')).toBe('https://my-testnet4.example/api')
+  })
+
+  it('keeps a stored custom endpoint when its genesis cannot be read', async () => {
+    settings.set('esplora_fallback_url_mainnet', 'https://offline.example/api')
+
+    await expect(loadEsploraFallbackPreference('mainnet')).resolves.toEqual({
+      url: 'https://offline.example/api',
+      enabled: false,
+    })
+    expect(settings.get('esplora_fallback_url_mainnet')).toBe('https://offline.example/api')
   })
 
   it('rejects a testnet3 primary URL before writing', async () => {
