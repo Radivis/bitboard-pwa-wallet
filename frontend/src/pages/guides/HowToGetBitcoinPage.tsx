@@ -10,11 +10,9 @@ import {
 import { Link } from '@tanstack/react-router'
 import { DesignButton, type DesignButtonAppearance } from '@/components/design/DesignButton'
 import { DesignCard, DesignCardContent, DesignCardHeader, DesignCardTitle } from '@/components/design/DesignCard'
+import { designButtonCardMaxWidthClassName } from '@/components/design/design-classes'
 import { designTypeClassName } from '@/components/design/design-type'
 import { cn } from '@/lib/shared/utils'
-
-/** 320px button cap plus 24px padding on each side of the card. */
-const HOW_TO_GET_BITCOIN_CARD_MAX_WIDTH_CLASS_NAME = 'max-w-[368px]'
 
 interface HowToGetBitcoinOption {
   label: string
@@ -86,7 +84,7 @@ export function HowToGetBitcoinPage() {
       </header>
       <div className="flex w-full flex-col items-center gap-4">
         {HOW_TO_GET_BITCOIN_GROUPS.map((group) => (
-          <DesignCard key={group.title} className={cn('w-full', HOW_TO_GET_BITCOIN_CARD_MAX_WIDTH_CLASS_NAME)}>
+          <DesignCard key={group.title} className={cn('w-full', designButtonCardMaxWidthClassName)}>
             <DesignCardHeader>
               <DesignCardTitle>{group.title}</DesignCardTitle>
             </DesignCardHeader>

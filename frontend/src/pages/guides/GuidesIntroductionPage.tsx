@@ -1,7 +1,7 @@
-import { Play } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { AppHero } from '@/components/AppHero'
 import { DesignButton } from '@/components/design/DesignButton'
+import { designButtonCardMaxWidthClassName } from '@/components/design/design-classes'
 import {
   DesignCard,
   DesignCardContent,
@@ -26,23 +26,26 @@ export function GuidesIntroductionPage() {
         <p>Bitcoin Codex is first and foremost about learning how Bitcoin and self-custody work.</p>
         <p>There are five areas in this app, which you can switch between via the hamburger menu:</p>
       </div>
-      <div className="flex w-full flex-col gap-8">
-        {INTRODUCTION_AREAS.map((area) => (
-          <DesignCard key={area.title}>
-            <DesignCardHeader>
-              <DesignCardTitle>{area.title}</DesignCardTitle>
-              <DesignCardDescription>{area.description}</DesignCardDescription>
-            </DesignCardHeader>
-            <DesignCardContent>
-              <DesignButton asChild className="w-full">
-                <Link to={area.to}>
-                  <Play aria-hidden />
-                  {area.learnMoreLabel}
-                </Link>
-              </DesignButton>
-            </DesignCardContent>
-          </DesignCard>
-        ))}
+      <div className="flex w-full flex-col items-center gap-8">
+        {INTRODUCTION_AREAS.map((area) => {
+          const Icon = area.icon
+          return (
+            <DesignCard key={area.title} className={cn('w-full', designButtonCardMaxWidthClassName)}>
+              <DesignCardHeader>
+                <DesignCardTitle>{area.title}</DesignCardTitle>
+                <DesignCardDescription>{area.description}</DesignCardDescription>
+              </DesignCardHeader>
+              <DesignCardContent>
+                <DesignButton asChild className="w-full">
+                  <Link to={area.to}>
+                    <Icon aria-hidden />
+                    {area.learnMoreLabel}
+                  </Link>
+                </DesignButton>
+              </DesignCardContent>
+            </DesignCard>
+          )
+        })}
       </div>
     </div>
   )

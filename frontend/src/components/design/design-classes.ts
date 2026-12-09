@@ -4,6 +4,9 @@ export const designFocusClassName =
 /** Ceiling for a labeled design button. A caller max-width still wins through `cn()`. */
 export const designButtonMaxWidthClassName = 'max-w-[320px]'
 
+/** Card around a full-width button: the 320px button cap plus 24px padding on each side. */
+export const designButtonCardMaxWidthClassName = 'max-w-[368px]'
+
 /** Centered column for a vertical stack of buttons. Narrower parents still shrink it. */
 export const designButtonGroupClassName =
   'mx-auto flex w-full max-w-[648px] flex-col items-center'
