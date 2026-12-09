@@ -44,7 +44,7 @@ export function ExchangeGuideStepPage({ step }: { step: number }) {
           alt={content.comicAlt}
           width={content.comicWidth}
           height={content.comicHeight}
-          className="h-auto w-[min(var(--exchange-comic-width),calc(100vw-32px))] max-w-none rounded-[16px]"
+          className="h-auto w-[min(var(--exchange-comic-width),1168px,calc(100vw-32px))] max-w-[1168px] rounded-[16px]"
           style={{ '--exchange-comic-width': `${content.comicWidth}px` } as CSSProperties}
         />
         <div

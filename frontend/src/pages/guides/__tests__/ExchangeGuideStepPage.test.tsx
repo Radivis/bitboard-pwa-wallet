@@ -58,7 +58,8 @@ describe('ExchangeGuideStepPage', () => {
     expect(comic).toHaveAttribute('src', '/comics/get-bitcoins/get-bitcoins-1-exchange-comparison.jpg')
     expect(comic).toHaveAttribute('width', '1712')
     expect(comic).toHaveAttribute('height', '1152')
-    expect(comic.className).toContain('w-[min(var(--exchange-comic-width),calc(100vw-32px))]')
+    expect(comic.className).toContain('w-[min(var(--exchange-comic-width),1168px,calc(100vw-32px))]')
+    expect(comic.className).toContain('max-w-[1168px]')
     expect(comic.className).toContain('rounded-[16px]')
     expect(comic.style.getPropertyValue('--exchange-comic-width')).toBe('1712px')
 
