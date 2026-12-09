@@ -39,7 +39,7 @@
           "alpha": 1
         },
         "dark": {
-          "hex": "#16191D",
+          "hex": "#1B1E22",
           "alpha": 1
         }
       }
@@ -730,7 +730,7 @@
       "dark": "Background/Dark"
     },
     "elevation/drawer": "Figma theme elevation/drawer. #E9EDF2 in Light and #121417 in Dark, both at 60% opacity. Drawer panel fill.",
-    "elevation/3": "Figma theme elevation/3. Info-Popup surface. Light #E2E7EE, dark #16191D.",
+    "elevation/3": "Figma theme elevation/3. Info-Popup surface. Light #E2E7EE, dark #1B1E22.",
     "text/subdued": "Figma text/subdued. Info-Popup body. Light #333A42, dark #B8BEC6.",
     "special/infomode/highlight": "Figma special/infomode/highlight. #4079BF at 60% opacity in Light and Dark. Infomode target glow and Info-Popup outer glow, both 8px blur and 8px spread. Target glow corner radius is 20px; design cards keep 32px so the glow meets the card corner.",
     "text/regular/default": {
