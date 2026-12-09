@@ -6,7 +6,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { Coins } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { DesignTag } from '@/components/design/DesignTag'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { DesignVtxoCard } from '@/components/design/DesignVtxoCard'
 import { renderWithProviders } from '@/test-utils/test-providers'
 
@@ -55,7 +55,7 @@ describe('DesignVtxoCard', () => {
         amountSats={1_000}
         statusIcon={<Coins aria-hidden />}
         statusLabel="Finalized"
-        tags={<DesignTag interactive={false}>spent</DesignTag>}
+        tags={<DesignBadge>spent</DesignBadge>}
         vtxoId={vtxoId}
         createdAtLabel="2026-11-28 11:30"
         expiresLabel="2026-12-05 11:11"

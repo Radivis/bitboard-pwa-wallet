@@ -222,6 +222,10 @@ A small label. Height 24, corner radius 12, padding 8 by 4. An optional icon is 
 
 Library tags are often links. They do not grow a separate mobile affordance. Space them apart so neighboring tags are not a single tap target.
 
+### Badge
+
+A tag that does not respond to hover, press, or focus. It uses the same size, radius, stroke, default fill, and label as Tag. Use it for status and classification labels such as address type, Dead, and Active.
+
 ### Pagination
 
 The control for moving between pages of one list. It is a navigation landmark named for that list. First, previous, next, and last are icon-only Nav-Buttons in two clusters. The clusters stay visible at either end and those buttons are disabled.

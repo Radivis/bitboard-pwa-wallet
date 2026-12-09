@@ -11,7 +11,7 @@ import {
 import { CardGrid, cardGridCellClassName } from '@/components/lab/CardGrid'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignInput } from '@/components/design/DesignInput'
-import { DesignTag } from '@/components/design/DesignTag'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { CardPagination } from '@/components/CardPagination'
@@ -370,9 +370,9 @@ export function LabEntitiesCard() {
                               />
                               <LabAddressTypeBadge addressType={row.addressType} />
                               {row.isDead ? (
-                                <DesignTag interactive={false} icon={<Skull aria-hidden />}>
+                                <DesignBadge icon={<Skull aria-hidden />}>
                                   Dead
-                                </DesignTag>
+                                </DesignBadge>
                               ) : null}
                             </div>
                           )}

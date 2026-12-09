@@ -1,5 +1,5 @@
 import { DesignVtxoCard } from '@/components/design/DesignVtxoCard'
-import { DesignTag } from '@/components/design/DesignTag'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { ArkadeVtxoClassificationIcon } from '@/components/arkade/ArkadeVtxoClassificationIcon'
 import {
   formatArkadeVtxoDateTime,
@@ -29,9 +29,9 @@ export function ArkadeVtxoCard({ row, unilateralExitPhase }: ArkadeVtxoCardProps
         flagChips.length === 0
           ? null
           : flagChips.map((chip) => (
-              <DesignTag key={chip} interactive={false}>
+              <DesignBadge key={chip}>
                 {getArkadeVtxoFlagChipLabel(chip)}
-              </DesignTag>
+              </DesignBadge>
             ))
       }
       vtxoId={row.id}

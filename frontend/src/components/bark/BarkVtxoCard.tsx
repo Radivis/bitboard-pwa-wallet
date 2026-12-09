@@ -1,5 +1,5 @@
 import { DesignVtxoCard } from '@/components/design/DesignVtxoCard'
-import { DesignTag } from '@/components/design/DesignTag'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { BarkVtxoStateIcon } from '@/components/bark/BarkVtxoStateIcon'
 import { formatBarkVtxoExpiry, type BarkBitcoinNetwork } from '@/lib/bark/bark-vtxo-expiry'
 import {
@@ -47,9 +47,9 @@ export function BarkVtxoCard({
       statusLabel={getBarkVtxoStateLabel(row.state)}
       tags={
         row.registered ? (
-          <DesignTag interactive={false} data-testid={`bark-vtxo-registered-${row.id}`}>
+          <DesignBadge data-testid={`bark-vtxo-registered-${row.id}`}>
             Registered
-          </DesignTag>
+          </DesignBadge>
         ) : null
       }
       vtxoId={row.id}

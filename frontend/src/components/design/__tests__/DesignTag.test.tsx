@@ -11,15 +11,11 @@ describe('DesignTag', () => {
     expect(tag.className).toContain('h-6')
   })
 
-  it('keeps hover and active fills unless the tag is not interactive', () => {
-    const { rerender } = render(<DesignTag>Bitcoin</DesignTag>)
+  it('uses hover and active fills', () => {
+    render(<DesignTag>Bitcoin</DesignTag>)
     const tag = screen.getByText('Bitcoin')
     expect(tag.className).toContain('hover:bg-[var(--design-nav-background-hover)]')
     expect(tag.className).toContain('active:bg-[var(--design-nav-background-active)]')
-
-    rerender(<DesignTag interactive={false}>Bitcoin</DesignTag>)
-    expect(tag.className).not.toContain('hover:bg-[var(--design-nav-background-hover)]')
-    expect(tag.className).not.toContain('active:bg-[var(--design-nav-background-active)]')
   })
 
   it('renders an optional icon', () => {

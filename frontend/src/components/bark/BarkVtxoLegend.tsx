@@ -5,7 +5,7 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
-import { DesignTag } from '@/components/design/DesignTag'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { getBarkVtxoStateLabel } from '@/lib/bark/bark-vtxo-viewer-display'
 import { BARK_VTXO_STATES, type BarkVtxoState } from '@/workers/bark-api'
 
@@ -42,7 +42,7 @@ export function BarkVtxoLegend() {
           </div>
         ))}
         <div className="flex items-start gap-3">
-          <DesignTag interactive={false}>Registered</DesignTag>
+          <DesignBadge>Registered</DesignBadge>
           <p className="design-type-regular text-[var(--design-text-card-description)]">
             {BARK_VTXO_REGISTERED_DESCRIPTION}
           </p>

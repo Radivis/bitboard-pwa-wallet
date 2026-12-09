@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
-import { DesignTag } from '@/components/design/DesignTag'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import {
   DesignCard,
   DesignCardContent,
@@ -173,11 +173,11 @@ function WalletRow({
         >
           <div className="flex flex-wrap items-center gap-2">
             <p className="design-type-emphasis">{wallet.label}</p>
-            <DesignTag interactive={false}>{NETWORK_LABELS[wallet.networkMode]}</DesignTag>
-            <DesignTag interactive={false}>{walletTypeBadgeLabel(wallet.config.type)}</DesignTag>
-            {isActive && <DesignTag interactive={false}>Active</DesignTag>}
+            <DesignBadge>{NETWORK_LABELS[wallet.networkMode]}</DesignBadge>
+            <DesignBadge>{walletTypeBadgeLabel(wallet.config.type)}</DesignBadge>
+            {isActive && <DesignBadge>Active</DesignBadge>}
             {showNetworkMismatch && (
-              <DesignTag interactive={false}>Probable network mismatch</DesignTag>
+              <DesignBadge>Probable network mismatch</DesignBadge>
             )}
           </div>
           <DesignCardDescription className="flex flex-col gap-0.5">

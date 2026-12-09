@@ -67,9 +67,9 @@ describe('LightningWallets remove confirmation', () => {
     expect(walletCard.className).toContain('bg-[var(--design-elevation-2)]')
     expect(walletCard.className).not.toContain('--design-surface-card')
     expect(walletCard.className).toContain('shadow-[var(--design-card-shadow)]')
-    expect(screen.getByText('Mainnet')).toHaveAttribute('data-slot', 'design-tag')
-    expect(screen.getByText('NWC')).toHaveAttribute('data-slot', 'design-tag')
-    expect(screen.getByText('Active')).toHaveAttribute('data-slot', 'design-tag')
+    expect(screen.getByText('Mainnet')).toHaveAttribute('data-slot', 'design-badge')
+    expect(screen.getByText('NWC')).toHaveAttribute('data-slot', 'design-badge')
+    expect(screen.getByText('Active')).toHaveAttribute('data-slot', 'design-badge')
     expect(screen.getByRole('button', { name: 'Remove Alby' })).toHaveAttribute(
       'data-slot',
       'design-destructive-button',

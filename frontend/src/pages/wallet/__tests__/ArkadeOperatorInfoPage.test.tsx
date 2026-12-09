@@ -188,7 +188,7 @@ describe('Arkade operator info page', () => {
     )
     expect(digestRow).toBeTruthy()
     const changedTag = within(digestRow as HTMLElement).getByText('Changed')
-    expect(changedTag).toHaveAttribute('data-slot', 'design-tag')
+    expect(changedTag).toHaveAttribute('data-slot', 'design-badge')
     expect(changedTag.className).not.toContain('hover:bg-[var(--design-nav-background-hover)]')
   })
 

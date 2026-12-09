@@ -5,7 +5,7 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
-import { DesignTag } from '@/components/design/DesignTag'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import {
   ARKADE_VTXO_CLASSIFICATIONS,
   getArkadeVtxoClassificationLabel,
@@ -73,7 +73,7 @@ export function ArkadeVtxoLegend() {
         ))}
         {ARKADE_VTXO_FLAG_CHIPS.map((chip) => (
           <div key={chip} className="flex items-start gap-3">
-            <DesignTag interactive={false}>{getArkadeVtxoFlagChipLabel(chip)}</DesignTag>
+            <DesignBadge>{getArkadeVtxoFlagChipLabel(chip)}</DesignBadge>
             <p className="design-type-regular text-[var(--design-text-card-description)]">
               {ARKADE_VTXO_FLAG_DESCRIPTIONS[chip]}
             </p>

@@ -11,7 +11,7 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
-import { DesignTag } from '@/components/design/DesignTag'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { DifferenceCard } from '@/components/design/DifferenceCard'
 import {
   useAcceptOperatorConfigMutation,
@@ -100,9 +100,9 @@ function OperatorInfoFieldList({
                 <th className="design-type-emphasis px-3 py-2 text-foreground">
                   {field.fieldLabel}
                   {changed ? (
-                    <DesignTag interactive={false} className="ml-2">
+                    <DesignBadge className="ml-2">
                       Changed
-                    </DesignTag>
+                    </DesignBadge>
                   ) : null}
                 </th>
                 <td className="design-type-addresses px-3 py-2 break-all">{field.value}</td>
