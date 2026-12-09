@@ -90,7 +90,7 @@ Focus is a 2px ring in the Neutral primary color. The ring does not change with 
 
 The main action control. `Type` is Primary, Secondary, or Tertiary. `Variant` is Default, Hover, Active, or Disabled. `show-icon` and an icon swap are optional.
 
-Primary is the filled accent. Secondary is an unfilled button with a 50% stroke and a secondary-accent label. Tertiary has no fill. Its 1px stroke uses that state's label color, and it does not follow the network. Default, hover, and active use 10% opacity in both themes. Disabled uses 4%.
+Primary is the filled accent. Secondary is an unfilled button with a 50% stroke and a secondary-accent label. Tertiary has no fill. Its 1px stroke uses that state's label color, and it does not follow the network. Default uses 10% opacity in both themes. Hover uses 20%, and active uses 40%. Disabled uses 4%.
 
 The set still contains a `Type=Hover` variant from before hover became a state. Use `Variant=Hover` on Primary, Secondary, or Tertiary.
 

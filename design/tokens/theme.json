@@ -310,21 +310,21 @@
         "hover": {
           "light": {
             "hex": "#1A1A1A",
-            "alpha": 0.1
+            "alpha": 0.2
           },
           "dark": {
             "hex": "#D8D8D8",
-            "alpha": 0.1
+            "alpha": 0.2
           }
         },
         "active": {
           "light": {
             "hex": "#333333",
-            "alpha": 0.1
+            "alpha": 0.4
           },
           "dark": {
             "hex": "#CCCCCC",
-            "alpha": 0.1
+            "alpha": 0.4
           }
         },
         "disabled": {
@@ -767,8 +767,8 @@
       "dark": "Card/Dark frame fill"
     },
     "stroke/tertiary/default": "Figma stroke/tertiary/default. Label color at 10% in Light (#000000) and Dark (#E4E5E7).",
-    "stroke/tertiary/hover": "Figma stroke/tertiary/hover. text/button/hover at 10% in Light and Dark.",
-    "stroke/tertiary/active": "Figma stroke/tertiary/active. text/button/active at 10% in Light and Dark.",
+    "stroke/tertiary/hover": "Figma stroke/tertiary/hover. text/button/hover at 20% in Light and Dark.",
+    "stroke/tertiary/active": "Figma stroke/tertiary/active. text/button/active at 40% in Light and Dark.",
     "stroke/tertiary/disabled": "Figma stroke/tertiary/disabled. text/button/tertiary/disabled at 4% in Light and Dark.",
     "stroke/card": "Card and Card/Dark stroke, #DFE8E8 at 90% opacity in both themes.",
     "text/card/title": {

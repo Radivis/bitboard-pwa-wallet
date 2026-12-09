@@ -44,8 +44,8 @@
   --design-nav-stroke: #0000001a;
   --design-tag-stroke: #00000033;
   --design-stroke-tertiary: #0000001A;
-  --design-stroke-tertiary-hover: #1A1A1A1A;
-  --design-stroke-tertiary-active: #3333331A;
+  --design-stroke-tertiary-hover: #1A1A1A33;
+  --design-stroke-tertiary-active: #33333366;
   --design-stroke-tertiary-disabled: #6F6F6F0A;
   --design-wallet-group-stroke: #00000040;
   --design-drawer-surface: #F7F8F9cc;
@@ -127,8 +127,8 @@
   --design-nav-stroke: #FFFFFF1a;
   --design-tag-stroke: #FFFFFF33;
   --design-stroke-tertiary: #E4E5E71A;
-  --design-stroke-tertiary-hover: #D8D8D81A;
-  --design-stroke-tertiary-active: #CCCCCC1A;
+  --design-stroke-tertiary-hover: #D8D8D833;
+  --design-stroke-tertiary-active: #CCCCCC66;
   --design-stroke-tertiary-disabled: #9191910A;
   --design-wallet-group-stroke: #ffffff40;
   --design-drawer-surface: #0D0F11cc;
