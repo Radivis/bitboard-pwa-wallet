@@ -10,7 +10,7 @@ import {
 } from '@/components/design/DesignCard'
 import { PageHeader } from '@/components/PageHeader'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { getLabWorker, initLabWorkerWithState } from '@/workers/lab-factory'
 import { runLabOp } from '@/lib/lab/lab-coordinator'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
@@ -127,9 +127,7 @@ function LabTxViewerPage() {
         <div className="flex items-center gap-2">
           <PageHeader title="Transaction" icon={FlaskConical} />
           {isCoinbase(tx) ? (
-            <Badge variant="outline" className="shrink-0">
-              Coinbase
-            </Badge>
+            <DesignBadge>Coinbase</DesignBadge>
           ) : null}
         </div>
       </div>
@@ -246,7 +244,7 @@ function LabTxViewerPage() {
                             entities={entities}
                           />
                         ) : (
-                          <Badge variant="secondary">unknown</Badge>
+                          <DesignBadge>unknown</DesignBadge>
                         )}
                       </span>
                       <span className="text-right sm:shrink-0">
@@ -307,16 +305,14 @@ function LabTxViewerPage() {
                             entities={entities}
                           />
                         ) : (
-                          <Badge variant="secondary">unknown</Badge>
+                          <DesignBadge>unknown</DesignBadge>
                         )}
                       </span>
                       <span className="shrink-0 text-right">
                         <BitcoinAmountDisplay amountSats={output.amountSats} size="sm" />
                       </span>
                       {output.isChange && (
-                        <Badge variant="secondary" className="shrink-0">
-                          Change
-                        </Badge>
+                        <DesignBadge>Change</DesignBadge>
                       )}
                     </div>
                   </div>

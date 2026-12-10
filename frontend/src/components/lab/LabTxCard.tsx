@@ -2,7 +2,7 @@ import { ArrowRight, Bitcoin, CakeSlice, Hash } from 'lucide-react'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { LAB_CARD_TX_AMOUNT_TEXT_CLASS } from '@/components/lab/lab-card-amount-text'
 import { LabOwnerDisplayWithAddressType } from '@/components/lab/LabOwnerDisplayWithAddressType'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
 import type { LabOwner } from '@/lib/lab/lab-owner'
 import type { AddressType, WalletSummary } from '@/lib/wallet/wallet-domain-types'
@@ -48,9 +48,7 @@ export function LabTxCard({
       )}
     >
       {variant === 'coinbase' ? (
-        <Badge variant="outline" className="shrink-0">
-          Coinbase
-        </Badge>
+        <DesignBadge>Coinbase</DesignBadge>
       ) : null}
 
       <span className="flex min-w-0 max-w-full items-center gap-1.5">

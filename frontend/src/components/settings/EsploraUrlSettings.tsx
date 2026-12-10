@@ -12,7 +12,7 @@ import {
 } from '@/components/design/DesignCard'
 import { DesignInput, type InputNotification } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { shouldWarnEsploraNotWhitelisted } from '@/lib/esplora/esplora-service-whitelist'
 import { EMPTY_ESPLORA_FALLBACK_URL_MESSAGE } from '@/lib/esplora/esplora-fallback-settings'
 import { useEsploraEndpointSettings } from '@/hooks/useEsploraEndpointSettings'
@@ -60,7 +60,7 @@ export function EsploraUrlSettings() {
               <Globe className="h-5 w-5" />
               Esplora Endpoint for {NETWORK_LABELS[networkMode]}
             </DesignCardTitle>
-            {isCustom && <Badge variant="secondary">Custom</Badge>}
+            {isCustom && <DesignBadge>Custom</DesignBadge>}
           </div>
           <DesignCardDescription>
             Network-specific: changing network will use the endpoint configured for

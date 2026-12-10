@@ -29,7 +29,7 @@ import {
 } from '@/lib/lab/lab-paginated-queries'
 import type { AddressType, WalletSummary } from '@/lib/wallet/wallet-domain-types'
 import { useWalletStore } from '@/stores/walletStore'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { Wallet, FlaskConical, Copy, Skull } from 'lucide-react'
 
 function LabOwnerAddressesInner({
@@ -181,10 +181,7 @@ When you send from an address, the wallet spends whole previous outputs (UTXOs) 
                       entities={entities}
                     />
                     {isLabEntityOwnerGroupDead(owner, entities) ? (
-                      <Badge variant="secondary" className="gap-1">
-                        <Skull className="h-3 w-3" />
-                        Dead
-                      </Badge>
+                      <DesignBadge icon={<Skull aria-hidden />}>Dead</DesignBadge>
                     ) : null}
                   </DesignCardTitle>
                 </DesignCardHeader>

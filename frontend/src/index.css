@@ -56,8 +56,8 @@
   --secondary: hsl(var(--hue) var(--muted-h) var(--secondary-l));
   --secondary-foreground: hsl(var(--hue) var(--muted-h) var(--secondary-foreground-l));
   --muted: hsl(var(--hue) var(--muted-h) var(--muted-l));
-  /* Same color as DesignCardDescription, in light and dark. */
-  --muted-foreground: var(--design-text-card-description);
+  /* Muted labels use the Figma theme token text/subdued. */
+  --muted-foreground: var(--design-text-subdued);
   --accent: hsl(var(--hue) var(--muted-h) var(--accent-l));
   --accent-foreground: hsl(var(--hue) var(--muted-h) var(--accent-foreground-l));
   --destructive: hsl(0 65% 50%);

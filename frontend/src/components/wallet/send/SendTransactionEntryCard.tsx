@@ -19,6 +19,7 @@ import {
   DesignCardTitle,
   DesignCardDescription,
 } from '@/components/design/DesignCard'
+import { DesignCheckbox } from '@/components/design/DesignCheckbox'
 import { DesignInput, type InputNotification } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
@@ -421,11 +422,9 @@ export function SendTransactionEntryCard({
               {isLightningSendMode &&
                 signetFamilyNeedsConfirmation &&
                 !bolt11NetworkMismatch && (
-                  <div className="flex gap-3 rounded-md border border-border p-3">
-                    <input
+                  <div className="flex items-center gap-3 rounded-md border border-border p-3">
+                    <DesignCheckbox
                       id="bolt11-signet-family-confirm"
-                      type="checkbox"
-                      className="mt-1 size-4 shrink-0 rounded border-input accent-primary"
                       checked={signetFamilyInvoiceConfirmed}
                       onChange={(event) =>
                         onSignetFamilyInvoiceConfirmedChange(event.target.checked)

@@ -27,7 +27,7 @@ import {
   DesignCardTitle,
   DesignCardDescription,
 } from '@/components/design/DesignCard'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { CardPagination } from '@/components/CardPagination'
 import { DashboardOnchainTransactionCard } from '@/components/DashboardOnchainTransactionCard'
 import { BitcoinFiatDenominationSwitch } from '@/components/BitcoinFiatDenominationSwitch'
@@ -187,7 +187,7 @@ function BalanceDesignCard({
               {networkMode === 'mainnet' ? (
                 <BitcoinFiatDenominationSwitch className="shrink-0" />
               ) : null}
-              <Badge variant="outline">{NETWORK_LABELS[networkMode]}</Badge>
+              <DesignBadge>{NETWORK_LABELS[networkMode]}</DesignBadge>
             </div>
           </div>
           {networkMode === 'lab' ? (

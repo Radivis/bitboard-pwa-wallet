@@ -6,7 +6,7 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 
 /**
  * Placeholder card for the in-browser LDK Lightning node.
@@ -21,7 +21,7 @@ export function LightningNodeId() {
         <DesignCardTitle className="flex items-center gap-2">
           <Zap className="h-5 w-5" />
           App-Internal Lightning Node
-          <Badge variant="secondary">Work in Progress</Badge>
+          <DesignBadge>Work in Progress</DesignBadge>
         </DesignCardTitle>
         <DesignCardDescription>
           A self-custodial Lightning node running directly in the browser via

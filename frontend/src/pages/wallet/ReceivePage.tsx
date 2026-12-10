@@ -13,7 +13,7 @@ import {
   DesignCardHeader,
   DesignCardTitle,
 } from '@/components/design/DesignCard'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import {
   AddressType,
@@ -305,11 +305,11 @@ export function ReceivePage() {
                 QR Code
               </DesignCardTitle>
               {isSegwitAddressesEnabled ? (
-                <Badge variant="outline">
+                <DesignBadge>
                   {addressType === AddressType.Taproot
                     ? 'Taproot (BIP86)'
                     : 'SegWit (BIP84)'}
-                </Badge>
+                </DesignBadge>
               ) : null}
             </div>
           </DesignCardHeader>

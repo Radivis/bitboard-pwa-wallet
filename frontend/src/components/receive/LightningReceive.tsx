@@ -11,7 +11,7 @@ import {
 } from '@/components/design/DesignCard'
 import { DesignInput } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { ReceiveQrCode } from '@/components/receive/ReceiveQrCode'
 import { useLightningStore } from '@/stores/lightningStore'
@@ -184,9 +184,9 @@ function InvoiceListItem({
         </div>
         <div className="ml-2 flex items-center gap-2">
           {expired ? (
-            <Badge variant="outline">expired</Badge>
+            <DesignBadge>expired</DesignBadge>
           ) : (
-            <Badge variant="secondary">pending</Badge>
+            <DesignBadge>pending</DesignBadge>
           )}
         </div>
       </div>
