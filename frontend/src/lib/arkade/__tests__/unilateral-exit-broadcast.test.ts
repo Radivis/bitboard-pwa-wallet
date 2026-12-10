@@ -5,6 +5,7 @@ import {
   isInsufficientConfirmedBumperFundsError,
   isRetryableUnconfirmedParentPackageError,
   isWaitingForRelayedStepConfirmation,
+  unilateralExitActorWorkHasSettled,
   needsBroadcastEnsurance,
   broadcastedStepIsVisibleOnNetwork,
   rewoundProgressFromPackageError,
@@ -72,6 +73,32 @@ describe('unilateral-exit-broadcast', () => {
           currentStepWaitingSince: 1_700_000_000,
         }),
       ),
+    ).toBe(true)
+  })
+
+  it('treats a relayed confirmation wait as settled while a progress refresh is in flight', () => {
+    const waiting = progress({
+      phase: 'waiting',
+      currentStepTxRelayed: true,
+      currentStepWaitingSince: 1_700_000_000,
+    })
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
+        progress: waiting,
+      }),
+    ).toBe(true)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
+        progress: progress({ phase: 'idle', currentStepTxRelayed: false }),
+      }),
+    ).toBe(false)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: false,
+        progress: null,
+      }),
     ).toBe(true)
   })
 

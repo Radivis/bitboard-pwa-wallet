@@ -391,11 +391,9 @@ async function syncWithOperatorCore(
 }
 
 async function persistAfterUnilateralExitOperation(): Promise<void> {
-  const { awaitArkadeSyncQuiescence } = await import(
-    '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
-  )
-  await awaitArkadeSyncQuiescence()
-  // Unilateral exit never syncs with the ASP after proceed/complete/unroll.
+  // Unilateral exit does not sync with the ASP. Waiting on the operator-sync
+  // tracker here imports the main-thread orchestrator into this worker, where
+  // that tracker is a different instance and a non-empty one never finishes.
   await flushSdkPersistenceNowOrThrow()
 }
 

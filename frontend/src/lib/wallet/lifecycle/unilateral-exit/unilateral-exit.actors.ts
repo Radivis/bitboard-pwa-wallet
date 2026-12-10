@@ -303,9 +303,17 @@ export const ensureBroadcastActor = fromPromise<
 
   const visible = broadcastedStepIsVisibleOnNetwork(progressBeforeBroadcast, progress)
   if (!visible) {
-    throw new Error(
-      'Unilateral exit step transaction is not visible on the network after broadcast.',
-    )
+    // A reorg can drop the parent back to the mempool after proceed returns, so the
+    // cursor no longer matches the tx we just submitted. That is a parent wait, not a
+    // dead broadcast: pausing here leaves the last confirmation count on screen and
+    // the bumper looks empty because the child spend is unconfirmed again.
+    await invalidateUnilateralExitQueries(input.walletScope, sortedOutpoints, progress)
+    const wrapped = new Error(
+      UNCONFIRMED_PARENT_PACKAGE_RETRY_MESSAGE,
+    ) as ParentUnconfirmedPackageError
+    wrapped.rewoundProgress = progress
+    wrapped.retryableUnconfirmedParent = true
+    throw wrapped
   }
 
   await invalidateUnilateralExitQueries(input.walletScope, sortedOutpoints, progress)

@@ -42,6 +42,21 @@ export function isWaitingForRelayedStepConfirmation(
   return progress.phase === 'waiting' || progress.currentStepWaitingSince != null
 }
 
+/**
+ * Start and proceed waits end once the step is relayed and waiting for a block.
+ * The confirmation poll refetches from `loadingProgress`, which is still an in-flight
+ * machine state. That refetch is the wait, not an unfinished start.
+ */
+export function unilateralExitActorWorkHasSettled(params: {
+  machineIsProceeding: boolean
+  progress: ArkadeUnilateralExitProgress | null
+}): boolean {
+  if (!params.machineIsProceeding) {
+    return true
+  }
+  return isWaitingForRelayedStepConfirmation(params.progress)
+}
+
 export function isPackageNotChildWithUnconfirmedParentsError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error)
   return message.toLowerCase().includes('package-not-child-with-unconfirmed-parents')
