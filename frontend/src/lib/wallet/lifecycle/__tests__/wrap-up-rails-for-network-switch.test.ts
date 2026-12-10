@@ -5,6 +5,8 @@ const awaitLightningSyncQuiescence = vi.hoisted(() => vi.fn().mockResolvedValue(
 const awaitLightningSaveQuiescence = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 const abortArkadeSessionForNetworkSwitch = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 const abortBarkSessionForNetworkSwitch = vi.hoisted(() => vi.fn())
+const awaitOnchainLoadQuiescence = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const awaitOnchainSaveQuiescence = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 
 vi.mock('@/lib/wallet/lifecycle/lightning-load-lifecycle-orchestrator', () => ({
   awaitLightningLoadQuiescence,
@@ -22,10 +24,10 @@ vi.mock('@/lib/bark/bark-session-service', () => ({
   abortBarkSessionForNetworkSwitch,
 }))
 vi.mock('@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator', () => ({
-  awaitOnchainLoadQuiescence: vi.fn().mockResolvedValue(undefined),
+  awaitOnchainLoadQuiescence,
 }))
 vi.mock('@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator', () => ({
-  awaitOnchainSaveQuiescence: vi.fn().mockResolvedValue(undefined),
+  awaitOnchainSaveQuiescence,
 }))
 vi.mock('@/lib/wallet/lifecycle/arkade-load-lifecycle-orchestrator', () => ({
   awaitArkadeLoadQuiescence: vi.fn().mockResolvedValue(undefined),
@@ -48,6 +50,8 @@ import { wrapUpRailsBeforeNetworkSwitch } from '@/lib/wallet/lifecycle/wrap-up-r
 describe('wrapUpRailsBeforeNetworkSwitch', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    awaitOnchainLoadQuiescence.mockResolvedValue(undefined)
+    awaitOnchainSaveQuiescence.mockResolvedValue(undefined)
   })
 
   it('leaves Lightning running while Arkade and Bark are aborted', async () => {
@@ -58,5 +62,24 @@ describe('wrapUpRailsBeforeNetworkSwitch', () => {
     expect(awaitLightningLoadQuiescence).not.toHaveBeenCalled()
     expect(awaitLightningSyncQuiescence).not.toHaveBeenCalled()
     expect(awaitLightningSaveQuiescence).not.toHaveBeenCalled()
+  })
+
+  it('waits for the on-chain save when the load fails, then throws that load error', async () => {
+    const loadFailure = new Error('on-chain load failed')
+    awaitOnchainLoadQuiescence.mockRejectedValueOnce(loadFailure)
+
+    await expect(wrapUpRailsBeforeNetworkSwitch()).rejects.toThrow(loadFailure)
+
+    expect(awaitOnchainSaveQuiescence).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports the on-chain load error when load and save both fail', async () => {
+    const loadFailure = new Error('on-chain load failed')
+    awaitOnchainLoadQuiescence.mockRejectedValueOnce(loadFailure)
+    awaitOnchainSaveQuiescence.mockRejectedValueOnce(new Error('on-chain save failed'))
+
+    await expect(wrapUpRailsBeforeNetworkSwitch()).rejects.toThrow(loadFailure)
+
+    expect(awaitOnchainSaveQuiescence).toHaveBeenCalledTimes(1)
   })
 })

@@ -181,7 +181,7 @@ async function runNetworkSwitch(
   if (networkSwitchWasAborted(signal)) return
 
   if (targetNetwork === 'lab') {
-    await switchToLabNetworkNow({
+    const switchedToLab = await switchToLabNetworkNow({
       previousNetworkMode,
       walletStatus,
       addressType,
@@ -189,6 +189,10 @@ async function runNetworkSwitch(
       onPhase: reportPhase,
       signal,
     })
+    if (networkSwitchWasAborted(signal)) return
+    if (!switchedToLab) {
+      throw new Error('Failed to start lab')
+    }
     return
   }
 

@@ -242,6 +242,45 @@ describe('onchain-load-lifecycle-orchestrator', () => {
     expect(getOnchainLoadLifecycleSnapshot().loadPhase).toBe('not-configured')
   })
 
+  it('keeps the load snapshot loaded when a lab switch aborts after commit', async () => {
+    const switchAbortController = new AbortController()
+    startAutoLockTimer.mockImplementationOnce(() => {
+      switchAbortController.abort()
+    })
+
+    await orchestrateOnchainLoad({
+      ...loadParams,
+      networkMode: 'lab',
+      clearLastSyncTime: false,
+      signal: switchAbortController.signal,
+    })
+
+    expect(commitLoadedDescriptorWallet).toHaveBeenCalledWith({
+      networkMode: 'lab',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    expect(getOnchainLoadLifecycleSnapshot()).toEqual({
+      loadPhase: 'loaded',
+      networkMode: 'lab',
+      errorMessage: null,
+    })
+    expect(configureOnchainSyncForLoadedRail).not.toHaveBeenCalled()
+    expect(
+      outgoingChangesetPersistScope({
+        walletId: 1,
+        networkMode: 'testnet',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).toEqual({
+      walletId: 1,
+      networkMode: 'lab',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+  })
+
   it('records the loaded destination when an aborted load throws after WASM holds it', async () => {
     const switchAbortController = new AbortController()
     noteOnchainWasmDescriptorScope({

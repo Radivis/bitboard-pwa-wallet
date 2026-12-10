@@ -18,8 +18,10 @@ vi.mock('@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator', () => ({
   }),
 }))
 
+const wrapUpRailsBeforeNetworkSwitch = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+
 vi.mock('@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch', () => ({
-  wrapUpRailsBeforeNetworkSwitch: vi.fn().mockResolvedValue(undefined),
+  wrapUpRailsBeforeNetworkSwitch,
 }))
 
 vi.mock('@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator', () => ({
@@ -100,6 +102,7 @@ vi.mock('sonner', () => ({
   },
 }))
 
+import { toast } from 'sonner'
 import { switchToLabNetwork } from '@/lib/lab/switch-to-lab-network'
 import {
   enqueueNetworkSwitch,
@@ -116,6 +119,7 @@ describe('switchToLabNetwork', () => {
     exportChangeset.mockResolvedValue('{"local":"changeset"}')
     loadDescriptorWalletWithoutSync.mockResolvedValue(undefined)
     updateDescriptorWalletChangeset.mockResolvedValue(undefined)
+    wrapUpRailsBeforeNetworkSwitch.mockResolvedValue(undefined)
   })
 
   it('loads lab while an Esplora scan is still in progress', async () => {
@@ -177,5 +181,37 @@ describe('switchToLabNetwork', () => {
     expect(newerSwitch.aborted).toBe(false)
     expect(loadDescriptorWalletWithoutSync).not.toHaveBeenCalled()
     expect(useDashboardStore.getState().networkSwitchLoading?.signal.aborted).toBe(true)
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('returns false when the lab wallet fails to load', async () => {
+    loadDescriptorWalletWithoutSync.mockRejectedValueOnce(new Error('wasm load failed'))
+
+    await expect(
+      switchToLabNetwork({
+        previousNetworkMode: 'testnet',
+        walletStatus: 'unlocked',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).resolves.toBe(false)
+
+    expect(toast.error).toHaveBeenCalled()
+  })
+
+  it('returns false when rail wrap-up fails', async () => {
+    wrapUpRailsBeforeNetworkSwitch.mockRejectedValueOnce(new Error('rail wrap-up failed'))
+
+    await expect(
+      switchToLabNetwork({
+        previousNetworkMode: 'testnet',
+        walletStatus: 'unlocked',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).resolves.toBe(false)
+
+    expect(loadDescriptorWalletWithoutSync).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalled()
   })
 })

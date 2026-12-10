@@ -36,8 +36,9 @@ import { useDashboardStore } from '@/stores/dashboardStore'
 /**
  * When switching *to* lab with an active WASM wallet: persist the current
  * network’s descriptor wallet state to storage, then load the lab wallet in
- * memory without starting sync. Skipped when there is no session password /
- * active wallet, or when export/update fails (e.g. wallet not initialized yet).
+ * memory without starting sync. Skipped when there is no session password
+ * or active wallet. A missing WASM wallet skips the outgoing changeset only.
+ * Wrap-up and lab-load failures reject the switch.
  */
 async function persistAndLoadLabWalletIfUnlockedOrSyncing(params: {
   walletStatus: WalletStatus
@@ -60,48 +61,44 @@ async function persistAndLoadLabWalletIfUnlockedOrSyncing(params: {
   const activeWalletId = useWalletStore.getState().activeWalletId
   if (!activeWalletId) return
 
-  try {
-    await wrapUpRailsBeforeNetworkSwitch()
+  await wrapUpRailsBeforeNetworkSwitch()
+  if (networkSwitchWasAborted(signal)) return
+
+  await withWalletWriterLock(async () => {
+    const persistScope = outgoingChangesetPersistScope({
+      walletId: activeWalletId,
+      networkMode: previousNetworkMode,
+      addressType,
+      accountId,
+    })
+    if (persistScope != null && !shouldSkipOutgoingDescriptorSaveOnSyncError()) {
+      try {
+        const currentChangeset = await exportChangesetForNetworkSwitch()
+        onPhase?.(savingPreviousNetworkMessage(persistScope.networkMode))
+        await updateDescriptorWalletChangeset({
+          walletId: activeWalletId,
+          network: toBitcoinNetwork(persistScope.networkMode),
+          addressType: persistScope.addressType,
+          accountId: persistScope.accountId,
+          changesetJson: currentChangeset,
+        })
+      } catch {
+        // No active WASM wallet yet (e.g., first load) -- safe to skip
+      }
+    }
+
     if (networkSwitchWasAborted(signal)) return
 
-    await withWalletWriterLock(async () => {
-      const persistScope = outgoingChangesetPersistScope({
-        walletId: activeWalletId,
-        networkMode: previousNetworkMode,
-        addressType,
-        accountId,
-      })
-      if (persistScope != null && !shouldSkipOutgoingDescriptorSaveOnSyncError()) {
-        try {
-          const currentChangeset = await exportChangesetForNetworkSwitch()
-          onPhase?.(savingPreviousNetworkMessage(persistScope.networkMode))
-          await updateDescriptorWalletChangeset({
-            walletId: activeWalletId,
-            network: toBitcoinNetwork(persistScope.networkMode),
-            addressType: persistScope.addressType,
-            accountId: persistScope.accountId,
-            changesetJson: currentChangeset,
-          })
-        } catch {
-          // No active WASM wallet yet (e.g., first load) -- safe to skip
-        }
-      }
+    onPhase?.(loadingTargetNetworkMessage('lab'))
 
-      if (networkSwitchWasAborted(signal)) return
-
-      onPhase?.(loadingTargetNetworkMessage('lab'))
-
-      await loadDescriptorWalletWithoutSync({
-        walletId: activeWalletId,
-        networkMode: 'lab',
-        addressType,
-        accountId,
-        signal,
-      })
+    await loadDescriptorWalletWithoutSync({
+      walletId: activeWalletId,
+      networkMode: 'lab',
+      addressType,
+      accountId,
+      signal,
     })
-  } catch {
-    // Quiescence or load failed without active WASM wallet — safe to skip persist
-  }
+  })
 }
 
 export type SwitchToLabNetworkParams = {

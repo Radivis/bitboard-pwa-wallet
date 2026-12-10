@@ -84,11 +84,7 @@ export function wrapUpAbortedOnchainSwitchLoad(scope: OnchainRailDescriptorScope
  * A destination already marked loaded stays loaded.
  */
 export function rememberAbortedDestinationInWasm(scope: OnchainRailDescriptorScope): void {
-  const loadedDescriptor = wasmDescriptorLoad
-  if (
-    loadedDescriptor?.loadPhase === 'loaded' &&
-    onchainRailDescriptorScopeKey(loadedDescriptor.scope) === onchainRailDescriptorScopeKey(scope)
-  ) {
+  if (onchainWasmDescriptorIsLoaded(scope)) {
     return
   }
   wrapUpAbortedOnchainSwitchLoad(scope)
@@ -121,12 +117,53 @@ function onchainLoadTargetsActiveWallet(walletId: number): boolean {
   return useWalletStore.getState().activeWalletId === walletId
 }
 
+function descriptorScopeFromLoad(params: OnchainLoadParams): OnchainRailDescriptorScope {
+  return {
+    walletId: params.walletId,
+    networkMode: params.networkMode,
+    addressType: params.addressType,
+    accountId: params.accountId,
+  }
+}
+
+function onchainWasmDescriptorIsLoaded(scope: OnchainRailDescriptorScope): boolean {
+  const loadedDescriptor = wasmDescriptorLoad
+  if (loadedDescriptor?.loadPhase !== 'loaded') {
+    return false
+  }
+  return (
+    onchainRailDescriptorScopeKey(loadedDescriptor.scope) ===
+    onchainRailDescriptorScopeKey(scope)
+  )
+}
+
 function resetOnchainLoadSnapshot(): void {
   setSnapshot({
     loadPhase: 'not-configured',
     networkMode: null,
     errorMessage: null,
   })
+}
+
+function publishLoadedOnchainSnapshot(params: OnchainLoadParams): void {
+  setSnapshot({
+    loadPhase: 'loaded',
+    networkMode: params.networkMode,
+    errorMessage: null,
+  })
+  if (params.networkMode === 'lab') {
+    return
+  }
+  configureOnchainSyncForLoadedRail(descriptorScopeFromLoad(params))
+}
+
+/** An abort after commit must leave the rail loaded so the next live sync can start. */
+function settleAbortedOnchainLoad(params: OnchainLoadParams): void {
+  if (onchainWasmDescriptorIsLoaded(descriptorScopeFromLoad(params))) {
+    publishLoadedOnchainSnapshot(params)
+    return
+  }
+  resetOnchainLoadSnapshot()
 }
 
 function abandonOnchainLoadIfActiveWalletChanged(walletId: number): boolean {
@@ -353,34 +390,21 @@ export async function orchestrateOnchainLoad(params: OnchainLoadParams): Promise
       await runWasmLoad(params, () => {
         destinationLoadedIntoWasm = true
       })
-      if (params.signal?.aborted || abandonOnchainLoadIfActiveWalletChanged(params.walletId)) {
+      if (abandonOnchainLoadIfActiveWalletChanged(params.walletId)) {
         resetOnchainLoadSnapshot()
         return
       }
-      setSnapshot({
-        loadPhase: 'loaded',
-        networkMode: params.networkMode,
-        errorMessage: null,
-      })
-      if (params.networkMode !== 'lab') {
-        configureOnchainSyncForLoadedRail({
-          walletId: params.walletId,
-          networkMode: params.networkMode,
-          addressType: params.addressType,
-          accountId: params.accountId,
-        })
+      if (params.signal?.aborted) {
+        settleAbortedOnchainLoad(params)
+        return
       }
+      publishLoadedOnchainSnapshot(params)
     } catch (error) {
       if (params.signal?.aborted) {
         if (destinationLoadedIntoWasm) {
-          rememberAbortedDestinationInWasm({
-            walletId: params.walletId,
-            networkMode: params.networkMode,
-            addressType: params.addressType,
-            accountId: params.accountId,
-          })
+          rememberAbortedDestinationInWasm(descriptorScopeFromLoad(params))
         }
-        resetOnchainLoadSnapshot()
+        settleAbortedOnchainLoad(params)
         return
       }
       if (abandonOnchainLoadIfActiveWalletChanged(params.walletId)) {

@@ -35,9 +35,11 @@ export async function wrapUpRailsBeforeNetworkSwitch(): Promise<void> {
 }
 
 async function wrapUpOnchainRail(): Promise<void> {
-  const persistedOrLoaded = await Promise.allSettled([awaitOnchainLoadQuiescence()])
-  await awaitOnchainSaveQuiescence()
-  throwFirstRailWrapUpFailure(persistedOrLoaded)
+  // Each call returns a promise. Settling them separately keeps a rejected load
+  // from skipping the save, and reports the load error when both fail.
+  const [loadResult] = await Promise.allSettled([awaitOnchainLoadQuiescence()])
+  const [saveResult] = await Promise.allSettled([awaitOnchainSaveQuiescence()])
+  throwFirstRailWrapUpFailure([loadResult, saveResult])
 }
 
 async function wrapUpArkadeRail(): Promise<void> {
