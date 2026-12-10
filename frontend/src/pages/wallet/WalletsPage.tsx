@@ -57,7 +57,7 @@ export function WalletsPage() {
         {wallets.map((wallet) => (
           <DesignCard
             key={wallet.walletId}
-            className="cursor-pointer transition-colors hover:bg-muted/50"
+            className="cursor-pointer transition-colors hover:bg-[var(--design-elevation-2)]"
             onClick={() => handleSelectWallet(wallet.walletId)}
           >
             <DesignCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

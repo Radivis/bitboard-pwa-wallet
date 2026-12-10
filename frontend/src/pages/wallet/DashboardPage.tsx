@@ -595,9 +595,7 @@ function RecentTransactions() {
           )}
         {networkMode !== 'lab' && mergedActivity.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <div className="rounded-full bg-muted p-3">
-              <Wallet className="h-6 w-6 text-muted-foreground" />
-            </div>
+            <Wallet className="h-6 w-6 text-muted-foreground" aria-hidden />
             <DesignCardDescription>
               No activity yet. On-chain transactions appear after you sync;
               Arkade payments appear when your Arkade session is open;
@@ -607,9 +605,7 @@ function RecentTransactions() {
           </div>
         ) : networkMode === 'lab' && displayTransactions.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <div className="rounded-full bg-muted p-3">
-              <Wallet className="h-6 w-6 text-muted-foreground" />
-            </div>
+            <Wallet className="h-6 w-6 text-muted-foreground" aria-hidden />
             <DesignCardDescription>
               No transactions yet. Mine blocks or send to see activity.
             </DesignCardDescription>

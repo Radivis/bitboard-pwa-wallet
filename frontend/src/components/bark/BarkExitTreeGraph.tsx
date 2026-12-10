@@ -287,11 +287,11 @@ export function BarkExitTreeGraph({
         data-testid={testId}
       >
         {errorMessage != null ? (
-          <div className="flex h-full items-center justify-center bg-muted/20 px-4">
+          <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)] px-4">
             <p className="design-type-regular text-destructive">{errorMessage}</p>
           </div>
         ) : emptySelection || nodes?.length === 0 ? (
-          <div className="flex h-full items-center justify-center bg-muted/20 px-4">
+          <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)] px-4">
             <DesignCardDescription>
               {emptySelection
                 ? 'Select spendable VTXOs to see their exit tree.'
@@ -299,7 +299,7 @@ export function BarkExitTreeGraph({
             </DesignCardDescription>
           </div>
         ) : nodes == null ? (
-          <div className="flex h-full items-center justify-center bg-muted/20">
+          <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)]">
             <DesignCardDescription>Loading exit tree…</DesignCardDescription>
           </div>
         ) : (

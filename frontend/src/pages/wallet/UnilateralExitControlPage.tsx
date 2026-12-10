@@ -558,7 +558,7 @@ export function UnilateralExitControlPage() {
 
         {!hasBrowsableExitTrees && topologyOutpoints.length === 0 ? (
           <div
-            className={`flex h-[min(480px,55vh)] min-h-[320px] w-full items-center justify-center bg-muted/20 ${designCardCornerSizeClassName.regular}`}
+            className={`flex h-[min(480px,55vh)] min-h-[320px] w-full items-center justify-center bg-[var(--design-elevation-3)] ${designCardCornerSizeClassName.regular}`}
             data-testid="unilateral-exit-tree-idle"
           >
             <DesignCardDescription>
@@ -568,7 +568,7 @@ export function UnilateralExitControlPage() {
           </div>
         ) : topologyQuery.isError && topologyQuery.data == null ? (
           <div
-            className={`flex h-[320px] min-h-[280px] w-full items-center justify-center bg-muted/20 ${designCardCornerSizeClassName.regular}`}
+            className={`flex h-[320px] min-h-[280px] w-full items-center justify-center bg-[var(--design-elevation-3)] ${designCardCornerSizeClassName.regular}`}
             data-testid="unilateral-exit-tree-error"
           >
             <p className="design-type-regular text-destructive">

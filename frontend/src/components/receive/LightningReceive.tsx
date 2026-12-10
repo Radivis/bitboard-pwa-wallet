@@ -164,7 +164,7 @@ function InvoiceListItem({
           ? 'cursor-not-allowed opacity-50'
           : isActive
             ? 'border border-primary bg-primary/5'
-            : 'hover:bg-muted/50'
+            : 'transition-colors hover:bg-[var(--design-elevation-2)]'
       }`}
     >
       <div className="flex items-center justify-between">

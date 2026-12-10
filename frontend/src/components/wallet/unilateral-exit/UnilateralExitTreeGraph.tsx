@@ -310,11 +310,11 @@ export function UnilateralExitTreeGraph({
       }
     >
       {topology == null ? (
-        <div className="flex h-full items-center justify-center bg-muted/20">
+        <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)]">
           <DesignCardDescription>Loading exit tree…</DesignCardDescription>
         </div>
       ) : topology.nodes.length === 0 ? (
-        <div className="flex h-full items-center justify-center bg-muted/20">
+        <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)]">
           <DesignCardDescription>No exit topology available.</DesignCardDescription>
         </div>
       ) : (

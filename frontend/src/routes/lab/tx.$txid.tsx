@@ -278,48 +278,70 @@ function LabTxViewerPage() {
               <DesignCardDescription>No outputs</DesignCardDescription>
             ) : (
               <div className={cn('flex flex-col', sectionGapClassName)}>
-                {tx.outputs.map((output, index) => (
-                  <div
-                    id={`lab-tx-vout-${index}`}
-                    data-testid={`lab-tx-vout-${index}`}
-                    key={`${output.address}-${index}`}
-                    className={cn(
-                      'flex flex-col gap-1 rounded-md -mx-1 px-1 transition-colors sm:flex-row sm:items-center sm:gap-4',
-                      highlightVout === index &&
-                        'ring-2 ring-primary/60 ring-offset-2 ring-offset-background bg-muted/40',
-                    )}
-                  >
-                    <span className="design-type-addresses break-all min-w-0 sm:flex-1">
-                      {truncateAddress(output.address)}
-                    </span>
-                    <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto sm:shrink-0 sm:gap-4 sm:overflow-visible">
-                      <span className="flex min-w-0 items-center gap-1">
-                        {output.owner ? (
-                          getOwnerIcon(output.owner) === 'wallet' ? (
-                            <Wallet className="h-4 w-4 shrink-0" />
+                {tx.outputs.map((output, index) => {
+                  const highlighted = highlightVout === index
+                  const rowClassName = cn(
+                    'gap-1 sm:flex-row sm:items-center sm:gap-4',
+                    highlighted ? 'p-3' : 'flex flex-col rounded-md -mx-1 px-1',
+                  )
+                  const rowBody = (
+                    <>
+                      <span className="design-type-addresses break-all min-w-0 sm:flex-1">
+                        {truncateAddress(output.address)}
+                      </span>
+                      <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto sm:shrink-0 sm:gap-4 sm:overflow-visible">
+                        <span className="flex min-w-0 items-center gap-1">
+                          {output.owner ? (
+                            getOwnerIcon(output.owner) === 'wallet' ? (
+                              <Wallet className="h-4 w-4 shrink-0" />
+                            ) : (
+                              <FlaskConical className="h-4 w-4 shrink-0" />
+                            )
+                          ) : null}
+                          {output.owner ? (
+                            <LabOwnerDisplayWithAddressType
+                              owner={output.owner}
+                              wallets={wallets}
+                              entities={entities}
+                            />
                           ) : (
-                            <FlaskConical className="h-4 w-4 shrink-0" />
-                          )
-                        ) : null}
-                        {output.owner ? (
-                          <LabOwnerDisplayWithAddressType
-                            owner={output.owner}
-                            wallets={wallets}
-                            entities={entities}
-                          />
-                        ) : (
-                          <DesignBadge>unknown</DesignBadge>
+                            <DesignBadge>unknown</DesignBadge>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <BitcoinAmountDisplay amountSats={output.amountSats} size="sm" />
+                        </span>
+                        {output.isChange && (
+                          <DesignBadge>Change</DesignBadge>
                         )}
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <BitcoinAmountDisplay amountSats={output.amountSats} size="sm" />
-                      </span>
-                      {output.isChange && (
-                        <DesignBadge>Change</DesignBadge>
-                      )}
+                      </div>
+                    </>
+                  )
+                  if (highlighted) {
+                    return (
+                      <DesignCard
+                        id={`lab-tx-vout-${index}`}
+                        data-testid={`lab-tx-vout-${index}`}
+                        key={`${output.address}-${index}`}
+                        elevation={2}
+                        cornerSize="small"
+                        className={rowClassName}
+                      >
+                        {rowBody}
+                      </DesignCard>
+                    )
+                  }
+                  return (
+                    <div
+                      id={`lab-tx-vout-${index}`}
+                      data-testid={`lab-tx-vout-${index}`}
+                      key={`${output.address}-${index}`}
+                      className={rowClassName}
+                    >
+                      {rowBody}
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </DesignCardContent>

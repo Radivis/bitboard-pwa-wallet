@@ -30,8 +30,7 @@
   --app-sticky-header-height: 3.5rem;
   --toast-top-offset: calc(var(--app-sticky-header-height) + 0.5rem);
 
-  /* Light theme lightness values. Still consumed by older Tailwind utilities
-     (bg-muted, text-destructive, and similar), not by design components. */
+  /* Lightness for older utilities such as text-destructive. Design components use the Figma tokens. */
   --primary-l: 35%;
   --primary-foreground-l: 98%;
   --muted-l: 96%;

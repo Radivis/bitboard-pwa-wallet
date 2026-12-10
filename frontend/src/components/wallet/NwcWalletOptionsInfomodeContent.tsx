@@ -11,10 +11,8 @@ import {
   InfomodeHeading,
   InfomodeParagraph,
 } from '@/components/infomode/InfomodeContentShared'
+import { DesignCard } from '@/components/design/DesignCard'
 import { ArticleLink } from '@/lib/library/article-shared'
-
-
-const rowClass = 'flex gap-2 rounded-md bg-muted/30 px-2 py-2 text-left'
 
 function GuideRow({
   icon: Icon,
@@ -28,7 +26,7 @@ function GuideRow({
   slug: string
 }) {
   return (
-    <div className={rowClass}>
+    <DesignCard elevation={2} className="flex-row items-start gap-2 p-3 text-left">
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--design-text-subdued)]" aria-hidden />
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="design-type-metadata text-[var(--design-text-subdued)]">
@@ -36,7 +34,7 @@ function GuideRow({
         </p>
         <InfomodeParagraph>{blurb}</InfomodeParagraph>
       </div>
-    </div>
+    </DesignCard>
   )
 }
 

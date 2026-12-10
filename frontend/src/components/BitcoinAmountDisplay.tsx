@@ -147,7 +147,7 @@ export function BitcoinAmountDisplay({
           type="button"
           aria-label={accessibleUnitLabel}
           className={cn(
-            'pointer-events-auto ml-[0.5ch] inline rounded px-0.5 hover:bg-muted/60',
+            'pointer-events-auto ml-[0.5ch] inline rounded px-0.5 transition-colors hover:bg-[var(--design-elevation-2)]',
             tabular && 'tabular-nums',
           )}
           onClick={(e) => {

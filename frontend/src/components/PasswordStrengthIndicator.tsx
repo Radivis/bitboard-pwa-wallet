@@ -7,6 +7,7 @@ interface PasswordStrengthIndicatorProps {
   password: string
 }
 
+const UNFILLED_SEGMENT_CLASS_NAME = 'bg-[#888]'
 const STRENGTH_LABELS = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong']
 const STRENGTH_COLORS = [
   'bg-red-500',
@@ -48,7 +49,7 @@ export function PasswordStrengthIndicator({
           <div
             key={i}
             className={`h-1.5 flex-1 rounded-full transition-colors ${
-              i < filledSegments ? STRENGTH_COLORS[score] : 'bg-muted'
+              i < filledSegments ? STRENGTH_COLORS[score] : UNFILLED_SEGMENT_CLASS_NAME
             }`}
           />
         ))}
