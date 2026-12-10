@@ -431,7 +431,7 @@ export function CompleteUnilateralExitContent({ exitFlow }: CompleteUnilateralEx
       />
 
       {completeExitMutation.isError && (
-        <p className="design-type-regular text-destructive" data-testid="arkade-complete-error">
+        <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="arkade-complete-error">
           Complete exit failed:{' '}
           {userFacingErrorMessage(completeExitMutation.error) || 'Unknown error'}
         </p>

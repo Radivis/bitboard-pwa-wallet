@@ -46,7 +46,7 @@ export class RouterSafeErrorBoundary extends Component<
 
     return (
       <div className="space-y-4">
-        <p className="text-destructive">{this.state.error.message}</p>
+        <p className="text-[var(--design-status-error-foreground)]">{this.state.error.message}</p>
         <DesignButton
           appearance="primary"
           type="button"

@@ -127,7 +127,7 @@ export function ArkadeDashboardBalance() {
             Loading…
           </DesignCardDescription>
         ) : balanceQuery.isError && balance == null ? (
-          <p className="design-type-regular text-destructive" data-testid="dashboard-arkade-balance-error">
+          <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="dashboard-arkade-balance-error">
             Could not load Arkade balance. Check your network and try again.
           </p>
         ) : balance ? (

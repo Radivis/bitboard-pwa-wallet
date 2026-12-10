@@ -212,7 +212,7 @@ function ArkadeReceiveAddress({
         </DesignCardHeader>
         <DesignCardContent className="space-y-3">
           {addressError ? (
-            <p className="design-type-regular text-destructive">
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">
               Could not load Arkade address. Unlock the wallet and check your network.
             </p>
           ) : (

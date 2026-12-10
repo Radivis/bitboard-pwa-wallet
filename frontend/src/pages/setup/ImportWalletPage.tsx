@@ -185,7 +185,7 @@ export function ImportWalletPage() {
                     </span>
                   )}
                   {isValid === false && !validating && (
-                    <span className="flex items-center gap-1 text-destructive">
+                    <span className="flex items-center gap-1 text-[var(--design-status-error-foreground)]">
                       <XCircle className="h-3 w-3" />
                       Invalid mnemonic
                     </span>

@@ -291,7 +291,7 @@ export function BarkExitTreeGraph({
       >
         {errorMessage != null ? (
           <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)] px-4">
-            <p className="design-type-regular text-destructive">{errorMessage}</p>
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">{errorMessage}</p>
           </div>
         ) : emptySelection || nodes?.length === 0 ? (
           <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)] px-4">

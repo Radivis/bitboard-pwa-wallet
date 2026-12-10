@@ -131,7 +131,7 @@ export function ArkadeBoardPage() {
           {boardingAddressLoading ? (
             <DesignCardDescription>Loading boarding address…</DesignCardDescription>
           ) : boardingAddressError ? (
-            <p className="text-destructive">
+            <p className="text-[var(--design-status-error-foreground)]">
               Could not load boarding address
               {boardingQuery.error != null ? `: ${errorMessage(boardingQuery.error)}` : '.'} Unlock
               the wallet and check that Arkade is connected.

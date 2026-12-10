@@ -132,7 +132,7 @@ export function SeedPhraseBackup() {
         <DesignCard
           className={cn(
             noMnemonicBackupFlag &&
-              'border-2 border-destructive shadow-sm ring-1 ring-destructive/20',
+              'border-2 border-[var(--design-status-error-foreground)] shadow-sm ring-1 ring-[color-mix(in_srgb,var(--design-status-error-foreground)_20%,transparent)]',
           )}
         >
           <DesignCardHeader>
@@ -141,7 +141,7 @@ export function SeedPhraseBackup() {
               Seed Phrase Backup
             </DesignCardTitle>
             {noMnemonicBackupFlag && (
-              <p className="design-type-emphasis text-destructive">
+              <p className="design-type-emphasis text-[var(--design-status-error-foreground)]">
                 No backup of the seed phrase has been recorded for this wallet.
                 Use “Show Seed Phrase” in a private place, write the words down,
                 and store them safely.
@@ -164,7 +164,7 @@ export function SeedPhraseBackup() {
               {loading ? 'Decrypting...' : 'Show Seed Phrase'}
             </DesignButton>
             {error && !showPasswordPrompt ? (
-              <p className="design-type-regular text-destructive">{error}</p>
+              <p className="design-type-regular text-[var(--design-status-error-foreground)]">{error}</p>
             ) : null}
           </DesignCardContent>
         </DesignCard>

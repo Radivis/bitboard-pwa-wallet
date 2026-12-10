@@ -92,7 +92,7 @@ export function BarkReceive() {
         </DesignCardHeader>
         <DesignCardContent className="space-y-3">
           {showAddressError ? (
-            <p className="design-type-regular text-destructive">
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">
               {snapshot.loadPhase === 'load-error' && snapshot.errorMessage
                 ? snapshot.errorMessage
                 : 'Could not load Bark address.'}

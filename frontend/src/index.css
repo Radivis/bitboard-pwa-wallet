@@ -34,7 +34,6 @@
   --foreground: var(--design-text-regular);
   /* Muted labels use the Figma theme token text/subdued. */
   --muted-foreground: var(--design-text-subdued);
-  --destructive: hsl(0 65% 50%);
   /* Focus rings use Neutral onLight/onDark primary, not the active network. */
   --ring: var(--design-focus-ring);
 }
@@ -63,13 +62,8 @@ body {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
-  --color-destructive: var(--destructive);
   --color-ring: var(--ring);
   --color-link: var(--design-link);
-}
-
-.dark {
-  --destructive: hsl(0 65% 60%);
 }
 
 @layer base {

@@ -155,7 +155,7 @@ export function ManualUtxoSelectionSection({
         <div className="space-y-1">
           <div className="design-type-regular flex items-center justify-between gap-2">
             <DesignCardDescription className="inline">Selected inputs total</DesignCardDescription>
-            <span className={showInsufficientSum ? 'text-destructive' : undefined}>
+            <span className={showInsufficientSum ? 'text-[var(--design-status-error-foreground)]' : undefined}>
               <BitcoinAmountDisplay amountSats={selectedSumSats} size="sm" />
             </span>
           </div>

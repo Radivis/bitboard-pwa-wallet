@@ -48,7 +48,7 @@ function ArkadeOffboardFeeEstimateView({
         </DesignCardDescription>
       )}
       {collaborativeFeeQuery.isError && (
-        <p className="design-type-regular text-destructive">
+        <p className="design-type-regular text-[var(--design-status-error-foreground)]">
           Could not load operator fee policy. You can still offboard; fees apply at settlement.
         </p>
       )}

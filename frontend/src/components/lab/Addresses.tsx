@@ -146,7 +146,7 @@ When you send from an address, the wallet spends whole previous outputs (UTXOs) 
       {isLoading && totalOwnerCount === 0 ? (
         <DesignCardDescription className="py-4">Loading addresses…</DesignCardDescription>
       ) : isError ? (
-        <p className="design-type-regular text-destructive py-4">Could not load addresses.</p>
+        <p className="design-type-regular text-[var(--design-status-error-foreground)] py-4">Could not load addresses.</p>
       ) : totalOwnerCount === 0 ? (
         <DesignCardDescription className="py-4">
           No addresses yet. Mine blocks to create addresses.

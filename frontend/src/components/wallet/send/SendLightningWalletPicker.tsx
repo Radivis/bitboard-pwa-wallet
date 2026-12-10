@@ -59,7 +59,7 @@ export function SendLightningWalletPicker(props: {
                   {balanceQuery?.isPending ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : balanceQuery?.isError ? (
-                    <span className="text-destructive">—</span>
+                    <span className="text-[var(--design-status-error-foreground)]">—</span>
                   ) : (
                     <>
                       <Zap className="h-3 w-3" />

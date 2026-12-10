@@ -396,7 +396,7 @@ function QuickStartWithoutBackupModal({
             It is <strong>much safer</strong> to make a backup of the seed phrase immediately
             by continuing to the next step instead.
           </p>
-          <p className="design-type-emphasis text-destructive">
+          <p className="design-type-emphasis text-[var(--design-status-error-foreground)]">
             If you skip writing down your seed phrase, permanent loss of funds is highly likely
             if you lose this device, damage your data, or forget your Bitcoin Codex app password —
             treat total loss as the expected outcome.

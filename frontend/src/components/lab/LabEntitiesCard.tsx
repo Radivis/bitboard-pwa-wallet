@@ -303,7 +303,7 @@ export function LabEntitiesCard() {
             ) : isLoading && totalCount === 0 ? (
               <DesignCardDescription className="py-2">Loading entities…</DesignCardDescription>
             ) : isError ? (
-              <p className="design-type-regular text-destructive py-2">Could not load lab entities.</p>
+              <p className="design-type-regular text-[var(--design-status-error-foreground)] py-2">Could not load lab entities.</p>
             ) : totalCount === 0 ? (
               <DesignCardDescription className="py-2">No lab entities yet.</DesignCardDescription>
             ) : (

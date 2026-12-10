@@ -571,14 +571,14 @@ export function UnilateralExitControlPage() {
             className={`flex h-[320px] min-h-[280px] w-full items-center justify-center bg-[var(--design-elevation-3)] ${designCardCornerSizeClassName.regular}`}
             data-testid="unilateral-exit-tree-error"
           >
-            <p className="design-type-regular text-destructive">
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">
               {userFacingErrorMessage(topologyQuery.error) || 'Failed to load exit tree.'}
             </p>
           </div>
         ) : (
           <>
             {topologyQuery.isError ? (
-              <p className="design-type-regular text-destructive" data-testid="unilateral-exit-tree-refresh-error">
+              <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="unilateral-exit-tree-refresh-error">
                 Could not refresh exit tree. Showing the last loaded view.
               </p>
             ) : null}
@@ -650,7 +650,7 @@ export function UnilateralExitControlPage() {
         {unilateralExitSnapshotIsInState(actorSnapshot, UNILATERAL_EXIT_MACHINE_STATE.error) &&
         actorSnapshot.context.lastErrorMessage != null ? (
           <p
-            className="design-type-regular text-destructive"
+            className="design-type-regular text-[var(--design-status-error-foreground)]"
             data-testid="unilateral-exit-step-error"
             role="alert"
           >
@@ -709,7 +709,7 @@ export function UnilateralExitControlPage() {
               </p>
             )}
             {bumperLow && (
-              <p className="design-type-regular text-destructive">
+              <p className="design-type-regular text-[var(--design-status-error-foreground)]">
                 Insufficient bumper balance.{' '}
                 <Link to="/wallet/send" className="underline">
                   Fund bumper wallet

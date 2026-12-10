@@ -33,7 +33,7 @@ export function SettingsSecurityCard({
       <DesignCard
         data-testid="settings-security-card"
         className={cn(
-          nearZeroActive && 'border-2 border-destructive shadow-sm ring-1 ring-destructive/20',
+          nearZeroActive && 'border-2 border-[var(--design-status-error-foreground)] shadow-sm ring-1 ring-[color-mix(in_srgb,var(--design-status-error-foreground)_20%,transparent)]',
         )}
       >
         <DesignCardHeader>

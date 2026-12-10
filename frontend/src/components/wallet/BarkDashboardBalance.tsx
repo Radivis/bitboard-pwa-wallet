@@ -228,7 +228,7 @@ function BarkRefreshStatusLine({ status }: { status: BarkRefreshStatus | undefin
   const warning = status == null ? null : barkRefreshWarningText(status)
   if (warning == null) return null
   return (
-    <p className="design-type-regular text-destructive" data-testid="dashboard-bark-refresh-warning">
+    <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="dashboard-bark-refresh-warning">
       {warning}
     </p>
   )

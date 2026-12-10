@@ -131,7 +131,7 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
           />
 
           {submitError != null && (
-            <p className="design-type-regular text-destructive">{submitError}</p>
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">{submitError}</p>
           )}
         </form>
         </div>

@@ -98,7 +98,7 @@ export function SettingsMainPage() {
               Available options depend on the selected rate service.
             </DesignCardDescription>
             {fiatProviderSupportedCurrenciesQuery.isError ? (
-              <p className="design-type-regular text-destructive sm:text-right" role="alert">
+              <p className="design-type-regular text-[var(--design-status-error-foreground)] sm:text-right" role="alert">
                 Could not load the currency list for this service. Try again or pick
                 another rate service.
               </p>

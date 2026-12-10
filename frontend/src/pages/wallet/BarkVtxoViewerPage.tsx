@@ -376,7 +376,7 @@ function BarkVtxoInventory({
           Loading VTXOs…
         </DesignCardDescription>
       ) : presentation === 'error' ? (
-        <p className="design-type-regular text-destructive" data-testid="bark-vtxo-list-error">
+        <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="bark-vtxo-list-error">
           Couldn&apos;t load Bark VTXOs. {errorMessage}
         </p>
       ) : rows.length === 0 ? (

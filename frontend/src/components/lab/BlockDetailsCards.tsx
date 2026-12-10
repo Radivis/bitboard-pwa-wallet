@@ -285,7 +285,7 @@ export function LabBlockTransactionsCard({
           ) : showLoading ? (
             <DesignCardDescription>Loading transactions…</DesignCardDescription>
           ) : minedQuery.isError && !isTemplate ? (
-            <p className="design-type-regular text-destructive">Could not load transactions.</p>
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">Could not load transactions.</p>
           ) : (
             <CardPagination
               pageSize={LAB_CARD_PAGE_SIZE}

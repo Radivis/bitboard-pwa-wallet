@@ -135,7 +135,7 @@ This is not the same as the Addresses section: Addresses shows one combined bala
       {isLoading && totalOwnerCount === 0 ? (
         <DesignCardDescription className="py-4">Loading UTXOs…</DesignCardDescription>
       ) : isError ? (
-        <p className="design-type-regular text-destructive py-4">Could not load UTXOs.</p>
+        <p className="design-type-regular text-[var(--design-status-error-foreground)] py-4">Could not load UTXOs.</p>
       ) : totalOwnerCount === 0 ? (
         <DesignCardDescription className="py-4">
           No UTXOs yet. Mine blocks to create coinbase outputs.

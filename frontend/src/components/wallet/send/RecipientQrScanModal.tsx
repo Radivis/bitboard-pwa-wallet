@@ -323,12 +323,12 @@ export function RecipientQrScanModal({
           ) : null}
         </div>
         {cameraError != null ? (
-          <p className="design-type-regular text-destructive" role="alert">
+          <p className="design-type-regular text-[var(--design-status-error-foreground)]" role="alert">
             {cameraError}
           </p>
         ) : null}
         {fileDecodeError != null ? (
-          <p className="design-type-regular text-destructive" role="alert">
+          <p className="design-type-regular text-[var(--design-status-error-foreground)]" role="alert">
             {fileDecodeError}
           </p>
         ) : null}

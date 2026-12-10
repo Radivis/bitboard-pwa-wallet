@@ -194,7 +194,7 @@ export function WalletBackupExportPasswordModal({
               </p>
             ) : (
               <p
-                className="design-type-emphasis flex items-start gap-2 text-destructive"
+                className="design-type-emphasis flex items-start gap-2 text-[var(--design-status-error-foreground)]"
                 role="status"
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />

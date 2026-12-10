@@ -187,7 +187,7 @@ function WalletRow({
                 Loading balance...
               </span>
             ) : balanceQuery.isError ? (
-              <span className="text-destructive">Connection error</span>
+              <span className="text-[var(--design-status-error-foreground)]">Connection error</span>
             ) : (
               <>
                 <span>
@@ -423,13 +423,13 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
           />
         </div>
         {testMutation.isSuccess && !testMutation.data.ok && (
-          <div className="design-type-regular flex items-center gap-2 text-destructive">
+          <div className="design-type-regular flex items-center gap-2 text-[var(--design-status-error-foreground)]">
             <XCircle className="h-4 w-4" />
             {testMutation.data.error}
           </div>
         )}
         {testMutation.isError && (
-          <div className="design-type-regular flex items-center gap-2 text-destructive">
+          <div className="design-type-regular flex items-center gap-2 text-[var(--design-status-error-foreground)]">
             <XCircle className="h-4 w-4" />
             {testMutation.error instanceof Error
               ? testMutation.error.message

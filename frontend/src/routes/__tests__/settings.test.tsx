@@ -176,20 +176,20 @@ describe('Settings routes', () => {
       renderWithProviders(<SettingsSecurityPage />)
       expect(screen.getByRole('button', { name: 'Set a real password' })).toBeEnabled()
       expect(screen.queryByRole('button', { name: 'Change app password' })).not.toBeInTheDocument()
-      expect(screen.getByTestId('settings-security-card')).toHaveClass('border-destructive')
+      expect(screen.getByTestId('settings-security-card')).toHaveClass('border-[var(--design-status-error-foreground)]')
     })
 
     it('does not highlight security card when near-zero security mode is inactive', () => {
       nearZeroSecurityState.active = false
       mockWalletsState.data = []
       renderWithProviders(<SettingsSecurityPage />)
-      expect(screen.getByTestId('settings-security-card')).not.toHaveClass('border-destructive')
+      expect(screen.getByTestId('settings-security-card')).not.toHaveClass('border-[var(--design-status-error-foreground)]')
     })
 
     it('shows complete data wipe card with destructive border', () => {
       renderWithProviders(<SettingsSecurityPage />)
       const card = screen.getByTestId('complete-data-wipe-card')
-      expect(card).toHaveClass('border-destructive')
+      expect(card).toHaveClass('border-[var(--design-status-error-foreground)]')
       expect(card).toHaveTextContent('Danger zone')
     })
 

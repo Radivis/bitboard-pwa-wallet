@@ -307,7 +307,7 @@ export function BarkEmergencyExitLiveCard({
         ) : null}
         {exitInProgress && proceedAutomatically && automaticProgressError != null ? (
           <p
-            className="design-type-regular min-w-0 break-all text-destructive"
+            className="design-type-regular min-w-0 break-all text-[var(--design-status-error-foreground)]"
             role="alert"
             data-testid="bark-emergency-exit-automatic-progress-error"
           >
@@ -315,7 +315,7 @@ export function BarkEmergencyExitLiveCard({
           </p>
         ) : null}
         {liveExitsError != null ? (
-          <p className="design-type-regular text-destructive" role="alert" data-testid="bark-emergency-exit-list-error">
+          <p className="design-type-regular text-[var(--design-status-error-foreground)]" role="alert" data-testid="bark-emergency-exit-list-error">
             {liveExitsError}
           </p>
         ) : null}

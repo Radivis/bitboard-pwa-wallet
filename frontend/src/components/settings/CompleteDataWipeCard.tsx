@@ -155,7 +155,7 @@ export function CompleteDataWipeCard() {
     <>
       <DesignCard
         data-testid="complete-data-wipe-card"
-        className="border-2 border-destructive shadow-sm ring-1 ring-destructive/20"
+        className="border-2 border-[var(--design-status-error-foreground)] shadow-sm ring-1 ring-[color-mix(in_srgb,var(--design-status-error-foreground)_20%,transparent)]"
       >
         <DesignCardHeader>
           <DesignCardTitle>
@@ -228,7 +228,7 @@ export function CompleteDataWipeCard() {
               stored with them, and lab simulator state.
             </p>
             <p>
-              You will <strong className="text-destructive">lose access to your bitcoin</strong> on
+              You will <strong className="text-[var(--design-status-error-foreground)]">lose access to your bitcoin</strong> on
               this device unless you have a correct seed phrase backup or a signed wallet export.
               If you are unsure, cancel and back up first.
             </p>
@@ -357,7 +357,7 @@ export function CompleteDataWipeCard() {
               At least one wallet still has{' '}
               <strong>no recorded seed phrase backup</strong> in
               Bitcoin Codex (Management → Seed Phrase Backup). If you wipe now without a real backup, you
-              are likely to <strong className="text-destructive">lose your funds permanently</strong>
+              are likely to <strong className="text-[var(--design-status-error-foreground)]">lose your funds permanently</strong>
               .
             </p>
             <p>

@@ -230,7 +230,7 @@ export function BarkOffboardPage() {
                 </DesignButton>
               </div>
               {reviewError != null ? (
-                <p className="design-type-regular text-destructive" data-testid="bark-offboard-review-error">
+                <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="bark-offboard-review-error">
                   {reviewError}
                 </p>
               ) : null}

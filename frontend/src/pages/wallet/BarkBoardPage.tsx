@@ -254,7 +254,7 @@ export function BarkBoardPage() {
             Review
           </DesignButton>
           {reviewError != null ? (
-            <p className="design-type-regular text-destructive" data-testid="bark-board-review-error">
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="bark-board-review-error">
               {reviewError}
             </p>
           ) : null}
@@ -298,7 +298,7 @@ export function BarkBoardPage() {
               fiat={fiatAmount}
             />
             {repriceError != null ? (
-              <p className="design-type-regular text-destructive" data-testid="bark-board-reprice-error">
+              <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="bark-board-reprice-error">
                 {repriceError}
               </p>
             ) : null}

@@ -105,7 +105,7 @@ function LabLayout() {
   if (labChainGate === 'error') {
     return (
       <div className="space-y-6">
-        <p className="text-destructive">
+        <p className="text-[var(--design-status-error-foreground)]">
           Failed to load lab: {error instanceof Error ? error.message : String(error)}
         </p>
         <button
