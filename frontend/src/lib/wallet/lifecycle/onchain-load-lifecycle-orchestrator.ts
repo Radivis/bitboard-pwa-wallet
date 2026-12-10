@@ -24,6 +24,7 @@ import {
 } from '@/lib/wallet/lifecycle/lifecycle-in-flight-tracker'
 import { shouldSkipRailLifecycleResetForLockPhase } from '@/lib/wallet/lifecycle/rail-lifecycle-lock-phase'
 import { configureOnchainSyncForLoadedRail } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
+import { detachInFlightOnchainSyncForWalletReplacement } from '@/lib/wallet/lifecycle/onchain-sync-attempt'
 import {
   LIFECYCLE_LOAD_ERROR_FALLBACK,
   userFacingLifecycleErrorMessage,
@@ -191,6 +192,8 @@ async function runWasmLoad(
   }
 
   const signingContext = await signingContextForWalletLoad({ walletId, addressType, accountId })
+  // Detach before the worker load so a scan save cannot export this wallet onto the previous descriptor.
+  detachInFlightOnchainSyncForWalletReplacement()
   const { usedEmptyChainFallback } = await withPersistedChainMismatchRetry(loadWallet, {
     externalDescriptor: descriptorWallet.externalDescriptor,
     internalDescriptor: descriptorWallet.internalDescriptor,

@@ -26,4 +26,10 @@ export type OnchainSaveParams = {
    * recording an Esplora sync that did not happen.
    */
   persistChangesetOnly?: boolean
+  /**
+   * When true, skip export and the descriptor write.
+   * A wallet replacement sets this so a finished scan cannot store the new
+   * WASM wallet under the descriptor it was scanning.
+   */
+  shouldSkipPersist?: () => boolean
 }

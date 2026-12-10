@@ -29,9 +29,16 @@ function descriptorScopeFromParams(params: OnchainSaveParams): OnchainRailDescri
   }
 }
 
+function persistWasSuperseded(params: OnchainSaveParams): boolean {
+  return params.shouldSkipPersist?.() === true
+}
+
 async function runPersistPostEsploraSync(params: OnchainSaveParams): Promise<void> {
+  if (persistWasSuperseded(params)) return
+
   if (params.persistChangesetOnly) {
     const changesetJson = await exportChangesetForPersistenceBypass()
+    if (persistWasSuperseded(params)) return
     const coordinates = params.descriptorWalletCoordinates
     await updateDescriptorWalletChangeset({
       walletId: params.walletId,
@@ -43,10 +50,11 @@ async function runPersistPostEsploraSync(params: OnchainSaveParams): Promise<voi
     return
   }
 
+  const changesetJson = await exportChangesetForPersistenceBypass()
+  if (persistWasSuperseded(params)) return
+
   const syncedAtIso = new Date().toISOString()
   useWalletStore.getState().setLastSyncTime(new Date(syncedAtIso))
-
-  const changesetJson = await exportChangesetForPersistenceBypass()
 
   if (params.descriptorWalletCoordinates != null) {
     const { network, addressType, accountId } = params.descriptorWalletCoordinates

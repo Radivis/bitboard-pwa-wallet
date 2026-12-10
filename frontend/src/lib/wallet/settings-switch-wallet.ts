@@ -44,6 +44,7 @@ import {
   enqueueNetworkSwitch,
   networkSwitchWasAborted,
 } from '@/lib/settings/network-switch-abort'
+import { detachInFlightOnchainSyncForWalletReplacement } from '@/lib/wallet/lifecycle/onchain-sync-attempt'
 
 export type SwitchDescriptorPhaseContext = 'network' | 'addressType'
 
@@ -184,6 +185,9 @@ export async function switchDescriptorWalletNow(params: {
         addressType: targetAddressType,
         accountId: targetAccountId,
       })
+      // A finished scan can still be waiting to export. Detach it before WASM
+      // is replaced so that export cannot store this destination on the previous descriptor.
+      detachInFlightOnchainSyncForWalletReplacement()
       const { usedEmptyChainFallback } =
         await loadWalletHandlingPersistedChainMismatch(loadWallet, {
           externalDescriptor: descriptorWallet.externalDescriptor,

@@ -75,6 +75,7 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
   }
 })
 
+import { detachInFlightOnchainSyncForWalletReplacement } from '@/lib/wallet/lifecycle/onchain-sync-attempt'
 import {
   abandonInFlightOnchainSync,
   awaitOnchainSyncQuiescence,
@@ -300,6 +301,33 @@ describe('onchain-sync-lifecycle-orchestrator', () => {
     expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('not-configured')
     expect(refreshWalletStoreFromLoadedBdk).not.toHaveBeenCalled()
     expect(orchestrateOnchainSave).not.toHaveBeenCalled()
+  })
+
+  it('detaches an in-flight scan without stopping the worker and skips its save', async () => {
+    let releaseScan: () => void = () => {}
+    syncActiveWalletAndUpdateState.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseScan = resolve
+        }),
+    )
+
+    const syncing = orchestrateOnchainSyncThenSave({
+      ...syncParams,
+      awaitCompletion: false,
+      throwOnError: false,
+    })
+    await vi.waitFor(() =>
+      expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('syncing'),
+    )
+
+    releaseScan()
+    detachInFlightOnchainSyncForWalletReplacement()
+    await syncing
+
+    expect(terminateWorker).not.toHaveBeenCalled()
+    expect(orchestrateOnchainSave).not.toHaveBeenCalled()
+    expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('not-configured')
   })
 
   it('abandon returns while a scan promise stays pending', async () => {

@@ -119,6 +119,7 @@ import {
   syncOnchainLoadLifecycleWithLockPhase,
 } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
 import { configureOnchainSyncForLoadedRail } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
+import * as onchainSyncAttempt from '@/lib/wallet/lifecycle/onchain-sync-attempt'
 import { getOnchainRailSnapshot } from '@/lib/wallet/lifecycle/onchain-rail-snapshot'
 
 const loadParams = {
@@ -200,6 +201,17 @@ describe('onchain-load-lifecycle-orchestrator', () => {
     expect(setWalletStatus).toHaveBeenCalledWith('unlocked')
     expect(setLastSyncTime).toHaveBeenCalledWith(null)
     expect(startAutoLockTimer).toHaveBeenCalled()
+  })
+
+  it('abandons the in-flight sync attempt before loading a replacement wallet', async () => {
+    const detach = vi.spyOn(onchainSyncAttempt, 'detachInFlightOnchainSyncForWalletReplacement')
+
+    await orchestrateOnchainLoad(loadParams)
+
+    expect(detach).toHaveBeenCalledTimes(1)
+    expect(detach.mock.invocationCallOrder[0]).toBeLessThan(
+      withPersistedChainMismatchRetry.mock.invocationCallOrder[0],
+    )
   })
 
   it('does not persist a destination load that was aborted before it finished', async () => {

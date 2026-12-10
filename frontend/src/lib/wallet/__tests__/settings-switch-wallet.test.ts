@@ -14,6 +14,7 @@ import {
   resetOnchainLoadLifecycleStateForTests,
   wrapUpAbortedOnchainSwitchLoad,
 } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
+import * as onchainSyncAttempt from '@/lib/wallet/lifecycle/onchain-sync-attempt'
 import { resetNetworkSwitchQueueForTests } from '@/lib/settings/network-switch-abort'
 import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
 
@@ -171,6 +172,24 @@ describe('switchDescriptorWallet', () => {
     vi.mocked(resolveDescriptorWallet).mockResolvedValue(descriptorWallet)
     mockSyncLoadedDescriptorWalletWithEsplora.mockResolvedValue('completed')
     vi.mocked(updateDescriptorWalletChangeset).mockResolvedValue(undefined)
+  })
+
+  it('detaches the in-flight scan before loadWallet replaces it', async () => {
+    const detach = vi.spyOn(onchainSyncAttempt, 'detachInFlightOnchainSyncForWalletReplacement')
+
+    await switchDescriptorWallet({
+      targetNetworkMode: 'testnet',
+      targetAddressType: 'taproot',
+      targetAccountId: 0,
+      currentNetworkMode: 'signet',
+      currentAddressType: 'taproot',
+      currentAccountId: 0,
+    })
+
+    expect(detach).toHaveBeenCalledTimes(1)
+    expect(detach.mock.invocationCallOrder[0]).toBeLessThan(
+      mockLoadWallet.mock.invocationCallOrder[0],
+    )
   })
 
   it('throws when there is no active wallet or session', async () => {
