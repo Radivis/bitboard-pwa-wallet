@@ -34,11 +34,7 @@
      (bg-muted, text-destructive, and similar), not by design components. */
   --primary-l: 35%;
   --primary-foreground-l: 98%;
-  --secondary-l: 96%;
-  --secondary-foreground-l: 20%;
   --muted-l: 96%;
-  --accent-l: 96%;
-  --accent-foreground-l: 20%;
   --input-l: 92%;
   --ring-l: 55%;
 
@@ -52,13 +48,9 @@
   --foreground: var(--design-text-regular);
   --primary: hsl(var(--hue) var(--high-h) var(--primary-l));
   --primary-foreground: hsl(var(--hue) var(--high-h) var(--primary-foreground-l));
-  --secondary: hsl(var(--hue) var(--muted-h) var(--secondary-l));
-  --secondary-foreground: hsl(var(--hue) var(--muted-h) var(--secondary-foreground-l));
   --muted: hsl(var(--hue) var(--muted-h) var(--muted-l));
   /* Muted labels use the Figma theme token text/subdued. */
   --muted-foreground: var(--design-text-subdued);
-  --accent: hsl(var(--hue) var(--muted-h) var(--accent-l));
-  --accent-foreground: hsl(var(--hue) var(--muted-h) var(--accent-foreground-l));
   --destructive: hsl(0 65% 50%);
   --input: hsl(var(--hue) var(--muted-h) var(--input-l));
   --ring: hsl(var(--hue) var(--high-h) var(--ring-l));
@@ -109,12 +101,8 @@ body {
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -124,11 +112,7 @@ body {
   /* Dark theme: inverted lightness */
   --primary-l: 70%;
   --primary-foreground-l: 14%;
-  --secondary-l: 20%;
-  --secondary-foreground-l: 98%;
   --muted-l: 20%;
-  --accent-l: 20%;
-  --accent-foreground-l: 98%;
   --input-l: 20%;
   --ring-l: 55%;
   --destructive: hsl(0 65% 60%);

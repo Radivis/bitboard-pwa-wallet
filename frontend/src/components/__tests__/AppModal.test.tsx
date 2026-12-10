@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { AppModal } from '@/components/AppModal'
 import { DialogDescription } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
 
 vi.mock('@/components/design/DesignInfomodeToggle', () => ({
   DesignInfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
@@ -52,12 +51,12 @@ describe('AppModal', () => {
         title="T"
         footer={(requestClose) => (
           <>
-            <Button type="button" variant="outline" onClick={requestClose}>
+            <button type="button" onClick={requestClose}>
               Dismiss
-            </Button>
-            <Button type="button" onClick={() => {}}>
+            </button>
+            <button type="button" onClick={() => {}}>
               OK
-            </Button>
+            </button>
           </>
         )}
       >

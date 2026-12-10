@@ -23,5 +23,5 @@ feature:
     - components: frontend/src/components/infomode/
     - global_highlight: frontend/src/index.css selector `[data-infomode-active] [data-infomode-id]`
     - html_flag: document.documentElement receives `data-infomode-active` when mode is on (for global CSS)
-    - layout: frontend/src/components/WalletLayout.tsx — infomode toggle adjacent to ThemeToggle
+    - layout: frontend/src/components/WalletTopBar.tsx — infomode toggle in the header
     - root: frontend/src/routes/__root.tsx — InfomodeProvider wraps app content that uses InfomodeWrapper
