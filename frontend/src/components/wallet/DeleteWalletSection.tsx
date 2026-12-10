@@ -143,7 +143,7 @@ export function DeleteWalletSection({
 
   return (
     <>
-      <div className="border-t border-border pt-6">
+      <div>
         <InfomodeWrapper
           infoId="wallet-delete-wallet"
           infoTitle="Delete wallet"

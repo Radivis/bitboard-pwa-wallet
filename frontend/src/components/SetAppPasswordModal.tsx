@@ -11,6 +11,7 @@ import {
 } from '@/components/AppPasswordFields'
 import { AppPasswordFundsLossWarning } from '@/components/AppPasswordFundsLossWarning'
 import { NearZeroSecurityOptIn } from '@/components/NearZeroSecurityOptIn'
+import { sectionGapClassName } from '@/components/design/section-gap'
 
 const SET_APP_PASSWORD_FIELDS_CONFIG = {
   ids: {
@@ -107,7 +108,8 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
         </>
       }
     >
-      <div className="space-y-4">
+      <div className={`flex flex-col ${sectionGapClassName}`}>
+        <div className="flex flex-col gap-4">
         <DialogDescription className="w-full max-w-none text-left">
           Choose a password for this browser. It encrypts all wallets you store in Bitcoin Codex on this
           device.{' '}
@@ -132,6 +134,7 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
             <p className="design-type-regular text-destructive">{submitError}</p>
           )}
         </form>
+        </div>
 
         <NearZeroSecurityOptIn onSessionStarted={onSessionStarted} />
       </div>

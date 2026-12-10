@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Hash, Wallet } from 'lucide-react'
 import { DesignButton } from '@/components/design/DesignButton'
+import { sectionGapClassName } from '@/components/design/section-gap'
 import {
   DesignCard,
   DesignCardContent,
@@ -126,7 +127,8 @@ export function LabBlocksCard({
             simulated Labnet coins, and processes transactions in the mempool.
           </DesignCardDescription>
         </DesignCardHeader>
-        <DesignCardContent className="gap-4">
+        <DesignCardContent className={sectionGapClassName}>
+          <div className="flex flex-col gap-4">
           <div className="space-y-2">
             <Label>
               <InfomodeWrapper
@@ -231,7 +233,9 @@ export function LabBlocksCard({
               {mineButtonLabel(mineCount, mining)}
             </DesignButton>
           </InfomodeWrapper>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+          {unlockDialog}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <DesignCardDescription>
               Chain height (blocks mined): {blockCount}
             </DesignCardDescription>
@@ -241,7 +245,6 @@ export function LabBlocksCard({
               </Link>
             </DesignButton>
           </div>
-          {unlockDialog}
         </DesignCardContent>
       </DesignCard>
     </InfomodeWrapper>

@@ -1,5 +1,6 @@
 import { Database, FileWarning, Upload } from 'lucide-react'
 import { DesignButton } from '@/components/design/DesignButton'
+import { sectionGapClassName } from '@/components/design/section-gap'
 import {
   DesignCard,
   DesignCardContent,
@@ -103,7 +104,8 @@ export function DataBackupsCard() {
           with no cryptographic signature.
         </DesignCardDescription>
       </DesignCardHeader>
-      <DesignCardContent className="gap-4">
+      <DesignCardContent className={sectionGapClassName}>
+        <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <DesignButton
             type="button"
@@ -143,9 +145,10 @@ export function DataBackupsCard() {
           blockExport={exportBusy === 'wallet' || exportBusy === 'report'}
           blockImport={importBusy}
         />
+        </div>
 
         {migrationReportExists ? (
-          <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:flex-wrap sm:items-start">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
             <DesignButton
               type="button"
               appearance="secondary"

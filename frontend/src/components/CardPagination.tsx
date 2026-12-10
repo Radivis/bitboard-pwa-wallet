@@ -17,7 +17,7 @@ export type CardPaginationProps = {
   ariaLabel?: string
   /** Where the page controls sit relative to the page content. */
   controlsPlacement?: 'top' | 'bottom'
-  /** Draws a rule between bottom controls and the content. Top controls stay unruled. */
+  /** Adds 16px between bottom controls and the content. Top controls stay closer to the list. */
   showDivider?: boolean
 }
 
@@ -38,13 +38,9 @@ export function CardPagination({
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
   const safePageIndex = Math.min(Math.max(0, pageIndex), totalPages - 1)
+  const separatesBottomControls = controlsPlacement === 'bottom' && showDivider
   const controls = (
-    <div
-      className={cn(
-        'flex flex-wrap items-center justify-center',
-        controlsPlacement === 'bottom' && showDivider && 'border-t border-border pt-3',
-      )}
-    >
+    <div className="flex flex-wrap items-center justify-center">
       <DesignPagination
         page={safePageIndex + 1}
         totalPages={totalPages}
@@ -55,7 +51,12 @@ export function CardPagination({
   )
 
   return (
-    <div className={cn('space-y-3', className)}>
+    <div
+      className={cn(
+        separatesBottomControls ? 'flex flex-col gap-4' : 'space-y-3',
+        className,
+      )}
+    >
       {controlsPlacement === 'top' ? controls : null}
       {children}
       {controlsPlacement === 'bottom' ? controls : null}

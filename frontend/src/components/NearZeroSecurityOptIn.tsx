@@ -33,7 +33,7 @@ export function NearZeroSecurityOptIn({ onSessionStarted }: NearZeroSecurityOptI
   })
 
   return (
-    <div className="space-y-3 border-t border-border pt-4">
+    <div className="space-y-3">
       <DesignCardDescription className="text-center">or</DesignCardDescription>
       <div
         role="region"

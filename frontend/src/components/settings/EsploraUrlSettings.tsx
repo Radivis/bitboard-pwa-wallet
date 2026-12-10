@@ -2,6 +2,7 @@ import { Globe } from 'lucide-react'
 import { NETWORK_LABELS } from '@/stores/walletStore'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignButton } from '@/components/design/DesignButton'
+import { sectionGapClassName } from '@/components/design/section-gap'
 import { DesignCheckbox } from '@/components/design/DesignCheckbox'
 import {
   DesignCard,
@@ -67,7 +68,9 @@ export function EsploraUrlSettings() {
             that network.
           </DesignCardDescription>
         </DesignCardHeader>
-        <DesignCardContent className="space-y-3">
+        <DesignCardContent className="gap-3">
+          <div className={`flex flex-col ${sectionGapClassName}`}>
+          <div className="space-y-3">
           {showNonWhitelistedEsploraWarning && (
             <div
               role="status"
@@ -106,8 +109,9 @@ export function EsploraUrlSettings() {
               })}
             />
           </div>
+          </div>
           {fallbackNetwork && (
-            <div className="space-y-2 border-t border-border pt-3">
+            <div className="space-y-2">
               <Label htmlFor="esplora-fallback-url">Fallback endpoint</Label>
               <DesignInput
                 id="esplora-fallback-url"
@@ -139,6 +143,7 @@ export function EsploraUrlSettings() {
               </label>
             </div>
           )}
+          </div>
           <div className="flex gap-2">
             <DesignButton
               type="button"

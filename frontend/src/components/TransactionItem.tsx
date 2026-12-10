@@ -8,6 +8,7 @@ import {
   getTxListDisplayAmountSats,
   truncateAddress,
 } from '@/lib/wallet/bitcoin-utils'
+import { sectionGapClassName } from '@/components/design/section-gap'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { DashboardActivityRailBadge } from '@/components/DashboardActivityRailBadge'
@@ -68,7 +69,10 @@ export function TransactionItem({ transaction, activityLabel }: TransactionItemP
 
   return (
     <div
-      className="cursor-pointer rounded-lg border border-border p-3 transition-colors hover:bg-muted/50"
+      className={cn(
+        'flex cursor-pointer flex-col rounded-lg border border-border p-3 transition-colors hover:bg-muted/50',
+        sectionGapClassName,
+      )}
       onClick={() => setExpanded(!expanded)}
     >
       <div className="flex items-center gap-3">
@@ -147,7 +151,7 @@ export function TransactionItem({ transaction, activityLabel }: TransactionItemP
       </div>
 
       {expanded && (
-        <DesignCardDescription className="mt-3 space-y-1 border-t pt-3">
+        <DesignCardDescription className="space-y-1">
           <div className="flex justify-between">
             <span>TXID</span>
             <span className="design-type-addresses">{truncateAddress(transaction.txid, 12, 12)}</span>

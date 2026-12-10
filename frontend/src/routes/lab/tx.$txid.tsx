@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
 import { DesignButton } from '@/components/design/DesignButton'
+import { sectionGapClassName } from '@/components/design/section-gap'
 import {
   DesignCard,
   DesignCardContent,
@@ -201,7 +202,7 @@ function LabTxViewerPage() {
             ) : tx.inputs.length === 0 ? (
               <DesignCardDescription>No inputs</DesignCardDescription>
             ) : (
-              <div className="space-y-2">
+              <div className={cn('flex flex-col', sectionGapClassName)}>
                 {tx.inputs.map((input, inputIndex) => {
                   const hasPrevout =
                     input.prevTxid != null &&
@@ -211,7 +212,7 @@ function LabTxViewerPage() {
                   return (
                     <div
                       key={`${input.address}-${inputIndex}`}
-                      className="flex flex-col gap-1 py-2 border-b border-border last:border-0 sm:flex-row sm:items-center sm:gap-4"
+                      className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4"
                     >
                       <div className="flex flex-1 flex-col gap-0.5 min-w-0">
                         {hasPrevout ? (
@@ -274,14 +275,14 @@ function LabTxViewerPage() {
             {tx.outputs.length === 0 ? (
               <DesignCardDescription>No outputs</DesignCardDescription>
             ) : (
-              <div className="space-y-2">
+              <div className={cn('flex flex-col', sectionGapClassName)}>
                 {tx.outputs.map((output, index) => (
                   <div
                     id={`lab-tx-vout-${index}`}
                     data-testid={`lab-tx-vout-${index}`}
                     key={`${output.address}-${index}`}
                     className={cn(
-                      'flex flex-col gap-1 py-2 border-b border-border last:border-0 rounded-md -mx-1 px-1 transition-colors sm:flex-row sm:items-center sm:gap-4',
+                      'flex flex-col gap-1 rounded-md -mx-1 px-1 transition-colors sm:flex-row sm:items-center sm:gap-4',
                       highlightVout === index &&
                         'ring-2 ring-primary/60 ring-offset-2 ring-offset-background bg-muted/40',
                     )}

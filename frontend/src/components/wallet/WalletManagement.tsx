@@ -6,6 +6,7 @@ import { useWalletStore } from '@/stores/walletStore'
 import { useUpdateWallet, useWallet, useWallets } from '@/db/hooks'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignButton } from '@/components/design/DesignButton'
+import { sectionGapClassName } from '@/components/design/section-gap'
 import {
   DesignCard,
   DesignCardContent,
@@ -74,7 +75,8 @@ export function WalletManagement({
           Rename this wallet, add another, or switch between wallets when you have more than one.
         </DesignCardDescription>
       </DesignCardHeader>
-      <DesignCardContent className="space-y-6">
+      <DesignCardContent className={`flex flex-col ${sectionGapClassName}`}>
+        <div className="flex flex-col gap-6">
         <InfomodeWrapper
           infoId="wallet-rename"
           infoTitle="Wallet name"
@@ -120,6 +122,7 @@ export function WalletManagement({
               Switch Wallet
             </DesignButton>
           )}
+        </div>
         </div>
         <DeleteWalletSection
           autoOpenFirstDialog={deleteWalletAutoOpen}

@@ -15,7 +15,7 @@ import { RailSyncErrorBanner } from '@/components/wallet/RailSyncErrorBanner'
 import { useLightningDashboardBalanceModel } from '@/hooks/useLightningDashboardBalance'
 import { useMainnetFiatAmountProps } from '@/hooks/useMainnetFiatAmountProps'
 import type { LightningBalanceRow } from '@/lib/lightning/lightning-dashboard-sync'
-import { orchestrateLightningRetryLoad } from '@/lib/wallet/lifecycle/lightning-load-lifecycle-orchestrator'
+import { sectionGapClassName } from '@/components/design/section-gap'
 
 export function LightningDashboardBalance() {
   const model = useLightningDashboardBalanceModel()
@@ -68,21 +68,24 @@ export function LightningDashboardBalance() {
               />
             ) : (
               <>
-                {model.lightningBalanceRows.length === 1 ? (
-                  <p className="design-type-emphasis">
-                    {model.lightningBalanceRows[0].label}
-                  </p>
-                ) : (
-                  <DesignCardDescription>
-                    Total across {model.lightningBalanceRows.length} connected wallets
-                  </DesignCardDescription>
-                )}
-                <FiatBtcAmountDisplay
-                  amountSats={model.lightningTotalSats}
-                  {...fiatAmountProps}
-                  amountTypography="largeBalances"
-                />
-                <ul className="design-type-regular space-y-1.5 border-t border-border pt-3">
+                <div className={`flex flex-col ${sectionGapClassName}`}>
+                  <div className="space-y-2">
+                    {model.lightningBalanceRows.length === 1 ? (
+                      <p className="design-type-emphasis">
+                        {model.lightningBalanceRows[0].label}
+                      </p>
+                    ) : (
+                      <DesignCardDescription>
+                        Total across {model.lightningBalanceRows.length} connected wallets
+                      </DesignCardDescription>
+                    )}
+                    <FiatBtcAmountDisplay
+                      amountSats={model.lightningTotalSats}
+                      {...fiatAmountProps}
+                      amountTypography="largeBalances"
+                    />
+                  </div>
+                  <ul className="design-type-regular space-y-1.5">
                   {model.lightningBalanceRows.map((row) => (
                     <li key={row.connectionId} className="flex justify-between gap-2">
                       <span className="design-type-emphasis min-w-0 truncate">
@@ -113,7 +116,8 @@ export function LightningDashboardBalance() {
                       </span>
                     </li>
                   ))}
-                </ul>
+                  </ul>
+                </div>
                 {hasStaleLightningBalance ? (
                   <DesignBanner
                     role="status"

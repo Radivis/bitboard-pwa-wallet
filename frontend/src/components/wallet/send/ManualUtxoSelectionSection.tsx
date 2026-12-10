@@ -13,6 +13,7 @@ import {
 } from '@/lib/wallet/manual-utxo-selection'
 import type { ReviewInputUtxo } from '@/workers/crypto-api'
 import { DesignCardDescription } from '@/components/design/DesignCard'
+import { sectionGapClassName } from '@/components/design/section-gap'
 
 
 export function ManualUtxoSelectionSection({
@@ -142,7 +143,8 @@ export function ManualUtxoSelectionSection({
     (isRebuildError || !selectionSufficient || localSelectedUtxos.length === 0)
 
   return (
-    <div className="space-y-3">
+    <div className={`flex flex-col ${sectionGapClassName}`}>
+      <div className="flex flex-col gap-3">
       {manualSelectionEnabled ? (
         <div className="space-y-1">
           <div className="design-type-regular flex items-center justify-between gap-2">
@@ -176,10 +178,10 @@ export function ManualUtxoSelectionSection({
           aria-label="Enable manual UTXO selection"
         />
       </div>
+      </div>
 
       {manualSelectionEnabled ? (
-        <>
-          <div className="border-t pt-3">
+        <div>
             <p className="design-type-emphasis mb-2">Available UTXOs</p>
             {availableUtxos.length > 0 ? (
               <ReviewInputUtxoList
@@ -190,8 +192,7 @@ export function ManualUtxoSelectionSection({
             ) : (
               <DesignCardDescription>No other UTXOs available.</DesignCardDescription>
             )}
-          </div>
-        </>
+        </div>
       ) : null}
     </div>
   )
