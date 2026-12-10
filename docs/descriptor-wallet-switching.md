@@ -35,7 +35,7 @@ flowchart LR
     M[useDescriptorWalletSwitchMutation]
   end
   subgraph orchestration [Orchestration]
-    NET[executeSettingsNetworkSwitch]
+    NET[executeNetworkSwitch]
     ADDR[executeSettingsAddressTypeSwitch]
     LAB[switchToLabNetwork]
   end

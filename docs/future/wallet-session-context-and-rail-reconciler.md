@@ -7,7 +7,7 @@ Related:
 - Publish and persist guards (companion note, decides who may write): [dashboard-scope-guards.md](./dashboard-scope-guards.md)
 - Rail scopes: `OnchainRailDescriptorScope`, `ArkadeRailScope`, `LightningRailScope` in `frontend/src/lib/wallet/lifecycle/*-rail-types.ts`
 - Unlock trigger: `runUnlockLoad` in `frontend/src/lib/wallet/lifecycle/lock-lifecycle-orchestrator.ts`
-- Network switch trigger: `executeSettingsNetworkSwitch` in `frontend/src/lib/settings/network-mode-switch.ts`
+- Network switch trigger: `executeNetworkSwitch` in `frontend/src/lib/settings/network-mode-switch.ts`
 - Wallet switch trigger: `prepareActiveWalletSwitch` in `frontend/src/lib/wallet/prepare-active-wallet-switch.ts`
 - Stopgap feature activation: `useRailLoadsOnFeatureActivation` in `frontend/src/hooks/useRailLoadsOnFeatureActivation.ts`
 - Feature contract: [doc/features/wallet-lifecycle.yaml](../../doc/features/wallet-lifecycle.yaml)
@@ -148,7 +148,7 @@ Deliverable: feature toggles start and stop rails while unlocked. The activation
 One trigger per change. Each change deletes the rail starts it replaces. Do not keep both.
 
 1. **Unlock.** `runUnlockLoad` keeps `waitForCryptoWorkerHealthy` and the on-chain load (the on-chain load gates unlock success). Remove its Arkade, Bark, and Lightning starts. The lock phase becoming `unlocked` makes the reconciler start them.
-2. **Network switch.** `executeSettingsNetworkSwitch` keeps the abort before the descriptor switch and the descriptor switch itself. Remove `refreshArkadeSessionAfterNetworkSwitch` and `refreshBarkSessionAfterNetworkSwitch` calls; the committed `networkMode` change re-keys the desired scopes. Lightning gets a correct reload on network switch for free. Labnet stays special: `isRailDesired` returns false for every rail but on-chain when `networkMode` is `lab`.
+2. **Network switch.** `executeNetworkSwitch` keeps the abort before the descriptor switch and the descriptor switch itself. Remove `refreshArkadeSessionAfterNetworkSwitch` and `refreshBarkSessionAfterNetworkSwitch` calls; the committed `networkMode` change re-keys the desired scopes. Lightning gets a correct reload on network switch for free. Labnet stays special: `isRailDesired` returns false for every rail but on-chain when `networkMode` is `lab`.
 3. **Wallet switch.** `prepareActiveWalletSwitch` keeps `awaitInFlightWalletSecretsWrites`, lock, and `setActiveWallet`. The Arkade, Bark, and Lightning teardown happens through the reconciler when the context becomes `locked` for the new wallet. This step lines up with `commitActiveDashboardScope` in [dashboard-scope-guards.md](./dashboard-scope-guards.md) step 4; land them together or keep the dashboard clearing in `releasePreviousWalletDashboardSession` until that note's step 4 ships.
 4. **New wallet and wallet delete.** `new-wallet.ts` and `wallet-delete-finalize.ts` stop starting or purging rails by hand.
 5. **Lightning connection changes.** `reloadLightningRailAfterConnectionsChanged` becomes a reconciler `refresh(rail)` call: same desired key, forced restart. Add `refresh` to the reconciler API for this case only.
@@ -156,7 +156,7 @@ One trigger per change. Each change deletes the rail starts it replaces. Do not 
 
 After each item, replace guard call sites in the touched files with `readWalletSessionContext()` or `isRailDesired(...)`. At the end of step 3, delete `isArkadeActiveForNetworkMode`, `isBarkActiveForNetworkMode`, and `startBarkLoadAfterUnlock`, and grep for leftover `walletStatus === 'unlocked'` and feature-flag-plus-network pairs outside `desired-rail-scopes.ts`.
 
-Ordering constraint: Arkade aborts must still happen **before** the descriptor switch commits `networkMode`, because Esplora scans are not awaited. Keep that explicit abort in `executeSettingsNetworkSwitch`; the reconciler's later `stop` on the old key is then a no-op.
+Ordering constraint: Arkade aborts must still happen **before** the descriptor switch commits `networkMode`, because Esplora scans are not awaited. Keep that explicit abort in `executeNetworkSwitch`; the reconciler's later `stop` on the old key is then a no-op.
 
 ---
 

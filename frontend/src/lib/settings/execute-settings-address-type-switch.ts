@@ -10,6 +10,8 @@ import type { NetworkSwitchPhaseReporter } from '@/lib/settings/network-switch-s
 export type ExecuteSettingsAddressTypeSwitchParams = {
   targetAddressType: AddressType
   onPhase?: NetworkSwitchPhaseReporter
+  /** Aborted when a newer address-type switch replaces this one. */
+  signal?: AbortSignal
 }
 
 /**
@@ -19,7 +21,7 @@ export type ExecuteSettingsAddressTypeSwitchParams = {
 export async function executeSettingsAddressTypeSwitch(
   params: ExecuteSettingsAddressTypeSwitchParams,
 ): Promise<void> {
-  const { targetAddressType, onPhase } = params
+  const { targetAddressType, onPhase, signal } = params
   if (targetAddressType === getCommittedAddressType()) return
 
   const { walletStatus, networkMode, accountId, addressType: currentAddressType } =
@@ -35,6 +37,7 @@ export async function executeSettingsAddressTypeSwitch(
       currentAccountId: accountId,
       phaseContext: 'addressType',
       onPhase,
+      signal,
     })
     return
   }

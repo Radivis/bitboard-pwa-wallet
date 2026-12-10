@@ -18,8 +18,13 @@ import {
 import { refreshWalletStoreFromLoadedBdk } from '@/lib/wallet/onchain-bdk-store-sync'
 import { invalidateOnchainDashboardQueries } from '@/lib/wallet/onchain-dashboard-sync'
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
-import { awaitOnchainLoadQuiescence } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
-import { awaitOnchainSaveQuiescence } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
+import {
+  awaitAbortedOnchainSwitchLoadWrapUp,
+  noteOnchainWasmDescriptorScope,
+  outgoingDescriptorScopeForSwitch,
+  wrapUpAbortedOnchainSwitchLoad,
+} from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
+import { wrapUpRailsBeforeNetworkSwitch } from '@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch'
 import { discardInFlightOnchainScanBeforeDescriptorSwitch } from '@/lib/wallet/lifecycle/discard-in-flight-onchain-scan'
 import {
   exportChangesetForPersistence,
@@ -33,6 +38,10 @@ import {
   syncingTargetNetworkMessage,
   type NetworkSwitchPhaseReporter,
 } from '@/lib/settings/network-switch-status-messages'
+import {
+  enqueueNetworkSwitch,
+  networkSwitchWasAborted,
+} from '@/lib/settings/network-switch-abort'
 
 export type SwitchDescriptorPhaseContext = 'network' | 'addressType'
 
@@ -45,7 +54,7 @@ export type SwitchDescriptorPhaseContext = 'network' | 'addressType'
  * - Load phase (resolve + loadWallet + address): on failure, rejects after toast — callers must not commit new network/address in the store.
  * - Sync phase (Esplora): on failure after a successful load, still resolves — callers should commit store so UI matches WASM. Status returns to `unlocked` so the user can use Sync to retry; an error toast explains the failed sync.
  */
-export async function switchDescriptorWallet(params: {
+export function switchDescriptorWallet(params: {
   targetNetworkMode: NetworkMode
   targetAddressType: AddressType
   targetAccountId: number
@@ -56,6 +65,22 @@ export async function switchDescriptorWallet(params: {
   onPhase?: NetworkSwitchPhaseReporter
   /** Network card vs address-type card copy for phase lines. */
   phaseContext?: SwitchDescriptorPhaseContext
+  /** Aborted when a newer network or address-type switch replaces this one. */
+  signal?: AbortSignal
+}): Promise<void> {
+  return enqueueNetworkSwitch(() => switchDescriptorWalletNow(params))
+}
+
+export async function switchDescriptorWalletNow(params: {
+  targetNetworkMode: NetworkMode
+  targetAddressType: AddressType
+  targetAccountId: number
+  currentNetworkMode: NetworkMode
+  currentAddressType: AddressType
+  currentAccountId: number
+  onPhase?: NetworkSwitchPhaseReporter
+  phaseContext?: SwitchDescriptorPhaseContext
+  signal?: AbortSignal
 }): Promise<void> {
   const {
     targetNetworkMode,
@@ -66,6 +91,7 @@ export async function switchDescriptorWallet(params: {
     currentAccountId,
     onPhase,
     phaseContext = 'network',
+    signal,
   } = params
   const { activeWalletId } = useWalletStore.getState()
   if (!activeWalletId) {
@@ -85,16 +111,22 @@ export async function switchDescriptorWallet(params: {
   } = useWalletStore.getState()
 
   try {
-    // A stalled public scan must not keep the network buttons disabled.
-    // Loading the target wallet bumps the WASM generation, so a late update
-    // from this scan is discarded.
-    await awaitOnchainLoadQuiescence()
-    await awaitOnchainSaveQuiescence()
+    // Rails wrap up the network we were on and any switch load a newer choice
+    // already replaced. A stalled public scan is abandoned inside that wrap-up.
+    await wrapUpRailsBeforeNetworkSwitch()
+    if (networkSwitchWasAborted(signal)) return
 
     await withWalletWriterLock(async () => {
+      await awaitAbortedOnchainSwitchLoadWrapUp()
+      const outgoingScope = outgoingDescriptorScopeForSwitch({
+        walletId: activeWalletId,
+        networkMode: currentNetworkMode,
+        addressType: currentAddressType,
+        accountId: currentAccountId,
+      })
       const skipOutgoingSave = shouldSkipOutgoingDescriptorSaveOnSyncError()
       // The scan and exportChangeset share one worker. Waiting for the export
-      // keeps the network buttons disabled until the public indexer returns.
+      // holds this switch until the public indexer returns.
       const discardedInFlightScan =
         await discardInFlightOnchainScanBeforeDescriptorSwitch()
 
@@ -103,14 +135,14 @@ export async function switchDescriptorWallet(params: {
           const currentChangeset = await exportChangesetForPersistence()
           onPhase?.(
             phaseContext === 'addressType'
-              ? savingPreviousAddressTypeMessage(currentAddressType)
-              : savingPreviousNetworkMessage(currentNetworkMode),
+              ? savingPreviousAddressTypeMessage(outgoingScope.addressType)
+              : savingPreviousNetworkMessage(outgoingScope.networkMode),
           )
           await updateDescriptorWalletChangeset({
             walletId: activeWalletId,
-            network: toBitcoinNetwork(currentNetworkMode),
-            addressType: currentAddressType,
-            accountId: currentAccountId,
+            network: toBitcoinNetwork(outgoingScope.networkMode),
+            addressType: outgoingScope.addressType,
+            accountId: outgoingScope.accountId,
             changesetJson: currentChangeset,
           })
         } catch (err) {
@@ -119,6 +151,8 @@ export async function switchDescriptorWallet(params: {
           }
         }
       }
+
+      if (networkSwitchWasAborted(signal)) return
 
       onPhase?.(
         phaseContext === 'addressType'
@@ -156,6 +190,21 @@ export async function switchDescriptorWallet(params: {
         })
 
       const address = await getCurrentAddress()
+      if (networkSwitchWasAborted(signal)) {
+        await wrapUpAbortedOnchainSwitchLoad({
+          walletId: activeWalletId,
+          networkMode: targetNetworkMode,
+          addressType: targetAddressType,
+          accountId: targetAccountId,
+        })
+        return
+      }
+      noteOnchainWasmDescriptorScope({
+        walletId: activeWalletId,
+        networkMode: targetNetworkMode,
+        addressType: targetAddressType,
+        accountId: targetAccountId,
+      })
       setCurrentAddress(address)
       commitLoadedDescriptorWallet({
         networkMode: targetNetworkMode,
@@ -170,6 +219,8 @@ export async function switchDescriptorWallet(params: {
         // so the dashboard refetches metadata for the new descriptor wallet before Esplora sync runs.
         invalidateOnchainDashboardQueries()
       }
+
+      if (networkSwitchWasAborted(signal)) return
 
       if (targetNetworkMode !== 'lab') {
         onPhase?.(syncingTargetNetworkMessage(targetNetworkMode))
@@ -191,6 +242,7 @@ export async function switchDescriptorWallet(params: {
       }
     })
   } catch (err) {
+    if (networkSwitchWasAborted(signal)) return
     const message = toUserFriendlySwitchError(err)
     const detail = errorMessage(err)
     toast.error(

@@ -542,15 +542,18 @@ export async function loadDescriptorWalletWithoutSync(params: {
   networkMode: NetworkMode
   addressType: AddressType
   accountId: number
+  signal?: AbortSignal
 }): Promise<void> {
-  const { walletId, networkMode, addressType, accountId } = params
+  const { walletId, networkMode, addressType, accountId, signal } = params
   await orchestrateOnchainLoad({
     walletId,
     networkMode,
     addressType,
     accountId,
     clearLastSyncTime: false,
+    signal,
   })
+  if (signal?.aborted) return
   startArkadeLoadAfterUnlock({ walletId, networkMode, allowRetryFromError: false })
   startBarkLoadAfterUnlock({ walletId, networkMode })
 }

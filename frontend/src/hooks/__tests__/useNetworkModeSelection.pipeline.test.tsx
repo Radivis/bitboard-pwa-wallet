@@ -5,13 +5,17 @@ import { renderWithProviders } from '@/test-utils/test-providers'
 import {
   mockCommitLoadedDescriptorWallet,
   mockExportChangeset,
+  mockLoadWallet,
   mockResolveDescriptorWallet,
   mockSetNetworkMode,
   mockUpdateDescriptorWalletChangeset,
   resetSettingsPageTestState,
+  toast,
   walletStoreState,
 } from '@/test-utils/settings-page-test-harness'
 import { useNetworkModeSelection } from '@/hooks/useNetworkModeSelection'
+import { resetOnchainLoadLifecycleStateForTests } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
+import { resetNetworkSwitchQueueForTests } from '@/lib/settings/network-switch-abort'
 
 function NetworkSelectionHarness() {
   const { selectNetwork, unlockDialog } = useNetworkModeSelection()
@@ -20,6 +24,9 @@ function NetworkSelectionHarness() {
       <button type="button" onClick={() => selectNetwork('testnet')}>
         Testnet
       </button>
+      <button type="button" onClick={() => selectNetwork('mutinynet')}>
+        Mutinynet
+      </button>
       {unlockDialog}
     </>
   )
@@ -27,6 +34,8 @@ function NetworkSelectionHarness() {
 
 describe('useNetworkModeSelection network switch', () => {
   beforeEach(() => {
+    resetNetworkSwitchQueueForTests()
+    resetOnchainLoadLifecycleStateForTests()
     resetSettingsPageTestState()
   })
 
@@ -98,5 +107,67 @@ describe('useNetworkModeSelection network switch', () => {
     const updateCallOrder = mockUpdateDescriptorWalletChangeset.mock.invocationCallOrder[0]
     const resolveCallOrder = mockResolveDescriptorWallet.mock.invocationCallOrder[0]
     expect(updateCallOrder).toBeLessThan(resolveCallOrder)
+  })
+
+  it('wraps up an aborted network before loading the network selected next', async () => {
+    mockExportChangeset.mockResolvedValue('{"wrapped":true}')
+    let releaseFirstLoad = () => {}
+    mockLoadWallet.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseFirstLoad = () => resolve(true)
+        }),
+    )
+    const updateCountBefore = mockUpdateDescriptorWalletChangeset.mock.calls.length
+    const commitCountBefore = mockCommitLoadedDescriptorWallet.mock.calls.length
+    const user = userEvent.setup()
+    renderWithProviders(<NetworkSelectionHarness />)
+
+    try {
+      await user.click(screen.getByRole('button', { name: 'Testnet' }))
+      await waitFor(() => {
+        expect(mockLoadWallet).toHaveBeenCalled()
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Mutinynet' }))
+      releaseFirstLoad()
+
+      await waitFor(() => {
+        expect(mockCommitLoadedDescriptorWallet).toHaveBeenCalledWith({
+          networkMode: 'mutinynet',
+          addressType: 'taproot',
+          accountId: 0,
+        })
+      })
+      expect(mockCommitLoadedDescriptorWallet).not.toHaveBeenCalledWith({
+        networkMode: 'testnet',
+        addressType: 'taproot',
+        accountId: 0,
+      })
+      const testnetSaveIndex = mockUpdateDescriptorWalletChangeset.mock.calls.findIndex(
+        (call, index) => index >= updateCountBefore && call[0]?.network === 'testnet',
+      )
+      const mutinynetCommitIndex = mockCommitLoadedDescriptorWallet.mock.calls.findIndex(
+        (call, index) => index >= commitCountBefore && call[0]?.networkMode === 'mutinynet',
+      )
+      expect(testnetSaveIndex).toBeGreaterThanOrEqual(updateCountBefore)
+      expect(mutinynetCommitIndex).toBeGreaterThanOrEqual(commitCountBefore)
+      expect(mockUpdateDescriptorWalletChangeset.mock.calls[testnetSaveIndex][0]).toEqual(
+        expect.objectContaining({
+          network: 'testnet',
+          changesetJson: '{"wrapped":true}',
+        }),
+      )
+      expect(
+        mockUpdateDescriptorWalletChangeset.mock.invocationCallOrder[testnetSaveIndex],
+      ).toBeLessThan(
+        mockCommitLoadedDescriptorWallet.mock.invocationCallOrder[mutinynetCommitIndex],
+      )
+      expect(toast.error).not.toHaveBeenCalled()
+    } finally {
+      releaseFirstLoad()
+      mockLoadWallet.mockReset()
+      mockLoadWallet.mockResolvedValue(true)
+    }
   })
 })

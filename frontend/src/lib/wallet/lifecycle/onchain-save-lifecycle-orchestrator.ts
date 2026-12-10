@@ -30,6 +30,19 @@ function descriptorScopeFromParams(params: OnchainSaveParams): OnchainRailDescri
 }
 
 async function runPersistPostEsploraSync(params: OnchainSaveParams): Promise<void> {
+  if (params.persistChangesetOnly) {
+    const changesetJson = await exportChangesetForPersistenceBypass()
+    const coordinates = params.descriptorWalletCoordinates
+    await updateDescriptorWalletChangeset({
+      walletId: params.walletId,
+      network: coordinates?.network ?? toBitcoinNetwork(params.networkMode),
+      addressType: coordinates?.addressType ?? params.addressType,
+      accountId: coordinates?.accountId ?? params.accountId,
+      changesetJson,
+    })
+    return
+  }
+
   const syncedAtIso = new Date().toISOString()
   useWalletStore.getState().setLastSyncTime(new Date(syncedAtIso))
 

@@ -8,7 +8,7 @@ import {
   getCommittedAddressType,
   getCommittedNetworkMode,
 } from '@/stores/walletStore'
-import { executeSettingsNetworkSwitch } from '@/lib/settings/network-mode-switch'
+import { executeNetworkSwitch } from '@/lib/settings/network-mode-switch'
 import { executeSettingsAddressTypeSwitch } from '@/lib/settings/execute-settings-address-type-switch'
 import { runFeatureToggleOffWork } from '@/lib/settings/feature-toggle-async'
 import { ArkadeFeatureInfomodeContent } from '@/components/arkade/infomode/ArkadeFeatureInfomodeContent'
@@ -113,7 +113,7 @@ export function FeatureToggles() {
       setMainnetAccessSwitchBusy,
       async () => {
         if (getCommittedNetworkMode() === 'mainnet') {
-          await executeSettingsNetworkSwitch({ targetNetwork: 'testnet' })
+          await executeNetworkSwitch({ targetNetwork: 'testnet' })
         }
         setIsMainnetAccessEnabled(false)
       },
@@ -126,7 +126,7 @@ export function FeatureToggles() {
       setRegtestModeSwitchBusy,
       async () => {
         if (getCommittedNetworkMode() === 'regtest') {
-          await executeSettingsNetworkSwitch({ targetNetwork: 'testnet' })
+          await executeNetworkSwitch({ targetNetwork: 'testnet' })
         }
         setIsRegtestModeEnabled(false)
       },

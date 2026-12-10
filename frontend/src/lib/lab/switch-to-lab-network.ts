@@ -8,14 +8,14 @@ import {
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import { updateDescriptorWalletChangeset } from '@/lib/wallet/descriptor-wallet-manager'
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
-import { awaitOnchainLoadQuiescence } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
-import { awaitOnchainSaveQuiescence } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
 import { discardInFlightOnchainScanBeforeDescriptorSwitch } from '@/lib/wallet/lifecycle/discard-in-flight-onchain-scan'
 import {
   exportChangesetForPersistence,
   shouldSkipOutgoingDescriptorSaveOnSyncError,
 } from '@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard'
 import { loadDescriptorWalletWithoutSync } from '@/lib/wallet/wallet-utils'
+import { outgoingDescriptorScopeForSwitch } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
+import { wrapUpRailsBeforeNetworkSwitch } from '@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch'
 import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
 import { terminateLabWorker } from '@/workers/lab-factory'
 import { appQueryClient } from '@/lib/shared/app-query-client'
@@ -26,6 +26,10 @@ import {
   savingPreviousNetworkMessage,
   type NetworkSwitchPhaseReporter,
 } from '@/lib/settings/network-switch-status-messages'
+import {
+  enqueueNetworkSwitch,
+  networkSwitchWasAborted,
+} from '@/lib/settings/network-switch-abort'
 
 /**
  * When switching *to* lab with an active WASM wallet: persist the current
@@ -39,38 +43,51 @@ async function persistAndLoadLabWalletIfUnlockedOrSyncing(params: {
   addressType: AddressType
   accountId: number
   onPhase?: NetworkSwitchPhaseReporter
+  signal?: AbortSignal
 }): Promise<void> {
-  const { walletStatus, previousNetworkMode, addressType, accountId, onPhase } =
-    params
+  const {
+    walletStatus,
+    previousNetworkMode,
+    addressType,
+    accountId,
+    onPhase,
+    signal,
+  } = params
   if (!walletIsUnlockedOrSyncing(walletStatus)) return
 
   const activeWalletId = useWalletStore.getState().activeWalletId
   if (!activeWalletId) return
 
   try {
-    // A stalled public Esplora scan keeps the crypto worker busy. Exporting
-    // through that worker holds the Lab button disabled until the indexer returns.
-    await awaitOnchainLoadQuiescence()
-    await awaitOnchainSaveQuiescence()
+    await wrapUpRailsBeforeNetworkSwitch()
+    if (networkSwitchWasAborted(signal)) return
 
     await withWalletWriterLock(async () => {
       const discardedInFlightScan =
         await discardInFlightOnchainScanBeforeDescriptorSwitch()
       if (!shouldSkipOutgoingDescriptorSaveOnSyncError() && !discardedInFlightScan) {
         try {
-          const currentChangeset = await exportChangesetForPersistence()
-          onPhase?.(savingPreviousNetworkMessage(previousNetworkMode))
-          await updateDescriptorWalletChangeset({
+          const outgoingScope = outgoingDescriptorScopeForSwitch({
             walletId: activeWalletId,
-            network: toBitcoinNetwork(previousNetworkMode),
+            networkMode: previousNetworkMode,
             addressType,
             accountId,
+          })
+          const currentChangeset = await exportChangesetForPersistence()
+          onPhase?.(savingPreviousNetworkMessage(outgoingScope.networkMode))
+          await updateDescriptorWalletChangeset({
+            walletId: activeWalletId,
+            network: toBitcoinNetwork(outgoingScope.networkMode),
+            addressType: outgoingScope.addressType,
+            accountId: outgoingScope.accountId,
             changesetJson: currentChangeset,
           })
         } catch {
           // No active WASM wallet yet (e.g., first load) -- safe to skip
         }
       }
+
+      if (networkSwitchWasAborted(signal)) return
 
       onPhase?.(loadingTargetNetworkMessage('lab'))
 
@@ -79,6 +96,7 @@ async function persistAndLoadLabWalletIfUnlockedOrSyncing(params: {
         networkMode: 'lab',
         addressType,
         accountId,
+        signal,
       })
     })
   } catch {
@@ -92,6 +110,8 @@ export type SwitchToLabNetworkParams = {
   addressType: AddressType
   accountId: number
   onPhase?: NetworkSwitchPhaseReporter
+  /** Aborted when a newer network switch replaces this one. */
+  signal?: AbortSignal
 }
 
 /**
@@ -99,12 +119,23 @@ export type SwitchToLabNetworkParams = {
  * chain state for queries, then set network to lab. Returns whether the switch
  * completed successfully (network is lab in store).
  */
-export async function switchToLabNetwork(
+export function switchToLabNetwork(params: SwitchToLabNetworkParams): Promise<boolean> {
+  return enqueueNetworkSwitch(() => switchToLabNetworkNow(params))
+}
+
+export async function switchToLabNetworkNow(
   params: SwitchToLabNetworkParams,
 ): Promise<boolean> {
-  const { previousNetworkMode, walletStatus, addressType, accountId, onPhase } =
-    params
+  const {
+    previousNetworkMode,
+    walletStatus,
+    addressType,
+    accountId,
+    onPhase,
+    signal,
+  } = params
   try {
+    if (networkSwitchWasAborted(signal)) return false
     terminateLabWorker()
     await persistAndLoadLabWalletIfUnlockedOrSyncing({
       walletStatus,
@@ -112,8 +143,11 @@ export async function switchToLabNetwork(
       addressType,
       accountId,
       onPhase,
+      signal,
     })
+    if (networkSwitchWasAborted(signal)) return false
     await prefetchLabChainState(appQueryClient)
+    if (networkSwitchWasAborted(signal)) return false
     if (!walletIsUnlockedOrSyncing(walletStatus)) {
       useWalletStore.getState().setNetworkMode('lab')
     }

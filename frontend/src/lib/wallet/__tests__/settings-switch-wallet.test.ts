@@ -7,6 +7,8 @@ import {
   updateDescriptorWalletChangeset,
 } from '@/lib/wallet/descriptor-wallet-manager'
 import { switchDescriptorWallet } from '@/lib/wallet/settings-switch-wallet'
+import { resetOnchainLoadLifecycleStateForTests } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
+import { resetNetworkSwitchQueueForTests } from '@/lib/settings/network-switch-abort'
 import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
 
 const mockSyncLoadedDescriptorWalletWithEsplora = vi.hoisted(() =>
@@ -108,6 +110,10 @@ vi.mock('@/lib/shared/opfs-writer-lock', () => ({
   withWalletWriterLock: (work: () => Promise<unknown>) => work(),
 }))
 
+vi.mock('@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch', () => ({
+  wrapUpRailsBeforeNetworkSwitch: vi.fn().mockResolvedValue(undefined),
+}))
+
 const mockSetWalletStatus = vi.fn()
 const mockSetCurrentAddress = vi.fn()
 const mockCommitLoadedDescriptorWallet = vi.fn()
@@ -130,6 +136,8 @@ const descriptorWallet = {
 
 describe('switchDescriptorWallet', () => {
   beforeEach(() => {
+    resetNetworkSwitchQueueForTests()
+    resetOnchainLoadLifecycleStateForTests()
     vi.clearAllMocks()
     mockShouldSkipOutgoingDescriptorSaveOnSyncError.mockReturnValue(false)
     mockDiscardInFlightOnchainScan.mockResolvedValue(false)

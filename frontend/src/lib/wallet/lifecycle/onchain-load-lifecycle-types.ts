@@ -17,4 +17,6 @@ export type OnchainLoadParams = {
   clearLastSyncTime?: boolean
   /** When true, allows load to proceed from `load-error` (unlock retry path). */
   allowRetryFromError?: boolean
+  /** Aborted when a newer descriptor switch replaces this load. */
+  signal?: AbortSignal
 }

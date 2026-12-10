@@ -10,11 +10,16 @@ const exportChangeset = vi.fn().mockResolvedValue('{"local":"changeset"}')
 
 vi.mock('@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator', () => ({
   awaitOnchainLoadQuiescence: vi.fn().mockResolvedValue(undefined),
+  outgoingDescriptorScopeForSwitch: (fallback: unknown) => fallback,
   getOnchainLoadLifecycleSnapshot: () => ({
     loadPhase: 'loaded',
     networkMode: 'testnet',
     errorMessage: null,
   }),
+}))
+
+vi.mock('@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch', () => ({
+  wrapUpRailsBeforeNetworkSwitch: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator', () => ({

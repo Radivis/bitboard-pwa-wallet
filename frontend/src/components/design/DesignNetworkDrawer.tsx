@@ -94,7 +94,7 @@ export function DesignNetworkDrawer({
     ? OFFLINE_NETWORKS
     : OFFLINE_NETWORKS.filter((network) => network !== 'regtest')
 
-  const networkButtonsDisabled = isSwitching || networkSwitchingLocked
+  const networkButtonsDisabled = networkSwitchingLocked
 
   function selectConnectivity(nextOnline: boolean) {
     if (nextOnline === onlineSelected) return
@@ -138,7 +138,6 @@ export function DesignNetworkDrawer({
         <DesignSwitch
           aria-label="Network type"
           value={onlineSelected ? 'online' : 'offline'}
-          disabled={isSwitching}
           onValueChange={(connectivity) => selectConnectivity(connectivity === 'online')}
           options={[
             { value: 'offline', label: 'Offline' },

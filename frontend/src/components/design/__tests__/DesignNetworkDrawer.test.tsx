@@ -71,6 +71,28 @@ describe('DesignNetworkDrawer', () => {
     expect(onSelectNetwork).toHaveBeenCalledWith('lab')
   })
 
+  it('keeps network choices available while a switch is already in progress', async () => {
+    const user = userEvent.setup()
+    const onSelectNetwork = vi.fn()
+    render(
+      <DesignNetworkDrawer
+        open
+        isSwitching
+        statusLine="Loading Testnet 4…"
+        onOpen={vi.fn()}
+        onClose={vi.fn()}
+        onSelectNetwork={onSelectNetwork}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Signet' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Online' })).toBeEnabled()
+    expect(screen.getByText('Loading Testnet 4…')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Signet' }))
+    expect(onSelectNetwork).toHaveBeenCalledWith('signet')
+  })
+
   it('locks network buttons and Online while the user is in the Lab', async () => {
     const user = userEvent.setup()
     const onSelectNetwork = vi.fn()

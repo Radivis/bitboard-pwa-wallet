@@ -1,6 +1,8 @@
 import { useWalletStore } from '@/stores/walletStore'
 import { useCryptoStore } from '@/stores/cryptoStore'
+import { isBenignNoActiveWalletError } from '@/lib/shared/wasm-crypto-error'
 import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
+import type { OnchainRailDescriptorScope } from '@/lib/wallet/lifecycle/onchain-rail-types'
 import { signingContextForWalletLoad } from '@/lib/wallet/active-wallet-signing-load-params'
 import { resolveDescriptorWallet } from '@/lib/wallet/descriptor-wallet-manager'
 import { withPersistedChainMismatchRetry } from '@/lib/wallet/persisted-chain-mismatch'
@@ -51,6 +53,70 @@ const listeners = new Set<(next: OnchainLoadLifecycleSnapshot) => void>()
 
 const inFlightLoadTracker = createInFlightLifecycleTracker()
 let lastLoadParams: OnchainLoadParams | null = null
+/** Descriptor actually loaded in WASM, including a switch load that was not committed. */
+let wasmDescriptorScope: OnchainRailDescriptorScope | null = null
+let abortedSwitchLoadWrapUp: Promise<void> | null = null
+
+export function getOnchainWasmDescriptorScope(): OnchainRailDescriptorScope | null {
+  return wasmDescriptorScope
+}
+
+export function noteOnchainWasmDescriptorScope(scope: OnchainRailDescriptorScope): void {
+  wasmDescriptorScope = scope
+}
+
+export function outgoingDescriptorScopeForSwitch(fallback: OnchainRailDescriptorScope): OnchainRailDescriptorScope {
+  if (wasmDescriptorScope != null && wasmDescriptorScope.walletId === fallback.walletId) {
+    return wasmDescriptorScope
+  }
+  return fallback
+}
+
+/**
+ * A superseded switch already loaded this descriptor into WASM. Persist that
+ * changeset under its own key and remember the scope so the next switch does
+ * not write it onto the previously committed network.
+ */
+export async function wrapUpAbortedOnchainSwitchLoad(
+  scope: OnchainRailDescriptorScope,
+): Promise<void> {
+  const wrapUp = (async () => {
+    noteOnchainWasmDescriptorScope(scope)
+    const { orchestrateOnchainSave } = await import(
+      '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
+    )
+    try {
+      await orchestrateOnchainSave({
+        walletId: scope.walletId,
+        networkMode: scope.networkMode,
+        addressType: scope.addressType,
+        accountId: scope.accountId,
+        persistChangesetOnly: true,
+        descriptorWalletCoordinates: {
+          network: toBitcoinNetwork(scope.networkMode),
+          addressType: scope.addressType,
+          accountId: scope.accountId,
+        },
+      })
+    } catch (error) {
+      if (!isBenignNoActiveWalletError(error)) {
+        throw error
+      }
+    }
+  })()
+  abortedSwitchLoadWrapUp = wrapUp
+  try {
+    await wrapUp
+  } finally {
+    if (abortedSwitchLoadWrapUp === wrapUp) {
+      abortedSwitchLoadWrapUp = null
+    }
+  }
+}
+
+export async function awaitAbortedOnchainSwitchLoadWrapUp(): Promise<void> {
+  await abortedSwitchLoadWrapUp
+}
 
 function onchainLoadTargetsActiveWallet(walletId: number): boolean {
   return useWalletStore.getState().activeWalletId === walletId
@@ -144,7 +210,12 @@ async function runWasmLoad(params: OnchainLoadParams): Promise<void> {
   if (!onchainLoadTargetsActiveWallet(walletId)) {
     return
   }
+  if (params.signal?.aborted) {
+    await wrapUpAbortedOnchainSwitchLoad({ walletId, networkMode, addressType, accountId })
+    return
+  }
   const loadedWalletState = useWalletStore.getState()
+  noteOnchainWasmDescriptorScope({ walletId, networkMode, addressType, accountId })
   loadedWalletState.setCurrentAddress(address)
   loadedWalletState.commitLoadedDescriptorWallet({
     networkMode,
@@ -274,7 +345,8 @@ export async function orchestrateOnchainLoad(params: OnchainLoadParams): Promise
     })
     try {
       await runWasmLoad(params)
-      if (abandonOnchainLoadIfActiveWalletChanged(params.walletId)) {
+      if (params.signal?.aborted || abandonOnchainLoadIfActiveWalletChanged(params.walletId)) {
+        resetOnchainLoadSnapshot()
         return
       }
       setSnapshot({
@@ -291,6 +363,10 @@ export async function orchestrateOnchainLoad(params: OnchainLoadParams): Promise
         })
       }
     } catch (error) {
+      if (params.signal?.aborted) {
+        resetOnchainLoadSnapshot()
+        return
+      }
       if (abandonOnchainLoadIfActiveWalletChanged(params.walletId)) {
         throw error
       }
@@ -317,5 +393,7 @@ export function resetOnchainLoadLifecycleStateForTests(): void {
   inFlightLoadTracker.clearCurrent()
   lastLoadParams = null
   lastOnchainLoadHydration = null
+  wasmDescriptorScope = null
+  abortedSwitchLoadWrapUp = null
   listeners.clear()
 }

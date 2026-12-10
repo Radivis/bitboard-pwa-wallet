@@ -20,6 +20,7 @@ const withPersistedChainMismatchRetry = vi.fn()
 const refreshWalletStoreFromLoadedBdk = vi.fn()
 const invalidateOnchainDashboardQueries = vi.fn()
 const startAutoLockTimer = vi.fn()
+const orchestrateOnchainSave = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 
 const loadWallet = vi.fn()
 const getCurrentAddress = vi.fn()
@@ -101,12 +102,14 @@ vi.mock('@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator', () => ({
     errorMessage: null,
     descriptorScope: null,
   }),
+  orchestrateOnchainSave: (...args: unknown[]) => orchestrateOnchainSave(...args),
 }))
 
 import {
   detachOnchainLoadSnapshotIfDifferentWallet,
   getOnchainLoadHydrationForPostUnlock,
   getOnchainLoadLifecycleSnapshot,
+  getOnchainWasmDescriptorScope,
   markOnchainRailLoadedAfterExternalHydration,
   orchestrateOnchainLoad,
   resetOnchainLoadLifecycleStateForTests,
@@ -195,6 +198,34 @@ describe('onchain-load-lifecycle-orchestrator', () => {
     expect(setWalletStatus).toHaveBeenCalledWith('unlocked')
     expect(setLastSyncTime).toHaveBeenCalledWith(null)
     expect(startAutoLockTimer).toHaveBeenCalled()
+  })
+
+  it('wraps up an aborted switch load through the save orchestrator and does not commit it', async () => {
+    const switchAbortController = new AbortController()
+    withPersistedChainMismatchRetry.mockImplementationOnce(async () => {
+      switchAbortController.abort()
+      return { result: true, usedEmptyChainFallback: false }
+    })
+
+    await orchestrateOnchainLoad({ ...loadParams, signal: switchAbortController.signal })
+
+    expect(commitLoadedDescriptorWallet).not.toHaveBeenCalled()
+    expect(orchestrateOnchainSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        walletId: 1,
+        networkMode: 'testnet',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+        persistChangesetOnly: true,
+      }),
+    )
+    expect(getOnchainWasmDescriptorScope()).toEqual({
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    expect(getOnchainLoadLifecycleSnapshot().loadPhase).toBe('not-configured')
   })
 
   it('loads the new wallet after the previous on-chain load fails in flight', async () => {

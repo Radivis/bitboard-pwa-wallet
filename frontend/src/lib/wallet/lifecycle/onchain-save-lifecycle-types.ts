@@ -20,4 +20,10 @@ export type OnchainSaveParams = {
     addressType: AddressType
     accountId: number
   }
+  /**
+   * Persist the WASM changeset under this descriptor only.
+   * Used when a superseded network switch must wrap that network up without
+   * recording an Esplora sync that did not happen.
+   */
+  persistChangesetOnly?: boolean
 }
