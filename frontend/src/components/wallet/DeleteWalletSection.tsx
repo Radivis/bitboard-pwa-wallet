@@ -150,7 +150,7 @@ export function DeleteWalletSection({
           infoText="Removes this wallet’s name, encrypted data, and settings from this device only. It does not remove coins from the Bitcoin network—you can still recover funds with your seed phrase in another wallet unless you delete without a backup."
         >
           <div className="space-y-2">
-            <p className="design-type-emphasis text-destructive">Danger zone</p>
+            <p className="design-type-emphasis">Danger zone</p>
             <DesignCardDescription>
               Permanently remove this wallet from Bitcoin Codex on this device.
             </DesignCardDescription>
@@ -233,7 +233,7 @@ export function DeleteWalletSection({
             </p>
             <p>
               If you delete this wallet without a complete, correct backup of your seed phrase, you
-              can <strong className="text-destructive">permanently lose access</strong> to your
+              can <strong>permanently lose access</strong> to your
               bitcoin. There is no way for Bitcoin Codex or anyone else to recover it for you.
             </p>
           </DesignCardDescription>
@@ -260,7 +260,7 @@ export function DeleteWalletSection({
             </p>
             <p>
               Without that phrase,{' '}
-              <strong className="text-destructive">
+              <strong>
                 deleting the wallet will permanently destroy your ability to spend or recover those
                 coins
               </strong>

@@ -31,8 +31,7 @@
   --toast-top-offset: calc(var(--app-sticky-header-height) + 0.5rem);
 
   /* Light theme lightness values. Still consumed by older Tailwind utilities
-     (text-foreground, bg-muted, text-destructive, and similar), not by design components. */
-  --foreground-l: 10%;
+     (bg-muted, text-destructive, and similar), not by design components. */
   --popover-l: 100%;
   --popover-foreground-l: 9%;
   --primary-l: 35%;
@@ -52,9 +51,10 @@
   --muted-h: 25%;
   --high-h: 60%;
   /* HSL colors - network modulates hue, theme modulates lightness */
-  /* Page background is the Figma theme token background (--design-background). */
+  /* Page background is the Figma theme token background (--design-background).
+     Body text is the Figma theme token text/regular/default (--design-text-regular). */
   --background: var(--design-background);
-  --foreground: hsl(var(--hue) var(--minimal-h) var(--foreground-l));
+  --foreground: var(--design-text-regular);
   --popover: hsl(var(--hue) var(--low-h) var(--popover-l));
   --popover-foreground: hsl(var(--hue) var(--minimal-h) var(--popover-foreground-l));
   --primary: hsl(var(--hue) var(--high-h) var(--primary-l));
@@ -133,7 +133,6 @@ body {
 
 .dark {
   /* Dark theme: inverted lightness */
-  --foreground-l: 98%;
   --popover-l: 14%;
   --popover-foreground-l: 98%;
   --primary-l: 70%;
