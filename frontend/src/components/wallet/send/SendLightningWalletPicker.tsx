@@ -3,7 +3,7 @@ import { Label } from '@/components/ui/label'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
 import { cn } from '@/lib/shared/utils'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignCard, DesignCardDescription } from '@/components/design/DesignCard'
 
 
 type BalanceQuery = {
@@ -43,16 +43,16 @@ export function SendLightningWalletPicker(props: {
           const isSelected = connection.id === selectedConnectionId
           return (
             <li key={connection.id}>
+              <DesignCard
+                elevation={2}
+                cornerSize="small"
+                className={cn(isSelected && 'bg-[var(--design-nav-background-selected)]')}
+              >
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onSelectConnection(connection.id)}
-                className={cn(
-                  'design-type-regular flex w-full items-center justify-between gap-2 rounded-md border p-3 text-left transition-colors',
-                  isSelected
-                    ? 'border-primary bg-primary/5'
-                    : 'border-border hover:bg-muted/50',
-                )}
+                className="design-type-regular flex w-full items-center justify-between gap-2 p-3 text-left"
               >
                 <span className="design-type-emphasis min-w-0 flex-1">{connection.label}</span>
                 <span className="flex shrink-0 items-center gap-1 tabular-nums text-muted-foreground">
@@ -73,6 +73,7 @@ export function SendLightningWalletPicker(props: {
                   )}
                 </span>
               </button>
+              </DesignCard>
             </li>
           )
         })}

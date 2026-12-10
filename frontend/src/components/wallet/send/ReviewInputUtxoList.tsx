@@ -1,5 +1,6 @@
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { DesignButton } from '@/components/design/DesignButton'
+import { DesignCard } from '@/components/design/DesignCard'
 import { utxoOutpointKey } from '@/lib/wallet/manual-utxo-selection'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
 import type { ReviewInputUtxo } from '@/workers/crypto-api'
@@ -15,7 +16,7 @@ export function ReviewInputUtxoList({
   onAction?: (utxo: ReviewInputUtxo) => void
 }) {
   return (
-    <div className="space-y-2 rounded-md border bg-muted/30 p-3">
+    <DesignCard elevation={2} className="gap-2 p-3">
       {inputUtxos.map((utxo) => {
         const outpointKey = utxoOutpointKey(utxo)
         return (
@@ -46,6 +47,6 @@ export function ReviewInputUtxoList({
         </div>
         )
       })}
-    </div>
+    </DesignCard>
   )
 }

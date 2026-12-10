@@ -141,7 +141,7 @@ export function FaucetLinker() {
                     href={faucet.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="design-type-regular flex items-start gap-2 rounded-md border border-transparent px-1 py-1 hover:border-border hover:bg-muted/50"
+                    className="design-type-regular flex items-start gap-2 rounded-md px-1 py-1 hover:bg-muted/50"
                     aria-label={`${faucet.label}. ${ariaStatus}`}
                   >
                     <Circle

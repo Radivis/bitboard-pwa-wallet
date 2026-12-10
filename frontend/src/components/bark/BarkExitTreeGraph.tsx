@@ -283,7 +283,7 @@ export function BarkExitTreeGraph({
     <div className="space-y-3">
       <div
         ref={containerRef}
-        className="h-[min(480px,55vh)] min-h-[320px] w-full rounded-md border"
+        className="h-[min(480px,55vh)] min-h-[320px] w-full rounded-md"
         data-testid={testId}
       >
         {errorMessage != null ? (

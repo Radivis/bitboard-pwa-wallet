@@ -180,9 +180,11 @@ function LabTxViewerPage() {
                   One coinbase input (no previous output spent).
                 </DesignCardDescription>
                 {tx.inputs.map((input, index) => (
-                  <div
+                  <DesignCard
                     key={`coinbase-${index}`}
-                    className="design-type-addresses rounded-md border border-border p-3 space-y-1"
+                    elevation={2}
+                    cornerSize="small"
+                    className="design-type-addresses gap-1 p-3"
                   >
                     <div>
                       <DesignCardDescription className="inline">Previous transaction:</DesignCardDescription>{' '}
@@ -196,7 +198,7 @@ function LabTxViewerPage() {
                       <DesignCardDescription className="inline">sequence:</DesignCardDescription>{' '}
                       {input.sequence != null ? `0x${input.sequence.toString(16)}` : '—'}
                     </div>
-                  </div>
+                  </DesignCard>
                 ))}
               </div>
             ) : tx.inputs.length === 0 ? (

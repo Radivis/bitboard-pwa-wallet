@@ -26,7 +26,7 @@ import {
   universalAmountEntryLabel,
   useUniversalAmountEntry,
 } from '@/lib/wallet/universal-amount'
-import { DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignCard, DesignCardDescription } from '@/components/design/DesignCard'
 
 type CollaborativeExitFlow = ReturnType<typeof useArkadeOffboardFlow>
 
@@ -53,7 +53,7 @@ function ArkadeOffboardFeeEstimateView({
         </p>
       )}
       {collaborativeFeeQuery.data && (
-        <div className="design-type-regular space-y-1 rounded-md border bg-muted/40 p-2">
+        <DesignCard className="design-type-regular gap-1 p-4">
           <p className="design-type-emphasis">
             <InfomodeWrapper
               infoId={ARKADE_INFOMODE_IDS.exitOperatorFees}
@@ -100,7 +100,7 @@ function ArkadeOffboardFeeEstimateView({
           <DesignCardDescription>
             Approximate only; actual settlement fees may differ slightly.
           </DesignCardDescription>
-        </div>
+        </DesignCard>
       )}
     </>
   )

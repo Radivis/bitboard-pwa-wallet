@@ -298,7 +298,8 @@ export function UnilateralExitTreeGraph({
     <div
       ref={containerRef}
       className={cn(
-        'h-[min(480px,55vh)] min-h-[320px] w-full overflow-hidden border',
+        'h-[min(480px,55vh)] min-h-[320px] w-full overflow-hidden',
+        topology != null && topology.nodes.length > 0 && 'border',
         designCardCornerSizeClassName.regular,
       )}
       data-testid={

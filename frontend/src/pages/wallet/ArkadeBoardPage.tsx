@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Copy, ExternalLink, Loader2 } from 'lucide-react'
+import { Copy, ExternalLink, Loader2, Wallet } from 'lucide-react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { arkadeSessionBlockingScreen } from '@/components/arkade/arkade-session-blocking-screen'
 import { ArkadeBoardingInfomodeContent } from '@/components/arkade/infomode/ArkadeBoardingInfomodeContent'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { PageHeader } from '@/components/PageHeader'
 import { DesignButton } from '@/components/design/DesignButton'
+import { DesignInput } from '@/components/design/DesignInput'
 import {
   ARKADE_BOARDING_ADDRESS_INFOMODE,
   ARKADE_BOARD_STATUS_EXPIRED_INFOMODE,
@@ -141,14 +142,14 @@ export function ArkadeBoardPage() {
                 infoId={ARKADE_INFOMODE_IDS.boardingAddress}
                 infoTitle={ARKADE_BOARDING_ADDRESS_INFOMODE.title}
                 infoText={ARKADE_BOARDING_ADDRESS_INFOMODE.text}
-                as="span"
               >
-                <p
-                  className="design-type-addresses break-all rounded-md border bg-muted/40 p-2"
+                <DesignInput
+                  aria-label="Boarding address"
+                  leadingIcon={Wallet}
+                  readOnly
+                  value={boardingAddress ?? ''}
                   data-testid="arkade-boarding-address"
-                >
-                  {boardingAddress}
-                </p>
+                />
               </InfomodeWrapper>
               <div className="flex flex-wrap gap-2">
                 <DesignButton

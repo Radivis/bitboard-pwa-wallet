@@ -1,8 +1,8 @@
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
+import { DesignBanner } from '@/components/design/DesignBanner'
 import { DesignButton } from '@/components/design/DesignButton'
 import { DesignModal } from '@/components/design/DesignModal'
-import { DesignCardDescription } from '@/components/design/DesignCard'
 
 
 interface MigrationFailureReportModalProps {
@@ -55,18 +55,19 @@ export function MigrationFailureReportModal({
         </>
       )}
     >
-      <div className="flex max-h-[min(50vh,420px)] flex-col gap-3 overflow-hidden">
-        <DesignCardDescription>
-          A diagnostic file was saved on this device. You can copy the report below or export the
-          same file from Settings → Data Backups.
-        </DesignCardDescription>
-        <pre
-          className="design-type-addresses min-h-0 flex-1 overflow-auto rounded-md border bg-muted/40 p-3 break-words whitespace-pre-wrap text-foreground"
-          tabIndex={0}
-        >
-          {reportText}
-        </pre>
-      </div>
+      <DesignBanner
+        status="error"
+        title="Diagnostic report"
+        description="A diagnostic file was saved on this device. You can copy the report below or export the same file from Settings → Data Backups."
+        optionalContent={
+          <pre
+            className="design-type-addresses max-h-[min(40vh,320px)] overflow-auto break-words whitespace-pre-wrap"
+            tabIndex={0}
+          >
+            {reportText}
+          </pre>
+        }
+      />
     </DesignModal>
   )
 }

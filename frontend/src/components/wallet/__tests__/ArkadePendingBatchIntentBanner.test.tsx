@@ -484,9 +484,7 @@ describe('ArkadeBoardPage boarding address', () => {
     boardingAddressQueryRef.data = undefined
     boardingStatusQueryRef.boardingAddress = 'tb1qstatusboarding'
     renderWithProviders(<ArkadeBoardPage />)
-    expect(screen.getByTestId('arkade-boarding-address')).toHaveTextContent(
-      'tb1qstatusboarding',
-    )
+    expect(screen.getByTestId('arkade-boarding-address')).toHaveValue('tb1qstatusboarding')
     expect(screen.getByRole('button', { name: 'Copy boarding address' })).toBeEnabled()
   })
 

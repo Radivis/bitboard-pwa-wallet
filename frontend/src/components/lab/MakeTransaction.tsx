@@ -258,13 +258,13 @@ export function LabRandomTransactionCard({
           </DesignCardDescription>
         ) : null}
         {creatingRandomTransactions && randomBatchProgress != null ? (
-          <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+          <DesignCard elevation={2} className="gap-3 p-4">
             <LoadingSpinner text="Rolling random transaction data and signing lab transactions" />
             <DesignCardDescription className="text-center">
               Created {randomBatchProgress.created} of {randomBatchProgress.total} random
               transactions
             </DesignCardDescription>
-          </div>
+          </DesignCard>
         ) : null}
         <InfomodeWrapper
           infoId="lab-random-transactions-button"

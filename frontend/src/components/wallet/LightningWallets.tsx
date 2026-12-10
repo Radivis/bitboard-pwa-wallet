@@ -320,8 +320,8 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
   }, [testMutation])
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
-      <h4 className="design-type-emphasis">Connect Lightning Wallet</h4>
+    <DesignCard elevation={2} cornerSize="small" className="gap-4 p-4">
+      <DesignCardTitle>Connect Lightning Wallet</DesignCardTitle>
 
       <div className="space-y-3">
         <div className="space-y-1">
@@ -462,7 +462,7 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
           </DesignButton>
         </div>
       </div>
-    </div>
+    </DesignCard>
   )
 }
 

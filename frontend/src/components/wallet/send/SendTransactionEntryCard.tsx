@@ -422,7 +422,7 @@ export function SendTransactionEntryCard({
               {isLightningSendMode &&
                 signetFamilyNeedsConfirmation &&
                 !bolt11NetworkMismatch && (
-                  <div className="flex items-center gap-3 rounded-md border border-border p-3">
+                  <DesignCard elevation={2} cornerSize="small" className="flex-row items-center gap-3 p-3">
                     <DesignCheckbox
                       id="bolt11-signet-family-confirm"
                       checked={signetFamilyInvoiceConfirmed}
@@ -436,7 +436,7 @@ export function SendTransactionEntryCard({
                     >
                       {bolt11SignetFamilyConfirmationText(networkMode)}
                     </Label>
-                  </div>
+                  </DesignCard>
                 )}
             </div>
 
@@ -495,7 +495,11 @@ export function SendTransactionEntryCard({
                   description="You cannot send on this network until you have funds. Receive Bitcoin first, then enter an amount here."
                 />
               ) : isLightningSendMode && !needsUserLightningAmount ? (
-                <div className="design-type-regular space-y-2 rounded-md border border-border bg-muted/30 px-3 py-2 tabular-nums">
+                <DesignCard
+                  elevation={2}
+                  cornerSize="small"
+                  className="design-type-regular gap-2 px-3 py-2 tabular-nums"
+                >
                   <FiatBtcAmountDisplay
                     amountSats={lightningPayAmountSats}
                     showFiatLayout={showFiatLayout}
@@ -513,7 +517,7 @@ export function SendTransactionEntryCard({
                       title="Not enough balance to pay this invoice. Fund your wallet first."
                     />
                   ) : null}
-                </div>
+                </DesignCard>
               ) : (
                 <UniversalAmountInput
                   id="send-amount"
