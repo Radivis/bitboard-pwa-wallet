@@ -79,6 +79,7 @@ import type {
 } from '@/workers/arkade-api'
 
 import { persistAfterCriticalWithLightOperatorSync } from '@/lib/arkade/arkade-operator-sync-policy'
+import { createArkadeOperatorSyncQueue } from '@/lib/arkade/arkade-operator-sync-queue'
 import {
   backgroundMaintenanceDeferral,
   backgroundMaintenanceFinishedOutcome,
@@ -278,6 +279,13 @@ let onBackgroundFullReconcileFinished:
   | ((outcome: BackgroundFullVtxoReconcileOutcome) => void | Promise<void>)
   | null = null
 
+/** Serializes operator sync, background discovery, and the post-settle light sync. */
+const arkadeOperatorSyncQueue = createArkadeOperatorSyncQueue()
+
+function enqueueArkadeOperatorSync<T>(run: () => Promise<T>): Promise<T> {
+  return arkadeOperatorSyncQueue.enqueue(run)
+}
+
 let backgroundMaintenanceRunsDiscovery = false
 let backgroundMaintenanceRunsFullReconcile = false
 let discoveryDeferredUntilAutonomousEnds = false
@@ -291,27 +299,37 @@ const runBackgroundMaintenanceSingleFlight = createSingleFlightScheduler(async (
   if (!runDiscovery && !runFullReconcile) {
     return
   }
-  const deferral = backgroundMaintenanceDeferral({
-    runDiscovery,
-    runFullReconcile,
-    autonomousActive: await getAutonomousModeActive(),
-  })
-  if (deferral.defer) {
-    discoveryDeferredUntilAutonomousEnds = true
-    fullReconcileDeferredUntilAutonomousEnds =
-      fullReconcileDeferredUntilAutonomousEnds || deferral.fullReconcileDeferred
-    await onBackgroundFullReconcileFinished?.({ ok: true, blockedByAutonomousMode: true })
-    return
-  }
   const reconcileScope = captureOpenPersistScope()
   try {
-    const reconcileResult: unknown = await invokeWasmArkade((wasmModule) => {
-      if (runDiscovery) {
-        return wasmModule.arkade_background_key_discovery(runFullReconcile)
+    const queued = await enqueueArkadeOperatorSync(async () => {
+      const deferral = backgroundMaintenanceDeferral({
+        runDiscovery,
+        runFullReconcile,
+        autonomousActive: await getAutonomousModeActive(),
+      })
+      if (deferral.defer) {
+        return { kind: 'deferred' as const, fullReconcileDeferred: deferral.fullReconcileDeferred }
       }
-      return wasmModule.arkade_reconcile_full_offchain_vtxo_list() as Promise<unknown>
+      const wasmResult: unknown = await invokeWasmArkade((wasmModule) => {
+        if (runDiscovery) {
+          return wasmModule.arkade_background_key_discovery(runFullReconcile)
+        }
+        return wasmModule.arkade_reconcile_full_offchain_vtxo_list() as Promise<unknown>
+      })
+      if (!stampedPersistScopeStillMatchesOpenSession(reconcileScope, activeSessionParams)) {
+        return { kind: 'discarded' as const }
+      }
+      await flushSdkPersistenceNowOrThrow(reconcileScope)
+      return { kind: 'finished' as const, wasmResult }
     })
-    if (!stampedPersistScopeStillMatchesOpenSession(reconcileScope, activeSessionParams)) {
+    if (queued.kind === 'deferred') {
+      discoveryDeferredUntilAutonomousEnds = true
+      fullReconcileDeferredUntilAutonomousEnds =
+        fullReconcileDeferredUntilAutonomousEnds || queued.fullReconcileDeferred
+      await onBackgroundFullReconcileFinished?.({ ok: true, blockedByAutonomousMode: true })
+      return
+    }
+    if (queued.kind === 'discarded') {
       await onBackgroundFullReconcileFinished?.({
         ok: false,
         warningMessage: runDiscovery
@@ -320,9 +338,8 @@ const runBackgroundMaintenanceSingleFlight = createSingleFlightScheduler(async (
       })
       return
     }
-    await flushSdkPersistenceNowOrThrow(reconcileScope)
     await onBackgroundFullReconcileFinished?.(
-      backgroundMaintenanceFinishedOutcome(reconcileResult, runDiscovery),
+      backgroundMaintenanceFinishedOutcome(queued.wasmResult, runDiscovery),
     )
   } catch (error) {
     const warningMessage =
@@ -383,17 +400,18 @@ async function persistAfterUnilateralExitOperation(): Promise<void> {
 }
 
 async function persistAfterCriticalOperation(): Promise<void> {
-  const { awaitArkadeSyncQuiescence } = await import(
-    '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
-  )
-  const autonomousActive =
-    activeSessionParams != null ? await getAutonomousModeActive() : true
-  await persistAfterCriticalWithLightOperatorSync({
-    awaitUserFacingQuiescence: awaitArkadeSyncQuiescence,
-    autonomousActive,
-    runLightOperatorSync: () => syncWithOperatorCore(false),
-    scheduleBackgroundFullReconcile: scheduleBackgroundFullVtxoReconcileSingleFlight,
-    flushPersistence: flushSdkPersistenceNowOrThrow,
+  await enqueueArkadeOperatorSync(async () => {
+    const autonomousActive =
+      activeSessionParams != null ? await getAutonomousModeActive() : true
+    await persistAfterCriticalWithLightOperatorSync({
+      // Already inside arkadeOperatorSyncQueue. The main-thread tracker is a
+      // different module instance in this worker, so it cannot see the click's sync.
+      awaitUserFacingQuiescence: async () => {},
+      autonomousActive,
+      runLightOperatorSync: () => syncWithOperatorCore(false),
+      scheduleBackgroundFullReconcile: scheduleBackgroundFullVtxoReconcileSingleFlight,
+      flushPersistence: flushSdkPersistenceNowOrThrow,
+    })
   })
 }
 
@@ -585,11 +603,7 @@ const arkadeService: ArkadeService = {
   async syncWithOperator(
     scheduleBackgroundFull = false,
   ): Promise<ArkadeOperatorSyncResult> {
-    const { awaitArkadeSyncQuiescence } = await import(
-      '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
-    )
-    await awaitArkadeSyncQuiescence()
-    return syncWithOperatorCore(scheduleBackgroundFull)
+    return enqueueArkadeOperatorSync(() => syncWithOperatorCore(scheduleBackgroundFull))
   },
 
   scheduleBackgroundKeyDiscovery(includeFullReconcile: boolean): void {
