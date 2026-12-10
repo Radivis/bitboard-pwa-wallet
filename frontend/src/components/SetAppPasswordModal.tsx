@@ -111,7 +111,7 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
         <DialogDescription className="w-full max-w-none text-left">
           Choose a password for this browser. It encrypts all wallets you store in Bitcoin Codex on this
           device.{' '}
-          <span className="design-type-emphasis text-foreground/90">
+          <span className="design-type-emphasis">
             Use Infomode (question mark button above) to get more information about parts of this form
             by tapping them.
           </span>

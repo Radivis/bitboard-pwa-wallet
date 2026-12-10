@@ -65,13 +65,13 @@ export function StartBarkEmergencyExitConfirmModal({
           Confirm that you understand the risks of starting an emergency exit before proceeding.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Loss of funds if the server is still online.</strong>{' '}
+          <strong>Loss of funds if the server is still online.</strong>{' '}
           Starting an emergency exit without finishing it lets the operator broadcast checkpoint
           transactions that seize the remaining coins. If the server is reachable, progress the exit,
           wait out the timelock, and claim promptly.
         </p>
         <p>
-          <strong className="text-foreground">High on-chain fees.</strong> Emergency exit publishes
+          <strong>High on-chain fees.</strong> Emergency exit publishes
           many on-chain transactions. Each step costs miner fees from your on-chain wallet, and fees
           can spike when many users exit at once.
         </p>

@@ -77,7 +77,7 @@ function PeriodicSyncRailRow({ rail }: { rail: DashboardRailId }) {
       className="flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
       data-testid={`periodic-sync-row-${rail}`}
     >
-      <span className="design-type-emphasis text-foreground">{RAIL_LABELS[rail]}</span>
+      <span className="design-type-emphasis">{RAIL_LABELS[rail]}</span>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex items-center gap-2">
           <Label htmlFor={inputId} className="sr-only">

@@ -60,16 +60,16 @@ export function ArkadeEnableConfirmModal({
           enabling.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Arkade support is brand new</strong> in Bitcoin Codex. Behavior, operator connectivity, and edge cases are still being hardened.
+          <strong>Arkade support is brand new</strong> in Bitcoin Codex. Behavior, operator connectivity, and edge cases are still being hardened.
         </p>
         <p>
-          <strong className="text-foreground">Signet is strongly advised</strong> for trying
+          <strong>Signet is strongly advised</strong> for trying
           Arkade—use Mutinynet signet coins with no real-world value while you learn boarding,
           payments, and exits.
         </p>
         <p>
-          If you use Arkade on <strong className="text-foreground">Mainnet</strong>, limit amounts
-          to <strong className="text-foreground">very small sums</strong> you can afford to lose
+          If you use Arkade on <strong>Mainnet</strong>, limit amounts
+          to <strong>very small sums</strong> you can afford to lose
           while the feature matures.
         </p>
       </DesignCardDescription>

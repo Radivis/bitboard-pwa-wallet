@@ -97,7 +97,7 @@ function OperatorInfoFieldList({
             const changed = changedFieldKeys?.has(field.fieldKey) === true
             return (
               <tr key={field.fieldKey} className="align-top">
-                <th className="design-type-emphasis px-3 py-2 text-foreground">
+                <th className="design-type-emphasis px-3 py-2">
                   {field.fieldLabel}
                   {changed ? (
                     <DesignBadge className="ml-2">

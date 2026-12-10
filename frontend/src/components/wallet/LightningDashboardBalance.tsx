@@ -69,7 +69,7 @@ export function LightningDashboardBalance() {
             ) : (
               <>
                 {model.lightningBalanceRows.length === 1 ? (
-                  <p className="design-type-emphasis text-foreground">
+                  <p className="design-type-emphasis">
                     {model.lightningBalanceRows[0].label}
                   </p>
                 ) : (
@@ -85,7 +85,7 @@ export function LightningDashboardBalance() {
                 <ul className="design-type-regular space-y-1.5 border-t border-border pt-3">
                   {model.lightningBalanceRows.map((row) => (
                     <li key={row.connectionId} className="flex justify-between gap-2">
-                      <span className="design-type-emphasis min-w-0 truncate text-foreground">
+                      <span className="design-type-emphasis min-w-0 truncate">
                         {row.label}
                       </span>
                       <span className="shrink-0 text-muted-foreground">

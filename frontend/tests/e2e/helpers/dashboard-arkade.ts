@@ -338,6 +338,45 @@ export async function readReceiveArkadeAddress(page: Page): Promise<string> {
   return address
 }
 
+/**
+ * Amount text for `#send-amount`. Placeholders match `amountInputPlaceholderForUnit`.
+ * Arkade send hides the unit selector, and the unset unit is sat, so a BTC decimal
+ * such as `0.00080000` is rejected and leaves Send disabled.
+ */
+function sendAmountInputTextForPlaceholder(
+  amountSats: number,
+  placeholder: string | null,
+): string {
+  switch (placeholder) {
+    case '0':
+      return String(amountSats)
+    case '0.000':
+      return (amountSats / 1_000).toFixed(3)
+    case '0.00':
+      return (amountSats / 100).toFixed(2)
+    case '0.00000':
+      return (amountSats / 100_000).toFixed(5)
+    case '0.00000000':
+      return (amountSats / 100_000_000).toFixed(8)
+    default:
+      return String(amountSats)
+  }
+}
+
+async function fillSendAmountForActiveUnit(
+  page: Page,
+  amountSats: number,
+): Promise<string> {
+  const amountInput = page.locator('#send-amount')
+  const amountText = sendAmountInputTextForPlaceholder(
+    amountSats,
+    await amountInput.getAttribute('placeholder'),
+  )
+  await amountInput.fill(amountText)
+  await expect(amountInput).toHaveValue(amountText)
+  return amountText
+}
+
 /** Arkade offchain send from the Send tab (no on-chain review step). */
 export async function sendArkadeOffchainPayment(
   page: Page,
@@ -351,13 +390,10 @@ export async function sendArkadeOffchainPayment(
   await page.locator('#recipient-address').fill(options.recipientAddress)
   await expect(page.getByRole('heading', { name: 'Send on Arkade' })).toBeVisible({ timeout })
 
-  const amountInput = page.locator('#send-amount')
-  const btcAmount = (options.amountSats / 100_000_000).toFixed(8)
   const sendButton = page.getByRole('button', { name: 'Send on Arkade' })
 
   await expect(async () => {
-    await amountInput.fill(btcAmount)
-    await expect(amountInput).toHaveValue(btcAmount)
+    const amountText = await fillSendAmountForActiveUnit(page, options.amountSats)
     await expect(page.getByRole('heading', { name: 'Send on Arkade' })).toBeVisible({ timeout: 5_000 })
     if (await sendButton.isDisabled()) {
       await goToWalletTab(page, 'Dashboard')
@@ -365,9 +401,9 @@ export async function sendArkadeOffchainPayment(
       await waitForDashboardArkadeBalanceAtLeast(page, options.amountSats, timeout)
       await goToWalletTab(page, 'Send')
       await page.locator('#recipient-address').fill(options.recipientAddress)
-      await amountInput.fill(btcAmount)
+      const amountTextAfterSync = await fillSendAmountForActiveUnit(page, options.amountSats)
       throw new Error(
-        `Send on Arkade still disabled after sync (amountSats=${options.amountSats})`,
+        `Send on Arkade still disabled after sync (amountSats=${options.amountSats}, amountText=${amountTextAfterSync}, previousAmountText=${amountText})`,
       )
     }
   }).toPass({ timeout })

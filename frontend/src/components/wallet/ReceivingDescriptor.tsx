@@ -44,7 +44,7 @@ export function ReceivingDescriptor() {
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <p className="design-type-emphasis text-foreground">Receiving descriptor</p>
+          <p className="design-type-emphasis">Receiving descriptor</p>
           {query.data ? (
             <DesignButton
               type="button"

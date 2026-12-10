@@ -67,14 +67,14 @@ export function StartUnilateralExitConfirmModal({
           Confirm that you understand the risks of starting a unilateral exit before proceeding.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Loss of funds if the server is still online.</strong>{' '}
+          <strong>Loss of funds if the server is still online.</strong>{' '}
           Starting a unilateral exit without completing it in a timely fashion allows the operator to
           trigger a defense mechanism that can seize certain VTXOs. If the server is reachable,
           finish the unroll, wait out the timelock, and complete the exit promptly to avoid losing
           funds.
         </p>
         <p>
-          <strong className="text-foreground">High on-chain fees.</strong> Unilateral exit publishes
+          <strong>High on-chain fees.</strong> Unilateral exit publishes
           many on-chain transactions. Each unroll step costs miner fees from your bumper wallet, and
           fees can spike when many users exit at once.
         </p>

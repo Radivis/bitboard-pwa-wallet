@@ -191,7 +191,7 @@ function BalanceDesignCard({
             </div>
           </div>
           {networkMode === 'lab' ? (
-            <p className="design-type-emphasis text-foreground">
+            <p className="design-type-emphasis">
               {LAB_WALLET_BALANCE_DISCLAIMER}
             </p>
           ) : null}

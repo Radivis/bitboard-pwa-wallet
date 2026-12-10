@@ -37,11 +37,11 @@ export function ReceiveMainnetDemoWarningModal({
           Warning that Bitcoin Codex is in early beta on Mainnet and funds are not secure.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Bitcoin Codex is still in early beta.</strong>
+          <strong>Bitcoin Codex is still in early beta.</strong>
         </p>
         <p>
           Funds in this wallet must{' '}
-          <strong className="text-foreground">under no circumstances</strong> be considered
+          <strong>under no circumstances</strong> be considered
           secure. Please only use minimal amounts for testing and experimentation.
         </p>
       </DesignCardDescription>

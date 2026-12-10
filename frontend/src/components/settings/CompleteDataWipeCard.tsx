@@ -223,7 +223,7 @@ export function CompleteDataWipeCard() {
         <DialogDescription asChild>
           <DesignCardDescription className="space-y-4">
             <p>
-              This will erase <strong className="text-foreground">everything</strong> Bitcoin Codex keeps
+              This will erase <strong>everything</strong> Bitcoin Codex keeps
               on this device in its databases—including all wallets, encrypted secrets, settings
               stored with them, and lab simulator state.
             </p>
@@ -260,14 +260,14 @@ export function CompleteDataWipeCard() {
           <DesignCardDescription className="space-y-3">
             <p>
               The following wallets have a non-zero{' '}
-              <strong className="text-foreground">mainnet</strong> on-chain balance (Lightning / NWC
+              <strong>mainnet</strong> on-chain balance (Lightning / NWC
               balances are not counted here). Your recovery phrase for each is the only way to move
               those coins again after this device is wiped.
             </p>
             <ul className="list-disc space-y-1 pl-5">
               {mainnetRows.map((row) => (
                 <li key={row.walletId}>
-                  <span className="text-foreground">{row.name}</span>
+                  {row.name}
                   {' — '}
                   <span className="design-type-addresses tabular-nums">
                     {formatSats(row.totalSats)}<BitcoinSatUnit
@@ -318,7 +318,7 @@ export function CompleteDataWipeCard() {
             <ul className="list-disc space-y-1 pl-5">
               {unverifiableWalletNames.map((walletName) => (
                 <li key={walletName}>
-                  <span className="text-foreground">{walletName}</span>
+                  {walletName}
                 </li>
               ))}
             </ul>
@@ -355,7 +355,7 @@ export function CompleteDataWipeCard() {
           <DesignCardDescription className="space-y-3">
             <p>
               At least one wallet still has{' '}
-              <strong className="text-foreground">no recorded seed phrase backup</strong> in
+              <strong>no recorded seed phrase backup</strong> in
               Bitcoin Codex (Management → Seed Phrase Backup). If you wipe now without a real backup, you
               are likely to <strong className="text-destructive">lose your funds permanently</strong>
               .

@@ -227,7 +227,7 @@ export function DeleteWalletSection({
         <DialogDescription asChild>
           <DesignCardDescription className="space-y-3">
             <p>
-              This wallet has a non-zero <strong className="text-foreground">mainnet</strong>{' '}
+              This wallet has a non-zero <strong>mainnet</strong>{' '}
               on-chain balance (Lightning / NWC balances are not counted here). Your recovery phrase
               is the only way to move those coins again if you remove this wallet from Bitcoin Codex.
             </p>
@@ -254,7 +254,7 @@ export function DeleteWalletSection({
         <DialogDescription asChild>
           <DesignCardDescription className="space-y-3">
             <p>
-              This wallet has a non-zero <strong className="text-foreground">mainnet</strong>{' '}
+              This wallet has a non-zero <strong>mainnet</strong>{' '}
               on-chain balance. Deleting it now would be extremely dangerous because Bitcoin Codex has no
               record that you have backed up your recovery phrase.
             </p>
@@ -266,7 +266,7 @@ export function DeleteWalletSection({
               </strong>
               .
             </p>
-            <p className="design-type-emphasis text-foreground">
+            <p className="design-type-emphasis">
               Deletion cannot proceed while the &quot;no mnemonic backup&quot; flag is set for this
               wallet and mainnet funds are present. Use Seed Phrase Backup in Management to record
               your recovery phrase first; then you can delete the wallet if you still want to.

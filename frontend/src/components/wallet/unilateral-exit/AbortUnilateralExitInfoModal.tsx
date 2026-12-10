@@ -50,7 +50,7 @@ export function AbortUnilateralExitInfoModal({
           Information about the risks of aborting an active unilateral exit.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Started exits must be completed promptly.</strong>{' '}
+          <strong>Started exits must be completed promptly.</strong>{' '}
           If you stop orchestrating a unilateral exit without finishing it in a timely fashion, the
           operator can trigger defenses that may seize certain VTXOs while the server is still
           reachable.

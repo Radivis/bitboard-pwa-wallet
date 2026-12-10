@@ -154,7 +154,7 @@ export function UpgradeFromNearZeroPasswordModal({
             <div className="flex flex-col items-center gap-4 py-6 text-center">
               <CheckCircle2 className="h-12 w-12 text-green-600 dark:text-green-500" aria-hidden />
               <div className="space-y-1">
-                <p className="design-type-emphasis text-foreground">Password saved</p>
+                <p className="design-type-emphasis">Password saved</p>
                 <DesignCardDescription>
                   Near-zero security mode is off. Your wallets use your new password now.
                 </DesignCardDescription>

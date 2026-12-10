@@ -851,7 +851,7 @@ a:focus-visible+[data-slot="design-lab-block-square"] {
   min-width: 0;
 }
 
-[data-infomode-popup] :is(h2, strong) {
+[data-infomode-popup] h2 {
   color: var(--design-text-regular);
 }
 

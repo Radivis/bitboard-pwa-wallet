@@ -167,7 +167,7 @@ export function LabBlocksCard({
           ) : noLivingEntities ? (
             <DesignCardDescription>
               Create at least one living lab entity on the{' '}
-              <Link to="/lab/control" className="design-type-emphasis underline text-foreground">
+              <Link to="/lab/control" className="design-type-emphasis underline">
                 Control
               </Link>{' '}
               page before mining here.

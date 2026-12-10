@@ -461,7 +461,7 @@ export function SendTransactionEntryCard({
               decodedBolt11?.description != null &&
               decodedBolt11.description.length > 0 && (
                 <DesignCardDescription>
-                  <span className="design-type-emphasis text-foreground">Memo: </span>
+                  <span className="design-type-emphasis">Memo: </span>
                   {decodedBolt11.description}
                 </DesignCardDescription>
               )}

@@ -52,7 +52,7 @@ function LibraryLevelMenu({
 }) {
   return (
     <div className="min-w-[12rem] space-y-2">
-      <label htmlFor={id} className="design-type-emphasis text-foreground">
+      <label htmlFor={id} className="design-type-emphasis">
         {label}
       </label>
       <DesignOptionMenu
@@ -81,7 +81,7 @@ export function LibraryFilterSort() {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
       <div className="min-w-[16rem] flex-1 space-y-2">
-        <label htmlFor="library-search" className="design-type-emphasis text-foreground">
+        <label htmlFor="library-search" className="design-type-emphasis">
           Search
         </label>
         <DesignInput
@@ -107,7 +107,7 @@ export function LibraryFilterSort() {
         onChange={setMaximumLevel}
       />
       <div className="min-w-[14rem] space-y-2">
-        <label htmlFor="library-sort" className="design-type-emphasis text-foreground">
+        <label htmlFor="library-sort" className="design-type-emphasis">
           Sort
         </label>
         <DesignOptionMenu

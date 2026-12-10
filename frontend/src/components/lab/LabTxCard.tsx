@@ -77,7 +77,7 @@ export function LabTxCard({
       <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-muted-foreground">
         <span className="sr-only">To</span>
         <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-        <span className="min-w-0 text-foreground">
+        <span className="min-w-0">
           {variant === 'coinbase' && receiver == null
             ? 'unknown reward'
             : receiver ? (

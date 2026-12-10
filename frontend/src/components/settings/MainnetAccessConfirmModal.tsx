@@ -60,15 +60,15 @@ export function MainnetAccessConfirmModal({
           enabling Mainnet access.
         </DialogDescription>
         <p>
-          Bitcoin Codex is an <strong className="text-foreground">early demo</strong>.
+          Bitcoin Codex is an <strong>early demo</strong>.
           Using real bitcoin on Mainnet is only appropriate for{' '}
-          <strong className="text-foreground">experienced Bitcoin users</strong>, and even
-          then only with <strong className="text-foreground">tiny amounts</strong>.
+          <strong>experienced Bitcoin users</strong>, and even
+          then only with <strong>tiny amounts</strong>.
         </p>
         <p>
-          <strong className="text-foreground">Stability is not guaranteed</strong> during
+          <strong>Stability is not guaranteed</strong> during
           early beta phase. Safeguarding coins depends crucially on having a{' '}
-          <strong className="text-foreground">secure backup of your seed phrase</strong>.
+          <strong>secure backup of your seed phrase</strong>.
         </p>
       </DesignCardDescription>
     </DesignModal>
