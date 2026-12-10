@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { SetupBackToWelcomeButton } from '@/components/SetupBackToWelcomeButton'
 
-/** Back control and title shared by the create and import setup screens. */
+/** Title shared by the create and import setup screens. */
 export function SetupFlowHeading({
   title,
   trailing,
@@ -11,7 +10,6 @@ export function SetupFlowHeading({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <SetupBackToWelcomeButton />
       <h2 className="design-type-screen-heading">{title}</h2>
       {trailing}
     </div>

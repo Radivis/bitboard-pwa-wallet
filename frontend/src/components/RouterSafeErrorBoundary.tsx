@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useLocation } from '@tanstack/react-router'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
 
 type RouterSafeErrorBoundaryProps = {
   children: ReactNode
@@ -47,15 +47,15 @@ export class RouterSafeErrorBoundary extends Component<
     return (
       <div className="space-y-4">
         <p className="text-destructive">{this.state.error.message}</p>
-        <Button
+        <DesignButton
+          appearance="primary"
           type="button"
-          variant="outline"
           onClick={() => {
             this.setState({ error: null })
           }}
         >
           Try again
-        </Button>
+        </DesignButton>
       </div>
     )
   }
