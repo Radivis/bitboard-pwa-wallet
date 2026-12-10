@@ -101,9 +101,17 @@ vi.mock('sonner', () => ({
 }))
 
 import { switchToLabNetwork } from '@/lib/lab/switch-to-lab-network'
+import {
+  enqueueNetworkSwitch,
+  resetNetworkSwitchQueueForTests,
+  startNetworkSwitch,
+} from '@/lib/settings/network-switch-abort'
+import { useDashboardStore } from '@/stores/dashboardStore'
 
 describe('switchToLabNetwork', () => {
   beforeEach(() => {
+    resetNetworkSwitchQueueForTests()
+    useDashboardStore.setState({ networkSwitchLoading: null })
     vi.clearAllMocks()
     exportChangeset.mockResolvedValue('{"local":"changeset"}')
     loadDescriptorWalletWithoutSync.mockResolvedValue(undefined)
@@ -140,5 +148,34 @@ describe('switchToLabNetwork', () => {
     expect(loadDescriptorWalletWithoutSync).toHaveBeenCalledWith(
       expect.objectContaining({ walletId: 7, networkMode: 'lab' }),
     )
+  })
+
+  it('aborts the network switch it replaces and does not load lab when a newer switch aborts it', async () => {
+    const replacedSwitch = startNetworkSwitch()
+    let releaseReplacedSwitch = () => {}
+    const replacedTurn = enqueueNetworkSwitch(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseReplacedSwitch = resolve
+        }),
+    )
+    await Promise.resolve()
+
+    const labSwitch = switchToLabNetwork({
+      previousNetworkMode: 'testnet',
+      walletStatus: 'unlocked',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    expect(replacedSwitch.aborted).toBe(true)
+
+    const newerSwitch = startNetworkSwitch()
+    releaseReplacedSwitch()
+    await replacedTurn
+    await expect(labSwitch).resolves.toBe(false)
+
+    expect(newerSwitch.aborted).toBe(false)
+    expect(loadDescriptorWalletWithoutSync).not.toHaveBeenCalled()
+    expect(useDashboardStore.getState().networkSwitchLoading?.signal.aborted).toBe(true)
   })
 })

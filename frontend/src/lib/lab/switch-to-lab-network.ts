@@ -28,7 +28,10 @@ import {
 import {
   enqueueNetworkSwitch,
   networkSwitchWasAborted,
+  startNetworkSwitch,
+  trackNetworkSwitch,
 } from '@/lib/settings/network-switch-abort'
+import { useDashboardStore } from '@/stores/dashboardStore'
 
 /**
  * When switching *to* lab with an active WASM wallet: persist the current
@@ -117,7 +120,17 @@ export type SwitchToLabNetworkParams = {
  * completed successfully (network is lab in store).
  */
 export function switchToLabNetwork(params: SwitchToLabNetworkParams): Promise<boolean> {
-  return enqueueNetworkSwitch(() => switchToLabNetworkNow(params))
+  const signal = params.signal ?? startNetworkSwitch()
+  useDashboardStore.getState().beginNetworkSwitchLoading(signal, 'lab', true)
+  const labSwitch = enqueueNetworkSwitch(async () => {
+    try {
+      return await switchToLabNetworkNow({ ...params, signal })
+    } finally {
+      useDashboardStore.getState().endNetworkSwitchLoading(signal)
+    }
+  })
+  trackNetworkSwitch(labSwitch)
+  return labSwitch
 }
 
 export async function switchToLabNetworkNow(
