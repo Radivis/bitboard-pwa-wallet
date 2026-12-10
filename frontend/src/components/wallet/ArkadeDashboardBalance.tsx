@@ -35,6 +35,10 @@ import {
 import { useArkadeManualSyncMutation } from '@/hooks/useRailManualSyncMutations'
 import { useArkadeBalanceQuery } from '@/hooks/useArkadeQueries'
 import { isArkadeActiveForNetworkMode } from '@/lib/arkade/arkade-utils'
+import {
+  networkSwitchDashboardLoadingMessage,
+  useDashboardStore,
+} from '@/stores/dashboardStore'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 
 export function ArkadeDashboardBalance() {
@@ -43,7 +47,11 @@ export function ArkadeDashboardBalance() {
   const lastOperatorSyncTime = useWalletStore(
     (walletState) => walletState.lastOperatorSyncTime,
   )
+  const switchLoading = useDashboardStore((state) => state.networkSwitchLoading)
   const show = isArkadeActiveForNetworkMode(networkMode)
+  const showSwitchPlaceholder =
+    switchLoading?.includeLayer2Rails === true &&
+    (show || isArkadeActiveForNetworkMode(switchLoading.networkMode))
   const balanceQuery = useArkadeBalanceQuery()
   const arkadeSyncQuery = useArkadeSyncMetadataQuery()
   const arkadeRail = useArkadeRailSnapshot()
@@ -58,7 +66,7 @@ export function ArkadeDashboardBalance() {
   const lastSuccessfulOperatorSyncAt =
     arkadeSyncQuery.data?.lastSuccessfulOperatorSyncAt ?? lastOperatorSyncTime ?? undefined
 
-  if (!show) return null
+  if (!show && !showSwitchPlaceholder) return null
 
   return (
     <DesignCard
@@ -94,6 +102,13 @@ export function ArkadeDashboardBalance() {
         </div>
       </DesignCardHeader>
       <DesignCardContent className="space-y-2">
+        {showSwitchPlaceholder && switchLoading != null ? (
+          <ArkadeSessionLoading
+            embedded
+            heading={networkSwitchDashboardLoadingMessage(switchLoading.networkMode)}
+          />
+        ) : (
+          <>
         <ArkadePendingBatchIntentBanner />
         <ArkadeSignerMigrationBanner />
         <ArkadePendingRecoveryDueToExpiredSignerBanner />
@@ -175,6 +190,8 @@ export function ArkadeDashboardBalance() {
         ) : null}
         {arkadeLoadSnapshot.loadPhase === 'loaded' ? <ArkadeVtxoExpiryIndicator /> : null}
         <ArkadeDashboardEntryActions />
+          </>
+        )}
       </DesignCardContent>
     </DesignCard>
   )

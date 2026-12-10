@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { executeSettingsNetworkSwitch } from '@/lib/settings/network-mode-switch'
+import { executeNetworkSwitch } from '@/lib/settings/network-mode-switch'
 import { errorMessage } from '@/lib/shared/utils'
 import { runStrictMigrationAfterHydration } from '@/lib/settings/strict-migration-run'
 import { useFeatureStore } from '@/stores/featureStore'
@@ -19,7 +19,7 @@ export function runMainnetStrictMigrationAfterHydration(): void {
     if (getCommittedNetworkMode() !== 'mainnet') return
 
     try {
-      await executeSettingsNetworkSwitch({ targetNetwork: 'testnet' })
+      await executeNetworkSwitch({ targetNetwork: 'testnet' })
       toast.info(
         'Mainnet access is off in Settings → Features. Switched to Testnet.',
       )

@@ -4,6 +4,10 @@ import { useDescriptorWalletSwitchMutation } from '@/hooks/useDescriptorWalletSw
 import { useRequireUnlockedWallet } from '@/hooks/useRequireUnlockedWallet'
 import { useFeatureStore } from '@/stores/featureStore'
 import {
+  inFlightNetworkSwitchTarget,
+  isNetworkSwitchInFlight,
+} from '@/lib/settings/network-switch-abort'
+import {
   selectCommittedNetworkMode,
   useWalletStore,
   type NetworkMode,
@@ -39,7 +43,9 @@ export function useNetworkModeSelection(): {
         toast.info(MAINNET_ACCESS_REQUIRED_MESSAGE)
         return
       }
-      if (network === displayNetworkMode) return
+      if (network === displayNetworkMode && !isNetworkSwitchInFlight()) return
+      // A repeated click on the loading network must not restart its switch.
+      if (network === inFlightNetworkSwitchTarget()) return
       if (activeWalletId !== null) {
         runWhenUnlocked(() => switchMutate(network))
         return

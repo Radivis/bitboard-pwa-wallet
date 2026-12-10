@@ -113,7 +113,7 @@ Do this in slices. Each slice deletes the ad hoc check it replaces. Do not keep 
 4. **Activation.** `releasePreviousWalletDashboardSession` becomes `commitActiveDashboardScope` from create, import, and wallet switch. New-wallet setup stops clearing caches by hand.
 5. **Queries.** Dashboard query keys are scope keys. Drop `keepPreviousData` where it would show another scope. Lightning already filters connections by wallet id; it should use the same publish helper when a balance row is written into the dashboard.
 
-Descriptor switch (`switchDescriptorWallet`) is the test that the guard is not wallet-id-only: same `walletId`, new address type or network, previous balance must not remain.
+Descriptor switch (`switchDescriptorWalletNow`) is the test that the guard is not wallet-id-only: same `walletId`, new address type or network, previous balance must not remain.
 
 ---
 

@@ -78,6 +78,7 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
 import {
   abandonInFlightOnchainSync,
   awaitOnchainSyncQuiescence,
+  detachInFlightOnchainSyncForWalletReplacement,
   getOnchainSyncLifecycleSnapshot,
   orchestrateOnchainPostUnlockSync,
   orchestrateOnchainSyncThenSave,
@@ -300,6 +301,119 @@ describe('onchain-sync-lifecycle-orchestrator', () => {
     expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('not-configured')
     expect(refreshWalletStoreFromLoadedBdk).not.toHaveBeenCalled()
     expect(orchestrateOnchainSave).not.toHaveBeenCalled()
+  })
+
+  it('detaches an in-flight scan without stopping the worker and skips its save', async () => {
+    let releaseScan: () => void = () => {}
+    syncActiveWalletAndUpdateState.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseScan = resolve
+        }),
+    )
+
+    const syncing = orchestrateOnchainSyncThenSave({
+      ...syncParams,
+      awaitCompletion: false,
+      throwOnError: false,
+    })
+    await vi.waitFor(() =>
+      expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('syncing'),
+    )
+
+    releaseScan()
+    detachInFlightOnchainSyncForWalletReplacement()
+    await syncing
+
+    expect(terminateWorker).not.toHaveBeenCalled()
+    expect(orchestrateOnchainSave).not.toHaveBeenCalled()
+    expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('not-configured')
+  })
+
+  describe('detached scans', () => {
+    function pendingScan(): () => void {
+      let releaseScan = () => {}
+      syncActiveWalletAndUpdateState.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseScan = resolve
+          }),
+      )
+      return () => releaseScan()
+    }
+
+    function startBackgroundSync(params: Partial<typeof syncParams> = {}): Promise<void> {
+      return orchestrateOnchainSyncThenSave({
+        ...syncParams,
+        ...params,
+        awaitCompletion: false,
+        throwOnError: false,
+      })
+    }
+
+    it('starts a replacement sync while the detached scan is still running', async () => {
+      const releaseDetachedScan = pendingScan()
+      const detachedScan = startBackgroundSync()
+      await vi.waitFor(() => expect(syncActiveWalletAndUpdateState).toHaveBeenCalledTimes(1))
+
+      detachInFlightOnchainSyncForWalletReplacement()
+      walletStoreState.networkMode = 'signet'
+      const replacementSync = startBackgroundSync({
+        networkMode: 'signet',
+        syncKind: 'descriptorSwitch',
+      })
+
+      await vi.waitFor(() => expect(syncActiveWalletAndUpdateState).toHaveBeenCalledTimes(2))
+      expect(syncActiveWalletAndUpdateState).toHaveBeenLastCalledWith(
+        'signet',
+        expect.anything(),
+      )
+      await replacementSync
+      expect(orchestrateOnchainSave).toHaveBeenCalledTimes(1)
+      expect(orchestrateOnchainSave).toHaveBeenCalledWith(
+        expect.objectContaining({ networkMode: 'signet' }),
+      )
+
+      releaseDetachedScan()
+      await detachedScan
+      expect(orchestrateOnchainSave).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not join a detached scan that has the same key', async () => {
+      const releaseDetachedScan = pendingScan()
+      const detachedScan = startBackgroundSync()
+      await vi.waitFor(() => expect(syncActiveWalletAndUpdateState).toHaveBeenCalledTimes(1))
+
+      detachInFlightOnchainSyncForWalletReplacement()
+      const replacementSync = startBackgroundSync()
+
+      await vi.waitFor(() => expect(syncActiveWalletAndUpdateState).toHaveBeenCalledTimes(2))
+      await replacementSync
+      expect(orchestrateOnchainSave).toHaveBeenCalledTimes(1)
+
+      releaseDetachedScan()
+      await detachedScan
+      expect(orchestrateOnchainSave).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps every detached scan abandoned after a later detach', async () => {
+      const releaseFirstScan = pendingScan()
+      const firstScan = startBackgroundSync()
+      await vi.waitFor(() => expect(syncActiveWalletAndUpdateState).toHaveBeenCalledTimes(1))
+      detachInFlightOnchainSyncForWalletReplacement()
+
+      const releaseSecondScan = pendingScan()
+      const secondScan = startBackgroundSync({ syncKind: 'descriptorSwitch' })
+      await vi.waitFor(() => expect(syncActiveWalletAndUpdateState).toHaveBeenCalledTimes(2))
+      detachInFlightOnchainSyncForWalletReplacement()
+
+      releaseFirstScan()
+      await firstScan
+      releaseSecondScan()
+      await secondScan
+
+      expect(orchestrateOnchainSave).not.toHaveBeenCalled()
+    })
   })
 
   it('abandon returns while a scan promise stays pending', async () => {

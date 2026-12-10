@@ -123,6 +123,40 @@ describe('syncActiveWalletAndUpdateState incremental follow-up', () => {
     expect(setBalance).not.toHaveBeenCalled()
   })
 
+  it('an older full scan does not close the newer scan toast', async () => {
+    let releaseOlderScan = () => {}
+    let releaseNewerScan = () => {}
+    fullScanWallet
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseOlderScan = resolve
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseNewerScan = resolve
+          }),
+      )
+    getBalance.mockResolvedValue(settledBalance)
+
+    const olderScan = syncActiveWalletAndUpdateState('regtest', { useFullScan: true, walletId: 1 })
+    await vi.waitFor(() => expect(fullScanWallet).toHaveBeenCalledTimes(1))
+    const newerScan = syncActiveWalletAndUpdateState('regtest', { useFullScan: true, walletId: 1 })
+    await vi.waitFor(() => expect(fullScanWallet).toHaveBeenCalledTimes(2))
+
+    walletState.activeWalletId = 2
+    releaseOlderScan()
+    await olderScan
+    expect(toast.dismiss).not.toHaveBeenCalled()
+
+    walletState.activeWalletId = 1
+    releaseNewerScan()
+    await newerScan
+    expect(toast.success).toHaveBeenCalledWith('Wallet synced', { id: 'scan-toast' })
+  })
+
   it('does not scan the fallback after the full scan was abandoned', async () => {
     walletState.networkMode = 'mainnet'
     settingsRows.set('esplora_fallback_enabled_mainnet', '1')

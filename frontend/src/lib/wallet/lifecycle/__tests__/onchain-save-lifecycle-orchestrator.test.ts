@@ -77,6 +77,34 @@ describe('onchain-save-lifecycle-orchestrator', () => {
     walletStoreState.loadedDescriptorWallet = null
   })
 
+  it('does not export or write when the sync attempt was detached', async () => {
+    await orchestrateOnchainSave({
+      ...saveParams,
+      shouldSkipPersist: () => true,
+    })
+
+    expect(exportChangesetForPersistenceBypass).not.toHaveBeenCalled()
+    expect(updateDescriptorWalletChangeset).not.toHaveBeenCalled()
+    expect(setLastSyncTime).not.toHaveBeenCalled()
+  })
+
+  it('does not write a changeset exported after the sync attempt was detached', async () => {
+    let skipPersist = false
+    exportChangesetForPersistenceBypass.mockImplementation(async () => {
+      skipPersist = true
+      return '{"replaced":true}'
+    })
+
+    await orchestrateOnchainSave({
+      ...saveParams,
+      shouldSkipPersist: () => skipPersist,
+    })
+
+    expect(exportChangesetForPersistenceBypass).toHaveBeenCalled()
+    expect(updateDescriptorWalletChangeset).not.toHaveBeenCalled()
+    expect(setLastSyncTime).not.toHaveBeenCalled()
+  })
+
   it('save success transitions saving to not-saving', async () => {
     const phases: string[] = []
     const { subscribeOnchainSaveLifecycle } = await import(

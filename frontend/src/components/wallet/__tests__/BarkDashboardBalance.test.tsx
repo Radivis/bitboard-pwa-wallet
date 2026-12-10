@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { BarkDashboardBalance } from '@/components/wallet/BarkDashboardBalance'
+import { useDashboardStore } from '@/stores/dashboardStore'
 import { BARK_EMERGENCY_EXIT_BLOCKS_ACTION } from '@/lib/bark/emergency-exit-blocks-action'
 import { useFiatDenominationStore } from '@/stores/fiatDenominationStore'
 import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
@@ -132,6 +133,7 @@ function pendingOffboard(): BarkPendingAction {
 
 describe('BarkDashboardBalance', () => {
   beforeEach(() => {
+    useDashboardStore.setState({ networkSwitchLoading: null })
     pendingActions.current = []
     useBitcoinDisplayUnitStore.setState({ defaultBitcoinUnit: 'BTC' })
     useFiatDenominationStore.setState({ fiatDenominationMode: false, defaultFiatCurrency: 'USD' })
@@ -442,6 +444,17 @@ describe('BarkDashboardBalance', () => {
     )
     expect(screen.queryByTestId('dashboard-bark-refresh-notice')).not.toBeInTheDocument()
     expect(screen.queryByTestId('wallet-sync-error-banner-bark')).not.toBeInTheDocument()
+  })
+
+  it('shows the Bark session loader after teardown during a network switch', () => {
+    loadSnapshot.current.loadPhase = 'not-configured'
+    useDashboardStore.getState().beginNetworkSwitchLoading(new AbortController().signal, 'signet', true)
+    renderWithProviders(<BarkDashboardBalance />)
+    expect(screen.getByTestId('bark-session-loading')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Loading data for Signet network' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('dashboard-bark-balance-amount')).not.toBeInTheDocument()
   })
 
   it('DASH-BARK-12 shows the embedded session loading screen while Bark is opening', () => {

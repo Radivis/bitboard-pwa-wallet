@@ -33,6 +33,13 @@ import {
   userFacingLifecycleErrorMessage,
 } from '@/lib/shared/utils'
 import { isSyncSupersededError } from '@/lib/shared/wasm-crypto-error'
+import {
+  currentOnchainSyncAttemptId,
+  markStartedOnchainSyncAttemptsAbandoned,
+  nextOnchainSyncAttemptId,
+  onchainSyncAttemptWasAbandoned,
+  resetOnchainSyncAttemptStateForTests,
+} from '@/lib/wallet/lifecycle/onchain-sync-attempt'
 
 export type {
   OnchainSyncKind,
@@ -47,10 +54,6 @@ let snapshot: OnchainSyncLifecycleSnapshot = {
   descriptorScope: null,
   errorMessage: null,
 }
-
-/** Identifies the scan a switch or lock dropped so a late result cannot overwrite newer state. */
-let onchainSyncAttemptId = 0
-let abandonedOnchainSyncAttemptId = 0
 
 const listeners = new Set<(next: OnchainSyncLifecycleSnapshot) => void>()
 const inFlightSyncTracker = createInFlightLifecycleTracker()
@@ -95,7 +98,7 @@ function assertCanStartOnchainSync(params: OnchainSyncParams): void {
   }
 }
 
-function toSaveParams(params: OnchainSyncParams): OnchainSaveParams {
+function toSaveParams(params: OnchainSyncParams, syncAttemptId: number): OnchainSaveParams {
   return {
     walletId: params.walletId,
     networkMode: params.networkMode,
@@ -103,6 +106,7 @@ function toSaveParams(params: OnchainSyncParams): OnchainSaveParams {
     accountId: params.accountId,
     markFullScanDone: params.markFullScanDone,
     descriptorWalletCoordinates: params.descriptorWalletCoordinates,
+    shouldSkipPersist: () => onchainSyncAttemptWasAbandoned(syncAttemptId),
   }
 }
 
@@ -165,8 +169,9 @@ export async function awaitOnchainSyncQuiescence(): Promise<void> {
   await inFlightSyncTracker.awaitQuiescence()
 }
 
-function onchainSyncAttemptWasAbandoned(attemptId: number): boolean {
-  return attemptId !== 0 && attemptId === abandonedOnchainSyncAttemptId
+function settleAbandonedSyncAttempt(attemptId: number): void {
+  if (currentOnchainSyncAttemptId() !== attemptId) return
+  clearOnchainSyncSnapshot()
 }
 
 function clearOnchainSyncSnapshot(): void {
@@ -175,6 +180,16 @@ function clearOnchainSyncSnapshot(): void {
     descriptorScope: null,
     errorMessage: null,
   })
+}
+
+/**
+ * A replacement wallet is about to be loaded into WASM. Running scans keep their
+ * HTTP calls but must not save, and they must not hold the slot the replacement
+ * wallet's own sync needs. A scan whose key matches is not joined either.
+ */
+export function detachInFlightOnchainSyncForWalletReplacement(): void {
+  markStartedOnchainSyncAttemptsAbandoned()
+  inFlightSyncTracker.clearCurrent()
 }
 
 /**
@@ -189,7 +204,7 @@ export async function abandonInFlightOnchainSync(): Promise<void> {
   const inFlightSync = inFlightSyncTracker.getCurrent()
   if (inFlightSync == null) return
 
-  abandonedOnchainSyncAttemptId = onchainSyncAttemptId
+  markStartedOnchainSyncAttemptsAbandoned()
   const { useCryptoStore } = await import('@/stores/cryptoStore')
   const { resetSecretsChannel } = await import('@/workers/secrets-channel')
   const { dismissAbandonedBlockchainScan } = await import('@/lib/wallet/wallet-utils')
@@ -290,7 +305,7 @@ export async function orchestrateOnchainSyncThenSave(
     if (!onchainSyncTargetsActiveWallet(params.walletId)) {
       return
     }
-    const attemptId = ++onchainSyncAttemptId
+    const attemptId = nextOnchainSyncAttemptId()
     assertCanStartOnchainSync(params)
     const scope = descriptorScopeFromParams(params)
     configureOnchainSyncForLoadedRail(scope)
@@ -300,20 +315,26 @@ export async function orchestrateOnchainSyncThenSave(
       // Esplora HTTP stays outside the writer lock so a network switch can load
       // another descriptor while a public indexer is stalled.
       await runEsploraSyncBody(params)
-      if (onchainSyncAttemptWasAbandoned(attemptId)) return
+      if (onchainSyncAttemptWasAbandoned(attemptId)) {
+        settleAbandonedSyncAttempt(attemptId)
+        return
+      }
       if (!onchainSyncStillForUnlockedDescriptor(params)) {
         clearOnchainSyncSnapshotIfItBelongsToWallet(params.walletId)
         return
       }
       setSnapshot({ syncPhase: 'not-syncing', descriptorScope: scope, errorMessage: null })
       await withWalletWriterLock(async () => {
-        if (onchainSyncAttemptWasAbandoned(attemptId)) return
+        if (onchainSyncAttemptWasAbandoned(attemptId)) {
+          settleAbandonedSyncAttempt(attemptId)
+          return
+        }
         if (!onchainSyncStillForUnlockedDescriptor(params)) {
           clearOnchainSyncSnapshotIfItBelongsToWallet(params.walletId)
           return
         }
         try {
-          await orchestrateOnchainSave(toSaveParams(params))
+          await orchestrateOnchainSave(toSaveParams(params, attemptId))
         } catch (saveError) {
           if (throwOnError) {
             throw saveError
@@ -321,7 +342,10 @@ export async function orchestrateOnchainSyncThenSave(
         }
       })
     } catch (error) {
-      if (onchainSyncAttemptWasAbandoned(attemptId)) return
+      if (onchainSyncAttemptWasAbandoned(attemptId)) {
+        settleAbandonedSyncAttempt(attemptId)
+        return
+      }
       if (
         !onchainSyncStillForUnlockedDescriptor(params) ||
         isSyncSupersededError(error)
@@ -383,8 +407,7 @@ export function resetOnchainSyncLifecycleStateForTests(): void {
     descriptorScope: null,
     errorMessage: null,
   }
-  onchainSyncAttemptId = 0
-  abandonedOnchainSyncAttemptId = 0
+  resetOnchainSyncAttemptStateForTests()
   inFlightSyncTracker.clearCurrent()
   listeners.clear()
 }

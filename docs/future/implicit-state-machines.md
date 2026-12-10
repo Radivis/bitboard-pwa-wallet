@@ -325,7 +325,7 @@ Fields today: `firstDialogOpen`, `probingMainnet`, `mainnetWarnOpen`, `mainnetBl
 
 **Where.**
 
-- `switchDescriptorWallet` in `frontend/src/lib/wallet/settings-switch-wallet.ts`
+- `switchDescriptorWalletNow` in `frontend/src/lib/wallet/settings-switch-wallet.ts`
 - `useDescriptorWalletSwitchMutation` in `frontend/src/hooks/useDescriptorWalletSwitchMutation.ts` (`switchPhaseMessage`)
 - Copy in `frontend/src/lib/settings/network-switch-status-messages.ts`
 - Context: `network | addressType`

@@ -14,6 +14,7 @@ import { RailSyncControl } from '@/components/wallet/RailSyncControl'
 import { RailSyncErrorBanner } from '@/components/wallet/RailSyncErrorBanner'
 import { useLightningDashboardBalanceModel } from '@/hooks/useLightningDashboardBalance'
 import { useMainnetFiatAmountProps } from '@/hooks/useMainnetFiatAmountProps'
+import { orchestrateLightningRetryLoad } from '@/lib/wallet/lifecycle/lightning-load-lifecycle-orchestrator'
 import type { LightningBalanceRow } from '@/lib/lightning/lightning-dashboard-sync'
 import { sectionGapClassName } from '@/components/design/section-gap'
 
