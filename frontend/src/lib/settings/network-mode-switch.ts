@@ -21,6 +21,7 @@ import {
   trackNetworkSwitch,
 } from '@/lib/settings/network-switch-abort'
 import { wrapUpRailsBeforeNetworkSwitch } from '@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch'
+import { useDashboardStore } from '@/stores/dashboardStore'
 
 async function switchDescriptorWalletWhileUnlockedOrSyncing(params: {
   targetNetwork: NetworkMode
@@ -149,7 +150,15 @@ export function executeNetworkSwitch(
   }
 
   const signal = params.signal ?? startNetworkSwitch()
-  const switchPromise = enqueueNetworkSwitch(() => runNetworkSwitch({ ...params, signal }))
+  const dashboardStore = useDashboardStore.getState()
+  dashboardStore.beginNetworkSwitchLoading(signal, params.targetNetwork, true)
+  const switchPromise = enqueueNetworkSwitch(async () => {
+    try {
+      await runNetworkSwitch({ ...params, signal })
+    } finally {
+      useDashboardStore.getState().endNetworkSwitchLoading(signal)
+    }
+  })
   trackNetworkSwitch(switchPromise)
   return switchPromise
 }

@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { ArkadeDashboardBalance } from '@/components/wallet/ArkadeDashboardBalance'
+import { useDashboardStore } from '@/stores/dashboardStore'
 import type { NetworkMode } from '@/stores/walletStore'
 import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
 
@@ -155,6 +156,7 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
 
 describe('ArkadeDashboardBalance', () => {
   beforeEach(() => {
+    useDashboardStore.setState({ networkSwitchLoading: null })
     vi.clearAllMocks()
     useBitcoinDisplayUnitStore.setState({ defaultBitcoinUnit: 'BTC' })
     walletStoreState.networkMode = 'mutinynet'
@@ -197,6 +199,24 @@ describe('ArkadeDashboardBalance', () => {
     walletStoreState.networkMode = 'lab'
     const { container } = renderWithProviders(<ArkadeDashboardBalance />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows the Arkade session loader while a network switch is loading', () => {
+    useDashboardStore.getState().beginNetworkSwitchLoading(new AbortController().signal, 'signet', true)
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByTestId('arkade-session-loading')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Loading data for Signet network' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('dashboard-arkade-balance-amount')).not.toBeInTheDocument()
+  })
+
+  it('keeps the Arkade balance during an address-type switch', () => {
+    walletStoreState.arkadeBalance = { confirmedSats: 42_000, totalSats: 42_000 }
+    useDashboardStore.getState().beginNetworkSwitchLoading(new AbortController().signal, 'testnet', false)
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.queryByTestId('arkade-session-loading')).not.toBeInTheDocument()
+    expect(screen.getByTestId('dashboard-arkade-balance-amount')).toBeInTheDocument()
   })
 
   it('DASH-ARK-10 shows loading spinner', () => {

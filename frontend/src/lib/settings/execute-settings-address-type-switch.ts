@@ -10,6 +10,7 @@ import {
   enqueueNetworkSwitch,
   networkSwitchWasAborted,
 } from '@/lib/settings/network-switch-abort'
+import { useDashboardStore } from '@/stores/dashboardStore'
 
 export type ExecuteSettingsAddressTypeSwitchParams = {
   targetAddressType: AddressType
@@ -35,23 +36,32 @@ async function runAddressTypeSwitch(
 ): Promise<void> {
   const { targetAddressType, onPhase, signal } = params
   if (networkSwitchWasAborted(signal)) return
-  if (targetAddressType === getCommittedAddressType()) return
+  if (targetAddressType === getCommittedAddressType()) {
+    useDashboardStore.getState().clearAbortedNetworkSwitchLoading()
+    return
+  }
 
   const { walletStatus, networkMode, accountId, addressType: currentAddressType } =
     useWalletStore.getState()
 
   if (walletIsUnlockedOrSyncing(walletStatus)) {
-    await switchDescriptorWalletNow({
-      targetNetworkMode: networkMode,
-      targetAddressType,
-      targetAccountId: accountId,
-      currentNetworkMode: networkMode,
-      currentAddressType,
-      currentAccountId: accountId,
-      phaseContext: 'addressType',
-      onPhase,
-      signal,
-    })
+    const loadingSignal = signal ?? new AbortController().signal
+    useDashboardStore.getState().beginNetworkSwitchLoading(loadingSignal, networkMode, false)
+    try {
+      await switchDescriptorWalletNow({
+        targetNetworkMode: networkMode,
+        targetAddressType,
+        targetAccountId: accountId,
+        currentNetworkMode: networkMode,
+        currentAddressType,
+        currentAccountId: accountId,
+        phaseContext: 'addressType',
+        onPhase,
+        signal: loadingSignal,
+      })
+    } finally {
+      useDashboardStore.getState().endNetworkSwitchLoading(loadingSignal)
+    }
     return
   }
 

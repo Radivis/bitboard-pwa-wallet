@@ -25,6 +25,11 @@ import {
   type MainnetFiatAmountDisplayProps,
 } from '@/hooks/useMainnetFiatAmountProps'
 import { isBarkDashboardBalanceVisible } from '@/lib/bark/bark-dashboard-visibility'
+import { isBarkActiveForNetworkMode } from '@/lib/bark/bark-utils'
+import {
+  networkSwitchDashboardLoadingMessage,
+  useDashboardStore,
+} from '@/stores/dashboardStore'
 import {
   barkRefreshNoticeText,
   barkRefreshWarningText,
@@ -50,11 +55,17 @@ export function BarkDashboardBalance() {
     rateLoading: fiatAmount.rateLoading,
   }
 
-  const show = isBarkDashboardBalanceVisible({
-    networkMode,
-    isBarkEnabled,
-    loadPhase: loadSnapshot.loadPhase,
-  })
+  const switchLoading = useDashboardStore((state) => state.networkSwitchLoading)
+  const barkAppliesDuringSwitch =
+    switchLoading?.includeLayer2Rails === true &&
+    (isBarkActiveForNetworkMode(networkMode) ||
+      isBarkActiveForNetworkMode(switchLoading.networkMode))
+  const show =
+    isBarkDashboardBalanceVisible({
+      networkMode,
+      isBarkEnabled,
+      loadPhase: loadSnapshot.loadPhase,
+    }) || barkAppliesDuringSwitch
   if (!show) return null
 
   const spendableSats = syncSnapshot.spendableSats
@@ -93,6 +104,13 @@ export function BarkDashboardBalance() {
         </div>
       </DesignCardHeader>
       <DesignCardContent className="space-y-2">
+        {barkAppliesDuringSwitch && switchLoading != null ? (
+          <BarkSessionLoading
+            embedded
+            heading={networkSwitchDashboardLoadingMessage(switchLoading.networkMode)}
+          />
+        ) : (
+          <>
         <BarkNextRefreshHint />
         {loadSnapshot.loadPhase === 'load-error' ? (
           <BarkSessionLoadError embedded errorMessage={loadSnapshot.errorMessage} />
@@ -166,6 +184,8 @@ export function BarkDashboardBalance() {
           </DesignButton>
           <DashboardAdvancedActionsLink section="bark" />
         </div>
+          </>
+        )}
       </DesignCardContent>
     </DesignCard>
   )

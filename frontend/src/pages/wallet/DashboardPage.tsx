@@ -16,6 +16,7 @@ import {
   hasNetworkConnectedWallet,
   useLightningStore,
 } from '@/stores/lightningStore'
+import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { PageHeader } from '@/components/PageHeader'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { DesignBanner } from '@/components/design/DesignBanner'
@@ -73,6 +74,10 @@ import { useArkadeHistoryQuery } from '@/hooks/useArkadeQueries'
 import { useBarkHistoryQuery } from '@/hooks/useBarkHistoryQuery'
 import { isArkadeActiveForNetworkMode } from '@/lib/arkade/arkade-utils'
 import { useMainnetFiatAmountProps } from '@/hooks/useMainnetFiatAmountProps'
+import {
+  networkSwitchDashboardLoadingMessage,
+  useDashboardStore,
+} from '@/stores/dashboardStore'
 import {
   LAB_WALLET_BALANCE_DISCLAIMER,
   walletBalanceCardTitle,
@@ -132,6 +137,7 @@ function BalanceDesignCard({
   const onchainSyncSnapshot = useOnchainSyncLifecycleSnapshot()
   const onchainIncrementalSync = useOnchainIncrementalSyncMutation()
   const onchainFullRescanSync = useOnchainFullRescanSyncMutation()
+  const switchLoading = useDashboardStore((state) => state.networkSwitchLoading)
   const { data: labState, isPending: labChainPending } = useLabChainStateQuery()
   const utxos = labState?.utxos ?? []
   const addressToOwner = labState?.addressToOwner ?? {}
@@ -197,6 +203,11 @@ function BalanceDesignCard({
           ) : null}
         </DesignCardHeader>
         <DesignCardContent className="space-y-6">
+          {switchLoading != null ? (
+            <LoadingSpinner
+              text={networkSwitchDashboardLoadingMessage(switchLoading.networkMode)}
+            />
+          ) : (
           <div
             data-rail-onchain-load={onchainRail.loadPhase}
             data-rail-onchain-sync={onchainRail.syncPhase}
@@ -361,6 +372,7 @@ function BalanceDesignCard({
               </>
             )}
           </div>
+          )}
         </DesignCardContent>
       </DesignCard>
     </InfomodeWrapper>
@@ -467,6 +479,7 @@ function RecentTransactions() {
   const activityTotalCount =
     networkMode === 'lab' ? displayTransactions.length : mergedActivity.length
 
+  const switchLoading = useDashboardStore((state) => state.networkSwitchLoading)
   const activityPageSize = useDashboardActivityPageSize()
   const [pageIndex, setPageIndex] = useState(0)
 
@@ -495,6 +508,21 @@ function RecentTransactions() {
     const start = pageIndex * activityPageSize
     return mergedActivity.slice(start, start + activityPageSize)
   }, [mergedActivity, pageIndex, activityPageSize])
+
+  if (switchLoading != null) {
+    return (
+      <DesignCard>
+        <DesignCardHeader>
+          <DesignCardTitle>Recent Transactions</DesignCardTitle>
+        </DesignCardHeader>
+        <DesignCardContent>
+          <LoadingSpinner
+            text={networkSwitchDashboardLoadingMessage(switchLoading.networkMode)}
+          />
+        </DesignCardContent>
+      </DesignCard>
+    )
+  }
 
   if (networkMode === 'lab' && !labChainReady) {
     return (

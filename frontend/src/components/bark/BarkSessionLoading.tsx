@@ -15,10 +15,19 @@ function initialCommentIndex(): number {
   return Math.floor(Math.random() * BARK_SESSION_LOADING_COMMENTS.length)
 }
 
-export function BarkSessionLoading({ embedded = false }: { embedded?: boolean }) {
+export function BarkSessionLoading({
+  embedded = false,
+  heading,
+}: {
+  embedded?: boolean
+  /** Replaces “Establishing Bark session” and hides the rotating comments. */
+  heading?: string
+}) {
   const [commentIndex, setCommentIndex] = useState(initialCommentIndex)
+  const statusHeading = heading ?? 'Establishing Bark session'
 
   useEffect(() => {
+    if (heading != null) return
     const rotationTimer = setInterval(() => {
       setCommentIndex((currentIndex) =>
         nextBarkSessionLoadingCommentIndex(
@@ -28,17 +37,19 @@ export function BarkSessionLoading({ embedded = false }: { embedded?: boolean })
       )
     }, BARK_SESSION_LOADING_COMMENT_ROTATION_MS)
     return () => clearInterval(rotationTimer)
-  }, [])
+  }, [heading])
 
   return (
     <div className={barkSessionStatusClassName(embedded)} data-testid="bark-session-loading">
       <BarkIcon
         className={`size-24 animate-spin ${BARK_SESSION_LOADING_SPIN_DURATION_CLASS}`}
       />
-      <h1 className="design-type-screen-heading">Establishing Bark session</h1>
-      <DesignCardDescription className="max-w-xl" data-testid="bark-session-loading-comment">
-        {BARK_SESSION_LOADING_COMMENTS[commentIndex]}
-      </DesignCardDescription>
+      <h1 className="design-type-screen-heading">{statusHeading}</h1>
+      {heading == null ? (
+        <DesignCardDescription className="max-w-xl" data-testid="bark-session-loading-comment">
+          {BARK_SESSION_LOADING_COMMENTS[commentIndex]}
+        </DesignCardDescription>
+      ) : null}
     </div>
   )
 }
