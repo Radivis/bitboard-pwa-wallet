@@ -85,6 +85,14 @@ describe('DashboardOnchainTransactionCard', () => {
     expect(screen.getByText('Block height')).toBeInTheDocument()
   })
 
+  it('does not show a CPFP fee bump badge on a normal send', () => {
+    renderWithProviders(
+      <DashboardOnchainTransactionCard transaction={transaction()} localTipHeight={150} />,
+    )
+
+    expect(screen.queryByText('CPFP fee bump')).not.toBeInTheDocument()
+  })
+
   it('shows the CPFP tag and a boarding label', () => {
     renderWithProviders(
       <DashboardOnchainTransactionCard

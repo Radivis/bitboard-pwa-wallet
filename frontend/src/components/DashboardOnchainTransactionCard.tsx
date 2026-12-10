@@ -27,9 +27,8 @@ import {
   truncateAddress,
 } from '@/lib/wallet/bitcoin-utils'
 import type { TransactionDetails } from '@/workers/crypto-types'
-import { CPFP_FEE_BUMP_ACTIVITY_LABEL } from '@/components/TransactionItem'
-
 const COPIED_TRANSACTION_ID = 'Transaction id copied to clipboard'
+const CPFP_FEE_BUMP_ACTIVITY_LABEL = 'CPFP fee bump'
 
 export function DashboardOnchainTransactionCard({
   transaction,

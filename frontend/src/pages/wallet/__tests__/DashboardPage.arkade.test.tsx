@@ -205,12 +205,6 @@ vi.mock('@/components/WalletUnlock', () => ({
   WalletUnlock: () => <div data-testid="wallet-unlock">Unlock</div>,
 }))
 
-vi.mock('@/components/TransactionItem', () => ({
-  TransactionItem: ({ transaction }: { transaction: { txid: string } }) => (
-    <div data-testid={`tx-${transaction.txid}`}>Transaction</div>
-  ),
-}))
-
 vi.mock('sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn(), loading: vi.fn(), dismiss: vi.fn() },
 }))

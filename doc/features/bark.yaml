@@ -194,7 +194,7 @@ feature:
           beside its direction. A normal send does not
         implemented_by:
           - bitcoin-codex-crypto/tests/p2a_cpfp_tests.rs
-          - frontend/src/components/__tests__/TransactionItem.test.tsx
+          - frontend/src/components/__tests__/DashboardOnchainTransactionCard.test.tsx
       - id: DASH-BARK-20
         description: When refresh is blocked because coins are locked in an emergency exit, the card shows that warning and not the refresh notice or the rail sync error banner
         implemented_by: frontend/src/components/wallet/__tests__/BarkDashboardBalance.test.tsx
