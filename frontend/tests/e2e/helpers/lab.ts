@@ -18,6 +18,7 @@ import {
 } from './settings-waits'
 import { enableSegwitAddressesFeature } from './segwit-addresses-feature'
 import { designSwitchOption } from './design-on-off-switch'
+import { chooseSendAmountEntryUnit } from './send-page'
 import { E2E_IS_CI } from './regtest'
 import {
   satsFromFirstFormattedBitcoinDisplayInRoot,
@@ -555,7 +556,7 @@ export async function sendFromWallet(
   await expect(page.getByText(LAB_WALLET_SEND_PAGE_TITLE)).toBeVisible()
 
   await page.getByLabel('Recipient Address').fill(toAddress)
-  await page.getByLabel('Unit for amount entry').selectOption('sat')
+  await chooseSendAmountEntryUnit(page, 'sat')
   const amountInput = page.getByLabel(/Amount/)
   await amountInput.fill(String(amountSats))
   await expect(amountInput).toHaveValue(String(amountSats))
@@ -585,9 +586,9 @@ export async function goToLabSendCompose(
   await expect(page.getByText(LAB_WALLET_SEND_PAGE_TITLE)).toBeVisible()
 
   await page.getByLabel('Recipient Address').fill(toAddress)
-  const unitSelect = page.getByLabel('Unit for amount entry')
-  if (await unitSelect.isVisible().catch(() => false)) {
-    await unitSelect.selectOption('sat')
+  const unitMenu = page.getByRole('button', { name: /Unit for amount entry/ })
+  if (await unitMenu.isVisible().catch(() => false)) {
+    await chooseSendAmountEntryUnit(page, 'sat')
   }
   const amountInput = page.getByLabel(/Amount/)
   await amountInput.fill(String(amountSats))

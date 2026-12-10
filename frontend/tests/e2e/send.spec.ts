@@ -15,6 +15,7 @@ import { runRegtestPostFundDashboardCheck } from './helpers/regtest-onchain-bala
 import { waitForOnchainRailNotSyncing } from './helpers/dashboard-sync'
 import {
   assertSendPageSpendableOnChainBalance,
+  chooseSendAmountEntryUnit,
   waitForSendReviewTransactionButtonEnabled,
 } from './helpers/send-page'
 import { goToWalletTab } from './helpers/wallet-nav'
@@ -65,11 +66,10 @@ test.describe('Send Page', () => {
       .getByLabel('Recipient Address')
       .fill('tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx')
 
-    const unitSelect = page.getByLabel('Unit for amount entry')
-    await expect(unitSelect).toBeVisible()
-    await unitSelect.selectOption('sat')
+    await expect(page.getByRole('button', { name: /Unit for amount entry/ })).toBeVisible()
+    await chooseSendAmountEntryUnit(page, 'sat')
     await expect(page.getByPlaceholder('0')).toBeVisible()
-    await unitSelect.selectOption('BTC')
+    await chooseSendAmountEntryUnit(page, 'BTC')
     await expect(page.getByPlaceholder('0.00000000')).toBeVisible()
 
     await page.getByLabel(/Amount/).fill('0.001')
@@ -144,7 +144,7 @@ test.describe('Send Page', () => {
       await expect(page.getByText('Send Bitcoin')).toBeVisible()
       await assertSendPageSpendableOnChainBalance(page, 1_000)
       await page.locator('#recipient-address').fill(sendRecipientAddress)
-      await page.getByLabel('Unit for amount entry').selectOption('sat')
+      await chooseSendAmountEntryUnit(page, 'sat')
       const amountInput = page.locator('#send-amount')
       await amountInput.fill('1000')
       await expect(amountInput).toHaveValue('1000')

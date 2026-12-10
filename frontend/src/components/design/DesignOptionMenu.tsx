@@ -63,6 +63,10 @@ type DesignOptionMenuProps<Value extends string> = {
   /** Accessible name of the trigger and the option list. */
   ariaLabel: string
   className?: string
+  disabled?: boolean
+  /** Opens the list on mount. The amount display uses this after the unit is tapped. */
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
   triggerSlot?: string
   menuSlot?: string
 }
@@ -74,26 +78,36 @@ export function DesignOptionMenu<Value extends string>({
   options,
   ariaLabel,
   className,
+  disabled = false,
+  defaultOpen = false,
+  onOpenChange,
   triggerSlot = 'design-option-menu-trigger',
   menuSlot = 'design-option-menu',
 }: DesignOptionMenuProps<Value>) {
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(defaultOpen)
   const selectedOption = options.find((option) => option.value === value)
   const triggerLabel = selectedOption?.label ?? ''
 
+  function setMenuOpenState(open: boolean) {
+    setMenuOpen(open)
+    onOpenChange?.(open)
+  }
+
   function selectOption(nextValue: Value) {
-    setMenuOpen(false)
+    setMenuOpenState(false)
     onValueChange(nextValue)
   }
 
   return (
-    <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
+    <Popover.Root open={menuOpen} onOpenChange={setMenuOpenState}>
       <Popover.Trigger
         id={id}
         type="button"
+        disabled={disabled}
         data-slot={triggerSlot}
         className={cn(
           optionMenuTriggerClassName,
+          'disabled:opacity-50',
           className,
           menuOpen
             ? 'bg-[var(--design-nav-background-active)] ring-2 ring-[var(--design-accent-primary-active)]'

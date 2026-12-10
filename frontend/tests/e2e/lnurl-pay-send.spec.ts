@@ -15,6 +15,7 @@ import {
   waitForSettingsNetworkSwitchComplete,
 } from './helpers/settings-waits'
 import { waitForLightningWalletConnected } from './helpers/lightning-connect'
+import { chooseSendAmountEntryUnit } from './helpers/send-page'
 
 const E2E_NWC_CONNECTION_STRING = 'nostr+walletconnect://e2e-mock'
 const E2E_NWC_LABEL = 'E2E LNURL Wallet'
@@ -178,7 +179,7 @@ test.describe('LNURL pay send @nwc', () => {
     await goToWalletTab(page, 'Dashboard')
     await goToWalletTab(page, 'Send')
     await page.locator('#recipient-address').fill(LNURLP_RECIPIENT)
-    await page.getByLabel('Unit for amount entry').selectOption('sat')
+    await chooseSendAmountEntryUnit(page, 'sat')
     await page.locator('#send-amount').fill('1000')
     await waitForSendLightningPayReady(page)
     const payButton = page.getByRole('button', { name: /pay with lightning/i })
@@ -212,7 +213,7 @@ test.describe('LNURL pay send @nwc', () => {
     await goToWalletTab(page, 'Dashboard')
     await goToWalletTab(page, 'Send')
     await page.locator('#recipient-address').fill(LNURLP_RECIPIENT)
-    await page.getByLabel('Unit for amount entry').selectOption('sat')
+    await chooseSendAmountEntryUnit(page, 'sat')
     await page.locator('#send-amount').fill('1000')
     await waitForSendLightningPayReady(page)
     const payButton = page.getByRole('button', { name: /pay with lightning/i })
@@ -240,7 +241,7 @@ test.describe('LNURL pay send @nwc', () => {
     await goToWalletTab(page, 'Dashboard')
     await goToWalletTab(page, 'Send')
     await page.locator('#recipient-address').fill(`lightning:${LNURL_BECH32}`)
-    await page.getByLabel('Unit for amount entry').selectOption('sat')
+    await chooseSendAmountEntryUnit(page, 'sat')
     await page.locator('#send-amount').fill('1000')
     await waitForSendLightningPayReady(page)
     const payButton = page.getByRole('button', { name: /pay with lightning/i })

@@ -23,6 +23,7 @@ import {
 } from './helpers/lab'
 import { goToWalletTab } from './helpers/wallet-nav'
 import { enableUtxoSelectionFeature } from './helpers/utxo-selection-feature'
+import { designOnOffGroup, turnDesignOnOffOn } from './helpers/design-on-off-switch'
 import { LAB_WALLET_RECEIVE_PAGE_TITLE } from '@/lib/wallet/wallet-lab-ui-copy'
 
 test.describe('Manual UTXO selection (lab)', { tag: '@lab @lab-manual-utxo' }, () => {
@@ -74,10 +75,7 @@ test.describe('Manual UTXO selection (lab)', { tag: '@lab @lab-manual-utxo' }, (
     await expect(page.getByText('Transaction Details')).toBeVisible({ timeout: 60_000 })
 
     await page.getByRole('button', { name: 'Show UTXOs to be used' }).click()
-    const manualSwitch = page.getByRole('switch', {
-      name: 'Enable manual UTXO selection',
-    })
-    await manualSwitch.click()
+    await turnDesignOnOffOn(designOnOffGroup(page, 'Manual UTXO selection'))
     await expect(page.getByText('Available UTXOs')).toBeVisible()
 
     const addButton = page

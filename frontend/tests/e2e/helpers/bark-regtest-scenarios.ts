@@ -17,6 +17,7 @@ import { runRegtestPostFundDashboardCheck } from './regtest-onchain-balance-diag
 import { fundRegtestWalletReceiveAddress, mineRegtestBlocks } from './regtest'
 import { E2E_DEV_SERVER_ORIGIN } from '../e2e-dev-server'
 import { goToWalletTab } from './wallet-nav'
+import { chooseSendAmountEntryUnit } from './send-page'
 import { importWalletViaUI, TEST_PASSWORD } from './wallet-setup'
 
 export const BARK_REGTEST_BOARD_AMOUNT_SATS = 100_000
@@ -165,7 +166,7 @@ export async function sendBarkPayment(
   await goToWalletTab(page, 'Send')
   await page.locator('#recipient-address').fill(destination)
   await expect(page.getByRole('heading', { name: 'Send on Bark' })).toBeVisible()
-  await page.getByLabel('Unit for amount entry').selectOption('sat')
+  await chooseSendAmountEntryUnit(page, 'sat')
   await page.locator('#send-amount').fill(String(amountSats))
   const sendButton = page.getByRole('button', { name: 'Send on Bark' })
   await expect(sendButton).toBeEnabled({ timeout: 30_000 })

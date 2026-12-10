@@ -32,6 +32,16 @@ export async function assertSendPageSpendableOnChainBalance(
   )
 }
 
+/** Opens the send-form unit menu and chooses sat or BTC. Live test networks prefix the label with t. */
+export async function chooseSendAmountEntryUnit(
+  page: Page,
+  unit: 'sat' | 'BTC',
+): Promise<void> {
+  await page.getByRole('button', { name: /Unit for amount entry/ }).click()
+  const optionName = unit === 'sat' ? /^(t)?sat$/ : /^(t)?BTC$/
+  await page.getByRole('option', { name: optionName }).click()
+}
+
 export async function waitForSendReviewTransactionButtonEnabled(
   page: Page,
   timeoutMs = 45_000,

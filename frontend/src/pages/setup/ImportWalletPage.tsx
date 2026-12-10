@@ -3,8 +3,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { DesignButton } from '@/components/design/DesignButton'
+import { DesignTextarea } from '@/components/design/DesignTextarea'
 import {
   DesignCard,
   DesignCardContent,
@@ -160,13 +160,12 @@ export function ImportWalletPage() {
             >
               <div className="space-y-2">
                 <Label htmlFor="mnemonic-input">Seed Phrase</Label>
-                <Textarea
+                <DesignTextarea
                   id="mnemonic-input"
                   value={mnemonicInput}
                   onChange={(e) => setMnemonicInput(e.target.value)}
                   placeholder="Enter your seed words separated by spaces..."
                   rows={4}
-                  className="design-type-addresses"
                   disabled={restoreMutation.isPending}
                 />
                 <div className="design-type-regular flex items-center gap-2">

@@ -262,10 +262,8 @@ describe('SendPage', () => {
 
     expect(screen.getByLabelText('Amount')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('0')).toBeInTheDocument()
-    const unitSelect = screen.getByLabelText('Unit for amount entry')
-    expect(unitSelect).toBeInTheDocument()
-
-    await user.selectOptions(unitSelect, 'BTC')
+    await user.click(screen.getByRole('button', { name: /Unit for amount entry/ }))
+    await user.click(screen.getByRole('option', { name: 'tBTC' }))
 
     expect(screen.getByPlaceholderText('0.00000000')).toBeInTheDocument()
     expect(useSendStore.getState().amountUnit).toBe('BTC')

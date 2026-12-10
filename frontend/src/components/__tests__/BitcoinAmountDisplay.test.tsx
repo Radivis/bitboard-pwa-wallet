@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { useWalletStore } from '@/stores/walletStore'
@@ -69,6 +70,17 @@ describe('BitcoinAmountDisplay', () => {
     renderWithProviders(<BitcoinAmountDisplay amountSats={1000} />)
     expect(screen.getByRole('button', { name: 'tksat' })).toBeInTheDocument()
     expect(screen.getByTestId('bitcoin-sat-unit').textContent).toBe('tksat')
+  })
+
+  it('changes the displayed unit from the option menu', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<BitcoinAmountDisplay amountSats={100_000_000} size="lg" />)
+
+    await user.click(screen.getByRole('button', { name: 'BTC' }))
+    await user.click(screen.getByRole('option', { name: 'sat' }))
+
+    expect(screen.getByText('100000000')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'sat' })).toBeInTheDocument()
   })
 
   it('applies size sm typography', () => {

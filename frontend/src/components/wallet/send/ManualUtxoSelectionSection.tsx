@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { ReviewInputUtxoList } from '@/components/wallet/send/ReviewInputUtxoList'
 import { useManualUtxoSelectionRebuild } from '@/hooks/useManualUtxoSelectionRebuild'
@@ -13,7 +11,15 @@ import {
 } from '@/lib/wallet/manual-utxo-selection'
 import type { ReviewInputUtxo } from '@/workers/crypto-api'
 import { DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
 import { sectionGapClassName } from '@/components/design/section-gap'
+
+type ManualUtxoSelectionValue = 'off' | 'on'
+
+const MANUAL_UTXO_SELECTION_OPTIONS: readonly DesignSwitchOption<ManualUtxoSelectionValue>[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'on', label: 'On' },
+]
 
 
 export function ManualUtxoSelectionSection({
@@ -166,16 +172,17 @@ export function ManualUtxoSelectionSection({
       />
 
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="manual-utxo-selection" className="design-type-regular cursor-pointer">
-          Manual UTXO selection
-        </Label>
-        <Switch
-          id="manual-utxo-selection"
-          checked={manualSelectionEnabled}
-          onCheckedChange={(checked) => {
-            void handleManualToggle(checked)
+        <span className="design-type-regular">Manual UTXO selection</span>
+        <DesignSwitch
+          aria-label="Manual UTXO selection"
+          value={manualSelectionEnabled ? 'on' : 'off'}
+          options={MANUAL_UTXO_SELECTION_OPTIONS}
+          onValueChange={(next) => {
+            const nextEnabled = next === 'on'
+            if (nextEnabled !== manualSelectionEnabled) {
+              void handleManualToggle(nextEnabled)
+            }
           }}
-          aria-label="Enable manual UTXO selection"
         />
       </div>
       </div>

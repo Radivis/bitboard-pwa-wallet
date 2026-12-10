@@ -11,8 +11,8 @@ import {
   DesignCardTitle,
 } from '@/components/design/DesignCard'
 import { DesignInput } from '@/components/design/DesignInput'
+import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { useFeatureStore } from '@/stores/featureStore'
 import {
   clampIntervalSeconds,
@@ -23,6 +23,13 @@ import {
   MAX_PERIODIC_SYNC_INTERVAL_SECONDS,
   MIN_PERIODIC_SYNC_INTERVAL_SECONDS,
 } from '@/lib/wallet/periodic-sync/periodic-sync-constants'
+
+type PeriodicSyncValue = 'disabled' | 'enabled'
+
+const PERIODIC_SYNC_OPTIONS: readonly DesignSwitchOption<PeriodicSyncValue>[] = [
+  { value: 'disabled', label: 'disabled' },
+  { value: 'enabled', label: 'enabled' },
+]
 
 const RAIL_LABELS: Record<DashboardRailId, string> = {
   onchain: 'On-chain',
@@ -69,7 +76,6 @@ function PeriodicSyncRailRow({ rail }: { rail: DashboardRailId }) {
   }, [editIntervalSeconds, intervalSeconds, rail, setRailPeriodicSyncIntervalSeconds])
 
   const inputId = `periodic-sync-interval-${rail}`
-  const switchId = `periodic-sync-enabled-${rail}`
 
   return (
     <DesignCard
@@ -102,18 +108,20 @@ function PeriodicSyncRailRow({ rail }: { rail: DashboardRailId }) {
           />
           <DesignCardDescription>seconds</DesignCardDescription>
         </div>
-        <div className="flex items-center justify-between gap-2 sm:justify-end">
-          <Label
-            htmlFor={switchId}
-            className="design-type-regular cursor-pointer text-[var(--design-text-card-description)]"
-          >
-            periodic sync enabled
-          </Label>
-          <Switch
-            id={switchId}
-            checked={isEnabled}
-            onCheckedChange={(checked) => setRailPeriodicSyncEnabled(rail, checked)}
-            aria-label={`${RAIL_LABELS[rail]} periodic sync enabled`}
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+          <span className="design-type-regular text-[var(--design-text-card-description)]">
+            periodic sync
+          </span>
+          <DesignSwitch
+            aria-label={`${RAIL_LABELS[rail]} periodic sync`}
+            value={isEnabled ? 'enabled' : 'disabled'}
+            options={PERIODIC_SYNC_OPTIONS}
+            onValueChange={(next) => {
+              const nextEnabled = next === 'enabled'
+              if (nextEnabled !== isEnabled) {
+                setRailPeriodicSyncEnabled(rail, nextEnabled)
+              }
+            }}
           />
         </div>
       </div>

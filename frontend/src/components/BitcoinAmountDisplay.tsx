@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { BitcoinDisplayUnit, NetworkUnitIndicator } from '@/lib/wallet/bitcoin-display-unit'
 import {
   BITCOIN_DISPLAY_UNIT_LABEL,
@@ -75,7 +75,6 @@ export function BitcoinAmountDisplay({
   const [localUnitOverride, setLocalUnitOverride] =
     useState<BitcoinDisplayUnit | null>(null)
   const [isSelectingUnit, setIsSelectingUnit] = useState(false)
-  const selectRef = useRef<HTMLSelectElement>(null)
 
   const effectiveUnit = localUnitOverride ?? defaultUnit
   const formatted = formatAmountInBitcoinDisplayUnit(amountSats, effectiveUnit)
@@ -84,12 +83,6 @@ export function BitcoinAmountDisplay({
     effectiveUnit,
     networkMode,
   )
-
-  useEffect(() => {
-    if (isSelectingUnit && selectRef.current) {
-      selectRef.current.focus()
-    }
-  }, [isSelectingUnit])
 
   const onUnitPicked = useCallback((unit: BitcoinDisplayUnit) => {
     setLocalUnitOverride(unit)
@@ -133,17 +126,19 @@ export function BitcoinAmountDisplay({
           />
         </span>
       ) : isSelectingUnit ? (
-        <span className="pointer-events-auto ml-[0.5ch] inline-flex items-baseline gap-0 align-middle">
-          <NetworkUnitPrefix indicator={networkUnitIndicator} />
+        <span
+          className="pointer-events-auto ml-[0.5ch] inline-flex align-middle"
+          onPointerDown={stopParentPointer}
+          onMouseDown={stopParentPointer}
+          onClick={stopParentPointer}
+        >
           <BitcoinUnitSelect
-            ref={selectRef}
             value={effectiveUnit}
             onChange={onUnitPicked}
-            onBlur={() => setIsSelectingUnit(false)}
-            onPointerDown={stopParentPointer}
-            onMouseDown={stopParentPointer}
-            onClick={stopParentPointer}
-            className="inline-flex max-w-[7rem] text-[length:inherit] font-[inherit]"
+            defaultOpen
+            onOpenChange={(open) => {
+              if (!open) setIsSelectingUnit(false)
+            }}
             aria-label="Display unit for this amount"
           />
         </span>
