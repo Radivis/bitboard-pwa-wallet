@@ -190,7 +190,6 @@ export async function syncActiveWalletAndUpdateState(
   const { runWithOptionalEsploraFallback } = await import('@/lib/esplora/esplora-fallback')
 
   let fullScanToastId: string | number | undefined
-  let syncedEsploraUrl = esploraUrl
   if (options?.useFullScan) {
     const scanGeneration = ++blockchainScanGeneration
     fullScanToastId = toast.loading('Scanning blockchain…', {
@@ -198,14 +197,13 @@ export async function syncActiveWalletAndUpdateState(
     })
     activeBlockchainScanToastId = fullScanToastId
     try {
-      syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
+      await runWithOptionalEsploraFallback(networkMode, async (url) => {
         const scanOnce = async () => {
           throwIfBlockchainScanWasCancelled(scanGeneration)
           throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
           await fullScanWallet(url, FULL_SCAN_STOP_GAP)
         }
         await withEsploraFullScanRetries(scanOnce)
-        return url
       })
       throwIfBlockchainScanWasCancelled(scanGeneration)
     } catch (err) {
@@ -216,7 +214,7 @@ export async function syncActiveWalletAndUpdateState(
       throw err
     }
   } else {
-    syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
+    const syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
       throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
       await syncWallet(url)
       throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)

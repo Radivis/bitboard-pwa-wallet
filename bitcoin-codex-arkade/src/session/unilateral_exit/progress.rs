@@ -30,6 +30,37 @@ pub(crate) fn wait_cap_holds_unbroadcast_successor(
     wait_index.is_some_and(|wait| index > wait)
 }
 
+/// How a stored proceed stamp relates to the step the cursor is on now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StepWaitRelayDecision {
+    /// The stamp is for this step. `/raw` or the stamp itself counts as relayed.
+    ThisStep,
+    /// The cursor moved back before a later broadcast. `/raw` on this earlier tx is a real relay.
+    EarlierBroadcast,
+    /// No stamp, or the stamp is an earlier step. Do not trust `/raw` (ASP can index it).
+    RequireProceed,
+}
+
+/// A reorg can move the cursor onto a step we already broadcast while the stamp still names the
+/// child. `/raw` is then a mempool parent, not an unbroadcast successor.
+pub(crate) fn step_wait_relay_decision(
+    wait_step_index: Option<u32>,
+    wait_step_txid: Option<&str>,
+    current_step_index: u32,
+    current_step_txid: &str,
+) -> StepWaitRelayDecision {
+    let Some(wait_txid) = wait_step_txid else {
+        return StepWaitRelayDecision::RequireProceed;
+    };
+    if wait_txid == current_step_txid {
+        return StepWaitRelayDecision::ThisStep;
+    }
+    if wait_step_index.is_some_and(|wait_index| wait_index > current_step_index) {
+        return StepWaitRelayDecision::EarlierBroadcast;
+    }
+    StepWaitRelayDecision::RequireProceed
+}
+
 #[cfg(test)]
 pub(crate) fn first_incomplete_step_from_confirmations(
     confirmations: &[u64],
@@ -279,20 +310,26 @@ impl ArkadeSession {
         }
         let step_txid = plan.ordered_step_txids[current_step_index];
         let step_wait = self.wallet_db.unilateral_exit_step_wait();
-        if step_wait
-            .as_ref()
-            .is_none_or(|record| record.step_txid != step_txid.to_string())
-        {
-            // Unbroadcast successor: Esplora `/raw` can be ASP-indexed and still unusable
-            // as a submitpackage parent. Require an actual proceed.
-            return Ok(false);
+        let decision = step_wait_relay_decision(
+            step_wait.as_ref().map(|record| record.step_index),
+            step_wait.as_ref().map(|record| record.step_txid.as_str()),
+            current_step_index as u32,
+            &step_txid.to_string(),
+        );
+        match decision {
+            StepWaitRelayDecision::RequireProceed => Ok(false),
+            StepWaitRelayDecision::ThisStep => {
+                let raw_relayed = blockchain.is_tx_relayed_on_network(&step_txid).await?;
+                Ok(unilateral_exit_step_broadcast_satisfied(
+                    raw_relayed,
+                    &step_txid,
+                    step_wait.as_ref(),
+                ))
+            }
+            StepWaitRelayDecision::EarlierBroadcast => {
+                blockchain.is_tx_relayed_on_network(&step_txid).await
+            }
         }
-        let raw_relayed = blockchain.is_tx_relayed_on_network(&step_txid).await?;
-        Ok(unilateral_exit_step_broadcast_satisfied(
-            raw_relayed,
-            &step_txid,
-            step_wait.as_ref(),
-        ))
     }
 }
 
@@ -320,6 +357,34 @@ mod tests {
             first_incomplete_step_from_confirmations(&confs, None),
             4,
             "without a wait stamp, Esplora confs still skip to the first 0-conf"
+        );
+    }
+
+    #[test]
+    fn rewound_step_trusts_raw_when_the_stamp_names_a_later_broadcast() {
+        assert_eq!(
+            step_wait_relay_decision(Some(2), Some("child"), 1, "parent"),
+            StepWaitRelayDecision::EarlierBroadcast
+        );
+    }
+
+    #[test]
+    fn matching_stamp_is_this_step_even_when_indexes_differ() {
+        assert_eq!(
+            step_wait_relay_decision(Some(4), Some("same"), 1, "same"),
+            StepWaitRelayDecision::ThisStep
+        );
+    }
+
+    #[test]
+    fn missing_stamp_or_earlier_stamp_requires_a_proceed() {
+        assert_eq!(
+            step_wait_relay_decision(None, None, 1, "parent"),
+            StepWaitRelayDecision::RequireProceed
+        );
+        assert_eq!(
+            step_wait_relay_decision(Some(0), Some("parent"), 1, "child"),
+            StepWaitRelayDecision::RequireProceed
         );
     }
 

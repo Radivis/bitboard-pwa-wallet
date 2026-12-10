@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use ark_client::{Blockchain, SpendStatus, TxStatus};
 use ark_core::ExplorerUtxo;
-use bitcoin::{Address, OutPoint, Transaction, Txid};
+use bitcoin::{Address, BlockHash, OutPoint, Transaction, Txid};
 
 use crate::constants::{
     ESPLORA_FEE_ESTIMATE_BLOCK_TARGET, MIN_FEE_RATE_SAT_PER_VB, UNSPENT_OUTSPEND_CACHE_TTL_MS,
@@ -23,12 +23,14 @@ const SUBMIT_PACKAGE_MAX_FEE_RATE_BTC_PER_KVB: f64 = 0.0;
 const SUBMIT_PACKAGE_MAX_BURN_AMOUNT_BTC: f64 = 0.0;
 
 /// Confirmation and `/raw` relay results for the current chain tip.
-/// Positive confirmations stay until the tip changes. Zero confirmations and
-/// "not relayed" expire after [`UNSPENT_OUTSPEND_CACHE_TTL_MS`].
+/// Positive confirmations stay until the tip height or tip hash changes. A reorg can
+/// put a tx back in the mempool at the same height; height alone would keep the old depth.
+/// Zero confirmations and "not relayed" expire after [`UNSPENT_OUTSPEND_CACHE_TTL_MS`].
 #[derive(Default)]
 struct ConfirmationCache {
     scan_prepared: bool,
     tip_height: Option<u32>,
+    tip_hash: Option<BlockHash>,
     confirmed_at_tip: HashMap<Txid, u64>,
     /// When an absent tx was last proven to have 0 confirmations.
     absent_fetched_at_ms: HashMap<Txid, u64>,
@@ -208,7 +210,7 @@ impl EsploraBlockchain {
         map_tx_status(client, txid).await
     }
 
-    /// Confirmation depth for `txid`. Confirmed results stay cached until the tip changes.
+    /// Confirmation depth for `txid`. Confirmed results stay cached until the tip height or hash changes.
     /// A miss (zero confirmations) is reused only for [`UNSPENT_OUTSPEND_CACHE_TTL_MS`].
     pub async fn get_tx_confirmations(&self, txid: &Txid) -> ArkResult<u64> {
         if !self.confirmation_scan_is_prepared() {
@@ -229,18 +231,20 @@ impl EsploraBlockchain {
     }
 
     /// Snapshot chain tip once so a progress/proceed walk does not refetch `/blocks/tip/height`
-    /// per tx. Confirmed results stay cached until the tip changes.
+    /// per tx. Confirmed results stay cached until the tip height or tip hash changes.
     pub async fn prepare_confirmation_scan(&self) {
         let tip_height = self.client.get_height().await.ok();
+        let tip_hash = self.client.get_tip_hash().await.ok();
         let mut cache = self
             .confirmation_cache
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if cache.tip_height != tip_height {
+        if cache.tip_height != tip_height || cache.tip_hash != tip_hash {
             cache.confirmed_at_tip.clear();
             cache.absent_fetched_at_ms.clear();
             cache.relayed_on_network.clear();
             cache.tip_height = tip_height;
+            cache.tip_hash = tip_hash;
         }
         cache.scan_prepared = true;
     }

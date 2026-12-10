@@ -337,9 +337,9 @@ export function ReceivePage() {
           </DesignCardHeader>
           <DesignCardContent className="space-y-3">
             <div className="flex items-center gap-2">
-              <div className="design-type-addresses flex-1 truncate rounded-md border border-input bg-muted/50 px-3 py-2">
+              <DesignBadge className="design-type-addresses min-w-0 flex-1 shrink justify-start truncate">
                 {currentAddress || 'Generating...'}
-              </div>
+              </DesignBadge>
               <DesignButton
                 appearance={buttonEmphasis.copy}
                 onClick={handleCopy}

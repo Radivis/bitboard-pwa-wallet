@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { resetPendingBatchIntentSessionTracking } from '@/lib/arkade/arkade-pending-batch-intent'
 import { shouldDeferPersistedUnilateralExitHydrate } from '@/lib/arkade/unilateral-exit-job-reconcile'
+import { unilateralExitActorWorkHasSettled } from '@/lib/arkade/unilateral-exit-broadcast'
 import type { SendFeePresetLabel } from '@/lib/esplora/esplora-fee-estimates'
 import { getArkadeLoadLifecycleSnapshot } from '@/lib/wallet/lifecycle/arkade-load-lifecycle-orchestrator'
 import { getArkadeSyncLifecycleSnapshot } from '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
@@ -533,8 +534,18 @@ export async function waitForUnilateralExitActorSettled(
   try {
     await waitFor(
       actor,
-      (snapshot) =>
-        !unilateralExitSnapshotIsProceeding(toUnilateralExitActorSnapshot(snapshot)),
+      (snapshot) => {
+        const actorSnapshot = toUnilateralExitActorSnapshot(snapshot)
+        return unilateralExitActorWorkHasSettled({
+          machineIsProceeding: unilateralExitSnapshotIsProceeding(actorSnapshot),
+          confirmationRefreshInFlight: unilateralExitSnapshotIsInAnyState(actorSnapshot, [
+            UNILATERAL_EXIT_MACHINE_STATE.checkingProgress,
+            UNILATERAL_EXIT_MACHINE_STATE.loadingProgress,
+          ]),
+          proceedRequested: actorSnapshot.context.proceedRequested,
+          progress: actorSnapshot.context.progress,
+        })
+      },
       { timeout: timeoutMs },
     )
   } catch {

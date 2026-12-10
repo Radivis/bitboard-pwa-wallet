@@ -5,6 +5,7 @@ import {
   BarkReceivePaymentCountInfomodeContent,
 } from '@/components/bark/infomode/BarkReceivePaymentCountInfomodeContent'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { DesignButton } from '@/components/design/DesignButton'
 import {
   DesignCard,
@@ -98,12 +99,12 @@ export function BarkReceive() {
             </p>
           ) : (
             <div className="flex items-center gap-2">
-              <div
+              <DesignBadge
                 data-testid="bark-receive-address"
-                className="design-type-addresses flex-1 truncate rounded-md border border-input bg-muted/50 px-3 py-2"
+                className="design-type-addresses min-w-0 flex-1 shrink justify-start truncate"
               >
                 {addressLoading ? 'Loading…' : address || 'Loading…'}
-              </div>
+              </DesignBadge>
               <DesignButton
                 appearance={buttonEmphasis.copy}
                 onClick={handleCopy}
