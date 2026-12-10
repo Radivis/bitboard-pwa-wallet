@@ -39,7 +39,6 @@
   --muted-l: 96%;
   --accent-l: 96%;
   --accent-foreground-l: 20%;
-  --border-l: 92%;
   --input-l: 92%;
   --ring-l: 55%;
 
@@ -61,7 +60,6 @@
   --accent: hsl(var(--hue) var(--muted-h) var(--accent-l));
   --accent-foreground: hsl(var(--hue) var(--muted-h) var(--accent-foreground-l));
   --destructive: hsl(0 65% 50%);
-  --border: hsl(var(--hue) var(--muted-h) var(--border-l));
   --input: hsl(var(--hue) var(--muted-h) var(--input-l));
   --ring: hsl(var(--hue) var(--high-h) var(--ring-l));
 }
@@ -118,7 +116,6 @@ body {
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
@@ -132,7 +129,6 @@ body {
   --muted-l: 20%;
   --accent-l: 20%;
   --accent-foreground-l: 98%;
-  --border-l: 20%;
   --input-l: 20%;
   --ring-l: 55%;
   --destructive: hsl(0 65% 60%);
@@ -140,7 +136,7 @@ body {
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;

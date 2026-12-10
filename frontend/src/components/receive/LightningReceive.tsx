@@ -159,11 +159,11 @@ function InvoiceListItem({
       type="button"
       onClick={onSelect}
       disabled={expired}
-      className={`w-full rounded-md border p-3 text-left transition-colors ${
+      className={`w-full rounded-md p-3 text-left transition-colors ${
         expired
           ? 'cursor-not-allowed opacity-50'
           : isActive
-            ? 'border-primary bg-primary/5'
+            ? 'border border-primary bg-primary/5'
             : 'hover:bg-muted/50'
       }`}
     >

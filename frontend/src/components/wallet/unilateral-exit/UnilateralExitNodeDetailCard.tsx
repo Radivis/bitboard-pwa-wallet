@@ -208,8 +208,8 @@ export function UnilateralExitNodeDetailCard({
         <div className="flex items-start gap-3">
           <div
             className={cn(
-              'flex size-11 shrink-0 items-center justify-center rounded-full border-2 bg-background',
-              topologyNode != null && 'border-muted-foreground/20',
+              'flex size-11 shrink-0 items-center justify-center rounded-full bg-background',
+              topologyNode != null && 'border-2 border-muted-foreground/20',
             )}
           >
             <Icon className="size-5 text-foreground" aria-hidden />
