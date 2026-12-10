@@ -242,4 +242,30 @@ describe('DesignSwitch', () => {
     expect(screen.getByRole('button', { name: 'Offline' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Online' })).toBeDisabled()
   })
+
+  it('disables one option while the other still reports a click', async () => {
+    const user = userEvent.setup()
+    const onValueChange = vi.fn()
+    render(
+      <DesignSwitch
+        aria-label="Network type"
+        value="offline"
+        onValueChange={onValueChange}
+        options={[
+          { value: 'offline', label: 'Offline' },
+          { value: 'online', label: 'Online', disabled: true },
+        ]}
+      />,
+    )
+
+    const online = screen.getByRole('button', { name: 'Online' })
+    const offline = screen.getByRole('button', { name: 'Offline' })
+    expect(online).toBeDisabled()
+    expect(online.className).toContain('disabled:pointer-events-none')
+    expect(online.className).toContain('disabled:text-[var(--design-text-button-tertiary-disabled)]')
+    expect(offline).toBeEnabled()
+
+    await user.click(offline)
+    expect(onValueChange).toHaveBeenCalledWith('offline')
+  })
 })

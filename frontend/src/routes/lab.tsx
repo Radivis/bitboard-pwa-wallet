@@ -9,6 +9,7 @@ import { runLabOp } from '@/lib/lab/lab-coordinator'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import { labLayoutQueryGate } from '@/lib/lab/lab-layout-query-gate'
 import { runLabRouteBeforeLoad } from '@/lib/lab/lab-route-before-load'
+import { DesignBanner } from '@/components/design/DesignBanner'
 import { DesignCardDescription } from '@/components/design/DesignCard'
 
 export const Route = createFileRoute('/lab')({
@@ -83,10 +84,12 @@ function LabLayout() {
   if (networkMode !== 'lab' || labAutoSwitchFailed) {
     return (
       <div className="space-y-6">
-        <p className="text-destructive">
-          Could not switch to Labnet automatically. Open Settings, choose Labnet under Network,
-          then try again.
-        </p>
+        <DesignBanner
+          role="alert"
+          status="error"
+          title="Could not switch to Labnet automatically."
+          description="Leave the Lab, choose Labnet in the network switcher, then open the Lab again."
+        />
       </div>
     )
   }

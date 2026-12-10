@@ -44,6 +44,9 @@ describe('DesignNetworkDrawer', () => {
     expect(screen.getByRole('button', { name: 'Mutinynet' })).toHaveAttribute('data-status', 'default')
     expect(screen.getByRole('button', { name: 'Labnet' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Regtest' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Network switching disabled in the Lab. Please move to another area, first.'),
+    ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Mutinynet' }))
     expect(onSelectNetwork).toHaveBeenCalledWith('mutinynet')
@@ -66,6 +69,36 @@ describe('DesignNetworkDrawer', () => {
 
     await user.click(screen.getByRole('button', { name: 'Labnet' }))
     expect(onSelectNetwork).toHaveBeenCalledWith('lab')
+  })
+
+  it('locks network buttons and Online while the user is in the Lab', async () => {
+    const user = userEvent.setup()
+    const onSelectNetwork = vi.fn()
+    useWalletStore.setState({ networkMode: 'lab' })
+    useFeatureStore.setState({ isRegtestModeEnabled: true })
+    render(
+      <DesignNetworkDrawer
+        open
+        networkSwitchingLocked
+        onOpen={vi.fn()}
+        onClose={vi.fn()}
+        onSelectNetwork={onSelectNetwork}
+      />,
+    )
+
+    for (const name of ['Mainnet', 'Testnet 4', 'Signet', 'Mutinynet', 'Labnet', 'Regtest', 'Online']) {
+      const button = screen.getByRole('button', { name })
+      expect(button).toBeDisabled()
+      expect(button.className).toContain('disabled:pointer-events-none')
+      expect(button.className).toContain('disabled:text-[var(--design-text-button-tertiary-disabled)]')
+    }
+    expect(screen.getByRole('button', { name: 'Offline' })).toBeEnabled()
+    expect(
+      screen.getByText('Network switching disabled in the Lab. Please move to another area, first.'),
+    ).toHaveClass('text-[var(--design-status-warning-foreground)]')
+
+    await user.click(screen.getByRole('button', { name: 'Offline' }))
+    expect(onSelectNetwork).not.toHaveBeenCalled()
   })
 
   it('enters from the top and retracts upward', async () => {

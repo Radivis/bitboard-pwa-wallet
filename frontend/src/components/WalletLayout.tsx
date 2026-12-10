@@ -500,6 +500,7 @@ export function WalletLayout({ children }: WalletLayoutProps) {
         onSelectNetwork={selectNetwork}
         isSwitching={isSwitching}
         statusLine={statusLine}
+        networkSwitchingLocked={isLabSectionPath(location.pathname)}
       />
       <DesignWalletDrawer
         open={walletDrawerOpen}

@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { FlaskConical } from 'lucide-react'
 
 import { DesignNavButton } from '@/components/design/DesignNavButton'
+import { designTypeClassName } from '@/components/design/design-type'
 import {
   designDrawerPanelClassName,
   DrawerBackdrop,
@@ -49,6 +50,9 @@ const CHAIN_BADGE_STYLE: Record<NetworkMode, { mark: string; color: string; back
   regtest: { mark: 'R', color: '#DB2777', background: 'rgba(192,38,105,0.1)' },
 }
 
+const LAB_NETWORK_SWITCHING_LOCKED_MESSAGE =
+  'Network switching disabled in the Lab. Please move to another area, first.'
+
 type DesignNetworkDrawerProps = {
   open: boolean
   onOpen: () => void
@@ -56,6 +60,8 @@ type DesignNetworkDrawerProps = {
   onSelectNetwork: (network: NetworkMode) => void
   isSwitching?: boolean
   statusLine?: string | null
+  /** Lab routes keep the committed network until the user leaves the Lab. */
+  networkSwitchingLocked?: boolean
 }
 
 export function DesignNetworkDrawer({
@@ -65,6 +71,7 @@ export function DesignNetworkDrawer({
   onSelectNetwork,
   isSwitching = false,
   statusLine = null,
+  networkSwitchingLocked = false,
 }: DesignNetworkDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const { mounted, motion } = useDrawerPresence(open)
@@ -87,8 +94,11 @@ export function DesignNetworkDrawer({
     ? OFFLINE_NETWORKS
     : OFFLINE_NETWORKS.filter((network) => network !== 'regtest')
 
+  const networkButtonsDisabled = isSwitching || networkSwitchingLocked
+
   function selectConnectivity(nextOnline: boolean) {
     if (nextOnline === onlineSelected) return
+    if (networkSwitchingLocked && nextOnline) return
     onSelectNetwork(
       networkTargetForConnectivitySwitch({
         current: committedNetwork,
@@ -132,7 +142,7 @@ export function DesignNetworkDrawer({
           onValueChange={(connectivity) => selectConnectivity(connectivity === 'online')}
           options={[
             { value: 'offline', label: 'Offline' },
-            { value: 'online', label: 'Online' },
+            { value: 'online', label: 'Online', disabled: networkSwitchingLocked },
           ]}
         />
         <div className="flex flex-col gap-2">
@@ -141,13 +151,13 @@ export function DesignNetworkDrawer({
             <NetworkGroup
               networks={ONLINE_NETWORKS}
               committedNetwork={committedNetwork}
-              disabled={isSwitching}
+              disabled={networkButtonsDisabled}
               onSelectNetwork={onSelectNetwork}
             />
             <NetworkGroup
               networks={offlineNetworks}
               committedNetwork={committedNetwork}
-              disabled={isSwitching}
+              disabled={networkButtonsDisabled}
               onSelectNetwork={onSelectNetwork}
             />
           </div>
@@ -157,6 +167,16 @@ export function DesignNetworkDrawer({
             text={statusLine}
             className="flex-row items-start justify-start gap-2 py-1 [&_.animate-spin]:mt-0.5 [&_.animate-spin]:h-4 [&_.animate-spin]:w-4 [&_p]:text-left"
           />
+        ) : null}
+        {networkSwitchingLocked ? (
+          <p
+            className={cn(
+              designTypeClassName.regular,
+              'text-[var(--design-status-warning-foreground)]',
+            )}
+          >
+            {LAB_NETWORK_SWITCHING_LOCKED_MESSAGE}
+          </p>
         ) : null}
       </div>
     </>
@@ -210,7 +230,7 @@ function NetworkGroup({
         <DesignNavButton
           key={network}
           status={committedNetwork === network ? 'selected' : 'default'}
-          className="w-full justify-start"
+          className="w-full justify-start disabled:pointer-events-none disabled:text-[var(--design-text-button-tertiary-disabled)]"
           disabled={disabled}
           onClick={() => onSelectNetwork(network)}
         >

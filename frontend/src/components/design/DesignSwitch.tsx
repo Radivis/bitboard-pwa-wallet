@@ -13,6 +13,8 @@ export type DesignSwitchOption<Value extends string> = {
   icon?: ReactNode
   /** Keep the label visible beside the icon. An icon otherwise replaces the label. */
   showLabel?: boolean
+  /** Disable this option while the rest of the switch stays usable. */
+  disabled?: boolean
 }
 
 type DesignSwitchProps<Value extends string> = {
@@ -145,11 +147,11 @@ export function DesignSwitch<Value extends string>({
             type="button"
             aria-pressed={selected}
             aria-label={showsIcon && !showsLabel ? option.label : undefined}
-            disabled={disabled}
+            disabled={disabled || option.disabled === true}
             onClick={() => onValueChange(option.value)}
             className={cn(
               designFocusClassName,
-              'relative z-10 inline-flex items-center justify-center rounded-[20px] border border-transparent bg-transparent px-3 py-2 whitespace-nowrap disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0',
+              'relative z-10 inline-flex items-center justify-center rounded-[20px] border border-transparent bg-transparent px-3 py-2 whitespace-nowrap disabled:pointer-events-none disabled:text-[var(--design-text-button-tertiary-disabled)] [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0',
               designTypeClassName.button,
               showsIcon
                 ? 'text-[var(--design-input-content)]'
