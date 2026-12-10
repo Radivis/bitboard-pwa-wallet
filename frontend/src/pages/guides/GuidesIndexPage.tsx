@@ -1,4 +1,4 @@
-import { CircleDollarSign, Signpost, Sparkles } from 'lucide-react'
+import { Bitcoin, DoorOpenIcon, Signpost } from 'lucide-react'
 import { DesignCardButton } from '@/components/design/DesignCardButton'
 import { designButtonGroupClassName } from '@/components/design/design-classes'
 import { designTypeClassName } from '@/components/design/design-type'
@@ -17,10 +17,10 @@ export function GuidesIndexPage() {
         </p>
       </header>
       <nav aria-label="Guides" className={cn(designButtonGroupClassName, 'gap-6')}>
-        <DesignCardButton to="/guides/how-to-get-bitcoin" icon={CircleDollarSign}>
+        <DesignCardButton to="/guides/how-to-get-bitcoin" icon={Bitcoin}>
           How to get Bitcoin
         </DesignCardButton>
-        <DesignCardButton to="/guides/introduction" icon={Sparkles}>
+        <DesignCardButton to="/guides/introduction" icon={DoorOpenIcon}>
           Introduction
         </DesignCardButton>
       </nav>

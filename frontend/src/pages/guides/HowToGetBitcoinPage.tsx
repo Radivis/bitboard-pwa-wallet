@@ -1,7 +1,7 @@
 import {
   ArrowLeftRight,
+  Banknote,
   Bitcoin,
-  CreditCardReader,
   Pickaxe,
   TabletSmartphone,
   UserRoundExclamationPoint,
@@ -41,7 +41,7 @@ const HOW_TO_GET_BITCOIN_GROUPS: {
     title: 'Depending on your location',
     options: [
       { label: 'People', appearance: 'secondary', icon: UserRoundExclamationPoint },
-      { label: 'Bitcoin ATMs', appearance: 'secondary', icon: CreditCardReader },
+      { label: 'Bitcoin ATMs', appearance: 'secondary', icon: Banknote },
     ],
   },
   {
@@ -64,7 +64,12 @@ function HowToGetBitcoinChoice({ option }: { option: HowToGetBitcoinOption }) {
   }
 
   return (
-    <DesignButton appearance={option.appearance} className="w-full" icon={<Icon aria-hidden />}>
+    <DesignButton
+      appearance={option.appearance}
+      className="w-full"
+      disabled
+      icon={<Icon aria-hidden />}
+    >
       {option.label}
     </DesignButton>
   )
@@ -80,6 +85,9 @@ export function HowToGetBitcoinPage() {
         </h2>
         <p className={cn(designTypeClassName.regular, 'text-[var(--design-text-subdued)]')}>
           From easiest to hardest
+        </p>
+        <p className={cn(designTypeClassName.regular, 'text-[var(--design-text-subdued)]')}>
+          Guides with disabled buttons are not finished yet.
         </p>
       </header>
       <div className="flex w-full flex-col items-center gap-4">

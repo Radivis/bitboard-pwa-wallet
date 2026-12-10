@@ -51,8 +51,52 @@ export async function openNetworkDrawer(page: Page): Promise<void> {
 async function closeNetworkDrawer(page: Page): Promise<void> {
   const drawer = networkDrawer(page)
   if (!(await drawer.isVisible())) return
-  await page.getByTestId('design-network-drawer-backdrop').click()
+  const backdrop = page.getByTestId('design-network-drawer-backdrop')
+  const backdropBox = await backdrop.boundingBox()
+  const drawerBox = await drawer.boundingBox()
+  if (backdropBox == null || drawerBox == null) {
+    await page.keyboard.press('Escape')
+  } else {
+    await backdrop.click({
+      position: backdropClickClearOfPanel(backdropBox, {
+        x: drawerBox.x - backdropBox.x,
+        y: drawerBox.y - backdropBox.y,
+        width: drawerBox.width,
+        height: drawerBox.height,
+      }),
+    })
+  }
   await expect(drawer).toBeHidden()
+}
+
+/**
+ * The network drawer hangs from the center of the header, so the middle of the
+ * full-width backdrop is the panel itself. Dismiss by clicking the veil beside it.
+ */
+export function backdropClickClearOfPanel(
+  backdrop: { width: number; height: number },
+  panel: { x: number; y: number; width: number; height: number },
+): { x: number; y: number } {
+  const margin = 8
+  const y = clamp(backdrop.height / 2, margin, Math.max(margin, backdrop.height - margin))
+  const panelLeft = panel.x
+  const panelRight = panel.x + panel.width
+  if (panelLeft >= margin * 2) {
+    return { x: panelLeft / 2, y }
+  }
+  const clearOnRight = backdrop.width - panelRight
+  if (clearOnRight >= margin * 2) {
+    return { x: panelRight + clearOnRight / 2, y }
+  }
+  const belowPanel = panel.y + panel.height + margin
+  if (belowPanel <= backdrop.height - margin) {
+    return { x: clamp(backdrop.width / 2, margin, backdrop.width - margin), y: belowPanel }
+  }
+  return { x: margin, y: margin }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max)
 }
 
 async function expectNetworkSwitchIdle(page: Page, timeout: number): Promise<void> {
