@@ -6,9 +6,12 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react'
-import { INFOMODE_CONTENT_CLASS } from '@/components/infomode/InfomodeContentShared'
+import {
+  INFOMODE_CONTENT_CLASS,
+  InfomodeHeading,
+  InfomodeParagraph,
+} from '@/components/infomode/InfomodeContentShared'
 import { ArticleLink } from '@/lib/library/article-shared'
-import { DesignCardDescription } from '@/components/design/DesignCard'
 
 
 const rowClass =
@@ -27,12 +30,12 @@ function GuideRow({
 }) {
   return (
     <div className={rowClass}>
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--design-text-subdued)]" aria-hidden />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="design-type-metadata text-popover-foreground">
+        <p className="design-type-metadata text-[var(--design-text-subdued)]">
           <ArticleLink slug={slug}>{title}</ArticleLink>
         </p>
-        <DesignCardDescription>{blurb}</DesignCardDescription>
+        <InfomodeParagraph>{blurb}</InfomodeParagraph>
       </div>
     </div>
   )
@@ -45,22 +48,20 @@ function GuideRow({
 export function NwcWalletOptionsInfomodeContent() {
   return (
     <div className={INFOMODE_CONTENT_CLASS}>
-      <h2 className="design-type-emphasis text-popover-foreground">
-        NWC-compatible wallets
-      </h2>
-      <DesignCardDescription>
+      <InfomodeHeading>NWC-compatible wallets</InfomodeHeading>
+      <InfomodeParagraph>
         Bitcoin Codex uses Nostr Wallet Connect (NIP-47). Pick a wallet that fits how you use
         Bitcoin and Lightning, then paste its NWC connection string below.
-      </DesignCardDescription>
-      <DesignCardDescription>
+      </InfomodeParagraph>
+      <InfomodeParagraph>
         Background:{' '}
         <ArticleLink slug="what-is-nostr">What is Nostr?</ArticleLink>
         {' · '}
         <ArticleLink slug="nostr-wallet-connect">Nostr Wallet Connect (NWC)</ArticleLink>
-      </DesignCardDescription>
+      </InfomodeParagraph>
 
       <div className="space-y-1.5">
-        <h3 className="design-type-metadata uppercase text-muted-foreground">
+        <h3 className="design-type-metadata uppercase text-[var(--design-text-subdued)]">
           Simple
         </h3>
         <div className="space-y-1.5">
@@ -92,7 +93,7 @@ export function NwcWalletOptionsInfomodeContent() {
       </div>
 
       <div className="space-y-1.5">
-        <h3 className="design-type-metadata uppercase text-muted-foreground">
+        <h3 className="design-type-metadata uppercase text-[var(--design-text-subdued)]">
           Advanced
         </h3>
         <div className="space-y-1.5">
