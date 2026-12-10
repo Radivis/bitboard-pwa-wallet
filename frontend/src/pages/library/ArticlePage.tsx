@@ -56,7 +56,7 @@ export function ArticlePage() {
               disabled={pendingBookmarkSlugs.has(article.slug)}
               icon={
                 <Bookmark
-                  className={cn(isBookmarked && 'fill-primary text-primary')}
+                  className={cn(isBookmarked && 'fill-[var(--design-link)] text-[var(--design-link)]')}
                   aria-hidden
                 />
               }

@@ -13,8 +13,7 @@ const TELEGRAM_URL = 'https://t.me/Cosmohorse'
 const NOSTR_PROFILE_URL =
   'https://njump.me/npub1fc3s4vcdkvpyldkckduau9wr4dn8fpg9475rcvv859djt3zuwfysvkkpx6'
 
-const linkClass =
-  'text-foreground underline underline-offset-4 hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+const linkClass = 'text-link underline-offset-4 hover:underline'
 
 /** Developer contact (Settings). Email is the primary channel; other links are for technical or informal reach-out. */
 export function DeveloperContactCard() {

@@ -13,9 +13,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Hues from Basics / color-scheme-basics: Mainnet 33, Testnet Signet Mutinynet 123, Neutral 213, Labnet Regtest 303. */
 :root {
-  --hue: 123;
   font-family: var(--design-font-ui);
   line-height: 1.5;
   font-weight: 400;
@@ -30,44 +28,15 @@
   --app-sticky-header-height: 3.5rem;
   --toast-top-offset: calc(var(--app-sticky-header-height) + 0.5rem);
 
-  /* Lightness for older utilities such as text-destructive. Design components use the Figma tokens. */
-  --primary-l: 35%;
-  --primary-foreground-l: 98%;
-
-  /* Saturation for the network-tinted primary utilities. */
-  --high-h: 60%;
-  /* HSL colors - network modulates hue, theme modulates lightness */
   /* Page background is the Figma theme token background (--design-background).
      Body text is the Figma theme token text/regular/default (--design-text-regular). */
   --background: var(--design-background);
   --foreground: var(--design-text-regular);
-  --primary: hsl(var(--hue) var(--high-h) var(--primary-l));
-  --primary-foreground: hsl(var(--hue) var(--high-h) var(--primary-foreground-l));
   /* Muted labels use the Figma theme token text/subdued. */
   --muted-foreground: var(--design-text-subdued);
   --destructive: hsl(0 65% 50%);
   /* Focus rings use Neutral onLight/onDark primary, not the active network. */
   --ring: var(--design-focus-ring);
-}
-
-[data-network="mainnet"] {
-  --hue: 33;
-}
-
-[data-network="testnet"],
-[data-network="signet"],
-[data-network="mutinynet"] {
-  --hue: 123;
-}
-
-[data-network="regtest"],
-[data-network="lab"] {
-  --hue: 303;
-}
-
-/* No active wallet, locked, or not yet unlocked. Neutral wins over the network hue. */
-[data-palette="neutral"] {
-  --hue: 213;
 }
 
 body {
@@ -93,8 +62,6 @@ body {
   --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
   --color-ring: var(--ring);
@@ -102,15 +69,13 @@ body {
 }
 
 .dark {
-  /* Dark theme: inverted lightness */
-  --primary-l: 70%;
-  --primary-foreground-l: 14%;
   --destructive: hsl(0 65% 60%);
 }
 
 @layer base {
   * {
-    @apply outline-ring/50;
+    /* Same keyboard ring as design controls: 2px Neutral focus ring, no browser outline. */
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-[var(--design-focus-ring)];
   }
   body {
     @apply bg-background text-foreground;

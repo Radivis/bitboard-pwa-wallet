@@ -72,7 +72,7 @@
   --design-status-risk-foreground: #C91C6A;
   --design-status-risk-description: #9C1753;
   --design-status-risk-stroke: #C91C6A40;
-  /* Neutral onLight/primary. Links and focus rings stay on this color in every network mode. */
+  /* Neutral onLight/primary/default. Links, focus rings, and the bookmarked article icon stay on this color in every network mode. */
   --design-link: #739ED4;
   --design-focus-ring: var(--design-link);
   --design-accent-primary: #F7931A;
