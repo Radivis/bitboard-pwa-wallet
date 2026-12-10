@@ -35,7 +35,6 @@
   --primary-l: 35%;
   --primary-foreground-l: 98%;
   --muted-l: 96%;
-  --input-l: 92%;
   --ring-l: 55%;
 
   /* hue levels */
@@ -52,7 +51,6 @@
   /* Muted labels use the Figma theme token text/subdued. */
   --muted-foreground: var(--design-text-subdued);
   --destructive: hsl(0 65% 50%);
-  --input: hsl(var(--hue) var(--muted-h) var(--input-l));
   --ring: hsl(var(--hue) var(--high-h) var(--ring-l));
 }
 
@@ -104,7 +102,6 @@ body {
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
-  --color-input: var(--input);
   --color-ring: var(--ring);
 }
 
@@ -113,7 +110,6 @@ body {
   --primary-l: 70%;
   --primary-foreground-l: 14%;
   --muted-l: 20%;
-  --input-l: 20%;
   --ring-l: 55%;
   --destructive: hsl(0 65% 60%);
 }
