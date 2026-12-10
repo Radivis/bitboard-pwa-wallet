@@ -33,8 +33,6 @@
   /* Light theme lightness values. Still consumed by older Tailwind utilities
      (text-foreground, bg-muted, text-destructive, and similar), not by design components. */
   --foreground-l: 10%;
-  --card-l: 95%;
-  --card-foreground-l: 15%;
   --popover-l: 100%;
   --popover-foreground-l: 9%;
   --primary-l: 35%;
@@ -57,8 +55,6 @@
   /* Page background is the Figma theme token background (--design-background). */
   --background: var(--design-background);
   --foreground: hsl(var(--hue) var(--minimal-h) var(--foreground-l));
-  --card: hsl(var(--hue) var(--low-h) var(--card-l));
-  --card-foreground: hsl(var(--hue) var(--minimal-h) var(--card-foreground-l));
   --popover: hsl(var(--hue) var(--low-h) var(--popover-l));
   --popover-foreground: hsl(var(--hue) var(--minimal-h) var(--popover-foreground-l));
   --primary: hsl(var(--hue) var(--high-h) var(--primary-l));
@@ -119,8 +115,6 @@ body {
   --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
@@ -140,8 +134,6 @@ body {
 .dark {
   /* Dark theme: inverted lightness */
   --foreground-l: 98%;
-  --card-l: 14%;
-  --card-foreground-l: 98%;
   --popover-l: 14%;
   --popover-foreground-l: 98%;
   --primary-l: 70%;
