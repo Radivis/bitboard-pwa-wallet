@@ -14,10 +14,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /* Hues from Basics / color-scheme-basics: Mainnet 33, Testnet Signet Mutinynet 123, Neutral 213, Labnet Regtest 303. */
-/* Saturation: Taproot 100%, Segwit 50% (half) */
 :root {
   --hue: 123;
-  --saturation-scale: 1;
   font-family: var(--design-font-ui);
   line-height: 1.5;
   font-weight: 400;
@@ -34,7 +32,6 @@
 
   /* Light theme lightness values. Still consumed by older Tailwind utilities
      (text-foreground, bg-muted, text-destructive, and similar), not by design components. */
-  --background-l: 90%;
   --foreground-l: 10%;
   --card-l: 95%;
   --card-foreground-l: 15%;
@@ -56,26 +53,27 @@
   --low-h: 15%;
   --muted-h: 25%;
   --high-h: 60%;
-  /* HSL colors - network modulates hue, addressType modulates saturation, theme modulates lightness */
-  --background: hsl(var(--hue) calc(var(--low-h) * var(--saturation-scale)) var(--background-l));
-  --foreground: hsl(var(--hue) calc(var(--minimal-h) * var(--saturation-scale)) var(--foreground-l));
-  --card: hsl(var(--hue) calc(var(--low-h) * var(--saturation-scale)) var(--card-l));
-  --card-foreground: hsl(var(--hue) calc(var(--minimal-h) * var(--saturation-scale)) var(--card-foreground-l));
-  --popover: hsl(var(--hue) calc(var(--low-h) * var(--saturation-scale)) var(--popover-l));
-  --popover-foreground: hsl(var(--hue) calc(var(--minimal-h) * var(--saturation-scale)) var(--popover-foreground-l));
-  --primary: hsl(var(--hue) calc(var(--high-h) * var(--saturation-scale)) var(--primary-l));
-  --primary-foreground: hsl(var(--hue) calc(var(--high-h) * var(--saturation-scale)) var(--primary-foreground-l));
-  --secondary: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--secondary-l));
-  --secondary-foreground: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--secondary-foreground-l));
-  --muted: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--muted-l));
+  /* HSL colors - network modulates hue, theme modulates lightness */
+  /* Page background is the Figma theme token background (--design-background). */
+  --background: var(--design-background);
+  --foreground: hsl(var(--hue) var(--minimal-h) var(--foreground-l));
+  --card: hsl(var(--hue) var(--low-h) var(--card-l));
+  --card-foreground: hsl(var(--hue) var(--minimal-h) var(--card-foreground-l));
+  --popover: hsl(var(--hue) var(--low-h) var(--popover-l));
+  --popover-foreground: hsl(var(--hue) var(--minimal-h) var(--popover-foreground-l));
+  --primary: hsl(var(--hue) var(--high-h) var(--primary-l));
+  --primary-foreground: hsl(var(--hue) var(--high-h) var(--primary-foreground-l));
+  --secondary: hsl(var(--hue) var(--muted-h) var(--secondary-l));
+  --secondary-foreground: hsl(var(--hue) var(--muted-h) var(--secondary-foreground-l));
+  --muted: hsl(var(--hue) var(--muted-h) var(--muted-l));
   /* Same color as DesignCardDescription, in light and dark. */
   --muted-foreground: var(--design-text-card-description);
-  --accent: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--accent-l));
-  --accent-foreground: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--accent-foreground-l));
-  --destructive: hsl(0 calc(65% * var(--saturation-scale)) 50%);
-  --border: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--border-l));
-  --input: hsl(var(--hue) calc(var(--muted-h) * var(--saturation-scale)) var(--input-l));
-  --ring: hsl(var(--hue) calc(var(--high-h) * var(--saturation-scale)) var(--ring-l));
+  --accent: hsl(var(--hue) var(--muted-h) var(--accent-l));
+  --accent-foreground: hsl(var(--hue) var(--muted-h) var(--accent-foreground-l));
+  --destructive: hsl(0 65% 50%);
+  --border: hsl(var(--hue) var(--muted-h) var(--border-l));
+  --input: hsl(var(--hue) var(--muted-h) var(--input-l));
+  --ring: hsl(var(--hue) var(--high-h) var(--ring-l));
 }
 
 [data-network="mainnet"] {
@@ -93,14 +91,9 @@
   --hue: 303;
 }
 
-[data-address-type="segwit"] {
-  --saturation-scale: 0.5;
-}
-
 /* No active wallet, locked, or not yet unlocked. Neutral wins over the network hue. */
 [data-palette="neutral"] {
   --hue: 213;
-  --saturation-scale: 1;
 }
 
 body {
@@ -146,7 +139,6 @@ body {
 
 .dark {
   /* Dark theme: inverted lightness */
-  --background-l: 9%;
   --foreground-l: 98%;
   --card-l: 14%;
   --card-foreground-l: 98%;
@@ -162,7 +154,7 @@ body {
   --border-l: 20%;
   --input-l: 20%;
   --ring-l: 55%;
-  --destructive: hsl(0 calc(65% * var(--saturation-scale)) 60%);
+  --destructive: hsl(0 65% 60%);
 }
 
 @layer base {
