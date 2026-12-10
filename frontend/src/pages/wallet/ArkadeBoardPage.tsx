@@ -87,6 +87,10 @@ export function ArkadeBoardPage() {
   const boardingAddress =
     boardingQuery.data || boardingStatusQuery.data?.boardingAddress || ''
   const boardingStatus = boardingStatusQuery.data
+  const showBoardingStatus = boardingStatus != null
+  const showBoardingStatusChecking =
+    !showBoardingStatus &&
+    (boardingStatusQuery.isPending || boardingStatusQuery.isFetching)
   const boardingAddressLoading =
     boardingAddress.length === 0 && (boardingQuery.isPending || boardingQuery.isFetching)
   const boardingAddressError = boardingAddress.length === 0 && boardingQuery.isError
@@ -177,9 +181,9 @@ export function ArkadeBoardPage() {
             </>
           )}
 
-          {boardingStatusQuery.isPending || boardingStatusQuery.isFetching ? (
+          {showBoardingStatusChecking ? (
             <DesignCardDescription>Checking boarding UTXOs…</DesignCardDescription>
-          ) : boardingStatus ? (
+          ) : showBoardingStatus && boardingStatus ? (
             <DesignCard
               cornerSize="small"
               className="bg-[var(--design-elevation-2)]"
