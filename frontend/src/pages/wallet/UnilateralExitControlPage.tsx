@@ -640,7 +640,7 @@ export function UnilateralExitControlPage() {
             Branch complete. Coins can be claimed via{' '}
             <Link
               to="/wallet/arkade/complete-unilateral-exit"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
             >
               complete unilateral exit
             </Link>

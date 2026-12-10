@@ -24,7 +24,7 @@ export const article: LibraryArticle = {
             Set up Alby Hub on your server following the self-hosting guide at{' '}
             <a
               href="https://albyhub.com/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -51,7 +51,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://albyhub.com/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

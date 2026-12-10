@@ -72,7 +72,9 @@
   --design-status-risk-foreground: #C91C6A;
   --design-status-risk-description: #9C1753;
   --design-status-risk-stroke: #C91C6A40;
-  --design-focus-ring: #739ED4;
+  /* Neutral onLight/primary. Links and focus rings stay on this color in every network mode. */
+  --design-link: #739ED4;
+  --design-focus-ring: var(--design-link);
   --design-accent-primary: #F7931A;
   --design-accent-secondary: #A85E06;
   --design-accent-secondary-stroke: #A85E0680;
@@ -155,7 +157,9 @@
   --design-status-risk-foreground: #D74285;
   --design-status-risk-description: #E06CA0;
   --design-status-risk-stroke: #D7428540;
-  --design-focus-ring: #56779F;
+  /* Neutral onDark/primary. */
+  --design-link: #56779F;
+  --design-focus-ring: var(--design-link);
   --design-accent-primary: #B96E13;
   --design-accent-secondary: #EA952F;
   --design-accent-secondary-stroke: #EA952F80;

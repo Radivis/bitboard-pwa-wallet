@@ -12,7 +12,7 @@ import { DeveloperContactCard } from '@/components/DeveloperContactCard'
 import { LegalNoticeCard } from '@/components/LegalNoticeCard'
 
 const aboutExternalLinkClass =
-  'text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+  'text-foreground underline underline-offset-4 hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
 export function SettingsAboutPage() {
   return (

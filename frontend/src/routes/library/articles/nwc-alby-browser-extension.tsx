@@ -23,7 +23,7 @@ export const article: LibraryArticle = {
             Install the Alby browser extension from{' '}
             <a
               href="https://getalby.com/products/browser-extension"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -51,7 +51,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://getalby.com/products/browser-extension"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

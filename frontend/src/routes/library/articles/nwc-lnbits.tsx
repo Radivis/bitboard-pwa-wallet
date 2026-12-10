@@ -23,7 +23,7 @@ export const article: LibraryArticle = {
             Install LNbits on your server (see{' '}
             <a
               href="https://lnbits.com/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -51,7 +51,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://lnbits.com/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

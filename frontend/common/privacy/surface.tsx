@@ -46,7 +46,7 @@ export function privacyPolicyArticleClassName(surface: PrivacyPolicySurface): st
     '[&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-foreground [&_h1]:mb-4',
     '[&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-foreground',
     '[&_p]:mb-3 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1',
-    '[&_a]:text-primary [&_a]:underline',
+    '[&_a]:text-link [&_a]:underline',
     '[&_strong]:font-semibold [&_strong]:text-foreground',
   ].join(' ')
 }

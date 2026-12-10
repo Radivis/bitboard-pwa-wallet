@@ -131,7 +131,7 @@ export const article: LibraryArticle = {
             disk and indexing time on mainnet. The upstream{' '}
             <a
               href="https://github.com/Blockstream/esplora"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

@@ -40,6 +40,7 @@ import type {
   BarkExitGraphNodeStatus,
   BarkVtxoRow,
 } from '@/workers/bark-api'
+import { DesignButton } from '@/components/design/DesignButton'
 import { DesignCardDescription } from '@/components/design/DesignCard'
 
 interface BarkExitTreeGraphProps {
@@ -206,14 +207,16 @@ function BarkExitTreeDetail({
 
   return (
     <div className="design-type-regular space-y-2" data-testid="bark-exit-tree-detail">
-      <button
+      <DesignButton
         type="button"
-        className="design-type-addresses break-all text-left text-primary underline-offset-4 hover:underline"
+        appearance="secondary"
+        className="w-full break-all"
         data-testid="bark-exit-tree-detail-txid"
+        aria-label={`Copy exit transaction id ${node.txid}`}
         onClick={() => void copyTxid()}
       >
         {node.txid}
-      </button>
+      </DesignButton>
       <p data-testid="bark-exit-tree-detail-status">
         {formatUnilateralExitTxTypeLabel(node.txType, node.leafVtxoIds.length > 0)}
         {' · '}

@@ -53,7 +53,7 @@ export function PrivacyPolicyDe() {
         wenige Tage, je nach Art des Logs). Einzelheiten finden Sie in der{' '}
         <a
           href="https://vercel.com/legal/privacy-policy"
-          className="text-primary underline underline-offset-4"
+          className="text-link underline underline-offset-4"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -634,7 +634,7 @@ export function PrivacyPolicyDe() {
         aktuelle{' '}
         <a
           href="https://vercel.com/legal/privacy-policy"
-          className="text-primary underline underline-offset-4"
+          className="text-link underline underline-offset-4"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -659,7 +659,7 @@ export function PrivacyPolicyDe() {
         aktuellen{' '}
         <a
           href="https://vercel.com/legal/privacy-policy"
-          className="text-primary underline underline-offset-4"
+          className="text-link underline underline-offset-4"
           target="_blank"
           rel="noopener noreferrer"
         >

@@ -59,7 +59,7 @@ export function ArkadeReceive() {
       <DesignCardDescription>
         Enable Arkade under Settings → Features and select a supported network (mainnet
         or signet).{' '}
-        <Link to="/settings" className="text-primary underline-offset-4 hover:underline">
+        <Link to="/settings" className="text-link underline-offset-4 hover:underline">
           Open settings
         </Link>
       </DesignCardDescription>

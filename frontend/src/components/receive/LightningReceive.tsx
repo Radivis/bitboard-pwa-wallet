@@ -12,6 +12,7 @@ import {
 import { DesignInput } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
 import { DesignBadge } from '@/components/design/DesignBadge'
+import { cn } from '@/lib/shared/utils'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { ReceiveQrCode } from '@/components/receive/ReceiveQrCode'
 import { useLightningStore } from '@/stores/lightningStore'
@@ -154,18 +155,17 @@ function InvoiceListItem({
 }) {
   const expired = isInvoiceExpired(invoice)
 
-  return (
+  const selected = isActive && !expired
+  const row = (
     <button
       type="button"
       onClick={onSelect}
       disabled={expired}
-      className={`w-full rounded-md p-3 text-left transition-colors ${
-        expired
-          ? 'cursor-not-allowed opacity-50'
-          : isActive
-            ? 'border border-primary bg-primary/5'
-            : 'transition-colors hover:bg-[var(--design-elevation-2)]'
-      }`}
+      className={cn(
+        'w-full p-3 text-left',
+        expired && 'cursor-not-allowed rounded-md opacity-50',
+        !expired && !selected && 'rounded-md transition-colors hover:bg-[var(--design-elevation-2)]',
+      )}
     >
       <div className="flex items-center justify-between">
         <div className="min-w-0 flex-1">
@@ -191,6 +191,14 @@ function InvoiceListItem({
         </div>
       </div>
     </button>
+  )
+
+  if (!selected) return row
+
+  return (
+    <DesignCard elevation={2} className="overflow-hidden">
+      {row}
+    </DesignCard>
   )
 }
 

@@ -7,7 +7,7 @@ import {
 } from '@/components/design/DesignCard'
 import { designTypeClassName } from '@/components/design/design-type'
 
-const linkClass = 'text-primary underline-offset-4 hover:underline'
+const linkClass = 'text-link underline-offset-4 hover:underline'
 
 const sectionHeadingClass =
   `design-ui ${designTypeClassName.emphasis} text-[var(--design-text-card-title)]`
@@ -15,7 +15,7 @@ const sectionHeadingClass =
 const sectionBodyClass =
   `gap-3 ${designTypeClassName.regular} text-[var(--design-text-card-description)]`
 
-/** Article body stack. Spaces section cards; links stay `text-primary`. */
+/** Article body stack. Spaces section cards; links use the Neutral primary. */
 export const ARTICLE_BODY_CLASS =
   `design-ui space-y-6 ${designTypeClassName.regular} text-[var(--design-text-card-description)]`
 

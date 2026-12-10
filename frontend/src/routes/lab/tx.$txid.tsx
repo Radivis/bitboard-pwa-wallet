@@ -222,7 +222,7 @@ function LabTxViewerPage() {
                             to="/lab/tx/$txid"
                             params={{ txid: input.prevTxid! }}
                             search={{ highlightVout: input.prevVout! }}
-                            className="design-type-addresses text-primary hover:underline break-all"
+                            className="design-type-addresses text-link hover:underline break-all"
                             preload={false}
                           >
                             {truncateAddress(input.prevTxid!, 10, 10)} : {input.prevVout}

@@ -151,7 +151,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://www.secg.org/sec1-v2.pdf"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -162,7 +162,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://github.com/bitcoin/bips/blob/master/bip-0066.mediawiki"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -173,7 +173,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://datatracker.ietf.org/doc/html/rfc6979"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

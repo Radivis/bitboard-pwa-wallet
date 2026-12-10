@@ -81,7 +81,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://github.com/nostr-protocol/nips/blob/master/47.md"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -91,7 +91,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://nwc.dev/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

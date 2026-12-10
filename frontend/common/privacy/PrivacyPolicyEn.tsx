@@ -48,7 +48,7 @@ export function PrivacyPolicyEn() {
         the type of log). For details, see the{' '}
         <a
           href="https://vercel.com/legal/privacy-policy"
-          className="text-primary underline underline-offset-4"
+          className="text-link underline underline-offset-4"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -584,7 +584,7 @@ export function PrivacyPolicyEn() {
         a few days at most, depending on the type of log (see the{' '}
         <a
           href="https://vercel.com/legal/privacy-policy"
-          className="text-primary underline underline-offset-4"
+          className="text-link underline underline-offset-4"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -606,7 +606,7 @@ export function PrivacyPolicyEn() {
         also apply depending on the situation. Please refer to Vercel’s current{' '}
         <a
           href="https://vercel.com/legal/privacy-policy"
-          className="text-primary underline underline-offset-4"
+          className="text-link underline underline-offset-4"
           target="_blank"
           rel="noopener noreferrer"
         >

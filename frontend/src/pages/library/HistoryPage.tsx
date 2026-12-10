@@ -15,7 +15,7 @@ import { articleSlugFromAccessPath, resolveHistoryPathLabel } from '@/lib/librar
 /** UI cap for the history list. DB pruning keeps at most `LIBRARY_HISTORY_MAX_ROWS` (see `library-history.ts`). */
 const HISTORY_LIST_LIMIT = 100
 
-const HISTORY_LINK_CLASS = 'min-w-0 text-primary underline-offset-4 hover:underline'
+const HISTORY_LINK_CLASS = 'min-w-0 text-link underline-offset-4 hover:underline'
 
 type HistoryEntry = {
   library_history_id: number

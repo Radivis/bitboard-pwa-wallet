@@ -14,7 +14,7 @@ const NOSTR_PROFILE_URL =
   'https://njump.me/npub1fc3s4vcdkvpyldkckduau9wr4dn8fpg9475rcvv859djt3zuwfysvkkpx6'
 
 const linkClass =
-  'text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+  'text-foreground underline underline-offset-4 hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
 /** Developer contact (Settings). Email is the primary channel; other links are for technical or informal reach-out. */
 export function DeveloperContactCard() {

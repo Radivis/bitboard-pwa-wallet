@@ -120,7 +120,7 @@ export function ArkadeBoardPage() {
             <li>Copy the boarding address below.</li>
             <li>
               Send Bitcoin from your{' '}
-              <Link to="/wallet/send" className="text-primary underline-offset-4 hover:underline">
+              <Link to="/wallet/send" className="text-link underline-offset-4 hover:underline">
                 on-chain wallet
               </Link>{' '}
               to that address and wait for confirmation.

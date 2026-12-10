@@ -86,7 +86,7 @@ export function ArkadeBalanceBreakdown({
                     Incl. on-chain boarding (ready to{' '}
                     <Link
                       to="/wallet/arkade/board"
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="text-link underline-offset-4 hover:underline"
                       data-testid="arkade-balance-settle-in-management-link"
                     >
                       settle

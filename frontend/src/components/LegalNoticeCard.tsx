@@ -40,7 +40,7 @@ export function LegalNoticeCard() {
           privacyLink={
             <Link
               to="/privacy"
-              className="text-primary underline underline-offset-4 hover:opacity-90"
+              className="text-link underline underline-offset-4 hover:opacity-90"
             >
               {privacyLinkLabel}
             </Link>

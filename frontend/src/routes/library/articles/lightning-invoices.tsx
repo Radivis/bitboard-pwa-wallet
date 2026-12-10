@@ -110,7 +110,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://github.com/lightning/bolts/blob/master/11-payment-encoding.md"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -120,7 +120,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://github.com/lightning/bolts/blob/master/12-offer-encoding.md"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
