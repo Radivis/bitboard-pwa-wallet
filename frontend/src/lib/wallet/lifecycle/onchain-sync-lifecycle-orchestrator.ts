@@ -35,7 +35,7 @@ import {
 import { isSyncSupersededError } from '@/lib/shared/wasm-crypto-error'
 import {
   currentOnchainSyncAttemptId,
-  detachInFlightOnchainSyncForWalletReplacement,
+  markStartedOnchainSyncAttemptsAbandoned,
   nextOnchainSyncAttemptId,
   onchainSyncAttemptWasAbandoned,
   resetOnchainSyncAttemptStateForTests,
@@ -183,6 +183,16 @@ function clearOnchainSyncSnapshot(): void {
 }
 
 /**
+ * A replacement wallet is about to be loaded into WASM. Running scans keep their
+ * HTTP calls but must not save, and they must not hold the slot the replacement
+ * wallet's own sync needs. A scan whose key matches is not joined either.
+ */
+export function detachInFlightOnchainSyncForWalletReplacement(): void {
+  markStartedOnchainSyncAttemptsAbandoned()
+  inFlightSyncTracker.clearCurrent()
+}
+
+/**
  * A public Esplora full scan keeps the crypto worker busy until every request returns.
  * Terminating that worker does not reliably settle the main-thread promise, so network
  * switch and lock detach the attempt instead of waiting. The Esplora call itself does
@@ -194,7 +204,7 @@ export async function abandonInFlightOnchainSync(): Promise<void> {
   const inFlightSync = inFlightSyncTracker.getCurrent()
   if (inFlightSync == null) return
 
-  detachInFlightOnchainSyncForWalletReplacement()
+  markStartedOnchainSyncAttemptsAbandoned()
   const { useCryptoStore } = await import('@/stores/cryptoStore')
   const { resetSecretsChannel } = await import('@/workers/secrets-channel')
   const { dismissAbandonedBlockchainScan } = await import('@/lib/wallet/wallet-utils')

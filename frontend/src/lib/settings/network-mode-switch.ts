@@ -159,7 +159,7 @@ export function executeNetworkSwitch(
       useDashboardStore.getState().endNetworkSwitchLoading(signal)
     }
   })
-  trackNetworkSwitch(switchPromise)
+  trackNetworkSwitch(switchPromise, params.targetNetwork)
   return switchPromise
 }
 
@@ -169,7 +169,7 @@ async function runNetworkSwitch(
   const { targetNetwork, onPhase, signal } = params
   const setNetworkMode = useWalletStore.getState().setNetworkMode
   const currentMode = getCommittedNetworkMode()
-  const { walletStatus, addressType, accountId } = useWalletStore.getState()
+  const { walletStatus, activeWalletId, addressType, accountId } = useWalletStore.getState()
   const reportPhase: NetworkSwitchPhaseReporter = (message) => {
     if (signal.aborted) return
     onPhase?.(message)
@@ -177,8 +177,11 @@ async function runNetworkSwitch(
   const previousNetworkMode = currentMode
 
   // Rails finish the committed network and any superseded switch target first.
-  await wrapUpRailsBeforeNetworkSwitch()
-  if (networkSwitchWasAborted(signal)) return
+  // A switch that loads a descriptor wallet does this itself, right before the load.
+  if (!switchLoadsDescriptorWallet(walletStatus, activeWalletId)) {
+    await wrapUpRailsBeforeNetworkSwitch()
+    if (networkSwitchWasAborted(signal)) return
+  }
 
   if (targetNetwork === 'lab') {
     const switchedToLab = await switchToLabNetworkNow({
@@ -221,13 +224,24 @@ async function runNetworkSwitch(
 
   if (networkSwitchWasAborted(signal)) return
 
-  const activeWalletId = useWalletStore.getState().activeWalletId
+  const committedWalletId = useWalletStore.getState().activeWalletId
   void refreshArkadeSessionAfterNetworkSwitch({
-    walletId: activeWalletId,
+    walletId: committedWalletId,
     networkMode: targetNetwork,
   }).catch(reportArkadeSessionOpenError)
   void refreshBarkSessionAfterNetworkSwitch({
-    walletId: activeWalletId,
+    walletId: committedWalletId,
     networkMode: targetNetwork,
   })
+}
+
+/**
+ * `switchDescriptorWalletNow` and the lab wallet load wrap up rails themselves
+ * when an unlocked wallet is replaced.
+ */
+function switchLoadsDescriptorWallet(
+  walletStatus: WalletStatus,
+  activeWalletId: number | null,
+): boolean {
+  return walletIsUnlockedOrSyncing(walletStatus) && activeWalletId != null
 }

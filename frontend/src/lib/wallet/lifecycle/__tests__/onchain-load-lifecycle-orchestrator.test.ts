@@ -90,6 +90,7 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
 
 vi.mock('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator', () => ({
   configureOnchainSyncForLoadedRail: vi.fn(),
+  detachInFlightOnchainSyncForWalletReplacement: vi.fn(),
   getOnchainSyncLifecycleSnapshot: () => ({
     syncPhase: 'not-configured',
     descriptorScope: null,
@@ -113,13 +114,16 @@ import {
   markOnchainRailLoadedAfterExternalHydration,
   noteOnchainWasmDescriptorScope,
   orchestrateOnchainLoad,
+  orchestrateOnchainRetryLoad,
   outgoingChangesetPersistScope,
   resetOnchainLoadLifecycleStateForTests,
   subscribeOnchainLoadLifecycle,
   syncOnchainLoadLifecycleWithLockPhase,
 } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
-import { configureOnchainSyncForLoadedRail } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
-import * as onchainSyncAttempt from '@/lib/wallet/lifecycle/onchain-sync-attempt'
+import {
+  configureOnchainSyncForLoadedRail,
+  detachInFlightOnchainSyncForWalletReplacement,
+} from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
 import { getOnchainRailSnapshot } from '@/lib/wallet/lifecycle/onchain-rail-snapshot'
 
 const loadParams = {
@@ -204,7 +208,7 @@ describe('onchain-load-lifecycle-orchestrator', () => {
   })
 
   it('abandons the in-flight sync attempt before loading a replacement wallet', async () => {
-    const detach = vi.spyOn(onchainSyncAttempt, 'detachInFlightOnchainSyncForWalletReplacement')
+    const detach = vi.mocked(detachInFlightOnchainSyncForWalletReplacement)
 
     await orchestrateOnchainLoad(loadParams)
 
@@ -240,6 +244,30 @@ describe('onchain-load-lifecycle-orchestrator', () => {
       }),
     ).toBeNull()
     expect(getOnchainLoadLifecycleSnapshot().loadPhase).toBe('not-configured')
+  })
+
+  it('retries an aborted load without the aborted signal', async () => {
+    const switchAbortController = new AbortController()
+    withPersistedChainMismatchRetry.mockImplementationOnce(async () => {
+      switchAbortController.abort()
+      return { result: true, usedEmptyChainFallback: false }
+    })
+    await orchestrateOnchainLoad({
+      ...loadParams,
+      networkMode: 'lab',
+      clearLastSyncTime: false,
+      signal: switchAbortController.signal,
+    })
+    expect(commitLoadedDescriptorWallet).not.toHaveBeenCalled()
+
+    await orchestrateOnchainRetryLoad()
+
+    expect(commitLoadedDescriptorWallet).toHaveBeenCalledWith({
+      networkMode: 'lab',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    expect(getOnchainLoadLifecycleSnapshot().loadPhase).toBe('loaded')
   })
 
   it('keeps the load snapshot loaded when a lab switch aborts after commit', async () => {

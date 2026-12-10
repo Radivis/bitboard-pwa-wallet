@@ -70,6 +70,8 @@ vi.mock('@/stores/cryptoStore', () => ({
   },
 }))
 
+const committedWalletState = vi.hoisted(() => ({ networkMode: 'testnet' as string }))
+
 vi.mock('@/stores/walletStore', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/stores/walletStore')>()
   return {
@@ -78,7 +80,8 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
       getState: () => ({
         walletStatus: 'unlocked',
         activeWalletId: 7,
-        networkMode: 'testnet',
+        networkMode: committedWalletState.networkMode,
+        loadedDescriptorWallet: null,
         addressType: actual.AddressType.Taproot,
         accountId: 0,
         setNetworkMode: vi.fn(),
@@ -120,6 +123,35 @@ describe('switchToLabNetwork', () => {
     loadDescriptorWalletWithoutSync.mockResolvedValue(undefined)
     updateDescriptorWalletChangeset.mockResolvedValue(undefined)
     wrapUpRailsBeforeNetworkSwitch.mockResolvedValue(undefined)
+    committedWalletState.networkMode = 'testnet'
+  })
+
+  it('joins a lab switch that is already running', async () => {
+    let commitLabLoad = () => {}
+    loadDescriptorWalletWithoutSync.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          commitLabLoad = () => {
+            committedWalletState.networkMode = 'lab'
+            resolve()
+          }
+        }),
+    )
+    const labParams = {
+      previousNetworkMode: 'testnet' as const,
+      walletStatus: 'unlocked' as const,
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    }
+    const drawerSwitch = switchToLabNetwork({ ...labParams, signal: startNetworkSwitch() })
+    await vi.waitFor(() => expect(loadDescriptorWalletWithoutSync).toHaveBeenCalledTimes(1))
+
+    const labRouteSwitch = switchToLabNetwork(labParams)
+    commitLabLoad()
+
+    await expect(drawerSwitch).resolves.toBe(true)
+    await expect(labRouteSwitch).resolves.toBe(true)
+    expect(loadDescriptorWalletWithoutSync).toHaveBeenCalledTimes(1)
   })
 
   it('loads lab while an Esplora scan is still in progress', async () => {

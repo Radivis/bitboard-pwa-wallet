@@ -364,7 +364,7 @@ Lock teardown **awaits** in-flight sync (best-effort cancel/debounce) and save q
 
 - Esplora incremental or full scan via crypto worker
 - Incremental sync includes WASM **anchor+chain reconcile** after `bdk_esplora` (see [`esplora-bdk-anchor-reconcile.md`](esplora-bdk-anchor-reconcile.md))
-- Network switch full scan (`switchDescriptorWallet` path)
+- Network switch full scan (`switchDescriptorWalletNow` path)
 
 **Does not persist** — on success triggers SaveLifecycle.
 

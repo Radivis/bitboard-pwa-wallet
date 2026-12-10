@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const switchToLabNetworkNow = vi.hoisted(() => vi.fn())
+const switchDescriptorWalletNow = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 const wrapUpRailsBeforeNetworkSwitch = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 const getCommittedNetworkMode = vi.hoisted(() => vi.fn(() => 'testnet' as const))
+const walletSession = vi.hoisted(() => ({ walletStatus: 'unlocked' as string }))
 
 vi.mock('@/stores/walletStore', () => ({
   useWalletStore: {
     getState: () => ({
-      walletStatus: 'unlocked',
+      walletStatus: walletSession.walletStatus,
+      activeWalletId: 7,
       addressType: 'taproot',
       accountId: 0,
       setNetworkMode: vi.fn(),
@@ -25,7 +28,7 @@ vi.mock('@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch', () => ({
 }))
 
 vi.mock('@/lib/wallet/settings-switch-wallet', () => ({
-  switchDescriptorWalletNow: vi.fn(),
+  switchDescriptorWalletNow,
 }))
 
 vi.mock('@/workers/lab-factory', () => ({
@@ -33,7 +36,7 @@ vi.mock('@/workers/lab-factory', () => ({
 }))
 
 vi.mock('@/lib/arkade/arkade-session-service', () => ({
-  refreshArkadeSessionAfterNetworkSwitch: vi.fn(),
+  refreshArkadeSessionAfterNetworkSwitch: vi.fn().mockResolvedValue(undefined),
   reportArkadeSessionOpenError: vi.fn(),
 }))
 
@@ -60,6 +63,33 @@ describe('executeNetworkSwitch lab failure', () => {
     getCommittedNetworkMode.mockReturnValue('testnet')
     wrapUpRailsBeforeNetworkSwitch.mockResolvedValue(undefined)
     switchToLabNetworkNow.mockResolvedValue(true)
+    switchDescriptorWalletNow.mockResolvedValue(undefined)
+    walletSession.walletStatus = 'unlocked'
+  })
+
+  it('wraps up rails itself when the wallet is locked', async () => {
+    walletSession.walletStatus = 'locked'
+
+    await executeNetworkSwitch({ targetNetwork: 'signet' })
+
+    expect(switchDescriptorWalletNow).not.toHaveBeenCalled()
+    expect(wrapUpRailsBeforeNetworkSwitch).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves rail wrap-up to the descriptor switch', async () => {
+    await executeNetworkSwitch({ targetNetwork: 'signet' })
+
+    expect(switchDescriptorWalletNow).toHaveBeenCalledWith(
+      expect.objectContaining({ targetNetworkMode: 'signet' }),
+    )
+    expect(wrapUpRailsBeforeNetworkSwitch).not.toHaveBeenCalled()
+  })
+
+  it('leaves rail wrap-up to the lab switch', async () => {
+    await executeNetworkSwitch({ targetNetwork: 'lab' })
+
+    expect(switchToLabNetworkNow).toHaveBeenCalled()
+    expect(wrapUpRailsBeforeNetworkSwitch).not.toHaveBeenCalled()
   })
 
   it('rejects when the lab switch fails', async () => {

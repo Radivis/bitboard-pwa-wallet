@@ -179,6 +179,46 @@ describe('useNetworkModeSelection network switch', () => {
     }
   })
 
+  it('ignores a second click on the network that is still loading', async () => {
+    mockExportChangeset.mockResolvedValue('{"wrapped":true}')
+    let releaseFirstLoad = () => {}
+    mockLoadWallet.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseFirstLoad = () => resolve(true)
+        }),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<NetworkSelectionHarness />)
+
+    try {
+      await user.click(screen.getByRole('button', { name: 'Testnet' }))
+      await waitFor(() => {
+        expect(mockLoadWallet).toHaveBeenCalled()
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Testnet' }))
+      releaseFirstLoad()
+
+      await waitFor(() => {
+        expect(mockCommitLoadedDescriptorWallet).toHaveBeenCalledWith({
+          networkMode: 'testnet',
+          addressType: 'taproot',
+          accountId: 0,
+        })
+      })
+      const testnetResolves = mockResolveDescriptorWallet.mock.calls.filter(
+        (call) => call[0]?.targetNetwork === 'testnet',
+      )
+      expect(testnetResolves).toHaveLength(1)
+      expect(mockLoadWallet).toHaveBeenCalledTimes(1)
+    } finally {
+      releaseFirstLoad()
+      mockLoadWallet.mockReset()
+      mockLoadWallet.mockResolvedValue(true)
+    }
+  })
+
   it('loads the committed network again when it is selected during a switch', async () => {
     mockExportChangeset.mockResolvedValue('{"wrapped":true}')
     let releaseFirstLoad = () => {}

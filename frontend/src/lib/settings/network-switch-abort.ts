@@ -1,6 +1,13 @@
+import type { NetworkMode } from '@/stores/walletStore'
+
+type TrackedNetworkSwitch = {
+  targetNetwork: NetworkMode
+  settled: Promise<void>
+}
+
 let activeNetworkSwitchController: AbortController | null = null
 let networkSwitchChain: Promise<unknown> = Promise.resolve()
-let activeNetworkSwitch: Promise<void> | null = null
+let activeNetworkSwitch: TrackedNetworkSwitch | null = null
 
 /** Abort any network switch still in progress and return the signal for the new one. */
 export function startNetworkSwitch(): AbortSignal {
@@ -31,15 +38,32 @@ export function isNetworkSwitchInFlight(): boolean {
   return activeNetworkSwitch != null
 }
 
-/** Remember the switch the selector started, so choosing the committed network can return to it. */
-export function trackNetworkSwitch(switchPromise: Promise<unknown>): void {
+/** Network the tracked switch is loading, or null when no switch is running. */
+export function inFlightNetworkSwitchTarget(): NetworkMode | null {
+  return activeNetworkSwitch?.targetNetwork ?? null
+}
+
+/** Resolves once the tracked switch settles, whether it succeeded or not. */
+export function awaitInFlightNetworkSwitch(): Promise<void> {
+  return activeNetworkSwitch?.settled ?? Promise.resolve()
+}
+
+/**
+ * Remember the switch the selector started, so choosing the committed network
+ * can return to it and choosing its target again can be ignored.
+ */
+export function trackNetworkSwitch(
+  switchPromise: Promise<unknown>,
+  targetNetwork: NetworkMode,
+): void {
   const settled = switchPromise.then(
     () => undefined,
     () => undefined,
   )
-  activeNetworkSwitch = settled
+  const trackedSwitch = { targetNetwork, settled }
+  activeNetworkSwitch = trackedSwitch
   void settled.then(() => {
-    if (activeNetworkSwitch === settled) activeNetworkSwitch = null
+    if (activeNetworkSwitch === trackedSwitch) activeNetworkSwitch = null
   })
 }
 

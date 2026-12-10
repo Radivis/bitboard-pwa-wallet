@@ -19,8 +19,8 @@ import { refreshWalletStoreFromLoadedBdk } from '@/lib/wallet/onchain-bdk-store-
 import { invalidateOnchainDashboardQueries } from '@/lib/wallet/onchain-dashboard-sync'
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
 import {
-  noteOnchainWasmDescriptorScope,
   outgoingChangesetPersistScope,
+  publishCommittedOnchainDescriptorSwitch,
   rememberAbortedDestinationInWasm,
   wrapUpAbortedOnchainSwitchLoad,
 } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
@@ -40,11 +40,8 @@ import {
   syncingTargetNetworkMessage,
   type NetworkSwitchPhaseReporter,
 } from '@/lib/settings/network-switch-status-messages'
-import {
-  enqueueNetworkSwitch,
-  networkSwitchWasAborted,
-} from '@/lib/settings/network-switch-abort'
-import { detachInFlightOnchainSyncForWalletReplacement } from '@/lib/wallet/lifecycle/onchain-sync-attempt'
+import { networkSwitchWasAborted } from '@/lib/settings/network-switch-abort'
+import { detachInFlightOnchainSyncForWalletReplacement } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
 
 export type SwitchDescriptorPhaseContext = 'network' | 'addressType'
 
@@ -56,8 +53,11 @@ export type SwitchDescriptorPhaseContext = 'network' | 'addressType'
  * Contract:
  * - Load phase (resolve + loadWallet + address): on failure, rejects after toast — callers must not commit new network/address in the store.
  * - Sync phase (Esplora): on failure after a successful load, still resolves — callers should commit store so UI matches WASM. Status returns to `unlocked` so the user can use Sync to retry; an error toast explains the failed sync.
+ *
+ * Runs inside the network switch queue (`enqueueNetworkSwitch`); callers
+ * (`executeNetworkSwitch`, `executeSettingsAddressTypeSwitch`) enqueue it.
  */
-export function switchDescriptorWallet(params: {
+export async function switchDescriptorWalletNow(params: {
   targetNetworkMode: NetworkMode
   targetAddressType: AddressType
   targetAccountId: number
@@ -69,20 +69,6 @@ export function switchDescriptorWallet(params: {
   /** Network card vs address-type card copy for phase lines. */
   phaseContext?: SwitchDescriptorPhaseContext
   /** Aborted when a newer network or address-type switch replaces this one. */
-  signal?: AbortSignal
-}): Promise<void> {
-  return enqueueNetworkSwitch(() => switchDescriptorWalletNow(params))
-}
-
-export async function switchDescriptorWalletNow(params: {
-  targetNetworkMode: NetworkMode
-  targetAddressType: AddressType
-  targetAccountId: number
-  currentNetworkMode: NetworkMode
-  currentAddressType: AddressType
-  currentAccountId: number
-  onPhase?: NetworkSwitchPhaseReporter
-  phaseContext?: SwitchDescriptorPhaseContext
   signal?: AbortSignal
 }): Promise<void> {
   const {
@@ -113,6 +99,12 @@ export async function switchDescriptorWalletNow(params: {
     setLastSyncTime,
   } = useWalletStore.getState()
 
+  const targetScope = {
+    walletId: activeWalletId,
+    networkMode: targetNetworkMode,
+    addressType: targetAddressType,
+    accountId: targetAccountId,
+  }
   let destinationLoadedIntoWasm = false
 
   try {
@@ -201,26 +193,16 @@ export async function switchDescriptorWalletNow(params: {
 
       const address = await getCurrentAddress()
       if (networkSwitchWasAborted(signal)) {
-        wrapUpAbortedOnchainSwitchLoad({
-          walletId: activeWalletId,
-          networkMode: targetNetworkMode,
-          addressType: targetAddressType,
-          accountId: targetAccountId,
-        })
+        wrapUpAbortedOnchainSwitchLoad(targetScope)
         return
       }
-      noteOnchainWasmDescriptorScope({
-        walletId: activeWalletId,
-        networkMode: targetNetworkMode,
-        addressType: targetAddressType,
-        accountId: targetAccountId,
-      })
       setCurrentAddress(address)
       commitLoadedDescriptorWallet({
         networkMode: targetNetworkMode,
         addressType: targetAddressType,
         accountId: targetAccountId,
       })
+      publishCommittedOnchainDescriptorSwitch(targetScope)
 
       if (targetNetworkMode !== 'lab') {
         await refreshWalletStoreFromLoadedBdk()
@@ -254,12 +236,7 @@ export async function switchDescriptorWalletNow(params: {
   } catch (err) {
     if (networkSwitchWasAborted(signal)) {
       if (destinationLoadedIntoWasm) {
-        rememberAbortedDestinationInWasm({
-          walletId: activeWalletId,
-          networkMode: targetNetworkMode,
-          addressType: targetAddressType,
-          accountId: targetAccountId,
-        })
+        rememberAbortedDestinationInWasm(targetScope)
       }
       return
     }

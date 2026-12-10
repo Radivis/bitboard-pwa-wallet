@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import {
+  selectCommittedNetworkMode,
   useWalletStore,
   type AddressType,
   type NetworkMode,
@@ -26,7 +27,9 @@ import {
   type NetworkSwitchPhaseReporter,
 } from '@/lib/settings/network-switch-status-messages'
 import {
+  awaitInFlightNetworkSwitch,
   enqueueNetworkSwitch,
+  inFlightNetworkSwitchTarget,
   networkSwitchWasAborted,
   startNetworkSwitch,
   trackNetworkSwitch,
@@ -117,6 +120,9 @@ export type SwitchToLabNetworkParams = {
  * completed successfully (network is lab in store).
  */
 export function switchToLabNetwork(params: SwitchToLabNetworkParams): Promise<boolean> {
+  if (params.signal == null && inFlightNetworkSwitchTarget() === 'lab') {
+    return joinInFlightLabSwitch()
+  }
   const signal = params.signal ?? startNetworkSwitch()
   useDashboardStore.getState().beginNetworkSwitchLoading(signal, 'lab', true)
   const labSwitch = enqueueNetworkSwitch(async () => {
@@ -126,8 +132,14 @@ export function switchToLabNetwork(params: SwitchToLabNetworkParams): Promise<bo
       useDashboardStore.getState().endNetworkSwitchLoading(signal)
     }
   })
-  trackNetworkSwitch(labSwitch)
+  trackNetworkSwitch(labSwitch, 'lab')
   return labSwitch
+}
+
+/** Opening /lab during a Lab switch waits for that switch instead of restarting it. */
+async function joinInFlightLabSwitch(): Promise<boolean> {
+  await awaitInFlightNetworkSwitch()
+  return selectCommittedNetworkMode(useWalletStore.getState()) === 'lab'
 }
 
 export async function switchToLabNetworkNow(

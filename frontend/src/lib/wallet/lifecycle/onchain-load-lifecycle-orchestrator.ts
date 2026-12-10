@@ -23,8 +23,10 @@ import {
   getCoalescedInFlightPromise,
 } from '@/lib/wallet/lifecycle/lifecycle-in-flight-tracker'
 import { shouldSkipRailLifecycleResetForLockPhase } from '@/lib/wallet/lifecycle/rail-lifecycle-lock-phase'
-import { configureOnchainSyncForLoadedRail } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
-import { detachInFlightOnchainSyncForWalletReplacement } from '@/lib/wallet/lifecycle/onchain-sync-attempt'
+import {
+  configureOnchainSyncForLoadedRail,
+  detachInFlightOnchainSyncForWalletReplacement,
+} from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
 import {
   LIFECYCLE_LOAD_ERROR_FALLBACK,
   userFacingLifecycleErrorMessage,
@@ -155,6 +157,16 @@ function publishLoadedOnchainSnapshot(params: OnchainLoadParams): void {
     return
   }
   configureOnchainSyncForLoadedRail(descriptorScopeFromLoad(params))
+}
+
+/**
+ * A live descriptor switch loads WASM outside orchestrateOnchainLoad. Publish its
+ * committed descriptor so a load phase left by an earlier aborted load cannot block sync.
+ */
+export function publishCommittedOnchainDescriptorSwitch(scope: OnchainRailDescriptorScope): void {
+  noteOnchainWasmDescriptorScope(scope)
+  lastLoadParams = { ...scope }
+  publishLoadedOnchainSnapshot(scope)
 }
 
 /** An abort after commit must leave the rail loaded so the next live sync can start. */
@@ -365,8 +377,10 @@ export async function orchestrateOnchainLoad(params: OnchainLoadParams): Promise
     return
   }
 
-  const { allowRetryFromError, ...persistedParams } = params
+  // A retry must not reuse the signal of the switch that was aborted.
+  const { allowRetryFromError, signal, ...persistedParams } = params
   void allowRetryFromError
+  void signal
   lastLoadParams = persistedParams
 
   const key = loadKey(params)
