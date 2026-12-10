@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { useDescriptorWalletSwitchMutation } from '@/hooks/useDescriptorWalletSwitchMutation'
 import { useRequireUnlockedWallet } from '@/hooks/useRequireUnlockedWallet'
 import { useFeatureStore } from '@/stores/featureStore'
+import { isNetworkSwitchInFlight } from '@/lib/settings/network-switch-abort'
 import {
   selectCommittedNetworkMode,
   useWalletStore,
@@ -39,7 +40,7 @@ export function useNetworkModeSelection(): {
         toast.info(MAINNET_ACCESS_REQUIRED_MESSAGE)
         return
       }
-      if (network === displayNetworkMode) return
+      if (network === displayNetworkMode && !isNetworkSwitchInFlight()) return
       if (activeWalletId !== null) {
         runWhenUnlocked(() => switchMutate(network))
         return

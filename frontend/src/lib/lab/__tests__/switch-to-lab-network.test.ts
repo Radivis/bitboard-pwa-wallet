@@ -10,7 +10,7 @@ const exportChangeset = vi.fn().mockResolvedValue('{"local":"changeset"}')
 
 vi.mock('@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator', () => ({
   awaitOnchainLoadQuiescence: vi.fn().mockResolvedValue(undefined),
-  outgoingDescriptorScopeForSwitch: (fallback: unknown) => fallback,
+  outgoingChangesetPersistScope: (fallback: unknown) => fallback,
   getOnchainLoadLifecycleSnapshot: () => ({
     loadPhase: 'loaded',
     networkMode: 'testnet',
@@ -128,8 +128,15 @@ describe('switchToLabNetwork', () => {
     ).resolves.toBe('loaded')
 
     expect(awaitOnchainSyncQuiescence).not.toHaveBeenCalled()
-    expect(abandonInFlightOnchainSync).toHaveBeenCalled()
-    expect(exportChangeset).not.toHaveBeenCalled()
+    expect(abandonInFlightOnchainSync).not.toHaveBeenCalled()
+    expect(exportChangeset).toHaveBeenCalled()
+    expect(updateDescriptorWalletChangeset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        walletId: 7,
+        network: 'testnet',
+        changesetJson: '{"local":"changeset"}',
+      }),
+    )
     expect(loadDescriptorWalletWithoutSync).toHaveBeenCalledWith(
       expect.objectContaining({ walletId: 7, networkMode: 'lab' }),
     )

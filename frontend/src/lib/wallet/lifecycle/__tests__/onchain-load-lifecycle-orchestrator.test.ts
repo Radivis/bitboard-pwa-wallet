@@ -111,7 +111,9 @@ import {
   getOnchainLoadLifecycleSnapshot,
   getOnchainWasmDescriptorScope,
   markOnchainRailLoadedAfterExternalHydration,
+  noteOnchainWasmDescriptorScope,
   orchestrateOnchainLoad,
+  outgoingChangesetPersistScope,
   resetOnchainLoadLifecycleStateForTests,
   subscribeOnchainLoadLifecycle,
   syncOnchainLoadLifecycleWithLockPhase,
@@ -200,7 +202,7 @@ describe('onchain-load-lifecycle-orchestrator', () => {
     expect(startAutoLockTimer).toHaveBeenCalled()
   })
 
-  it('wraps up an aborted switch load through the save orchestrator and does not commit it', async () => {
+  it('does not persist a destination load that was aborted before it finished', async () => {
     const switchAbortController = new AbortController()
     withPersistedChainMismatchRetry.mockImplementationOnce(async () => {
       switchAbortController.abort()
@@ -210,22 +212,130 @@ describe('onchain-load-lifecycle-orchestrator', () => {
     await orchestrateOnchainLoad({ ...loadParams, signal: switchAbortController.signal })
 
     expect(commitLoadedDescriptorWallet).not.toHaveBeenCalled()
-    expect(orchestrateOnchainSave).toHaveBeenCalledWith(
-      expect.objectContaining({
-        walletId: 1,
-        networkMode: 'testnet',
-        addressType: AddressType.Taproot,
-        accountId: 0,
-        persistChangesetOnly: true,
-      }),
-    )
+    expect(orchestrateOnchainSave).not.toHaveBeenCalled()
     expect(getOnchainWasmDescriptorScope()).toEqual({
       walletId: 1,
       networkMode: 'testnet',
       addressType: AddressType.Taproot,
       accountId: 0,
     })
+    expect(
+      outgoingChangesetPersistScope({
+        walletId: 1,
+        networkMode: 'signet',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).toBeNull()
     expect(getOnchainLoadLifecycleSnapshot().loadPhase).toBe('not-configured')
+  })
+
+  it('records the loaded destination when an aborted load throws after WASM holds it', async () => {
+    const switchAbortController = new AbortController()
+    noteOnchainWasmDescriptorScope({
+      walletId: 1,
+      networkMode: 'signet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    getCurrentAddress.mockImplementation(async () => {
+      switchAbortController.abort()
+      throw new Error('address failed')
+    })
+
+    await orchestrateOnchainLoad({ ...loadParams, signal: switchAbortController.signal })
+
+    expect(commitLoadedDescriptorWallet).not.toHaveBeenCalled()
+    expect(getOnchainWasmDescriptorScope()).toEqual({
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    expect(
+      outgoingChangesetPersistScope({
+        walletId: 1,
+        networkMode: 'signet',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).toBeNull()
+    expect(getOnchainLoadLifecycleSnapshot().loadPhase).toBe('not-configured')
+  })
+
+  it('keeps the previous descriptor when an aborted load throws before WASM is replaced', async () => {
+    const switchAbortController = new AbortController()
+    noteOnchainWasmDescriptorScope({
+      walletId: 1,
+      networkMode: 'signet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    withPersistedChainMismatchRetry.mockImplementationOnce(async () => {
+      switchAbortController.abort()
+      throw new Error('wasm load failed')
+    })
+
+    await orchestrateOnchainLoad({ ...loadParams, signal: switchAbortController.signal })
+
+    expect(getOnchainWasmDescriptorScope()).toEqual({
+      walletId: 1,
+      networkMode: 'signet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    expect(
+      outgoingChangesetPersistScope({
+        walletId: 1,
+        networkMode: 'signet',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).toEqual({
+      walletId: 1,
+      networkMode: 'signet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+  })
+
+  it('persists a destination network after its load phase completed', () => {
+    noteOnchainWasmDescriptorScope({
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+
+    expect(
+      outgoingChangesetPersistScope({
+        walletId: 1,
+        networkMode: 'signet',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).toEqual({
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+  })
+
+  it('persists the initial network when no destination load replaced it', () => {
+    expect(
+      outgoingChangesetPersistScope({
+        walletId: 1,
+        networkMode: 'signet',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).toEqual({
+      walletId: 1,
+      networkMode: 'signet',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
   })
 
   it('loads the new wallet after the previous on-chain load fails in flight', async () => {

@@ -7,7 +7,13 @@ import {
   updateDescriptorWalletChangeset,
 } from '@/lib/wallet/descriptor-wallet-manager'
 import { switchDescriptorWallet } from '@/lib/wallet/settings-switch-wallet'
-import { resetOnchainLoadLifecycleStateForTests } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
+import {
+  getOnchainWasmDescriptorScope,
+  noteOnchainWasmDescriptorScope,
+  outgoingChangesetPersistScope,
+  resetOnchainLoadLifecycleStateForTests,
+  wrapUpAbortedOnchainSwitchLoad,
+} from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
 import { resetNetworkSwitchQueueForTests } from '@/lib/settings/network-switch-abort'
 import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
 
@@ -89,19 +95,11 @@ const mockShouldSkipOutgoingDescriptorSaveOnSyncError = vi.hoisted(() =>
   vi.fn().mockReturnValue(false),
 )
 
-const mockDiscardInFlightOnchainScan = vi.hoisted(() =>
-  vi.fn().mockResolvedValue(false),
-)
-
-vi.mock('@/lib/wallet/lifecycle/discard-in-flight-onchain-scan', () => ({
-  discardInFlightOnchainScanBeforeDescriptorSwitch: (...args: unknown[]) =>
-    mockDiscardInFlightOnchainScan(...args),
-}))
-
 vi.mock('@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard', () => ({
   awaitOnchainQuiescenceBeforeDescriptorMutation: vi.fn().mockResolvedValue(undefined),
   exportChangesetForPersistence: (...args: unknown[]) => mockExportChangeset(...args),
   exportChangesetForPersistenceBypass: (...args: unknown[]) => mockExportChangeset(...args),
+  exportChangesetForNetworkSwitch: (...args: unknown[]) => mockExportChangeset(...args),
   shouldSkipOutgoingDescriptorSaveOnSyncError: (...args: unknown[]) =>
     mockShouldSkipOutgoingDescriptorSaveOnSyncError(...args),
 }))
@@ -110,8 +108,18 @@ vi.mock('@/lib/shared/opfs-writer-lock', () => ({
   withWalletWriterLock: (work: () => Promise<unknown>) => work(),
 }))
 
+const mockWrapUpRailsBeforeNetworkSwitch = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(undefined),
+)
+const mockWrapUpOnchainBeforeDescriptorSwitch = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(undefined),
+)
+
 vi.mock('@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch', () => ({
-  wrapUpRailsBeforeNetworkSwitch: vi.fn().mockResolvedValue(undefined),
+  wrapUpRailsBeforeNetworkSwitch: (...args: unknown[]) =>
+    mockWrapUpRailsBeforeNetworkSwitch(...args),
+  wrapUpOnchainBeforeDescriptorSwitch: (...args: unknown[]) =>
+    mockWrapUpOnchainBeforeDescriptorSwitch(...args),
 }))
 
 const mockSetWalletStatus = vi.fn()
@@ -140,7 +148,6 @@ describe('switchDescriptorWallet', () => {
     resetOnchainLoadLifecycleStateForTests()
     vi.clearAllMocks()
     mockShouldSkipOutgoingDescriptorSaveOnSyncError.mockReturnValue(false)
-    mockDiscardInFlightOnchainScan.mockResolvedValue(false)
     mockExportChangeset.mockResolvedValue('{}')
     mockLoadWallet.mockResolvedValue(undefined)
     mockGetCurrentAddress.mockResolvedValue('bc1qtest')
@@ -208,8 +215,8 @@ describe('switchDescriptorWallet', () => {
     expect(toast.error).toHaveBeenCalled()
   })
 
-  it('skips the changeset export when an Esplora scan still occupies the crypto worker', async () => {
-    mockDiscardInFlightOnchainScan.mockResolvedValueOnce(true)
+  it('persists the initial network changeset before loading the destination', async () => {
+    mockExportChangeset.mockResolvedValue('{"initial":true}')
 
     await switchDescriptorWallet({
       targetNetworkMode: 'signet',
@@ -220,9 +227,109 @@ describe('switchDescriptorWallet', () => {
       currentAccountId: 0,
     })
 
+    expect(updateDescriptorWalletChangeset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        walletId: 1,
+        network: 'testnet',
+        addressType: 'taproot',
+        accountId: 0,
+        changesetJson: '{"initial":true}',
+      }),
+    )
+    expect(mockExportChangeset.mock.invocationCallOrder[0]).toBeLessThan(
+      mockLoadWallet.mock.invocationCallOrder[0],
+    )
+    expect(mockWrapUpRailsBeforeNetworkSwitch).toHaveBeenCalled()
+    expect(mockWrapUpOnchainBeforeDescriptorSwitch).not.toHaveBeenCalled()
+  })
+
+  it('does not persist a destination whose load phase has not finished', async () => {
+    wrapUpAbortedOnchainSwitchLoad({
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: 'taproot',
+      accountId: 0,
+    })
+
+    await switchDescriptorWallet({
+      targetNetworkMode: 'mutinynet',
+      targetAddressType: 'taproot',
+      targetAccountId: 0,
+      currentNetworkMode: 'signet',
+      currentAddressType: 'taproot',
+      currentAccountId: 0,
+    })
+
     expect(mockExportChangeset).not.toHaveBeenCalled()
     expect(updateDescriptorWalletChangeset).not.toHaveBeenCalled()
     expect(mockLoadWallet).toHaveBeenCalled()
+  })
+
+  it('records a destination that threw after load when the switch was aborted', async () => {
+    const switchAbortController = new AbortController()
+    noteOnchainWasmDescriptorScope({
+      walletId: 1,
+      networkMode: 'signet',
+      addressType: 'taproot',
+      accountId: 0,
+    })
+    mockLoadWallet.mockImplementation(async () => {
+      switchAbortController.abort()
+    })
+    mockGetCurrentAddress.mockRejectedValue(new Error('address failed'))
+
+    await switchDescriptorWallet({
+      targetNetworkMode: 'testnet',
+      targetAddressType: 'taproot',
+      targetAccountId: 0,
+      currentNetworkMode: 'signet',
+      currentAddressType: 'taproot',
+      currentAccountId: 0,
+      signal: switchAbortController.signal,
+    })
+
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(mockCommitLoadedDescriptorWallet).not.toHaveBeenCalled()
+    expect(getOnchainWasmDescriptorScope()).toEqual({
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: 'taproot',
+      accountId: 0,
+    })
+    expect(
+      outgoingChangesetPersistScope({
+        walletId: 1,
+        networkMode: 'signet',
+        addressType: 'taproot',
+        accountId: 0,
+      }),
+    ).toBeNull()
+  })
+
+  it('persists a destination network after that load phase completed', async () => {
+    noteOnchainWasmDescriptorScope({
+      walletId: 1,
+      networkMode: 'testnet',
+      addressType: 'taproot',
+      accountId: 0,
+    })
+    mockExportChangeset.mockResolvedValue('{"destination":true}')
+
+    await switchDescriptorWallet({
+      targetNetworkMode: 'mutinynet',
+      targetAddressType: 'taproot',
+      targetAccountId: 0,
+      currentNetworkMode: 'signet',
+      currentAddressType: 'taproot',
+      currentAccountId: 0,
+    })
+
+    expect(updateDescriptorWalletChangeset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        network: 'testnet',
+        changesetJson: '{"destination":true}',
+      }),
+    )
   })
 
   it('resolves when load and sync succeed (non-lab)', async () => {
@@ -449,5 +556,7 @@ describe('switchDescriptorWallet', () => {
     expect(messages.some((m) => m.includes('Switching address type'))).toBe(true)
     expect(messages.some((m) => m.includes('Taproot'))).toBe(true)
     expect(messages.some((m) => m.includes('SegWit'))).toBe(true)
+    expect(mockWrapUpOnchainBeforeDescriptorSwitch).toHaveBeenCalled()
+    expect(mockWrapUpRailsBeforeNetworkSwitch).not.toHaveBeenCalled()
   })
 })

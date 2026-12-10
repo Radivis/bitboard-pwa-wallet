@@ -5,38 +5,37 @@ import { awaitArkadeSaveQuiescence } from '@/lib/wallet/lifecycle/arkade-save-li
 import { awaitArkadeSyncQuiescence } from '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
 import { awaitBarkLoadQuiescence } from '@/lib/wallet/lifecycle/bark-load-lifecycle-orchestrator'
 import { awaitBarkSyncQuiescence } from '@/lib/wallet/lifecycle/bark-sync-lifecycle-orchestrator'
-import { awaitLightningLoadQuiescence } from '@/lib/wallet/lifecycle/lightning-load-lifecycle-orchestrator'
-import { awaitLightningSaveQuiescence } from '@/lib/wallet/lifecycle/lightning-save-lifecycle-orchestrator'
-import { awaitLightningSyncQuiescence } from '@/lib/wallet/lifecycle/lightning-sync-lifecycle-orchestrator'
-import {
-  awaitAbortedOnchainSwitchLoadWrapUp,
-  awaitOnchainLoadQuiescence,
-} from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
+import { awaitOnchainLoadQuiescence } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
 import { awaitOnchainSaveQuiescence } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
-import { abandonInFlightOnchainSync } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
+
+/**
+ * On-chain load and save settle before a descriptor wallet is replaced.
+ * Address-type switches use this alone. Arkade, Bark, and Lightning stay up.
+ * Network switches also leave Lightning up: it is an external NWC wallet,
+ * selected by the app network only when sending or receiving.
+ */
+export async function wrapUpOnchainBeforeDescriptorSwitch(): Promise<void> {
+  await wrapUpOnchainRail()
+}
 
 /**
  * Finish the network we were on and the network a superseded switch had started
  * loading, before the next descriptor wallet is loaded.
  *
- * The rails wrap up together. On-chain still persists its changeset before
- * abandoning a scan, because that abandon terminates the crypto worker.
+ * The crypto worker stays up. An Esplora scan keeps running in it, and the
+ * switch exports that worker's changeset instead of terminating the scan.
+ * Arkade and Bark sessions are aborted. Lightning is left running.
  */
 export async function wrapUpRailsBeforeNetworkSwitch(): Promise<void> {
   await settleRailWrapUps([
     wrapUpOnchainRail(),
     wrapUpArkadeRail(),
     wrapUpBarkRail(),
-    wrapUpLightningRail(),
   ])
 }
 
 async function wrapUpOnchainRail(): Promise<void> {
-  const persistedOrLoaded = await Promise.allSettled([
-    awaitAbortedOnchainSwitchLoadWrapUp(),
-    awaitOnchainLoadQuiescence(),
-  ])
-  await abandonInFlightOnchainSync()
+  const persistedOrLoaded = await Promise.allSettled([awaitOnchainLoadQuiescence()])
   await awaitOnchainSaveQuiescence()
   throwFirstRailWrapUpFailure(persistedOrLoaded)
 }
@@ -53,13 +52,6 @@ async function wrapUpArkadeRail(): Promise<void> {
 async function wrapUpBarkRail(): Promise<void> {
   abortBarkSessionForNetworkSwitch()
   await Promise.all([awaitBarkLoadQuiescence(), awaitBarkSyncQuiescence()])
-}
-
-/** A finished load can start sync, and that sync persists before it settles. */
-async function wrapUpLightningRail(): Promise<void> {
-  await awaitLightningLoadQuiescence()
-  await awaitLightningSyncQuiescence()
-  await awaitLightningSaveQuiescence()
 }
 
 async function settleRailWrapUps(railWrapUps: Array<Promise<void>>): Promise<void> {

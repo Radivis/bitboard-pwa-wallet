@@ -19,15 +19,17 @@ import { refreshWalletStoreFromLoadedBdk } from '@/lib/wallet/onchain-bdk-store-
 import { invalidateOnchainDashboardQueries } from '@/lib/wallet/onchain-dashboard-sync'
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
 import {
-  awaitAbortedOnchainSwitchLoadWrapUp,
   noteOnchainWasmDescriptorScope,
-  outgoingDescriptorScopeForSwitch,
+  outgoingChangesetPersistScope,
+  rememberAbortedDestinationInWasm,
   wrapUpAbortedOnchainSwitchLoad,
 } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
-import { wrapUpRailsBeforeNetworkSwitch } from '@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch'
-import { discardInFlightOnchainScanBeforeDescriptorSwitch } from '@/lib/wallet/lifecycle/discard-in-flight-onchain-scan'
 import {
-  exportChangesetForPersistence,
+  wrapUpOnchainBeforeDescriptorSwitch,
+  wrapUpRailsBeforeNetworkSwitch,
+} from '@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch'
+import {
+  exportChangesetForNetworkSwitch,
   shouldSkipOutgoingDescriptorSaveOnSyncError,
 } from '@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard'
 import {
@@ -110,39 +112,42 @@ export async function switchDescriptorWalletNow(params: {
     setLastSyncTime,
   } = useWalletStore.getState()
 
+  let destinationLoadedIntoWasm = false
+
   try {
-    // Rails wrap up the network we were on and any switch load a newer choice
-    // already replaced. A stalled public scan is abandoned inside that wrap-up.
-    await wrapUpRailsBeforeNetworkSwitch()
+    // On-chain load and save settle first. Address type stays on the same
+    // network, so Arkade and Bark are left running. Lightning is an external
+    // NWC wallet and is left running for both kinds of switch.
+    if (phaseContext === 'addressType') {
+      await wrapUpOnchainBeforeDescriptorSwitch()
+    } else {
+      await wrapUpRailsBeforeNetworkSwitch()
+    }
     if (networkSwitchWasAborted(signal)) return
 
     await withWalletWriterLock(async () => {
-      await awaitAbortedOnchainSwitchLoadWrapUp()
-      const outgoingScope = outgoingDescriptorScopeForSwitch({
+      const initialScope = {
         walletId: activeWalletId,
         networkMode: currentNetworkMode,
         addressType: currentAddressType,
         accountId: currentAccountId,
-      })
+      }
+      const persistScope = outgoingChangesetPersistScope(initialScope)
       const skipOutgoingSave = shouldSkipOutgoingDescriptorSaveOnSyncError()
-      // The scan and exportChangeset share one worker. Waiting for the export
-      // holds this switch until the public indexer returns.
-      const discardedInFlightScan =
-        await discardInFlightOnchainScanBeforeDescriptorSwitch()
 
-      if (!skipOutgoingSave && !discardedInFlightScan) {
+      if (persistScope != null && !skipOutgoingSave) {
         try {
-          const currentChangeset = await exportChangesetForPersistence()
+          const currentChangeset = await exportChangesetForNetworkSwitch()
           onPhase?.(
             phaseContext === 'addressType'
-              ? savingPreviousAddressTypeMessage(outgoingScope.addressType)
-              : savingPreviousNetworkMessage(outgoingScope.networkMode),
+              ? savingPreviousAddressTypeMessage(persistScope.addressType)
+              : savingPreviousNetworkMessage(persistScope.networkMode),
           )
           await updateDescriptorWalletChangeset({
             walletId: activeWalletId,
-            network: toBitcoinNetwork(outgoingScope.networkMode),
-            addressType: outgoingScope.addressType,
-            accountId: outgoingScope.accountId,
+            network: toBitcoinNetwork(persistScope.networkMode),
+            addressType: persistScope.addressType,
+            accountId: persistScope.accountId,
             changesetJson: currentChangeset,
           })
         } catch (err) {
@@ -188,10 +193,11 @@ export async function switchDescriptorWalletNow(params: {
           useEmptyChain: false,
           ...signingContext,
         })
+      destinationLoadedIntoWasm = true
 
       const address = await getCurrentAddress()
       if (networkSwitchWasAborted(signal)) {
-        await wrapUpAbortedOnchainSwitchLoad({
+        wrapUpAbortedOnchainSwitchLoad({
           walletId: activeWalletId,
           networkMode: targetNetworkMode,
           addressType: targetAddressType,
@@ -242,7 +248,17 @@ export async function switchDescriptorWalletNow(params: {
       }
     })
   } catch (err) {
-    if (networkSwitchWasAborted(signal)) return
+    if (networkSwitchWasAborted(signal)) {
+      if (destinationLoadedIntoWasm) {
+        rememberAbortedDestinationInWasm({
+          walletId: activeWalletId,
+          networkMode: targetNetworkMode,
+          addressType: targetAddressType,
+          accountId: targetAccountId,
+        })
+      }
+      return
+    }
     const message = toUserFriendlySwitchError(err)
     const detail = errorMessage(err)
     toast.error(

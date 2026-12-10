@@ -15,8 +15,10 @@ import { switchToLabNetworkNow } from '@/lib/lab/switch-to-lab-network'
 import type { NetworkSwitchPhaseReporter } from '@/lib/settings/network-switch-status-messages'
 import {
   enqueueNetworkSwitch,
+  isNetworkSwitchInFlight,
   networkSwitchWasAborted,
   startNetworkSwitch,
+  trackNetworkSwitch,
 } from '@/lib/settings/network-switch-abort'
 import { wrapUpRailsBeforeNetworkSwitch } from '@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch'
 
@@ -140,10 +142,16 @@ export function executeNetworkSwitch(
   params: ExecuteNetworkSwitchParams,
 ): Promise<void> {
   const currentMode = getCommittedNetworkMode()
-  if (params.targetNetwork === currentMode) return Promise.resolve()
+  // Idle re-selection is a no-op. While a switch is still running, choosing
+  // the committed network aborts that switch and loads this network again.
+  if (params.targetNetwork === currentMode && !isNetworkSwitchInFlight()) {
+    return Promise.resolve()
+  }
 
   const signal = params.signal ?? startNetworkSwitch()
-  return enqueueNetworkSwitch(() => runNetworkSwitch({ ...params, signal }))
+  const switchPromise = enqueueNetworkSwitch(() => runNetworkSwitch({ ...params, signal }))
+  trackNetworkSwitch(switchPromise)
+  return switchPromise
 }
 
 async function runNetworkSwitch(

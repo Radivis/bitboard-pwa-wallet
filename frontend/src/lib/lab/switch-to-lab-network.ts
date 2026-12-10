@@ -8,13 +8,12 @@ import {
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import { updateDescriptorWalletChangeset } from '@/lib/wallet/descriptor-wallet-manager'
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
-import { discardInFlightOnchainScanBeforeDescriptorSwitch } from '@/lib/wallet/lifecycle/discard-in-flight-onchain-scan'
 import {
-  exportChangesetForPersistence,
+  exportChangesetForNetworkSwitch,
   shouldSkipOutgoingDescriptorSaveOnSyncError,
 } from '@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard'
 import { loadDescriptorWalletWithoutSync } from '@/lib/wallet/wallet-utils'
-import { outgoingDescriptorScopeForSwitch } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
+import { outgoingChangesetPersistScope } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
 import { wrapUpRailsBeforeNetworkSwitch } from '@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch'
 import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
 import { terminateLabWorker } from '@/workers/lab-factory'
@@ -63,23 +62,21 @@ async function persistAndLoadLabWalletIfUnlockedOrSyncing(params: {
     if (networkSwitchWasAborted(signal)) return
 
     await withWalletWriterLock(async () => {
-      const discardedInFlightScan =
-        await discardInFlightOnchainScanBeforeDescriptorSwitch()
-      if (!shouldSkipOutgoingDescriptorSaveOnSyncError() && !discardedInFlightScan) {
+      const persistScope = outgoingChangesetPersistScope({
+        walletId: activeWalletId,
+        networkMode: previousNetworkMode,
+        addressType,
+        accountId,
+      })
+      if (persistScope != null && !shouldSkipOutgoingDescriptorSaveOnSyncError()) {
         try {
-          const outgoingScope = outgoingDescriptorScopeForSwitch({
-            walletId: activeWalletId,
-            networkMode: previousNetworkMode,
-            addressType,
-            accountId,
-          })
-          const currentChangeset = await exportChangesetForPersistence()
-          onPhase?.(savingPreviousNetworkMessage(outgoingScope.networkMode))
+          const currentChangeset = await exportChangesetForNetworkSwitch()
+          onPhase?.(savingPreviousNetworkMessage(persistScope.networkMode))
           await updateDescriptorWalletChangeset({
             walletId: activeWalletId,
-            network: toBitcoinNetwork(outgoingScope.networkMode),
-            addressType: outgoingScope.addressType,
-            accountId: outgoingScope.accountId,
+            network: toBitcoinNetwork(persistScope.networkMode),
+            addressType: persistScope.addressType,
+            accountId: persistScope.accountId,
             changesetJson: currentChangeset,
           })
         } catch {

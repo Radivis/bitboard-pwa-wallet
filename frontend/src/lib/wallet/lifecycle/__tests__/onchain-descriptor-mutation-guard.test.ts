@@ -5,7 +5,9 @@ import { BadLocalChainStateError } from '@/lib/shared/bad-local-chain-state-erro
 const awaitOnchainSyncQuiescence = vi.fn()
 const awaitOnchainSaveQuiescence = vi.fn()
 const awaitOnchainLoadQuiescence = vi.fn()
+const abandonInFlightOnchainSync = vi.fn()
 const exportChangeset = vi.fn()
+let scanInFlight = false
 
 const syncSnapshot = {
   syncPhase: 'not-syncing' as 'not-syncing' | 'syncing' | 'sync-error',
@@ -31,9 +33,10 @@ const saveSnapshot = {
 }
 
 vi.mock('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator', () => ({
-  abandonInFlightOnchainSync: vi.fn().mockResolvedValue(undefined),
+  abandonInFlightOnchainSync: (...args: unknown[]) => abandonInFlightOnchainSync(...args),
   awaitOnchainSyncQuiescence: (...args: unknown[]) => awaitOnchainSyncQuiescence(...args),
   getOnchainSyncLifecycleSnapshot: () => syncSnapshot,
+  isOnchainSyncInFlight: () => scanInFlight,
 }))
 
 vi.mock('@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator', () => ({
@@ -53,6 +56,7 @@ vi.mock('@/stores/cryptoStore', () => ({
 }))
 
 import {
+  exportChangesetForNetworkSwitch,
   exportChangesetForPersistence,
   exportChangesetForPersistenceBypass,
   OnchainDescriptorMutationBlockedError,
@@ -62,9 +66,11 @@ import {
 describe('onchain-descriptor-mutation-guard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    scanInFlight = false
     syncSnapshot.syncPhase = 'not-syncing'
     syncSnapshot.descriptorScope = null
     syncSnapshot.errorMessage = null
+    abandonInFlightOnchainSync.mockResolvedValue(undefined)
     loadSnapshot.loadPhase = 'loaded'
     saveSnapshot.savePhase = 'not-saving'
     awaitOnchainSyncQuiescence.mockResolvedValue(undefined)
@@ -74,6 +80,17 @@ describe('onchain-descriptor-mutation-guard', () => {
   })
 
   describe('LIFE-ONC-GUARD-01 export blocked while syncing', () => {
+    it('exports for a network switch without terminating the crypto worker while a scan is running', async () => {
+      syncSnapshot.syncPhase = 'syncing'
+      scanInFlight = true
+
+      await expect(exportChangesetForNetworkSwitch()).resolves.toBe('{"chain":{}}')
+
+      expect(abandonInFlightOnchainSync).not.toHaveBeenCalled()
+      expect(awaitOnchainSyncQuiescence).not.toHaveBeenCalled()
+      expect(exportChangeset).toHaveBeenCalled()
+    })
+
     it('rejects exportChangesetForPersistence when syncPhase is syncing', async () => {
       syncSnapshot.syncPhase = 'syncing'
 

@@ -21,6 +21,9 @@ function NetworkSelectionHarness() {
   const { selectNetwork, unlockDialog } = useNetworkModeSelection()
   return (
     <>
+      <button type="button" onClick={() => selectNetwork('signet')}>
+        Signet
+      </button>
       <button type="button" onClick={() => selectNetwork('testnet')}>
         Testnet
       </button>
@@ -109,7 +112,7 @@ describe('useNetworkModeSelection network switch', () => {
     expect(updateCallOrder).toBeLessThan(resolveCallOrder)
   })
 
-  it('wraps up an aborted network before loading the network selected next', async () => {
+  it('saves the initial network and skips an aborted destination load', async () => {
     mockExportChangeset.mockResolvedValue('{"wrapped":true}')
     let releaseFirstLoad = () => {}
     mockLoadWallet.mockImplementationOnce(
@@ -144,25 +147,74 @@ describe('useNetworkModeSelection network switch', () => {
         addressType: 'taproot',
         accountId: 0,
       })
-      const testnetSaveIndex = mockUpdateDescriptorWalletChangeset.mock.calls.findIndex(
-        (call, index) => index >= updateCountBefore && call[0]?.network === 'testnet',
+      const signetSaveIndex = mockUpdateDescriptorWalletChangeset.mock.calls.findIndex(
+        (call, index) => index >= updateCountBefore && call[0]?.network === 'signet',
       )
       const mutinynetCommitIndex = mockCommitLoadedDescriptorWallet.mock.calls.findIndex(
         (call, index) => index >= commitCountBefore && call[0]?.networkMode === 'mutinynet',
       )
-      expect(testnetSaveIndex).toBeGreaterThanOrEqual(updateCountBefore)
+      expect(signetSaveIndex).toBeGreaterThanOrEqual(0)
       expect(mutinynetCommitIndex).toBeGreaterThanOrEqual(commitCountBefore)
-      expect(mockUpdateDescriptorWalletChangeset.mock.calls[testnetSaveIndex][0]).toEqual(
+      expect(mockUpdateDescriptorWalletChangeset.mock.calls[signetSaveIndex][0]).toEqual(
         expect.objectContaining({
-          network: 'testnet',
+          network: 'signet',
           changesetJson: '{"wrapped":true}',
         }),
       )
       expect(
-        mockUpdateDescriptorWalletChangeset.mock.invocationCallOrder[testnetSaveIndex],
+        mockUpdateDescriptorWalletChangeset.mock.calls.some(
+          (call, index) => index >= updateCountBefore && call[0]?.network === 'testnet',
+        ),
+      ).toBe(false)
+      expect(
+        mockUpdateDescriptorWalletChangeset.mock.invocationCallOrder[signetSaveIndex],
       ).toBeLessThan(
         mockCommitLoadedDescriptorWallet.mock.invocationCallOrder[mutinynetCommitIndex],
       )
+      expect(toast.error).not.toHaveBeenCalled()
+    } finally {
+      releaseFirstLoad()
+      mockLoadWallet.mockReset()
+      mockLoadWallet.mockResolvedValue(true)
+    }
+  })
+
+  it('loads the committed network again when it is selected during a switch', async () => {
+    mockExportChangeset.mockResolvedValue('{"wrapped":true}')
+    let releaseFirstLoad = () => {}
+    mockLoadWallet.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseFirstLoad = () => resolve(true)
+        }),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<NetworkSelectionHarness />)
+
+    try {
+      await user.click(screen.getByRole('button', { name: 'Testnet' }))
+      await waitFor(() => {
+        expect(mockLoadWallet).toHaveBeenCalled()
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Signet' }))
+      releaseFirstLoad()
+
+      await waitFor(() => {
+        expect(mockResolveDescriptorWallet).toHaveBeenCalledWith(
+          expect.objectContaining({ targetNetwork: 'signet' }),
+        )
+      })
+      expect(mockCommitLoadedDescriptorWallet).toHaveBeenCalledWith({
+        networkMode: 'signet',
+        addressType: 'taproot',
+        accountId: 0,
+      })
+      expect(mockCommitLoadedDescriptorWallet).not.toHaveBeenCalledWith({
+        networkMode: 'testnet',
+        addressType: 'taproot',
+        accountId: 0,
+      })
       expect(toast.error).not.toHaveBeenCalled()
     } finally {
       releaseFirstLoad()
