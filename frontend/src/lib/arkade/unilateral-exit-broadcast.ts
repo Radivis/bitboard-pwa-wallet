@@ -43,16 +43,22 @@ export function isWaitingForRelayedStepConfirmation(
 }
 
 /**
- * Start and proceed waits end once the step is relayed and waiting for a block.
- * The confirmation poll refetches from `loadingProgress`, which is still an in-flight
- * machine state. That refetch is the wait, not an unfinished start.
+ * Start and proceed waits end during a confirmation refetch that will not broadcast.
+ * `checkingProgress` and `loadingProgress` still count as in-flight, but a poll with
+ * `proceedRequested` may rebroadcast after a reorg. Broadcast states stay unsettled
+ * even when the last progress snapshot is a relayed wait.
  */
 export function unilateralExitActorWorkHasSettled(params: {
   machineIsProceeding: boolean
+  confirmationRefreshInFlight: boolean
+  proceedRequested: boolean
   progress: ArkadeUnilateralExitProgress | null
 }): boolean {
   if (!params.machineIsProceeding) {
     return true
+  }
+  if (!params.confirmationRefreshInFlight || params.proceedRequested) {
+    return false
   }
   return isWaitingForRelayedStepConfirmation(params.progress)
 }
@@ -167,4 +173,16 @@ export function broadcastedStepIsVisibleOnNetwork(
   return (
     progressAfter.stepIndex === broadcastedIndex && isCurrentStepRelayed(progressAfter)
   )
+}
+
+/**
+ * Proceed returned, then the cursor sat on an earlier step than the one just submitted.
+ * A reorg put that parent back in the mempool. The same step still absent from the
+ * network is a failed broadcast, not this wait.
+ */
+export function broadcastCursorRewoundBelowSubmittedStep(
+  progressBefore: ArkadeUnilateralExitProgress,
+  progressAfter: ArkadeUnilateralExitProgress,
+): boolean {
+  return progressAfter.stepIndex < progressBefore.stepIndex
 }

@@ -10,6 +10,7 @@ import {
   isInsufficientConfirmedBumperFundsError,
   isPackageNotChildWithUnconfirmedParentsError,
   broadcastedStepIsVisibleOnNetwork,
+  broadcastCursorRewoundBelowSubmittedStep,
   UNCONFIRMED_PARENT_PACKAGE_RETRY_MESSAGE,
   type ParentUnconfirmedPackageError,
 } from '@/lib/arkade/unilateral-exit-broadcast'
@@ -239,6 +240,17 @@ export const evaluateAutomationPolicyActor = fromPromise<
   EvaluateAutomationPolicyActorInput
 >(async ({ input }) => evaluateUnilateralExitAutomationPolicy(input))
 
+function parentUnconfirmedPackageError(
+  progress: ArkadeUnilateralExitProgress,
+): ParentUnconfirmedPackageError {
+  const wrapped = new Error(
+    UNCONFIRMED_PARENT_PACKAGE_RETRY_MESSAGE,
+  ) as ParentUnconfirmedPackageError
+  wrapped.rewoundProgress = progress
+  wrapped.retryableUnconfirmedParent = true
+  return wrapped
+}
+
 export const ensureBroadcastActor = fromPromise<
   ArkadeUnilateralExitProgress,
   EnsureBroadcastActorInput
@@ -288,12 +300,7 @@ export const ensureBroadcastActor = fromPromise<
     if (packageNotChild) {
       const rewound = await loadProgressFromWorker(sortedOutpoints)
       await invalidateUnilateralExitQueries(input.walletScope, sortedOutpoints, rewound)
-      const wrapped = new Error(
-        UNCONFIRMED_PARENT_PACKAGE_RETRY_MESSAGE,
-      ) as ParentUnconfirmedPackageError
-      wrapped.rewoundProgress = rewound
-      wrapped.retryableUnconfirmedParent = true
-      throw wrapped
+      throw parentUnconfirmedPackageError(rewound)
     }
     throw error
   }
@@ -302,18 +309,17 @@ export const ensureBroadcastActor = fromPromise<
   progress = await loadProgressFromWorker(sortedOutpoints)
 
   const visible = broadcastedStepIsVisibleOnNetwork(progressBeforeBroadcast, progress)
-  if (!visible) {
+  if (!visible && broadcastCursorRewoundBelowSubmittedStep(progressBeforeBroadcast, progress)) {
     // A reorg can drop the parent back to the mempool after proceed returns, so the
-    // cursor no longer matches the tx we just submitted. That is a parent wait, not a
-    // dead broadcast: pausing here leaves the last confirmation count on screen and
-    // the bumper looks empty because the child spend is unconfirmed again.
+    // cursor sits on an earlier step than the tx we just submitted. That is a parent
+    // wait. The same step still absent from the network stays a failed broadcast.
     await invalidateUnilateralExitQueries(input.walletScope, sortedOutpoints, progress)
-    const wrapped = new Error(
-      UNCONFIRMED_PARENT_PACKAGE_RETRY_MESSAGE,
-    ) as ParentUnconfirmedPackageError
-    wrapped.rewoundProgress = progress
-    wrapped.retryableUnconfirmedParent = true
-    throw wrapped
+    throw parentUnconfirmedPackageError(progress)
+  }
+  if (!visible) {
+    throw new Error(
+      'Unilateral exit step transaction is not visible on the network after broadcast.',
+    )
   }
 
   await invalidateUnilateralExitQueries(input.walletScope, sortedOutpoints, progress)

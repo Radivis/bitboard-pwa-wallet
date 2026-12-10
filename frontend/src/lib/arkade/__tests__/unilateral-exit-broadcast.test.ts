@@ -8,6 +8,7 @@ import {
   unilateralExitActorWorkHasSettled,
   needsBroadcastEnsurance,
   broadcastedStepIsVisibleOnNetwork,
+  broadcastCursorRewoundBelowSubmittedStep,
   rewoundProgressFromPackageError,
   unconfirmedParentRetryFromProgress,
   unconfirmedParentRetryIsActive,
@@ -76,7 +77,7 @@ describe('unilateral-exit-broadcast', () => {
     ).toBe(true)
   })
 
-  it('treats a relayed confirmation wait as settled while a progress refresh is in flight', () => {
+  it('settles a relayed confirmation wait only during a refresh that will not broadcast', () => {
     const waiting = progress({
       phase: 'waiting',
       currentStepTxRelayed: true,
@@ -85,18 +86,40 @@ describe('unilateral-exit-broadcast', () => {
     expect(
       unilateralExitActorWorkHasSettled({
         machineIsProceeding: true,
+        confirmationRefreshInFlight: true,
+        proceedRequested: false,
         progress: waiting,
       }),
     ).toBe(true)
     expect(
       unilateralExitActorWorkHasSettled({
         machineIsProceeding: true,
+        confirmationRefreshInFlight: true,
+        proceedRequested: true,
+        progress: waiting,
+      }),
+    ).toBe(false)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
+        confirmationRefreshInFlight: false,
+        proceedRequested: false,
+        progress: waiting,
+      }),
+    ).toBe(false)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
+        confirmationRefreshInFlight: true,
+        proceedRequested: false,
         progress: progress({ phase: 'idle', currentStepTxRelayed: false }),
       }),
     ).toBe(false)
     expect(
       unilateralExitActorWorkHasSettled({
         machineIsProceeding: false,
+        confirmationRefreshInFlight: false,
+        proceedRequested: true,
         progress: null,
       }),
     ).toBe(true)
@@ -152,6 +175,23 @@ describe('unilateral-exit-broadcast', () => {
       ],
     })
     expect(broadcastedStepIsVisibleOnNetwork(before, after)).toBe(false)
+    expect(broadcastCursorRewoundBelowSubmittedStep(before, after)).toBe(true)
+  })
+
+  it('keeps a missing relay on the submitted step as a failed broadcast', () => {
+    const before = progress({
+      stepIndex: 1,
+      totalSteps: 4,
+      nodeStatuses: [{ txid: 'parent', confirmations: 0, status: 'inProgress' }],
+    })
+    const after = progress({
+      stepIndex: 1,
+      totalSteps: 4,
+      currentStepTxRelayed: false,
+      nodeStatuses: [{ txid: 'parent', confirmations: 0, status: 'inProgress' }],
+    })
+    expect(broadcastedStepIsVisibleOnNetwork(before, after)).toBe(false)
+    expect(broadcastCursorRewoundBelowSubmittedStep(before, after)).toBe(false)
   })
 
   it('reads rewound progress off a package-not-child error', () => {

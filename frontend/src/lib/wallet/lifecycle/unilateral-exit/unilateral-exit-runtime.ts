@@ -538,6 +538,11 @@ export async function waitForUnilateralExitActorSettled(
         const actorSnapshot = toUnilateralExitActorSnapshot(snapshot)
         return unilateralExitActorWorkHasSettled({
           machineIsProceeding: unilateralExitSnapshotIsProceeding(actorSnapshot),
+          confirmationRefreshInFlight: unilateralExitSnapshotIsInAnyState(actorSnapshot, [
+            UNILATERAL_EXIT_MACHINE_STATE.checkingProgress,
+            UNILATERAL_EXIT_MACHINE_STATE.loadingProgress,
+          ]),
+          proceedRequested: actorSnapshot.context.proceedRequested,
           progress: actorSnapshot.context.progress,
         })
       },
