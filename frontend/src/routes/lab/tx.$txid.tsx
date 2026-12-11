@@ -188,7 +188,7 @@ function LabTxViewerPage() {
                   >
                     <div>
                       <DesignCardDescription className="inline">Previous transaction:</DesignCardDescription>{' '}
-                      {input.prevTxid ?? '(null)'}
+                      <span className="break-all">{input.prevTxid ?? '(null)'}</span>
                     </div>
                     <div>
                       <DesignCardDescription className="inline">Output index:</DesignCardDescription>{' '}
