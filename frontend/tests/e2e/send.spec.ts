@@ -120,10 +120,10 @@ test.describe('Send Page', () => {
       await expect(page.getByText('Receive Bitcoin')).toBeVisible()
       const addressEl = page
         .locator('[data-infomode-id="receive-receiving-address-card"]')
-        .locator('.design-type-addresses:not(input):not(textarea):not(select)')
+        .getByRole('textbox', { name: 'Receiving address' })
       await expect(addressEl).toBeVisible({ timeout: 10_000 })
-      await expect(addressEl).toHaveText(/bcrt1/, { timeout: 45_000 })
-      const receiveAddress = (await addressEl.textContent())?.trim()
+      await expect(addressEl).toHaveValue(/bcrt1/, { timeout: 45_000 })
+      const receiveAddress = (await addressEl.inputValue()).trim()
       if (!receiveAddress || !receiveAddress.startsWith('bcrt1')) {
         throw new Error(`Expected regtest address, got: ${receiveAddress}`)
       }

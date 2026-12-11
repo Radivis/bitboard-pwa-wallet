@@ -37,9 +37,9 @@ async function readOnchainReceiveAddress(page: Page): Promise<string> {
   await goToWalletTab(page, 'Receive')
   const addressEl = page
     .locator('[data-infomode-id="receive-receiving-address-card"]')
-    .locator('.design-type-addresses:not(input):not(textarea):not(select)')
-  await expect(addressEl).toHaveText(/bcrt1/, { timeout: 45_000 })
-  const receiveAddress = (await addressEl.textContent())?.trim()
+    .getByRole('textbox', { name: 'Receiving address' })
+  await expect(addressEl).toHaveValue(/bcrt1/, { timeout: 45_000 })
+  const receiveAddress = (await addressEl.inputValue()).trim()
   if (receiveAddress == null || !receiveAddress.startsWith('bcrt1')) {
     throw new Error(`Expected regtest address, got: ${receiveAddress}`)
   }

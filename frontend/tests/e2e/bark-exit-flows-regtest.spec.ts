@@ -203,9 +203,9 @@ async function fundConfirmedCoinsForExitChild(page: Page): Promise<void> {
   await goToWalletTab(page, 'Receive')
   const addressEl = page
     .locator('[data-infomode-id="receive-receiving-address-card"]')
-    .locator('.design-type-addresses:not(input):not(textarea):not(select)')
-  await expect(addressEl).toHaveText(/bcrt1/)
-  const receiveAddress = (await addressEl.textContent())?.trim() ?? ''
+    .getByRole('textbox', { name: 'Receiving address' })
+  await expect(addressEl).toHaveValue(/bcrt1/)
+  const receiveAddress = (await addressEl.inputValue()).trim()
   await fundRegtestWalletReceiveAddress(receiveAddress, EXIT_CHILD_FUND_SATS)
   await goToWalletTab(page, 'Dashboard')
   await runDashboardSyncUntilIdle(page)
