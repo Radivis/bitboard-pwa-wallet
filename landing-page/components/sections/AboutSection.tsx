@@ -10,12 +10,12 @@ export function AboutSection() {
         <div>
           <p className="text-2xl text-gray-300 leading-[1.3] mb-6">
             Bitcoin Codex is <span className="text-matrix italic">the interactive Bitcoin learning app</span>. Start
-            instantly in your browser, then seamlessly install it as a native mobile app. Your journey to self-custody
+            instantly in your browser, then pin it as mobile app. Your journey to self-custody
             and Bitcoin mastery starts here!
           </p>
           <div className="space-y-4">
             {[
-              { icon: Smartphone, text: 'Instant Web-to-Mobile transition via PWA.' },
+              { icon: Smartphone, text: 'Web-to-Mobile transition via PWA.' },
               { icon: FlaskConical, text: 'The Lab: A cryptographically correct blockchain sandbox.' },
               { icon: BookOpen, text: 'The Library: In-depth Bitcoin & Lightning learning.' },
             ].map((item, i) => (

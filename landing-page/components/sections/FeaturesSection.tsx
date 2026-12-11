@@ -19,7 +19,7 @@ export function FeaturesSection() {
         {[
           {
             title: 'The Library',
-            desc: 'A curated repository of knowledge. Master the fundamentals of cryptography and decentralized finance.',
+            desc: 'A curated repository of knowledge. Master the fundamentals of cryptography and decentralized finance around Bitcoin.',
             icon: BookOpen,
           },
           {
@@ -54,12 +54,12 @@ export function FeaturesSection() {
           },
           {
             title: 'State of the Art Security',
-            desc: 'Your private data is protected with modern, widely trusted cryptography (AES-256-GCM + Argon2id).',
+            desc: 'Your private data is protected with modern, widely trusted cryptography (AES-256-GCM + Argon2id). Sensitive crypto operations are handled by isolated web workers.',
             icon: Shield,
           },
           {
             title: 'Seriously fast Tech',
-            desc: 'Encryption and cryptographic operations are performed by dedicated Rust->WASM web workers - keeping the app snappy and secure.',
+            desc: 'Encryption and cryptographic operations are performed by dedicated TypeScript and Rust->WASM web workers - keeping the app snappy and secure.',
             icon: Gauge,
           },
         ].map((feature, i) => (

@@ -16,7 +16,7 @@ import { landingPageLink } from './landing-page-links';
 
 export default function App() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [dropSpeedPercent, setDropSpeedPercent] = useState(100);
+  const [dropSpeedPercent, setDropSpeedPercent] = useState(50);
   const prefersReducedMotion = useReducedMotion();
   const appUrl = landingPageLink('app');
   const githubUrl = landingPageLink('githubRepository');
