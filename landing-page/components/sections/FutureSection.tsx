@@ -1,4 +1,4 @@
-import { HardDrive, Activity, Smartphone, Languages, ShieldCheck } from 'lucide-react';
+import { HardDrive, Dog, Smartphone, Languages, ShieldCheck, LayersPlus } from 'lucide-react';
 import { Section } from '@/components/Section';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -13,9 +13,14 @@ export function FutureSection() {
             icon: HardDrive,
           },
           {
-            title: 'Integrated Lightning',
-            desc: 'Run your own Lightning node in Bitcoin Codex rather than connecting to one via NWC. No more dependency on external Lightning wallets.',
-            icon: Activity,
+            title: 'Lightning via Bark',
+            desc: 'Get connected to Lightning after minimal setup via Bark. No more dependency on external Lightning wallets.',
+            icon: Dog,
+          },
+                    {
+            title: 'Layer 2 Simulator',
+            desc: 'Explore how Bitcoin layer 2 works with a minimal simulated Arkade server. The base layer for that is the simulated blockchain in the Lab.',
+            icon: LayersPlus,
           },
           {
             title: 'In Mobile App Stores',
@@ -32,6 +37,7 @@ export function FutureSection() {
             desc: "Proper third party security audits",
             icon: ShieldCheck,
           }
+
         ].map((item, i) => (
           <Card
             key={i}
