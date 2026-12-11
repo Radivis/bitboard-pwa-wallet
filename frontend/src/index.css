@@ -7,7 +7,7 @@
 @import "@fontsource/jetbrains-mono/600.css";
 @import "./design-tokens.css";
 @import "tailwindcss";
-@source "../common";
+@source "../shared";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 

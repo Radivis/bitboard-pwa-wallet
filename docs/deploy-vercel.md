@@ -250,7 +250,7 @@ To reduce risk when changing the policy, you can deploy the same directive value
 
 ## Landing page (second Vercel project)
 
-The marketing site under [`landing-page/`](../landing-page/) is a **separate Vercel project**: **Root Directory** `landing-page`, **Framework** Vite, **Output** `dist`, **Node** 24. Build is only `npm ci` + `vite build` (imports from `../frontend/common` — full repo checkout required). Optionally disable Git-triggered Vercel builds and ship only from GitHub Actions, as for the wallet.
+The marketing site under [`landing-page/`](../landing-page/) is a **separate Vercel project**: **Root Directory** `landing-page`, **Framework** Vite, **Output** `dist`, **Node** 24. Build is only `npm ci` + `vite build` (imports from `../frontend/shared` — full repo checkout required). Optionally disable Git-triggered Vercel builds and ship only from GitHub Actions, as for the wallet.
 
 ### GitHub secrets
 

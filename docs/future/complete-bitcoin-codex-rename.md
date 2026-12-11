@@ -67,7 +67,7 @@ No WASM rebuild: none of these names are written into a package or into OPFS.
 | --- | --- |
 | Arkade loader | `BitcoinCodexArkadeWasm`, `loadBitcoinCodexArkadeWasm`, `frontend/src/lib/arkade/load-bitcoin-codex-arkade-wasm.ts` |
 | Crypto worker type | `BitcoinCodexCryptoModule` in `frontend/src/workers/crypto.worker.ts` |
-| Version reader | `readBitcoinCodexVersion` in `frontend/common/bitcoin-codex-version.ts`, both Vite configs, and `database.test.ts` |
+| Version reader | `readBitcoinCodexVersion` in `frontend/shared/bitcoin-codex-version.ts`, both Vite configs, and `database.test.ts` |
 | E2E and encryption symbol | `x-bitcoin-codex-e2e-arkade-regtest`, `x-bitcoin-codex-e2e-bark-regtest`, `window.__bitcoinCodexE2eSkipBarkExitSettle`, `Symbol.for('bitcoin-codex.encryptionWorkerConstructor')` |
 | Favicon | `/favicon.svg` in `frontend/public/`, linked from `frontend/index.html` and the three landing HTML files. `landing-page/public/favicon.svg` is a symlink to that file. |
 | Visible copy and fixtures | Landing marquee says `BITCOIN CODEX`. The sqlite redaction fixture and the operator-proxy test host use `bitcoin-codex`. |
@@ -140,8 +140,8 @@ Sites: `frontend/src/lib/wallet/wallet-backup-constants.ts`, `frontend/src/lib/l
 
 | Remnant | Hits | Sites |
 | --- | --- | --- |
-| `github.com/Radivis/bitboard-pwa-wallet` | 4 | `frontend/common/public-links.ts` (`GITHUB_REPOSITORY_URL`), `README.md`, `landing-page/README.md`, `docs/future/bitcoin-codex-network-types.md` |
-| Comments that name the repo root `bitboard-pwa-wallet/` | 4 | `frontend/common/bitcoin-codex-version.ts`, `scripts/version-lib.mjs`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
+| `github.com/Radivis/bitboard-pwa-wallet` | 4 | `frontend/shared/public-links.ts` (`GITHUB_REPOSITORY_URL`), `README.md`, `landing-page/README.md`, `docs/future/bitcoin-codex-network-types.md` |
+| Comments that name the repo root `bitboard-pwa-wallet/` | 4 | `frontend/shared/bitcoin-codex-version.ts`, `scripts/version-lib.mjs`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
 | npm package `bitboard-pwa-wallet` | 4 | `frontend/package.json`, `frontend/package-lock.json`, root `package-lock.json` |
 | npm package `bitboard-wallet-landing-page` | 5 | `landing-page/package.json`, `landing-page/package-lock.json`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
 

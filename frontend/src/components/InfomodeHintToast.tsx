@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { getAppLastOpenedAt, touchAppLastOpenedAt } from '@/lib/shared/app-session-metadata'
 import { getInfomodeHintKind } from '@/lib/infomode/infomode-hint-logic'
-import { readBrowserStorageMigratingLegacyKey } from '@/lib/shared/migrate-browser-storage-key'
+import { readBrowserStorageMigratingLegacyKey } from '@shared/migrate-browser-storage-key'
 
 /** One intro/reminder per browser tab session (reload in same tab does not repeat). */
 const SESSION_STORAGE_KEY = 'bitcoin-codex_infomode_hint_shown'

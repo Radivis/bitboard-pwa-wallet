@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { readBrowserStorageMigratingLegacyKey } from '@/lib/shared/migrate-browser-storage-key'
+import { readBrowserStorageMigratingLegacyKey } from './migrate-browser-storage-key'
 
 /**
  * Legal copy uses locale-specific TS/TSX modules plus small constants here (not i18next).

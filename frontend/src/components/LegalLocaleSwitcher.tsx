@@ -3,7 +3,7 @@ import {
   LEGAL_NOTICE_FLAG_DE,
   LEGAL_NOTICE_FLAG_EN,
   type LegalLocale,
-} from '@/lib/shared/legal-locale'
+} from '@shared/legal-locale'
 
 const LEGAL_LOCALE_OPTIONS: readonly DesignSwitchOption<LegalLocale>[] = [
   {

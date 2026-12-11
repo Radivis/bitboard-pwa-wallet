@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   readBrowserStorageMigratingLegacyKey,
   removeBrowserStorageKeyAndLegacy,
-} from '@/lib/shared/migrate-browser-storage-key'
+} from '@shared/migrate-browser-storage-key'
 
 function memoryStorage(initial: Record<string, string> = {}): Storage {
   const values = new Map(Object.entries(initial))

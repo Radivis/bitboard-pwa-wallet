@@ -1,4 +1,4 @@
-import { GITHUB_CHANGELOG_URL, GITHUB_REPOSITORY_URL } from '@common/public-links'
+import { GITHUB_CHANGELOG_URL, GITHUB_REPOSITORY_URL } from '@shared/public-links'
 
 /**
  * Outbound URLs for the landing page (single source of truth).

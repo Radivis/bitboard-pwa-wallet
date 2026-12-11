@@ -6,16 +6,16 @@ import {
   DesignCardTitle,
 } from '@/components/design/DesignCard'
 import { LegalLocaleSwitcher } from '@/components/LegalLocaleSwitcher'
-import { LegalHubSections } from '@common/legal/LegalHubSections'
+import { LegalHubSections } from '@shared/legal/LegalHubSections'
 import {
   LEGAL_HUB_TITLE_DE,
   LEGAL_HUB_TITLE_EN,
   PRIVACY_PAGE_TITLE_DE,
   PRIVACY_PAGE_TITLE_EN,
   useLegalLocale,
-} from '@/lib/shared/legal-locale'
+} from '@shared/legal-locale'
 
-/** Legal hub: imprint, privacy policy link, non-custodial disclaimer (`common/legal/`). */
+/** Legal hub: imprint, privacy policy link, non-custodial disclaimer (`shared/legal/`). */
 export function LegalNoticeCard() {
   const { locale, setLocale } = useLegalLocale()
 

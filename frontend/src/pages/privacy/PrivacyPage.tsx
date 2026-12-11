@@ -10,14 +10,14 @@ import {
   PRIVACY_PAGE_TITLE_DE,
   PRIVACY_PAGE_TITLE_EN,
   useLegalLocale,
-} from '@/lib/shared/legal-locale'
+} from '@shared/legal-locale'
 import {
   PRIVACY_SHARED_LANGUAGE_USER_NOTE_DE,
   PRIVACY_SHARED_LANGUAGE_USER_NOTE_EN,
-} from '@common/privacy/privacy-language-notes'
-import { PrivacyPolicyLayout } from '@common/privacy/PrivacyPolicyLayout'
-import { PrivacyPolicyDe } from '@common/privacy/PrivacyPolicyDe'
-import { PrivacyPolicyEn } from '@common/privacy/PrivacyPolicyEn'
+} from '@shared/privacy/privacy-language-notes'
+import { PrivacyPolicyLayout } from '@shared/privacy/PrivacyPolicyLayout'
+import { PrivacyPolicyDe } from '@shared/privacy/PrivacyPolicyDe'
+import { PrivacyPolicyEn } from '@shared/privacy/PrivacyPolicyEn'
 import { DesignCardDescription } from '@/components/design/DesignCard'
 
 

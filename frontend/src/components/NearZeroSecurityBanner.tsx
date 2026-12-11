@@ -9,7 +9,7 @@ import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import {
   readBrowserStorageMigratingLegacyKey,
   removeBrowserStorageKeyAndLegacy,
-} from '@/lib/shared/migrate-browser-storage-key'
+} from '@shared/migrate-browser-storage-key'
 
 /** Exported for tests; session dismiss is cleared on each visit to `/wallet/receive`. */
 export const NEAR_ZERO_BANNER_SESSION_DISMISS_KEY =

@@ -2,10 +2,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
-import { readBitcoinCodexVersion } from '../frontend/common/bitcoin-codex-version';
+import { defineConfig, type Plugin } from 'vite';
+import { readBitcoinCodexVersion } from '../frontend/shared/bitcoin-codex-version';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+const frontendRoot = path.resolve(projectRoot, '../frontend');
+const frontendSrc = path.resolve(frontendRoot, 'src');
 
 const walletAppVersion = readBitcoinCodexVersion();
 
@@ -13,17 +15,50 @@ const walletAppVersion = readBitcoinCodexVersion();
 const reactRoot = path.resolve(projectRoot, 'node_modules/react')
 const reactDomRoot = path.resolve(projectRoot, 'node_modules/react-dom')
 
+function importerIsInsideFrontend(importer: string | undefined): boolean {
+  if (importer == null) return false
+  const pathWithoutQuery = importer.split('?')[0] ?? importer
+  const filesystemPath = pathWithoutQuery.startsWith('file:')
+    ? fileURLToPath(pathWithoutQuery)
+    : pathWithoutQuery
+  const relativeToFrontend = path.relative(frontendRoot, filesystemPath)
+  return (
+    relativeToFrontend === '' ||
+    (!relativeToFrontend.startsWith('..') && !path.isAbsolute(relativeToFrontend))
+  )
+}
+
+/**
+ * `@/…` cannot be a static `resolve.alias` entry. Vite applies those aliases
+ * before user plugins (and natively during `vite build`), with no importer, so
+ * every `@/` would point at this package. Wallet files pulled into the privacy
+ * page — `LegalEntityFields`, `DesignCard` — mean `frontend/src` instead.
+ */
+function resolveAtAlias(): Plugin {
+  return {
+    name: 'resolve-at-alias',
+    enforce: 'pre',
+    resolveId(source, importer, options) {
+      if (!source.startsWith('@/')) return null
+      const pathInsideAlias = source.slice('@/'.length)
+      const aliasRoot = importerIsInsideFrontend(importer) ? frontendSrc : projectRoot
+      return this.resolve(path.resolve(aliasRoot, pathInsideAlias), importer, {
+        ...options,
+        skipSelf: true,
+      })
+    },
+  }
+}
+
 export default defineConfig({
   define: {
     'import.meta.env.VITE_WALLET_APP_VERSION': JSON.stringify(walletAppVersion),
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [resolveAtAlias(), react(), tailwindcss()],
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {
-      '@': path.resolve(projectRoot, '.'),
-      '@common': path.resolve(projectRoot, '../frontend/common'),
-      '@legal-locale': path.resolve(projectRoot, '../frontend/src/lib/shared/legal-locale.ts'),
+      '@shared': path.resolve(projectRoot, '../frontend/shared'),
       '@legal-entity-fields': path.resolve(
         projectRoot,
         '../frontend/src/components/LegalEntityFields.tsx',

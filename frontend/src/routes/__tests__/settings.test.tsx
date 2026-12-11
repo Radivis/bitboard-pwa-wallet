@@ -10,7 +10,7 @@ import {
   resetSettingsPageTestState,
   walletStoreState,
 } from '@/test-utils/settings-page-test-harness'
-import { GITHUB_CHANGELOG_URL } from '@common/public-links'
+import { GITHUB_CHANGELOG_URL } from '@shared/public-links'
 import { SettingsMainPage } from '@/pages/settings/SettingsMainPage'
 import { SettingsSecurityPage } from '@/pages/settings/SettingsSecurityPage'
 import { WALLET_EXPORT_REQUIRES_APP_PASSWORD_NOTE, WALLET_EXPORT_REQUIRES_APP_PASSWORD_NOTE_ID } from '@/components/settings/DataBackupsCard'

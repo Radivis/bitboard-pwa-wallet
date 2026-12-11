@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
-import { readBitcoinCodexVersion } from './common/bitcoin-codex-version.ts'
+import { readBitcoinCodexVersion } from './shared/bitcoin-codex-version.ts'
 import { arkOperatorViteProxyEntries } from './src/lib/arkade/arkade-operator-proxy.ts'
 import { devServerFlagResponseHeaders } from './src/lib/e2e/dev-server-flag-headers.ts'
 import { e2eArkadeOperatorMockPlugin } from './src/lib/arkade/e2e/vite-e2e-arkade-operator-mock-plugin.ts'
@@ -292,13 +292,9 @@ export default defineConfig({
         ),
       },
       { find: '@', replacement: path.resolve(projectRoot, './src') },
-      { find: '@common', replacement: path.resolve(projectRoot, './common') },
-      {
-        find: '@legal-locale',
-        replacement: path.resolve(projectRoot, './src/lib/shared/legal-locale.ts'),
-      },
+      { find: '@shared', replacement: path.resolve(projectRoot, './shared') },
       // Cross-project-safe aliases — the same module identifiers also resolve
-      // from the landing-page Vite/TS configs, so files under `frontend/common/`
+      // from the landing-page Vite/TS configs, so files under `frontend/shared/`
       // can import them without depending on `@/...` (which differs per project root).
       {
         find: '@legal-entity-fields',

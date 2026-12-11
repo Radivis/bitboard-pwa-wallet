@@ -9,7 +9,7 @@ import {
   PRIVACY_PAGE_TITLE_DE,
   PRIVACY_PAGE_TITLE_EN,
   type LegalLocale,
-} from '@legal-locale'
+} from '@shared/legal-locale'
 import { LegalNoticeDe } from './LegalNoticeDe'
 import { LegalNoticeEn } from './LegalNoticeEn'
 

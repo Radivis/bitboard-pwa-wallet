@@ -9,7 +9,7 @@ import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import {
   readBrowserStorageMigratingLegacyKey,
   removeBrowserStorageKeyAndLegacy,
-} from '@/lib/shared/migrate-browser-storage-key'
+} from '@shared/migrate-browser-storage-key'
 
 const NO_MNEMONIC_BACKUP_BANNER_DISMISS_KEY_PREFIX =
   'bitcoin-codex_no_mnemonic_backup_banner_dismissed'

@@ -197,7 +197,7 @@ Gated by a new setting `esplora_decoys_enabled` in the `settings` table (default
 
 ## Privacy policy follow-up
 
-Once Phase A lands, update §5 of [frontend/common/privacy/PrivacyPolicyDe.tsx](frontend/common/privacy/PrivacyPolicyDe.tsx) and [frontend/common/privacy/PrivacyPolicyEn.tsx](frontend/common/privacy/PrivacyPolicyEn.tsx) to:
+Once Phase A lands, update §5 of [frontend/shared/privacy/PrivacyPolicyDe.tsx](frontend/shared/privacy/PrivacyPolicyDe.tsx) and [frontend/shared/privacy/PrivacyPolicyEn.tsx](frontend/shared/privacy/PrivacyPolicyEn.tsx) to:
 
 - Replace the current "Bitcoin Codex does not currently layer any such mitigation on top" with a factual description of sharded per-sync routing, naming that each pool member sees only a randomized subset of addresses per sync, and that the network-level observer threat model is unchanged.
 - Avoid over-claiming: no claim of anonymity, just that clustering-by-one-provider becomes materially harder.

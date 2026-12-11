@@ -29,7 +29,7 @@
  *   console.log(blockEffects.new_utxos?.[0]?.amount_sats);  // expect 312500000
  */
 
-import { readBrowserStorageMigratingLegacyKey } from '@/lib/shared/migrate-browser-storage-key'
+import { readBrowserStorageMigratingLegacyKey } from '@shared/migrate-browser-storage-key'
 
 const STORAGE_KEY = 'bitcoin-codex_lab_debug'
 const LEGACY_STORAGE_KEY = 'bitboard_lab_debug'

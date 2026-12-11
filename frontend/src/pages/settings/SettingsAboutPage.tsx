@@ -1,5 +1,5 @@
 import { Info } from 'lucide-react'
-import { GITHUB_CHANGELOG_URL } from '@common/public-links'
+import { GITHUB_CHANGELOG_URL } from '@shared/public-links'
 import { PageHeader } from '@/components/PageHeader'
 import { AppDescription } from '@/components/AppDescription'
 import {

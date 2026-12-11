@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** Repository root (`bitboard-pwa-wallet/`), two levels above `frontend/common/`. */
+/** Repository root (`bitboard-pwa-wallet/`), two levels above `frontend/shared/`. */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 /**
