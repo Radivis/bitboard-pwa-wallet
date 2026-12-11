@@ -2,6 +2,7 @@ import {
   ARTICLE_BODY_CLASS,
   ArticleLink,
   ArticleSection,
+  OfficialArkadeDocumentationSection,
 } from '@/lib/library/article-shared'
 import type { LibraryArticle } from '@/lib/library/library-article'
 
@@ -75,6 +76,8 @@ export const article: LibraryArticle = {
           <ArticleLink slug="arkade-exits-explained">Exiting Arkade to on-chain</ArticleLink>.
         </p>
       </ArticleSection>
+
+      <OfficialArkadeDocumentationSection />
     </div>
   ),
 }

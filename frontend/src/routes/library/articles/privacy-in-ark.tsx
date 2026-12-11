@@ -1,4 +1,9 @@
-import { ArticleLink, ArticleSection, ARTICLE_BODY_CLASS } from '@/lib/library/article-shared'
+import {
+  ARTICLE_BODY_CLASS,
+  ArticleLink,
+  ArticleSection,
+  OfficialArkadeDocumentationSection,
+} from '@/lib/library/article-shared'
 import type { LibraryArticle } from '@/lib/library/library-article'
 
 export const article: LibraryArticle = {
@@ -90,6 +95,8 @@ export const article: LibraryArticle = {
           every one of them. The Bark receive count uses this same rule for the address on screen.
         </p>
       </ArticleSection>
+
+      <OfficialArkadeDocumentationSection />
     </div>
   ),
 }

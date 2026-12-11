@@ -2,6 +2,7 @@ import {
   ARTICLE_BODY_CLASS,
   ArticleLink,
   ArticleSection,
+  OfficialArkadeDocumentationSection,
 } from '@/lib/library/article-shared'
 import type { LibraryArticle } from '@/lib/library/library-article'
 
@@ -67,6 +68,8 @@ export const article: LibraryArticle = {
           <ArticleLink slug="boarding-to-arkade">Boarding Bitcoin into Arkade</ArticleLink>.
         </p>
       </ArticleSection>
+
+      <OfficialArkadeDocumentationSection />
     </div>
   ),
 }

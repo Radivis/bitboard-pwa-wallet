@@ -2,6 +2,7 @@ import {
   ARTICLE_BODY_CLASS,
   ArticleLink,
   ArticleSection,
+  OfficialArkadeDocumentationSection,
 } from '@/lib/library/article-shared'
 import type { LibraryArticle } from '@/lib/library/library-article'
 import { ARKADE_LIBRARY_SLUGS } from '@/lib/arkade/arkade-infomode'
@@ -93,6 +94,8 @@ export const article: LibraryArticle = {
           .
         </p>
       </ArticleSection>
+
+      <OfficialArkadeDocumentationSection />
     </div>
   ),
 }

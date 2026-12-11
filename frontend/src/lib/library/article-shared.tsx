@@ -45,3 +45,25 @@ export function ArticleLink({ slug, children }: { slug: string; children: ReactN
     </Link>
   )
 }
+
+const OFFICIAL_ARKADE_DOCUMENTATION_HREF = 'https://docs.arkadeos.com/learn'
+
+/** Outside docs for Arkade library articles. One shared section so the URL stays in one place. */
+export function OfficialArkadeDocumentationSection() {
+  return (
+    <ArticleSection title="Deep Dive Resources">
+      <ul className="list-disc space-y-1 pl-5">
+        <li>
+          <a
+            href={OFFICIAL_ARKADE_DOCUMENTATION_HREF}
+            className={linkClass}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Official Arkade documentation
+          </a>
+        </li>
+      </ul>
+    </ArticleSection>
+  )
+}
