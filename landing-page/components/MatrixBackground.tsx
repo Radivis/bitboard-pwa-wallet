@@ -127,9 +127,12 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({
   }, [reducedMotion]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 -z-50 opacity-100 bg-black pointer-events-none"
-    />
+    <>
+      <div className="fixed inset-0 -z-50 bg-black pointer-events-none" aria-hidden />
+      <canvas
+        ref={canvasRef}
+        className="fixed inset-0 -z-40 opacity-50 pointer-events-none"
+      />
+    </>
   );
 };
