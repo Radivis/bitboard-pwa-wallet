@@ -1,10 +1,13 @@
 import {
   BookOpen,
   FlaskConical,
+  Signpost,
   Lightbulb,
   Zap,
   Smartphone,
   Key,
+  Sailboat,
+  Helicopter,
   Code,
   Shield,
   Gauge,
@@ -28,6 +31,11 @@ export function FeaturesSection() {
             icon: FlaskConical,
           },
           {
+            title: 'Guides',
+            desc: 'Practical step by step guides for getting started in the Bitcoin space.',
+            icon: Signpost,
+          },
+          {
             title: 'Infomode',
             desc: 'Get quick help on parts of the app by simply tapping them, yielding direct explanation in a popup.',
             icon: Lightbulb,
@@ -46,6 +54,16 @@ export function FeaturesSection() {
             title: 'Self-Custodial',
             desc: 'Your keys, your coins. Your private data or seed phrases only live in your browser / app.',
             icon: Key,
+          },
+          {
+            title: 'Ark',
+            desc: 'Bleeding edge layer 2 protocols like Arkade and Bark allow for free transfers in their ecosystems, while emergency exits allow reclaiming coins, even if their servers go down!',
+            icon: Sailboat,
+          },
+          {
+            title: 'Visual Emergency Exits',
+            desc: "See what's really going on when moving coins from Arkade or Bark to the blockchain during emergency exits on the unique visual control center.",
+            icon: Helicopter,
           },
           {
             title: 'Open Source',

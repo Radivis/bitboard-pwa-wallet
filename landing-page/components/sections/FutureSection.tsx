@@ -1,4 +1,4 @@
-import { HardDrive, Activity, Sailboat, Smartphone, Languages, ShieldCheck } from 'lucide-react';
+import { HardDrive, Activity, Smartphone, Languages, ShieldCheck } from 'lucide-react';
 import { Section } from '@/components/Section';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -16,11 +16,6 @@ export function FutureSection() {
             title: 'Integrated Lightning',
             desc: 'Run your own Lightning node in Bitcoin Codex rather than connecting to one via NWC. No more dependency on external Lightning wallets.',
             icon: Activity,
-          },
-          {
-            title: 'Layer 2 Upgrade',
-            desc: 'Use the brand new Ark protocol as alternative to Lightning. Avoid the complexities of Lightning and move coins cheaply with ease.',
-            icon: Sailboat,
           },
           {
             title: 'In Mobile App Stores',
