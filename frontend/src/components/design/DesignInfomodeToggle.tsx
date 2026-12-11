@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { DesignInfoToggle } from '@/components/design/DesignInfoToggle'
+import { consumeInfomodeToggleToastSlot } from '@/lib/infomode/infomode-toggle-toast'
 import { useInfomodeStore } from '@/stores/infomodeStore'
 
 const INFO_MODE_TOGGLE_TOAST_DURATION_MS = 6_000
@@ -26,6 +27,7 @@ export function DesignInfomodeToggle({ className }: DesignInfomodeToggleProps) {
       onClick={() => {
         const willBeActive = !isActive
         toggleInfomode()
+        if (!consumeInfomodeToggleToastSlot()) return
         if (willBeActive) {
           toast.info('Infomode on', {
             description:

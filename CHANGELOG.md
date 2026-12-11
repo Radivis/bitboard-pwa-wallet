@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bitcoin amounts are displayed as sats by default and denoted by a new "sat" icon from the Bitcoin Wallet UI Kit & Design System (see https://www.bitcoinuikit.com/)
 - The pagination component is now usually positioned above the component it navigates through
 - After wallet locking the user is redirected to the new start page, not the Library index page
+- Toasts raised by tapping the infomode toggle only appear twice per browser session
 
 ### Fixed
 - Flickering of on-chain boarding status on Arkade Board page is now gone

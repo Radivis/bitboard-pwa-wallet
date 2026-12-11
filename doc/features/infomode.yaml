@@ -18,6 +18,7 @@ feature:
       - Component: a dedicated React component colocated under an `info/` directory next to the component that wraps the UI
     - Opt-in is implemented with `InfomodeWrapper` which registers metadata in app-level context and renders a `data-infomode-id` wrapper for CSS and hit testing
     - Infomode on/off state is session-only (not persisted across reloads)
+    - Turning infomode on or off shows an explanation toast at most twice per browser tab (sessionStorage). Later toggles in that tab change the mode without a toast. A new tab starts the count over.
   implementation:
     - store: frontend/src/stores/infomodeStore.ts
     - components: frontend/src/components/infomode/
