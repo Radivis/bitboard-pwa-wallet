@@ -29,10 +29,10 @@ export function SiteFooter({ githubUrl, changelogUrl, websiteUrl, blogUrl }: Sit
       <div className="max-w-6xl mx-auto flex flex-col gap-6">
         <div className="flex flex-col md:flex-row justify-between items-center gap-8">
           <div className="text-center md:text-left">
-            <div className="text-2xl font-bold mb-2">
-          <span className="text-bitcoin">BIT</span><span className="text-matrix">BOARD WALLET</span>
+            <div className="text-2xl font-bold mb-2 text-bitcoin">
+              Bitcoin Codex
             </div>
-            <p className="text-gray-500 text-sm">from zero to clarity</p>
+            <p className="text-gray-500 text-sm">The interactive Bitcoin learning app</p>
           </div>
 
           <div className="flex gap-6">

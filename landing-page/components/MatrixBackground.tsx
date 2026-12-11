@@ -60,7 +60,7 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotio
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
       ctx.fillRect(0, 0, width, height);
 
-      ctx.fillStyle = '#00FF41';
+      ctx.fillStyle = '#F7931A';
       ctx.shadowBlur = 0;
       ctx.font = `bold ${fontSize}px monospace`;
 

@@ -65,7 +65,7 @@ export function FeaturesSection() {
         ].map((feature, i) => (
           <Card
             key={i}
-            className="bg-white/5 border-white/10 hover:border-matrix/50 transition-colors rounded-none group"
+            className="bg-white/5 border-white/10 hover:border-matrix/50 transition-colors group"
           >
             <CardContent className="p-6">
               <div className="flex items-center gap-4 mb-4">

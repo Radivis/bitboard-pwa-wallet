@@ -40,17 +40,17 @@ export function FutureSection() {
         ].map((item, i) => (
           <Card
             key={i}
-            className="bg-orange-500/5 border-orange-500/10 hover:border-orange-500/50 transition-colors rounded-none group"
+            className="bg-bitcoin/5 border-bitcoin/10 hover:border-bitcoin/50 transition-colors group"
           >
             <CardContent className="p-6">
               <div className="flex items-center gap-4 mb-4">
                 <item.icon
-                  className="text-orange-500 group-hover:scale-110 transition-transform shrink-0"
+                  className="text-bitcoin group-hover:scale-110 transition-transform shrink-0"
                   size={24}
                 />
-                <h3 className="text-lg font-bold uppercase tracking-tight text-orange-200/70">{item.title}</h3>
+                <h3 className="text-lg font-bold uppercase tracking-tight text-bitcoin/70">{item.title}</h3>
               </div>
-              <p className="text-sm text-orange-100/60 leading-relaxed">{item.desc}</p>
+              <p className="text-sm text-bitcoin/60 leading-relaxed">{item.desc}</p>
             </CardContent>
           </Card>
         ))}

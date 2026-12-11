@@ -8,7 +8,7 @@ const SECTION_ACCENT_CLASSES: Record<
   { text: string; line: string }
 > = {
   matrix: { text: 'text-matrix', line: 'bg-matrix/30' },
-  orange: { text: 'text-orange-500', line: 'bg-orange-500/30' },
+  orange: { text: 'text-bitcoin', line: 'bg-bitcoin/30' },
 };
 
 const DEFAULT_SECTION_PLATE_CLASS =

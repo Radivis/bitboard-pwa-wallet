@@ -21,7 +21,7 @@ function InstructionBlock({
 }) {
   return (
     <section
-      className={`rounded-none border p-6 text-left ${
+      className={`rounded-[32px] border p-6 text-left ${
         emphasized ? 'border-matrix bg-matrix/10' : 'border-matrix/40 bg-matrix/5'
       }`}
     >
@@ -166,9 +166,8 @@ export function PwaInstallPage() {
           Back to home
         </a>
 
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tighter mb-2">
-          <span className="text-bitcoin">Install Bit</span>
-          <span className="text-matrix">board Wallet</span>
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tighter mb-2 text-bitcoin">
+          Install Bitcoin Codex
         </h1>
         <p className="text-matrix/90 font-mono text-sm mb-8 max-w-xl">
           Install the app for a home screen icon and a focused window. Detection below matches your current device when
@@ -207,7 +206,7 @@ export function PwaInstallPage() {
             <a href={appUrl} rel="noopener noreferrer">
               <Button
                 size="lg"
-                className="bg-matrix text-black hover:bg-matrix/80 font-bold rounded-none px-8 h-14 text-lg w-full sm:w-auto"
+                className="bg-matrix text-black hover:bg-matrix/80 font-bold px-8 h-14 text-lg w-full sm:w-auto"
               >
                 Open app in browser <ExternalLink className="ml-2 inline" size={18} />
               </Button>

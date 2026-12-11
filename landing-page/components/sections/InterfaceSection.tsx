@@ -27,7 +27,7 @@ export function InterfaceSection({
                 prefersReducedMotion ? undefined : { scale: 1.05, rotate: n % 2 === 0 ? 1 : -1 }
               }
               onClick={() => onSelectedImageChange(`/screen${n}.png`)}
-              className="aspect-[9/16] bg-gray-900 border border-white/10 overflow-hidden relative group cursor-pointer text-left p-0 rounded-none"
+              className="aspect-[9/16] bg-gray-900 border border-white/10 overflow-hidden relative group cursor-pointer text-left p-0 rounded-[32px]"
               aria-label={`Open screenshot ${n} full screen`}
             >
               <img
@@ -37,7 +37,7 @@ export function InterfaceSection({
                 referrerPolicy="no-referrer"
               />
               <div className="absolute inset-0 bg-matrix/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                <Badge className="bg-matrix text-black rounded-none font-retro">VIEW_FULLSCREEN</Badge>
+                <Badge className="bg-matrix text-black font-retro">VIEW_FULLSCREEN</Badge>
               </div>
             </motion.button>
           ))}
@@ -54,12 +54,12 @@ export function InterfaceSection({
             <img
               src={selectedImage || undefined}
               alt="Full Preview"
-              className="max-w-[95vw] max-h-[95vh] object-contain border border-matrix/50 shadow-[0_0_50px_rgba(0,255,65,0.4)]"
+              className="max-w-[95vw] max-h-[95vh] object-contain border border-matrix/50 shadow-[0_0_50px_rgba(247,147,26,0.4)]"
             />
             <button
               type="button"
               onClick={() => onSelectedImageChange(null)}
-              className="absolute top-4 right-4 bg-matrix text-black p-2 rounded-none hover:bg-matrix/80 transition-colors z-50"
+              className="absolute top-4 right-4 bg-matrix text-black p-2 rounded-[20px] hover:bg-matrix/80 transition-colors z-50"
               aria-label="Close screenshot preview"
             >
               <X size={24} />
