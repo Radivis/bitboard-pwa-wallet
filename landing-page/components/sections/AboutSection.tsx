@@ -1,20 +1,14 @@
 import { FlaskConical, Smartphone, BookOpen } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Section } from '@/components/Section';
 
 const ABOUT_VISION_IMAGE_SRC = '/BitcoinMatrix.jpg';
 
-interface AboutSectionProps {
-  matrixPaused: boolean;
-  onMatrixPauseToggle: () => void;
-}
-
-export function AboutSection({ matrixPaused, onMatrixPauseToggle }: AboutSectionProps) {
+export function AboutSection() {
   return (
     <Section id="about" title="The Vision">
       <div className="grid md:grid-cols-2 gap-12 items-center">
         <div>
-          <p className="text-2xl text-gray-300 leading-relaxed mb-6">
+          <p className="text-2xl text-gray-300 leading-[1.3] mb-6">
             Bitcoin Codex is <span className="text-matrix italic">the interactive Bitcoin learning app</span>. Start
             instantly in your browser, then seamlessly install it as a native mobile app. Your journey to self-custody
             and Bitcoin mastery starts here!
@@ -30,19 +24,6 @@ export function AboutSection({ matrixPaused, onMatrixPauseToggle }: AboutSection
                 <span>{item.text}</span>
               </div>
             ))}
-          </div>
-          <div className="mt-8">
-            <Button
-              type="button"
-              id="vision-matrix-pause-toggle"
-              variant="outline"
-              aria-pressed={matrixPaused}
-              aria-label={matrixPaused ? 'Resume the Matrix background animation' : 'Pause the Matrix background animation'}
-              className="h-auto py-2 text-2xl border-matrix/60 bg-black/40 text-matrix hover:bg-matrix/10 hover:text-matrix"
-              onClick={onMatrixPauseToggle}
-            >
-              {matrixPaused ? 'Resume the Matrix' : 'Pause the Matrix'}
-            </Button>
           </div>
         </div>
         <div className="relative aspect-square bg-matrix/5 border border-matrix/20 overflow-hidden rounded-[32px]">

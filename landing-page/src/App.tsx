@@ -16,7 +16,6 @@ import { landingPageLink } from './landing-page-links';
 
 export default function App() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [matrixPaused, setMatrixPaused] = useState(false);
   const [dropSpeedPercent, setDropSpeedPercent] = useState(100);
   const prefersReducedMotion = useReducedMotion();
   const appUrl = landingPageLink('app');
@@ -28,7 +27,6 @@ export default function App() {
     <div className="min-h-screen text-white font-sans selection:bg-matrix selection:text-black relative overflow-x-hidden">
       <MatrixBackground
         reducedMotion={prefersReducedMotion ?? false}
-        paused={matrixPaused}
         speedPercent={dropSpeedPercent}
       />
 
@@ -40,10 +38,7 @@ export default function App() {
 
         <HeroSection appUrl={appUrl} prefersReducedMotion={prefersReducedMotion} />
 
-        <AboutSection
-          matrixPaused={matrixPaused}
-          onMatrixPauseToggle={() => setMatrixPaused((p) => !p)}
-        />
+        <AboutSection />
 
         <GetStartedSection appUrl={appUrl} />
 
