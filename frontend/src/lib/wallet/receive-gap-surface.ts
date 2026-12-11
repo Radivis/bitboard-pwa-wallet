@@ -45,7 +45,7 @@ export function receiveButtonEmphasis(receiveCount: number): {
 }
 
 export function unusedGapLabel(gap: number): string {
-  return `Unused gap: ${gap}. A normal wallet looks ahead ${RECEIVE_GAP_HARD_MIN} addresses.`
+  return `Unused gap: ${gap}`
 }
 
 export function softGapConfirmBody(gap: number): string {
