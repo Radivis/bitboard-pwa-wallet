@@ -71,7 +71,8 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
           <a href={PWA_INSTALL_PAGE_PATH}>
             <Button
               size="lg"
-              className="bg-matrix text-black hover:bg-matrix/80 font-bold px-8 h-14 text-2xl group border border-matrix/80"
+              variant="outline"
+              className="border-matrix bg-transparent text-matrix hover:bg-matrix/10 hover:text-matrix font-bold px-8 h-14 text-2xl group"
             >
               INSTALL APP{' '}
               <Smartphone className="ml-2 inline group-hover:scale-110 transition-transform" size={22} />

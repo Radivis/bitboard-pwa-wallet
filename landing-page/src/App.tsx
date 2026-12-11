@@ -32,7 +32,7 @@ export default function App() {
 
       <div className="relative z-10">
         <RetroMarquee
-          text="BITCOIN CODEX • THE INTERACTIVE BITCOIN LEARNING APP • BITCOIN • LIGHTNING • EDUCATIONAL • WEB + MOBILE INSTALLABLE • SELF-CUSTODIAL • OPEN SOURCE • BLOCKCHAIN SIMULATOR"
+          text="BITCOIN CODEX • THE INTERACTIVE BITCOIN LEARNING APP • BITCOIN • ARKADE • BARK • LIGHTNING • EDUCATIONAL • CONTEXTUAL INFORMATION • GUIDES • WEB + MOBILE INSTALLABLE • SELF-CUSTODIAL • OPEN SOURCE • BLOCKCHAIN SIMULATOR"
           reducedMotion={prefersReducedMotion ?? false}
         />
 
@@ -63,7 +63,7 @@ export default function App() {
       </div>
 
       {prefersReducedMotion ? null : (
-        <div className="fixed bottom-6 right-6 z-40 w-48 rounded-[20px] border border-matrix/60 bg-black/70 px-4 py-3 text-matrix backdrop-blur-sm">
+        <div className="fixed bottom-6 right-6 z-40 w-48 rounded-[20px] border-matrix/40 bg-matrix/5 ring-1 ring-foreground/10 px-4 py-3 text-matrix">
           <label
             htmlFor="matrix-drop-speed"
             className="block text-base font-mono tracking-widest"
