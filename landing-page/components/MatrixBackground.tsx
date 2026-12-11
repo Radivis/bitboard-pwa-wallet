@@ -1,15 +1,28 @@
 import React, { useEffect, useRef } from 'react';
 
+/** Official Bitcoin orange. Every glyph is drawn in this color; the black veil only fades the trail. */
+const MATRIX_BASE_COLOR = '#F7931A';
+/** Character rows advanced each frame. Half of the previous 0.5 step. */
+const MATRIX_FALL_ROWS_PER_FRAME = 0.25;
+
 interface MatrixBackgroundProps {
   reducedMotion: boolean;
   /** When true, animation stops and the last frame stays visible (saves CPU/GPU). */
   paused?: boolean;
+  /** 100 is the current fall speed. 0 holds the frame. 200 is twice as fast. */
+  speedPercent?: number;
 }
 
-export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotion, paused = false }) => {
+export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({
+  reducedMotion,
+  paused = false,
+  speedPercent = 100,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
+  const speedPercentRef = useRef(speedPercent);
+  speedPercentRef.current = speedPercent;
 
   const resumeRef = useRef<(() => void) | null>(null);
 
@@ -56,11 +69,15 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotio
     }
 
     const draw = () => {
+      if (speedPercentRef.current <= 0) {
+        return;
+      }
+
       frameCount++;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
       ctx.fillRect(0, 0, width, height);
 
-      ctx.fillStyle = '#F7931A';
+      ctx.fillStyle = MATRIX_BASE_COLOR;
       ctx.shadowBlur = 0;
       ctx.font = `bold ${fontSize}px monospace`;
 
@@ -81,7 +98,7 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotio
           drops[i] = 0;
         }
 
-        drops[i] += 0.5;
+        drops[i] += MATRIX_FALL_ROWS_PER_FRAME * (speedPercentRef.current / 100);
       }
     };
 
