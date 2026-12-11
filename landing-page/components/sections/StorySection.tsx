@@ -11,7 +11,7 @@ export function StorySection() {
             <Code className="text-matrix" />
             REVEALING THE MATRIX
           </h3>
-          <div className="space-y-4 text-gray-300 leading-relaxed font-mono text-sm">
+          <div className="space-y-4 text-gray-300 leading-relaxed font-mono text-base">
             <p>&gt; After visiting BTC Prague in 2025 I was convinced by the immense potential of Lightning.</p>
             <p>
               &gt; A deep dive into the foundations of Bitcoin and Lightning revealed to me that most of the potential of

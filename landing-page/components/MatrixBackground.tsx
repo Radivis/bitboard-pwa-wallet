@@ -55,7 +55,7 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({
     }
 
     const hexChars = '0123456789ABCDEF';
-    const fontSize = 18;
+    const fontSize = 24;
     const columns = Math.floor(width / fontSize);
     const drops: number[] = [];
     const chars: string[] = [];

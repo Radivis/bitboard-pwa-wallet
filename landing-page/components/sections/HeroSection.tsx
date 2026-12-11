@@ -38,10 +38,10 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
         <h1 className="text-6xl md:text-9xl font-bold tracking-tighter mb-4 relative text-bitcoin">
           Bitcoin Codex
         </h1>
-        <p className="text-xl md:text-3xl text-matrix mb-8">
+        <p className="text-2xl md:text-3xl text-matrix mb-8">
           The interactive Bitcoin learning app
         </p>
-        <p className="text-xl md:text-2xl text-gray-400 max-w-2xl mx-auto mb-8 font-light">
+        <p className="text-2xl text-gray-400 max-w-2xl mx-auto mb-8 font-light">
           The ultimate onboarding gateway to{' '}
           <span className="text-white font-medium">Bitcoin & Lightning</span>. Learn, experiment, and transact with
           increased sovereignty.
@@ -52,7 +52,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
             <a href={appUrl} rel="noopener noreferrer">
               <Button
                 size="lg"
-                className="bg-matrix text-black hover:bg-matrix/80 font-bold px-8 h-14 text-lg group"
+                className="bg-matrix text-black hover:bg-matrix/80 font-bold px-8 h-14 text-2xl group"
               >
                 OPEN APP{' '}
                 <ChevronRight className="ml-2 inline group-hover:translate-x-1 transition-transform" size={22} />
@@ -63,7 +63,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
               size="lg"
               disabled
               title="App not published yet"
-              className="bg-matrix/50 text-black/80 font-bold px-8 h-14 text-lg cursor-not-allowed"
+              className="bg-matrix/50 text-black/80 font-bold px-8 h-14 text-2xl cursor-not-allowed"
             >
               OPEN APP <ChevronRight className="ml-2 inline opacity-50" size={22} />
             </Button>
@@ -71,7 +71,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
           <a href={PWA_INSTALL_PAGE_PATH}>
             <Button
               size="lg"
-              className="bg-matrix text-black hover:bg-matrix/80 font-bold px-8 h-14 text-lg group border border-matrix/80"
+              className="bg-matrix text-black hover:bg-matrix/80 font-bold px-8 h-14 text-2xl group border border-matrix/80"
             >
               INSTALL APP{' '}
               <Smartphone className="ml-2 inline group-hover:scale-110 transition-transform" size={22} />
@@ -80,7 +80,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
         </div>
       </motion.div>
 
-      <div className="absolute bottom-10 left-10 hidden md:block text-left font-mono text-[10px] text-matrix/40 leading-tight">
+      <div className="absolute bottom-10 left-10 hidden md:block text-left font-mono text-xs text-matrix/40 leading-tight">
         [STATUS: ENCRYPTED]
         <br />
         [PROTOCOL: NOSTR WALLET CONNECT]
@@ -96,7 +96,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
         className="absolute bottom-10 left-1/2 -translate-x-1/2 text-matrix/50"
       >
         <div className="w-px h-12 bg-gradient-to-b from-matrix to-transparent mx-auto" />
-        <span className="text-[10px] uppercase tracking-[0.3em] mt-2 block">Scroll</span>
+        <span className="text-xs uppercase tracking-[0.3em] mt-2 block">Scroll</span>
       </motion.div>
     </header>
   );

@@ -14,7 +14,7 @@ export function AboutSection({ matrixPaused, onMatrixPauseToggle }: AboutSection
     <Section id="about" title="The Vision">
       <div className="grid md:grid-cols-2 gap-12 items-center">
         <div>
-          <p className="text-lg text-gray-300 leading-relaxed mb-6">
+          <p className="text-2xl text-gray-300 leading-relaxed mb-6">
             Bitcoin Codex is <span className="text-matrix italic">the interactive Bitcoin learning app</span>. Start
             instantly in your browser, then seamlessly install it as a native mobile app. Your journey to self-custody
             and Bitcoin mastery starts here!
@@ -25,7 +25,7 @@ export function AboutSection({ matrixPaused, onMatrixPauseToggle }: AboutSection
               { icon: FlaskConical, text: 'The Lab: A cryptographically correct blockchain sandbox.' },
               { icon: BookOpen, text: 'The Library: In-depth Bitcoin & Lightning learning.' },
             ].map((item, i) => (
-              <div key={i} className="flex items-center gap-3 text-sm text-gray-400">
+              <div key={i} className="flex items-center gap-3 text-base text-gray-400">
                 <item.icon size={18} className="text-matrix" />
                 <span>{item.text}</span>
               </div>
@@ -38,7 +38,7 @@ export function AboutSection({ matrixPaused, onMatrixPauseToggle }: AboutSection
               variant="outline"
               aria-pressed={matrixPaused}
               aria-label={matrixPaused ? 'Resume the Matrix background animation' : 'Pause the Matrix background animation'}
-              className="border-matrix/60 bg-black/40 text-matrix hover:bg-matrix/10 hover:text-matrix"
+              className="h-auto py-2 text-2xl border-matrix/60 bg-black/40 text-matrix hover:bg-matrix/10 hover:text-matrix"
               onClick={onMatrixPauseToggle}
             >
               {matrixPaused ? 'Resume the Matrix' : 'Pause the Matrix'}

@@ -48,9 +48,9 @@ export function FutureSection() {
                   className="text-bitcoin group-hover:scale-110 transition-transform shrink-0"
                   size={24}
                 />
-                <h3 className="text-lg font-bold uppercase tracking-tight text-bitcoin/70">{item.title}</h3>
+                <h3 className="text-2xl font-bold uppercase tracking-tight text-bitcoin/70">{item.title}</h3>
               </div>
-              <p className="text-sm text-bitcoin/60 leading-relaxed">{item.desc}</p>
+              <p className="text-base text-bitcoin/60 leading-relaxed">{item.desc}</p>
             </CardContent>
           </Card>
         ))}

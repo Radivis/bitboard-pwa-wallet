@@ -25,7 +25,7 @@ function joinAppUrl(appUrl: string, path: string): string {
 
 function NavChip({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex rounded-[20px] border border-matrix/50 px-2 py-0.5 text-[10px] font-mono uppercase tracking-tight text-matrix">
+    <span className="inline-flex rounded-[20px] border border-matrix/50 px-2 py-0.5 text-xs font-mono uppercase tracking-tight text-matrix">
       {children}
     </span>
   );
@@ -224,10 +224,10 @@ function GetStartedCard({
           className="text-matrix group-hover:scale-110 transition-transform shrink-0"
           size={24}
         />
-        <h3 className="text-lg font-bold uppercase tracking-tight text-matrix">{step.title}</h3>
+        <h3 className="text-2xl font-bold uppercase tracking-tight text-matrix">{step.title}</h3>
       </div>
       <div className="mb-3">{renderNavHints(step, appUrl)}</div>
-      <p className="text-sm text-matrix/80 leading-relaxed font-mono">{step.desc}</p>
+      <p className="text-base text-matrix/80 leading-relaxed font-mono">{step.desc}</p>
     </>
   );
 

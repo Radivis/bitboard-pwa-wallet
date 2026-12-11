@@ -73,9 +73,9 @@ export function FeaturesSection() {
                   className="text-matrix group-hover:scale-110 transition-transform shrink-0"
                   size={24}
                 />
-                <h3 className="text-lg font-bold uppercase tracking-tight text-gray-500">{feature.title}</h3>
+                <h3 className="text-2xl font-bold uppercase tracking-tight text-gray-500">{feature.title}</h3>
               </div>
-              <p className="text-sm text-gray-400 leading-relaxed">{feature.desc}</p>
+              <p className="text-base text-gray-400 leading-relaxed">{feature.desc}</p>
             </CardContent>
           </Card>
         ))}

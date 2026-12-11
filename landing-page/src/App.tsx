@@ -71,7 +71,7 @@ export default function App() {
         <div className="fixed bottom-6 right-6 z-40 w-48 rounded-[20px] border border-matrix/60 bg-black/70 px-4 py-3 text-matrix backdrop-blur-sm">
           <label
             htmlFor="matrix-drop-speed"
-            className="block text-xs font-mono tracking-widest"
+            className="block text-base font-mono tracking-widest"
           >
             drop speed
           </label>
@@ -85,7 +85,7 @@ export default function App() {
             onChange={(event) => setDropSpeedPercent(Number(event.target.value))}
             className="mt-2 w-full accent-matrix"
           />
-          <p className="mt-1 text-center font-mono text-sm">{dropSpeedPercent}%</p>
+          <p className="mt-1 text-center font-mono text-base">{dropSpeedPercent}%</p>
         </div>
       )}
     </div>
