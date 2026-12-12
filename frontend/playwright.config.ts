@@ -49,7 +49,11 @@ for (const envPath of [
 }
 
 function buildE2eDevServerCommand(): string {
-  const envFlags: string[] = [`E2E_DEV_SERVER_PORT=${E2E_DEV_SERVER_PORT}`]
+  const envFlags: string[] = [
+    `E2E_DEV_SERVER_PORT=${E2E_DEV_SERVER_PORT}`,
+    // The devtools panel sits on the bottom bar and steals pointer events.
+    'VITE_HIDE_ROUTER_DEVTOOLS=1',
+  ]
   if (process.env.VITE_E2E_NWC_MOCK === 'true') {
     envFlags.push('VITE_E2E_NWC_MOCK=true')
   }
@@ -73,7 +77,13 @@ const usesE2eEnvSpecificDevServer =
   process.env.VITE_E2E_ARKADE_REGTEST === 'true' ||
   process.env.VITE_E2E_BARK_REGTEST === 'true'
 
-/** Vite middleware mocks must not reuse a plain dev server. Regtest can reuse :3100 if already up. */
+/**
+ * Vite middleware mocks must not reuse a plain dev server.
+ * Regtest may reuse :3100 only when that process was started with the same
+ * Vite flags. Global setup reads the response headers and stops the run when
+ * a plain server was reused, because `import.meta.env` is fixed at startup
+ * and the page then never installs `window.__e2eGetOperatorTrustStatus`.
+ */
 const requiresFreshE2eDevServer =
   process.env.VITE_E2E_NWC_MOCK === 'true' ||
   process.env.VITE_E2E_ARKADE_MOCK === 'true'
@@ -90,8 +100,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCi,
   retries: isCi ? 2 : 1,
-  /** GitHub-hosted runners are small; too many Chromium + WASM lab workers can OOM or hit 90s timeouts. */
-  workers: isCi ? 2 : undefined,
+  /**
+   * Two workers locally and in CI. More Chromium + WASM wallets full-scan public
+   * Esplora at once, which stalls network switches and lock.
+   */
+  workers: 2,
   reporter: isCi
     ? [
         ['github'],

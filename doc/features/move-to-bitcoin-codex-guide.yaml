@@ -1,0 +1,59 @@
+feature:
+  name: Move to bitcoin-codex.com
+  description: "Step-by-step guide for copying the local wallet from the current site to app.bitcoin-codex.com. The Guides button is hidden on that app host. The pages stay reachable by URL."
+  user_stories:
+    - As a user on the old site, I want a guide that walks me through exporting my wallet and importing it on app.bitcoin-codex.com
+    - As a user already on app.bitcoin-codex.com, I do not want that guide advertised on the Guides page
+    - As a user in near-zero mode, I want the export step to tell me to set an app password before exporting
+  requirements:
+    - Guides index shows a "Move to bitcoin-codex.com" button with the house-arrow-right icon, linking to /guides/move-to-bitcoin-codex-com, when the hostname is not app.bitcoin-codex.com
+    - That button is not rendered when the hostname is app.bitcoin-codex.com
+    - bitcoin-codex.com still shows the button, because that host is the landing page
+    - /guides/move-to-bitcoin-codex-com and /guides/move-to-bitcoin-codex-com/1 render step 1 on every host, including app.bitcoin-codex.com
+    - An unknown step param redirects to step 1
+    - The guide has four steps and no comic images
+    - Step 1 explains that browser data is tied to the domain, and that a seed-phrase restore drops app settings and Bitcoin data that a unilateral emergency exit needs
+    - Step 2, when near-zero mode is active, starts with a paragraph that links to Settings → Security and tells the reader to choose Set a real password
+    - That near-zero paragraph is absent when near-zero mode is inactive, and absent on the other steps
+    - Step 2 links Settings → Security to the data backups section
+    - Steps 3 and 4 link to https://app.bitcoin-codex.com and do not link to https://bitcoin-codex.com
+  pages:
+    - path: /guides
+      description: Guides index
+      visible_elements:
+        - Button "Move to bitcoin-codex.com" except when the page hostname is app.bitcoin-codex.com
+        - Button "How to get Bitcoin"
+        - Button "Introduction"
+      click_event:
+        - "Move to bitcoin-codex.com": open /guides/move-to-bitcoin-codex-com, which continues at step 1
+    - path: /guides/move-to-bitcoin-codex-com/1
+      description: Why this move is necessary
+      visible_elements:
+        - Heading "Move to bitcoin-codex.com"
+        - Step indicator "Step 1/4"
+        - Heading "Why this move is necessary"
+        - Next step and Last step
+      click_event:
+        - "Next step": open step 2
+        - "Last step": open step 4
+    - path: /guides/move-to-bitcoin-codex-com/2
+      description: Export the wallet
+      visible_elements:
+        - Step indicator "Step 2/4"
+        - Heading "Export the wallet"
+        - Near-zero paragraph when near-zero mode is active, linking to /settings/security
+        - Link "Settings → Security" to /settings/security?section=data-backups
+    - path: /guides/move-to-bitcoin-codex-com/3
+      description: Import on app.bitcoin-codex.com
+      visible_elements:
+        - Heading "Import on app.bitcoin-codex.com"
+        - Link https://app.bitcoin-codex.com opening in a new tab
+        - Step indicator "Step 3/4"
+    - path: /guides/move-to-bitcoin-codex-com/4
+      description: Use the new address
+      visible_elements:
+        - Heading "Use the new address"
+        - Link https://app.bitcoin-codex.com
+        - Step indicator "Step 4/4"
+        - First step and Previous step
+        - No Next step

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
+import { DesignButton } from '@/components/design/DesignButton'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
-import { Button } from '@/components/ui/button'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import {
@@ -25,7 +25,7 @@ import {
 } from '@/lib/lab/lab-paginated-queries'
 import type { AddressType, WalletSummary } from '@/lib/wallet/wallet-domain-types'
 import { useWalletStore } from '@/stores/walletStore'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { Wallet, FlaskConical, Copy, Skull } from 'lucide-react'
 
 function LabOwnerUtxosInner({
@@ -62,33 +62,30 @@ function LabOwnerUtxosInner({
       pageIndex={utxoPageIndex}
       onPageChange={onUtxoPageChange}
       ariaLabel={`UTXOs page for ${getOwnerDisplayNameWithAddressTypeAria(ownerKey, wallets, entities)}`}
+      controlsPlacement="top"
     >
       <div className="space-y-2">
-        <div className="flex gap-4 text-sm font-medium text-muted-foreground">
-          <span className="flex-1 min-w-0">Address</span>
+        <div className="design-type-emphasis flex gap-4 text-muted-foreground">
+          <span className="min-w-0 flex-1">Address</span>
           <span className="w-28 shrink-0 text-right">Amount</span>
-          <span className="w-10 shrink-0" />
         </div>
         {utxos.map((utxo) => (
-          <div
-            key={`${utxo.txid}:${utxo.vout}`}
-            className="flex gap-4 items-center py-2 border-b border-border last:border-0"
-          >
-            <span className="font-mono text-sm break-all flex-1 min-w-0">
-              {truncateAddress(utxo.address)}
-            </span>
-            <span className="text-right w-28 shrink-0">
+          <div key={`${utxo.txid}:${utxo.vout}`} className="flex items-center gap-4 py-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="design-type-addresses min-w-0 break-all">
+                {truncateAddress(utxo.address)}
+              </span>
+              <DesignButton
+                appearance="tertiary"
+                className="h-12 w-12 shrink-0 px-0"
+                onClick={() => onCopyAddress(utxo.address)}
+                aria-label={`Copy ${truncateAddress(utxo.address)}`}
+                icon={<Copy aria-hidden />}
+              />
+            </div>
+            <span className="w-28 shrink-0 text-right">
               <BitcoinAmountDisplay amountSats={utxo.amountSats} size="sm" />
             </span>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8 shrink-0"
-              onClick={() => onCopyAddress(utxo.address)}
-              aria-label={`Copy ${truncateAddress(utxo.address)}`}
-            >
-              <Copy className="h-4 w-4" />
-            </Button>
           </div>
         ))}
       </div>
@@ -126,76 +123,74 @@ export function LabUtxosCard({
       infoTitle="UTXOs (lab)"
       infoText="UTXO stands for unspent transaction output—each row is a discrete chunk of coins sitting on an address until you spend it. Bitcoin wallets track these pieces rather than a single “account balance.” Here they are grouped by owner so you can see which lab identity or wallet holds spendable outputs before you build a transaction.
 
-This is not the same as the Addresses card above: Addresses shows one combined balance per address. This card lists each unspent output on its own row, so one address can appear multiple times if several separate coins still sit there."
-      className="rounded-xl"
+This is not the same as the Addresses section: Addresses shows one combined balance per address. This list shows each unspent output on its own row, so one address can appear multiple times if several separate coins still sit there."
+      className="flex flex-col gap-4"
     >
-      <Card>
-        <CardHeader>
-          <CardTitle>UTXOs</CardTitle>
-          <CardDescription>
-            Each unspent coin (output) as its own row—not merged per address like the Addresses card above.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading && totalOwnerCount === 0 ? (
-            <p className="text-sm text-muted-foreground py-4">Loading UTXOs…</p>
-          ) : isError ? (
-            <p className="text-sm text-destructive py-4">Could not load UTXOs.</p>
-          ) : totalOwnerCount === 0 ? (
-            <p className="text-sm text-muted-foreground py-4">
-              No UTXOs yet. Mine blocks to create coinbase outputs.
-            </p>
-          ) : (
-            <CardPagination
-              pageSize={LAB_ADDRESS_UTXO_OWNER_PAGE_SIZE}
-              totalCount={totalOwnerCount}
-              pageIndex={ownerPageIndex}
-              onPageChange={setOwnerPageIndex}
-              ariaLabel="UTXO owner groups page"
-            >
-              <div className="space-y-5">
-                {ownerKeys.map((owner) => (
-                  <div
-                    key={owner}
-                    role="group"
-                    aria-label={`${getOwnerDisplayNameWithAddressTypeAria(owner, wallets, entities)} — UTXOs in this group`}
-                    className="rounded-lg border-[3px] border-border bg-muted/15 p-4 shadow-sm"
-                  >
-                    <h4 className="text-sm font-medium mb-3 flex flex-wrap items-center gap-2">
-                      {getOwnerIcon(owner) === 'wallet' ? (
-                        <Wallet className="h-4 w-4" />
-                      ) : (
-                        <FlaskConical className="h-4 w-4" />
-                      )}
-                      <LabOwnerDisplayWithAddressType
-                        owner={owner}
-                        wallets={wallets}
-                        entities={entities}
-                      />
-                      {isLabEntityOwnerGroupDead(owner, entities) ? (
-                        <Badge variant="secondary" className="gap-1">
-                          <Skull className="h-3 w-3" />
-                          Dead
-                        </Badge>
-                      ) : null}
-                    </h4>
-                    <LabOwnerUtxosInner
-                      ownerKey={owner}
+      <div className="flex flex-col gap-1.5">
+        <DesignCardTitle>UTXOs</DesignCardTitle>
+        <DesignCardDescription>
+          Each unspent coin (output) as its own row—not merged per address like the Addresses section.
+        </DesignCardDescription>
+      </div>
+      {isLoading && totalOwnerCount === 0 ? (
+        <DesignCardDescription className="py-4">Loading UTXOs…</DesignCardDescription>
+      ) : isError ? (
+        <p className="design-type-regular text-[var(--design-status-error-foreground)] py-4">Could not load UTXOs.</p>
+      ) : totalOwnerCount === 0 ? (
+        <DesignCardDescription className="py-4">
+          No UTXOs yet. Mine blocks to create coinbase outputs.
+        </DesignCardDescription>
+      ) : (
+        <CardPagination
+          pageSize={LAB_ADDRESS_UTXO_OWNER_PAGE_SIZE}
+          totalCount={totalOwnerCount}
+          pageIndex={ownerPageIndex}
+          onPageChange={setOwnerPageIndex}
+          ariaLabel="UTXO owner groups page"
+          controlsPlacement="top"
+        >
+          <div className="space-y-5">
+            {ownerKeys.map((owner) => (
+              <DesignCard
+                key={owner}
+                elevation={1}
+                role="group"
+                aria-label={`${getOwnerDisplayNameWithAddressTypeAria(owner, wallets, entities)} — UTXOs in this group`}
+              >
+                <DesignCardHeader>
+                  <DesignCardTitle className="flex-wrap">
+                    {getOwnerIcon(owner) === 'wallet' ? (
+                      <Wallet className="h-4 w-4" />
+                    ) : (
+                      <FlaskConical className="h-4 w-4" />
+                    )}
+                    <LabOwnerDisplayWithAddressType
+                      owner={owner}
                       wallets={wallets}
                       entities={entities}
-                      onCopyAddress={onCopyAddress}
-                      utxoPageIndex={innerUtxoPageByOwner[owner] ?? 0}
-                      onUtxoPageChange={(page) =>
-                        setInnerUtxoPageByOwner((prev) => ({ ...prev, [owner]: page }))
-                      }
                     />
-                  </div>
-                ))}
-              </div>
-            </CardPagination>
-          )}
-        </CardContent>
-      </Card>
+                    {isLabEntityOwnerGroupDead(owner, entities) ? (
+                      <DesignBadge icon={<Skull aria-hidden />}>Dead</DesignBadge>
+                    ) : null}
+                  </DesignCardTitle>
+                </DesignCardHeader>
+                <DesignCardContent>
+                  <LabOwnerUtxosInner
+                    ownerKey={owner}
+                    wallets={wallets}
+                    entities={entities}
+                    onCopyAddress={onCopyAddress}
+                    utxoPageIndex={innerUtxoPageByOwner[owner] ?? 0}
+                    onUtxoPageChange={(page) =>
+                      setInnerUtxoPageByOwner((prev) => ({ ...prev, [owner]: page }))
+                    }
+                  />
+                </DesignCardContent>
+              </DesignCard>
+            ))}
+          </div>
+        </CardPagination>
+      )}
     </InfomodeWrapper>
   )
 }

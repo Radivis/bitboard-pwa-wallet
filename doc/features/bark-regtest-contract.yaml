@@ -38,27 +38,27 @@ contracts:
 rust_invariants:
   - name: sync_fails_when_server_stopped_leaves_record_envelope_unchanged
     description: refresh_server fails while captaind is stopped, and the record envelope bytes stay the same.
-    test: bitboard-bark/tests/sync_while_server_stopped_regtest.rs
+    test: bitcoin-codex-bark/tests/sync_while_server_stopped_regtest.rs
     run: BARK_REGTEST_RUN=1 cargo test --features regtest-support --test sync_while_server_stopped_regtest -- --ignored --test-threads=1
   - name: board_submission_rejected
     description: A rejected board leaves the on-chain inputs in place and writes no settled VTXO for that attempt.
-    test: bitboard-bark/tests/board_submission_rejected_regtest.rs
+    test: bitcoin-codex-bark/tests/board_submission_rejected_regtest.rs
     run: BARK_REGTEST_RUN=1 cargo test --features regtest-support --test board_submission_rejected_regtest -- --ignored --test-threads=1
   - name: offboard_while_server_stopped
     description: Offboard fails while captaind is stopped. A later open of the same dump still has the pre-exit spendable VTXOs.
-    test: bitboard-bark/tests/offboard_while_server_stopped_regtest.rs
+    test: bitcoin-codex-bark/tests/offboard_while_server_stopped_regtest.rs
     run: BARK_REGTEST_BOARDED_FIXTURE=frontend/test-results/bark-boarded-fixture.json BARK_REGTEST_RUN=1 cargo test --features regtest-support --test offboard_while_server_stopped_regtest -- --ignored --test-threads=1
   - name: exit_input_already_spent
     description: A VTXO the server names as already spent is recorded spent once, and the offboard checkpoint is dropped.
-    test: bitboard-bark/tests/exit_input_already_spent_regtest.rs
+    test: bitcoin-codex-bark/tests/exit_input_already_spent_regtest.rs
     run: BARK_REGTEST_BOARDED_FIXTURE=frontend/test-results/bark-boarded-fixture.json BARK_REGTEST_RUN=1 cargo test --features regtest-support --test exit_input_already_spent_regtest -- --ignored --test-threads=1
   - name: emergency_exit_claim_before_observation
     description: Re-opening the dump after a claim broadcast does not drain those VTXOs again.
-    test: bitboard-bark/tests/emergency_exit_claim_before_observation_regtest.rs
+    test: bitcoin-codex-bark/tests/emergency_exit_claim_before_observation_regtest.rs
     run: BARK_REGTEST_BOARDED_FIXTURE=frontend/test-results/bark-boarded-fixture.json BARK_REGTEST_RUN=1 cargo test --features regtest-support --test emergency_exit_claim_before_observation_regtest -- --ignored --test-threads=1
   - name: seed_recovery_past_gap_regtest
     description: An empty-envelope open with vtxo_key_gap_limit 1 still spends a VTXO boarded at key index 3. Indices 0–2 stay unused, so the mailbox scan cannot reach that key. The server xpub lookup returns it first.
-    test: bitboard-bark/tests/seed_recovery_past_gap_regtest.rs
+    test: bitcoin-codex-bark/tests/seed_recovery_past_gap_regtest.rs
     run: BARK_REGTEST_RUN=1 cargo test --features regtest-support --test seed_recovery_past_gap_regtest -- --ignored --test-threads=1
 
 infrastructure:

@@ -1,9 +1,8 @@
 import { getDatabase } from '@/db/database'
-import { loadWalletSecretsPayload } from '@/db/wallet-persistence'
-import type { DescriptorWalletData } from '@/db/wallet-persistence'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import { awaitInFlightWalletSecretsWrites } from '@/db/wallet-secrets-write-tracker'
-import { withPersistedChainMismatchRetry } from '@/lib/wallet/persisted-chain-mismatch'
 import { appQueryClient } from '@/lib/shared/app-query-client'
+import { ensureSecretsChannel } from '@/workers/secrets-channel'
 import { useCryptoStore } from '@/stores/cryptoStore'
 import { useWalletStore } from '@/stores/walletStore'
 
@@ -35,44 +34,27 @@ export async function prepareMainnetBalanceProbePreflight(): Promise<void> {
   await awaitInFlightWalletSecretsWrites()
 }
 
-async function sumMainnetOnChainSatsFromDescriptorWallets(
-  mainnetDescriptors: DescriptorWalletData[],
-): Promise<number> {
-  if (mainnetDescriptors.length === 0) {
-    return 0
-  }
-
-  const { openWalletSession } = useCryptoStore.getState()
-  let balanceSum = 0
-
-  for (const descriptorWalletData of mainnetDescriptors) {
-    const { result: session, usedEmptyChainFallback } =
-      await withPersistedChainMismatchRetry(openWalletSession, {
-        externalDescriptor: descriptorWalletData.externalDescriptor,
-        internalDescriptor: descriptorWalletData.internalDescriptor,
-        network: 'bitcoin',
-        changesetJson: descriptorWalletData.changeSet,
-        useEmptyChain: false,
-      })
-    try {
-      if (usedEmptyChainFallback) {
-        throw new MainnetBalanceProbeUnverifiableError()
-      }
-      const balance = await session.getBalance()
-      balanceSum += balance.totalSats
-    } finally {
-      session.free()
-    }
-  }
-
-  return balanceSum
-}
-
 function assertActiveWalletLoadedForProbe(): void {
   const { activeWalletId } = useWalletStore.getState()
   if (activeWalletId == null) {
     throw new Error('No active wallet loaded for mainnet balance probe')
   }
+}
+
+/**
+ * The crypto worker decrypts the payload and opens the sessions.
+ * This function receives only the satoshi total, or throws when that total cannot be trusted.
+ */
+async function readMainnetOnChainSatsForWallet(walletId: number): Promise<number> {
+  const encryptedBlobs = await getWalletSecretsEncrypted(getDatabase(), walletId)
+  const { sumMainnetOnChainBalanceFromEncryptedPayload } = useCryptoStore.getState()
+  const probeResult = await sumMainnetOnChainBalanceFromEncryptedPayload({
+    encryptedPayload: encryptedBlobs.payload,
+  })
+  if (probeResult.unverifiable) {
+    throw new MainnetBalanceProbeUnverifiableError()
+  }
+  return probeResult.totalSats
 }
 
 /**
@@ -86,14 +68,8 @@ export async function sumMainnetOnChainSatsForWallet(params: {
   const { walletId } = params
   assertActiveWalletLoadedForProbe()
   await prepareMainnetBalanceProbePreflight()
-
-  const walletDb = getDatabase()
-  const payload = await loadWalletSecretsPayload(walletDb, walletId)
-  const mainnetDescriptors = payload.descriptorWallets.filter(
-    (descriptorWallet) => descriptorWallet.network === 'bitcoin',
-  )
-
-  return sumMainnetOnChainSatsFromDescriptorWallets(mainnetDescriptors)
+  await ensureSecretsChannel()
+  return readMainnetOnChainSatsForWallet(walletId)
 }
 
 export type MainnetPositiveWalletRow = {
@@ -119,23 +95,14 @@ export async function listWalletsWithPositiveMainnetOnChainBalance(params: {
   const { wallets } = params
   assertActiveWalletLoadedForProbe()
   await prepareMainnetBalanceProbePreflight()
+  await ensureSecretsChannel()
 
-  const walletDb = getDatabase()
   const positiveBalanceRows: MainnetPositiveWalletRow[] = []
   const unverifiableWalletNames: string[] = []
 
   for (const walletRow of wallets) {
     try {
-      const payload = await loadWalletSecretsPayload(
-        walletDb,
-        walletRow.walletId,
-      )
-      const mainnetDescriptors = payload.descriptorWallets.filter(
-        (descriptorWallet) => descriptorWallet.network === 'bitcoin',
-      )
-      const totalSats = await sumMainnetOnChainSatsFromDescriptorWallets(
-        mainnetDescriptors,
-      )
+      const totalSats = await readMainnetOnChainSatsForWallet(walletRow.walletId)
       if (totalSats > 0) {
         positiveBalanceRows.push({
           walletId: walletRow.walletId,

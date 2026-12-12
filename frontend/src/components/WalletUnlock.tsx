@@ -2,18 +2,19 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Lock } from 'lucide-react'
-import { toast } from 'sonner'
 import { DialogDescription } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { AppModal } from '@/components/AppModal'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignModal } from '@/components/design/DesignModal'
 import { useWalletStore } from '@/stores/walletStore'
 import { orchestrateManualUnlock } from '@/lib/wallet/lifecycle/lock-lifecycle-orchestrator'
 import { navigateAwayFromWalletUnlockPrompt } from '@/lib/shared/app-router'
 import { reportWalletSyncError } from '@/lib/wallet/wallet-sync-error-toast'
 import { toUserFriendlyWalletSecretsError } from '@/lib/wallet/wallet-secrets-error-messages'
+
+const UNLOCK_WALLET_FORM_ID = 'unlock-wallet-form'
 
 interface WalletUnlockProps {
   walletName?: string
@@ -47,7 +48,7 @@ export function WalletUnlock({
       return
     }
     if (variant === 'setup') {
-      navigate({ to: '/setup' })
+      navigate({ to: '/wallet/setup' })
       return
     }
     navigateAwayFromWalletUnlockPrompt()
@@ -73,71 +74,72 @@ export function WalletUnlock({
       onUnlockSuccess?.()
     },
     onError: (err) => {
-      const message = toUserFriendlyWalletSecretsError(err)
-      setUnlockErrorMessage(message)
-      toast.error(message)
+      setUnlockErrorMessage(toUserFriendlyWalletSecretsError(err))
     },
   })
 
   return (
-    <AppModal
+    <DesignModal
       isOpen
       isModal
       onOpenChange={() => {}}
       onCancel={handleClose}
       title={
-        <>
-          <Lock className="mt-0.5 h-5 w-5 shrink-0" />
+        <span className="inline-flex min-w-0 items-center">
+          <Lock className="mr-2 h-5 w-5 shrink-0" />
           <span className="min-w-0">
             {variant === 'setup' ? 'Unlock to continue' : 'Unlock Wallet'}
           </span>
-        </>
+        </span>
       }
-      contentClassName="sm:max-w-md"
       onInteractOutside={(e) => e.preventDefault()}
+      footer={
+        unlockMutation.isPending ? undefined : (
+          <DesignButton type="submit" form={UNLOCK_WALLET_FORM_ID} disabled={!password}>
+            Unlock
+          </DesignButton>
+        )
+      }
     >
       <>
         <DialogDescription>
           {variant === 'setup'
-            ? 'Enter your Bitboard app password to unlock an existing wallet before you add or import another.'
+            ? 'Enter your Bitcoin Codex app password to unlock an existing wallet before you add or import another.'
             : walletName
-              ? `Enter your Bitboard app password to unlock "${walletName}".`
-              : 'Enter your Bitboard app password to unlock your wallet.'}
+              ? `Enter your Bitcoin Codex app password to unlock "${walletName}".`
+              : 'Enter your Bitcoin Codex app password to unlock your wallet.'}
         </DialogDescription>
 
         <form
+          id={UNLOCK_WALLET_FORM_ID}
           onSubmit={(e) => {
             e.preventDefault()
+            if (!password || unlockMutation.isPending) return
             unlockMutation.mutate(password)
           }}
           className="space-y-4"
         >
           <div className="space-y-2">
-            <Label htmlFor="unlock-password">Bitboard app password</Label>
+            <Label htmlFor="unlock-password">Bitcoin Codex app password</Label>
             <PasswordInput
               id="unlock-password"
               passwordKind="app"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your Bitboard app password"
+              placeholder="Enter your Bitcoin Codex app password"
               disabled={unlockMutation.isPending}
               autoFocus
+              notifications={
+                unlockErrorMessage != null
+                  ? [{ type: 'error', message: unlockErrorMessage }]
+                  : undefined
+              }
             />
           </div>
 
-          {unlockErrorMessage != null && (
-            <p className="text-sm text-destructive">{unlockErrorMessage}</p>
-          )}
-
-          {unlockMutation.isPending ? (
-            <LoadingSpinner text="Unlocking wallet..." />
-          ) : (
-            <Button type="submit" className="w-full" disabled={!password}>
-              Unlock
-            </Button>
-          )}
+          {unlockMutation.isPending ? <LoadingSpinner text="Unlocking wallet..." /> : null}
         </form>
       </>
-    </AppModal>
+    </DesignModal>
   )
 }

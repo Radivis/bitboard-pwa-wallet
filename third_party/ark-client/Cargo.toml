@@ -11,7 +11,8 @@ description = "High-level client library for building Arkade wallets in Rust"
 
 [dependencies]
 ark-core = { path = "../ark-core", version = "0.12.0" }
-ark-delegator = { version = "0.12.0" }
+# 0.12.1 depends on crates.io ark-core 0.12.1, which would sit beside the vendored 0.12.0.
+ark-delegator = { version = "=0.12.0" }
 ark-fees = { path = "../ark-fees", version = "0.12.0" }
 async-stream = "0.3"
 async-trait = "0.1"
@@ -22,8 +23,6 @@ futures = "0.3.31"
 jiff = "0.2.1"
 lightning-invoice = { version = "0.33.2", features = ["serde"] }
 musig = { package = "secp256k1", version = "0.33", features = ["serde"] }
-prost = "0.13.3"
-prost-types = "0.13.3"
 rand = "0.8"
 reqwest = { version = "0.12", features = ["json"] }
 rusqlite = { version = "0.32", features = ["bundled"], optional = true }
@@ -40,17 +39,17 @@ tokio = { version = "1.41.0", features = ["sync", "rt-multi-thread"] }
 tokio = { version = "1.41.0", features = ["sync", "rt", "macros", "time"] }
 
 [target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
-ark-grpc = { version = "0.12.0", default-features = false }
+ark-grpc = { version = "=0.12.0", default-features = false }
 backon = { version = "1", features = ["tokio-sleep"] }
 tonic = "0.14"
 
 # Browser builds talk REST through the same-origin operator proxy.
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 ark-rest = { path = "../ark-rest", version = "0.12.0" }
-backon = { version = "1", features = ["gloo-timers-sleep"] }
+backon = { version = "1" }
+bitcoin-codex-wasm-sleep = { path = "../../bitcoin-codex-wasm-sleep" }
 futures-util = { version = "0.3.31", default-features = false, features = ["alloc"] }
 getrandom = { version = "0.2", features = ["wasm-bindgen", "js"] }
-gloo-timers = { version = "0.3.0", features = ["futures"] }
 js-sys = "0.3"
 jiff = { version = "0.2.1", features = ["js"] }
 wasm-bindgen-futures = { version = "0.4" }
@@ -59,8 +58,8 @@ wasm-bindgen-futures = { version = "0.4" }
 tonic-build = { version = "0.14" }
 
 [dev-dependencies]
-ark-grpc = { version = "0.12.0", default-features = false, features = ["test-utils"] }
-rustls = { version = "0.23", features = ["ring"] }
+ark-grpc = { version = "=0.12.0", default-features = false, features = ["test-utils"] }
+rustls = "0.23"
 tempfile = "3.8"
 tokio = { version = "1.41.0", features = ["macros", "net", "rt-multi-thread", "sync"] }
 tokio-stream = { version = "0.1", features = ["net"] }

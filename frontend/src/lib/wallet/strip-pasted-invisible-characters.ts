@@ -4,7 +4,7 @@ import pastedInvisibleCodePoints from './pasted-invisible-code-points.json'
  * Characters that survive `trim` but break Bitcoin address parsers:
  * zero-width and bidi format marks, a byte-order mark, a soft hyphen, and
  * markdown backticks. The vector is `pasted-invisible-code-points.json`.
- * `crypto/src/address_input.rs` keeps the same set, and both sides are tested
+ * `bitcoin-codex-crypto/src/address_input.rs` keeps the same set, and both sides are tested
  * against that file.
  */
 const PASTED_INVISIBLE_OR_BACKTICK_CODE_POINTS = new Set(

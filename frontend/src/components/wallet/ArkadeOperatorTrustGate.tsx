@@ -1,77 +1,39 @@
-import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { OperatorConfigDiffViewer } from '@/components/wallet/OperatorConfigDiffViewer'
-import { OperatorConfigTrustModal } from '@/components/wallet/OperatorConfigTrustModal'
-import {
-  useAcceptOperatorConfigMutation,
-  useOperatorConfigDiffQuery,
-  useOperatorTrustStatusQuery,
-  useReviewOperatorConfigInAutonomousMutation,
-} from '@/hooks/useArkadeQueries'
+import { DesignBanner } from '@/components/design/DesignBanner'
+import { useOperatorTrustStatusQuery } from '@/hooks/useArkadeQueries'
+import { ARKADE_OPERATOR_INFO_PATH } from '@/components/wallet/ArkadeOperatorInfoRedirect'
+
+const OPERATOR_INFO_NOTICE_LINK = {
+  label: 'Review operator info',
+  to: ARKADE_OPERATOR_INFO_PATH,
+  testId: 'arkade-operator-info-notice-link',
+} as const
 
 export function ArkadeOperatorTrustGate() {
   const trustStatusQuery = useOperatorTrustStatusQuery()
   const trustStatus = trustStatusQuery.data
-  const showModal =
-    trustStatus?.operatorTrustPending === true && trustStatus.reviewingInAutonomous !== true
-  const showReviewBanner = trustStatus?.reviewingInAutonomous === true
-  const diffQuery = useOperatorConfigDiffQuery(
-    trustStatus?.operatorTrustPending === true,
-  )
-  const reviewMutation = useReviewOperatorConfigInAutonomousMutation()
-  const acceptMutation = useAcceptOperatorConfigMutation()
-  const pending = reviewMutation.isPending || acceptMutation.isPending
+  if (trustStatus?.operatorTrustPending !== true) return null
+
+  if (trustStatus.reviewingInAutonomous === true) {
+    return (
+      <DesignBanner
+        role="status"
+        status="warning"
+        data-testid="arkade-operator-trust-review-banner"
+        title="Operator configuration review in progress"
+        description="Autonomous mode is active with your last trusted operator settings. Open operator info to compare the versions or accept the ASP changes when you are ready to resume regular sync."
+        primaryAction={OPERATOR_INFO_NOTICE_LINK}
+      />
+    )
+  }
 
   return (
-    <>
-      <OperatorConfigTrustModal open={showModal} />
-      {showReviewBanner ? (
-        <div
-          className="space-y-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
-          data-testid="arkade-operator-trust-review-banner"
-        >
-          <p className="font-medium text-amber-900 dark:text-amber-200">
-            Operator configuration review in progress
-          </p>
-          <p className="text-muted-foreground">
-            Autonomous mode is active with your last trusted operator settings. Continue reviewing
-            offline or accept the ASP changes when you are ready to resume regular sync.
-          </p>
-          {diffQuery.isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              Loading configuration diff…
-            </div>
-          ) : diffQuery.data ? (
-            <OperatorConfigDiffViewer entries={diffQuery.data.entries} />
-          ) : null}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() => acceptMutation.mutate()}
-            >
-              {acceptMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
-              Trust Arkade operator and accept changes
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={pending}
-              onClick={() => reviewMutation.mutate()}
-            >
-              {reviewMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
-              Continue review safely in autonomous mode
-            </Button>
-          </div>
-        </div>
-      ) : null}
-    </>
+    <DesignBanner
+      role="status"
+      status="warning"
+      data-testid="arkade-operator-trust-pending-banner"
+      title="Operator configuration changed"
+      description="Your Arkade service provider published new operator terms or configuration. Bitcoin Codex does not save operator data while the change is unreviewed. Open operator info to compare it with the configuration you trusted."
+      primaryAction={OPERATOR_INFO_NOTICE_LINK}
+    />
   )
 }

@@ -1,9 +1,9 @@
 import { readBarkBoardFeeEstimate } from '@/lib/bark/bark-board-wasm'
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import type { BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type { BarkOffboardFeeEstimate } from '@/workers/bark-api'
 
 export type BarkOffboardWasm = Pick<
-  BitboardBarkWasm,
+  BitcoinCodexBarkWasm,
   | 'bark_estimate_send_onchain'
   | 'bark_send_onchain'
   | 'bark_estimate_offboard_all'
@@ -12,7 +12,7 @@ export type BarkOffboardWasm = Pick<
 
 function requireOffboardAmount(amountSats: number): void {
   if (!Number.isSafeInteger(amountSats) || amountSats <= 0) {
-    throw new Error('Bark exit amount is invalid')
+    throw new Error('Offboard amount is invalid')
   }
 }
 
@@ -26,7 +26,7 @@ function requireOffboardAddress(address: string): string {
 
 function requireTxid(txid: string): string {
   if (typeof txid !== 'string' || txid.length === 0) {
-    throw new Error('Bark exit did not return a txid')
+    throw new Error('Offboard did not return a txid')
   }
   return txid
 }

@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Background,
-  Controls,
   ReactFlow,
   ReactFlowProvider,
   type Node,
@@ -12,7 +11,12 @@ import { Check, Megaphone, Pickaxe, Wallet, type LucideIcon } from 'lucide-react
 import { toast } from 'sonner'
 import { BarkExitTreeEdgesOverlay } from '@/components/bark/BarkExitTreeEdgesOverlay'
 import { ExitTreeCoinBadge } from '@/components/wallet/unilateral-exit/ExitTreeCoinBadge'
+import { ExitTreeGraphControls } from '@/components/wallet/unilateral-exit/ExitTreeGraphControls'
 import { ExitTreeInProgressBadge } from '@/components/wallet/unilateral-exit/ExitTreeInProgressBadge'
+import {
+  exitTreeNodeFocusRingClassName,
+  exitTreeNodeSurfaceClassName,
+} from '@/components/wallet/unilateral-exit/exit-tree-node-surface'
 import {
   formatUnilateralExitTxTypeLabel,
   resolveUnilateralExitNodeIconKind,
@@ -36,6 +40,8 @@ import type {
   BarkExitGraphNodeStatus,
   BarkVtxoRow,
 } from '@/workers/bark-api'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignCardDescription } from '@/components/design/DesignCard'
 
 interface BarkExitTreeGraphProps {
   nodes: BarkExitGraphNode[] | undefined
@@ -45,14 +51,6 @@ interface BarkExitTreeGraphProps {
   vtxoRows: BarkVtxoRow[]
   unfundedParentTxids: readonly string[]
 }
-
-const GRAPH_CONTROLS_STYLE = {
-  '--xy-controls-button-background-color': 'var(--background)',
-  '--xy-controls-button-background-color-hover': 'var(--accent)',
-  '--xy-controls-button-border-color': 'var(--border)',
-  '--xy-controls-button-color': 'var(--foreground)',
-  '--xy-controls-button-color-hover': 'var(--foreground)',
-} as CSSProperties
 
 const BARK_EXIT_PHASE_BADGE: Partial<
   Record<BarkExitNodePhase, { icon: LucideIcon; iconName: string }>
@@ -88,13 +86,17 @@ function BarkExitTreeNode({ data }: NodeProps<Node<BarkExitTreeNodeData>>) {
   const typeLabel = formatUnilateralExitTxTypeLabel(data.txType, data.isLeaf)
   const phaseBadge = barkExitPhaseBadge(data.phase)
   const phaseLabel = barkExitNodePhaseLabel(data.phase) ?? undefined
+  const confirmed = data.phase === BARK_EXIT_NODE_PHASE.confirmed
   return (
     <div
       className={cn(
-        'relative flex size-12 items-center justify-center rounded-full border-2 bg-background shadow-sm',
+        'relative flex size-12 items-center justify-center rounded-full border-2',
+        exitTreeNodeSurfaceClassName(confirmed),
         data.isOnExitPath ? 'border-blue-500' : 'border-muted-foreground/25',
-        data.isFocused && 'ring-2 ring-blue-300 ring-offset-2 ring-offset-background',
+        data.isFocused && exitTreeNodeFocusRingClassName,
       )}
+      data-slot="exit-tree-node"
+      data-confirmed={confirmed ? 'true' : 'false'}
       data-testid={`bark-exit-tree-node-${data.txid}`}
       data-status={data.status}
       data-icon={iconKind}
@@ -175,7 +177,7 @@ function BarkExitTreeCanvas({
     >
       <BarkExitTreeEdgesOverlay edgePaths={edgePaths} />
       <Background />
-      <Controls showInteractive={false} style={GRAPH_CONTROLS_STYLE} />
+      <ExitTreeGraphControls />
     </ReactFlow>
   )
 }
@@ -204,15 +206,17 @@ function BarkExitTreeDetail({
   )
 
   return (
-    <div className="space-y-2 text-sm" data-testid="bark-exit-tree-detail">
-      <button
+    <div className="design-type-regular space-y-2" data-testid="bark-exit-tree-detail">
+      <DesignButton
         type="button"
-        className="break-all text-left font-mono text-primary underline-offset-4 hover:underline"
+        appearance="secondary"
+        className="w-full break-all"
         data-testid="bark-exit-tree-detail-txid"
+        aria-label={`Copy exit transaction id ${node.txid}`}
         onClick={() => void copyTxid()}
       >
         {node.txid}
-      </button>
+      </DesignButton>
       <p data-testid="bark-exit-tree-detail-status">
         {formatUnilateralExitTxTypeLabel(node.txType, node.leafVtxoIds.length > 0)}
         {' · '}
@@ -232,7 +236,7 @@ function BarkExitTreeDetail({
             const row = vtxoRows.find((candidate) => candidate.id === vtxoId)
             return (
               <li key={vtxoId} data-testid={`bark-exit-tree-detail-vtxo-${vtxoId}`}>
-                <span className="font-mono">{vtxoId}</span>
+                <span className="design-type-addresses">{vtxoId}</span>
                 {row == null ? null : <span> · {formatSats(row.amountSats)}</span>}
               </li>
             )
@@ -282,24 +286,24 @@ export function BarkExitTreeGraph({
     <div className="space-y-3">
       <div
         ref={containerRef}
-        className="h-[min(480px,55vh)] min-h-[320px] w-full rounded-md border"
+        className="h-[min(480px,55vh)] min-h-[320px] w-full rounded-md"
         data-testid={testId}
       >
         {errorMessage != null ? (
-          <div className="flex h-full items-center justify-center bg-muted/20 px-4">
-            <p className="text-sm text-destructive">{errorMessage}</p>
+          <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)] px-4">
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">{errorMessage}</p>
           </div>
         ) : emptySelection || nodes?.length === 0 ? (
-          <div className="flex h-full items-center justify-center bg-muted/20 px-4">
-            <p className="text-sm text-muted-foreground">
+          <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)] px-4">
+            <DesignCardDescription>
               {emptySelection
                 ? 'Select spendable VTXOs to see their exit tree.'
                 : 'No exit transactions for this selection.'}
-            </p>
+            </DesignCardDescription>
           </div>
         ) : nodes == null ? (
-          <div className="flex h-full items-center justify-center bg-muted/20">
-            <p className="text-sm text-muted-foreground">Loading exit tree…</p>
+          <div className="flex h-full items-center justify-center bg-[var(--design-elevation-3)]">
+            <DesignCardDescription>Loading exit tree…</DesignCardDescription>
           </div>
         ) : (
           <div className="h-full w-full">

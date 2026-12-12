@@ -1,16 +1,17 @@
 import { useState, useEffect, useCallback } from 'react'
 import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
+import { DesignButton } from '@/components/design/DesignButton'
+import { sectionGapClassName } from '@/components/design/section-gap'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
 import { PageHeader } from '@/components/PageHeader'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { getLabWorker, initLabWorkerWithState } from '@/workers/lab-factory'
 import { runLabOp } from '@/lib/lab/lab-coordinator'
 import { truncateAddress } from '@/lib/wallet/bitcoin-utils'
@@ -21,7 +22,7 @@ import { toast } from 'sonner'
 import { isCoinbase } from '@/lib/lab/lab-operations'
 import { getOwnerIcon } from '@/lib/lab/lab-utils'
 import { LabOwnerDisplayWithAddressType } from '@/components/lab/LabOwnerDisplayWithAddressType'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import { cn } from '@/lib/shared/utils'
 
@@ -90,7 +91,7 @@ function LabTxViewerPage() {
   if (tx === undefined) {
     return (
       <div className="space-y-6">
-        <p className="text-muted-foreground">Loading transaction...</p>
+        <DesignCardDescription>Loading transaction...</DesignCardDescription>
       </div>
     )
   }
@@ -98,12 +99,11 @@ function LabTxViewerPage() {
   if (tx === null) {
     return (
       <div className="space-y-6">
-        <p className="text-muted-foreground">Transaction not found.</p>
+        <DesignCardDescription>Transaction not found.</DesignCardDescription>
         <Link to="/lab/blocks" preload={false}>
-          <Button variant="outline">
-            <ArrowLeft className="mr-2 h-4 w-4" />
+          <DesignButton appearance="secondary" icon={<ArrowLeft aria-hidden />}>
             Back to lab
-          </Button>
+          </DesignButton>
         </Link>
       </div>
     )
@@ -123,16 +123,12 @@ function LabTxViewerPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Link to="/lab/blocks" preload={false}>
-          <Button variant="ghost" size="icon" aria-label="Back to lab">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+          <DesignButton appearance="tertiary" className="h-12 w-12 px-0" aria-label="Back to lab" icon={<ArrowLeft aria-hidden />} />
         </Link>
         <div className="flex items-center gap-2">
           <PageHeader title="Transaction" icon={FlaskConical} />
           {isCoinbase(tx) ? (
-            <Badge variant="outline" className="shrink-0">
-              Coinbase
-            </Badge>
+            <DesignBadge>Coinbase</DesignBadge>
           ) : null}
         </div>
       </div>
@@ -143,15 +139,15 @@ function LabTxViewerPage() {
         infoText="The transaction id is the fingerprint of this payment on the lab chain—share it to refer to exactly this transfer. Confirmations count blocks mined on top: zero means it is still waiting in the mempool like a real network. “Total out” adds up every output amount; the fee is what is left from inputs minus outputs—the incentive that would go to a miner on mainnet (here it helps you read economic cost in the simulator)."
         className="rounded-xl"
       >
-        <Card>
-          <CardHeader>
+        <DesignCard>
+          <DesignCardHeader>
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="font-mono text-base break-all">{txid}</CardTitle>
-              <Button size="icon" variant="ghost" onClick={handleCopyTxid} aria-label="Copy transaction id">
-                <Copy className="h-4 w-4" />
-              </Button>
+              <DesignCardTitle className="break-all">
+                <span className="design-type-addresses">{txid}</span>
+              </DesignCardTitle>
+              <DesignButton appearance="tertiary" className="h-12 w-12 shrink-0 px-0" onClick={handleCopyTxid} aria-label="Copy transaction id" icon={<Copy aria-hidden />} />
             </div>
-            <CardDescription>
+            <DesignCardDescription>
               {timestamp ? `${timestamp} · ` : ''}
               {confirmationsText}
               {' · '}
@@ -161,9 +157,9 @@ function LabTxViewerPage() {
                 <BitcoinAmountDisplay amountSats={feeSats} size="sm" />
                 <span>fee</span>
               </span>
-            </CardDescription>
-          </CardHeader>
-        </Card>
+            </DesignCardDescription>
+          </DesignCardHeader>
+        </DesignCard>
       </InfomodeWrapper>
 
       <InfomodeWrapper
@@ -172,41 +168,43 @@ function LabTxViewerPage() {
         infoText="Each input spends a specific previous output from an earlier transaction. Follow the link to open that funding transaction and highlight which output is being spent. The address line shows where the coins came from; the owner badge shows whether that coin belonged to a named lab participant or your loaded wallet. Block-reward coinbase transactions use a synthetic reference (all-zero transaction id and maximum output index) instead of spending a prior coin."
         className="rounded-xl"
       >
-        <Card>
-          <CardHeader>
-            <CardTitle>Inputs</CardTitle>
-            <CardDescription>Inputs to this transaction</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <DesignCard>
+          <DesignCardHeader>
+            <DesignCardTitle>Inputs</DesignCardTitle>
+            <DesignCardDescription>Inputs to this transaction</DesignCardDescription>
+          </DesignCardHeader>
+          <DesignCardContent>
             {isCoinbase(tx) ? (
-              <div className="space-y-2 text-sm">
-                <p className="text-muted-foreground">
+              <div className="design-type-regular space-y-2">
+                <DesignCardDescription>
                   One coinbase input (no previous output spent).
-                </p>
+                </DesignCardDescription>
                 {tx.inputs.map((input, index) => (
-                  <div
+                  <DesignCard
                     key={`coinbase-${index}`}
-                    className="rounded-md border border-border p-3 font-mono text-xs space-y-1"
+                    elevation={2}
+                    cornerSize="small"
+                    className="design-type-addresses gap-1 p-3"
                   >
-                    <p>
-                      <span className="text-muted-foreground">Previous transaction:</span>{' '}
-                      {input.prevTxid ?? '(null)'}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">Output index:</span>{' '}
+                    <div>
+                      <DesignCardDescription className="inline">Previous transaction:</DesignCardDescription>{' '}
+                      <span className="break-all">{input.prevTxid ?? '(null)'}</span>
+                    </div>
+                    <div>
+                      <DesignCardDescription className="inline">Output index:</DesignCardDescription>{' '}
                       {input.prevVout != null ? `0x${input.prevVout.toString(16)}` : '—'}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">sequence:</span>{' '}
+                    </div>
+                    <div>
+                      <DesignCardDescription className="inline">sequence:</DesignCardDescription>{' '}
                       {input.sequence != null ? `0x${input.sequence.toString(16)}` : '—'}
-                    </p>
-                  </div>
+                    </div>
+                  </DesignCard>
                 ))}
               </div>
             ) : tx.inputs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No inputs</p>
+              <DesignCardDescription>No inputs</DesignCardDescription>
             ) : (
-              <div className="space-y-2">
+              <div className={cn('flex flex-col', sectionGapClassName)}>
                 {tx.inputs.map((input, inputIndex) => {
                   const hasPrevout =
                     input.prevTxid != null &&
@@ -216,7 +214,7 @@ function LabTxViewerPage() {
                   return (
                     <div
                       key={`${input.address}-${inputIndex}`}
-                      className="flex flex-col gap-1 py-2 border-b border-border last:border-0 sm:flex-row sm:items-center sm:gap-4"
+                      className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4"
                     >
                       <div className="flex flex-1 flex-col gap-0.5 min-w-0">
                         {hasPrevout ? (
@@ -224,13 +222,13 @@ function LabTxViewerPage() {
                             to="/lab/tx/$txid"
                             params={{ txid: input.prevTxid! }}
                             search={{ highlightVout: input.prevVout! }}
-                            className="font-mono text-sm text-primary hover:underline break-all"
+                            className="design-type-addresses text-link hover:underline break-all"
                             preload={false}
                           >
                             {truncateAddress(input.prevTxid!, 10, 10)} : {input.prevVout}
                           </Link>
                         ) : null}
-                        <span className="font-mono text-sm break-all text-muted-foreground">
+                        <span className="design-type-addresses break-all text-muted-foreground">
                           {truncateAddress(input.address)}
                         </span>
                       </div>
@@ -249,7 +247,7 @@ function LabTxViewerPage() {
                             entities={entities}
                           />
                         ) : (
-                          <Badge variant="secondary">unknown</Badge>
+                          <DesignBadge>unknown</DesignBadge>
                         )}
                       </span>
                       <span className="text-right sm:shrink-0">
@@ -260,8 +258,8 @@ function LabTxViewerPage() {
                 })}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </DesignCardContent>
+        </DesignCard>
       </InfomodeWrapper>
 
       <InfomodeWrapper
@@ -270,64 +268,84 @@ function LabTxViewerPage() {
         infoText="Outputs are the destinations of the payment: amounts locked to specific addresses. A row marked “Change” is not a second recipient—it is your wallet sending leftover value back to yourself after spending a larger coin than the payment amount, exactly like real Bitcoin wallets do to avoid losing the remainder."
         className="rounded-xl"
       >
-        <Card>
-          <CardHeader>
-            <CardTitle>Outputs</CardTitle>
-            <CardDescription>Outputs from this transaction</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <DesignCard>
+          <DesignCardHeader>
+            <DesignCardTitle>Outputs</DesignCardTitle>
+            <DesignCardDescription>Outputs from this transaction</DesignCardDescription>
+          </DesignCardHeader>
+          <DesignCardContent>
             {tx.outputs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No outputs</p>
+              <DesignCardDescription>No outputs</DesignCardDescription>
             ) : (
-              <div className="space-y-2">
-                {tx.outputs.map((output, index) => (
-                  <div
-                    id={`lab-tx-vout-${index}`}
-                    data-testid={`lab-tx-vout-${index}`}
-                    key={`${output.address}-${index}`}
-                    className={cn(
-                      'flex flex-col gap-1 py-2 border-b border-border last:border-0 rounded-md -mx-1 px-1 transition-colors sm:flex-row sm:items-center sm:gap-4',
-                      highlightVout === index &&
-                        'ring-2 ring-primary/60 ring-offset-2 ring-offset-background bg-muted/40',
-                    )}
-                  >
-                    <span className="font-mono text-sm break-all min-w-0 sm:flex-1">
-                      {truncateAddress(output.address)}
-                    </span>
-                    <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto sm:shrink-0 sm:gap-4 sm:overflow-visible">
-                      <span className="flex min-w-0 items-center gap-1">
-                        {output.owner ? (
-                          getOwnerIcon(output.owner) === 'wallet' ? (
-                            <Wallet className="h-4 w-4 shrink-0" />
+              <div className={cn('flex flex-col', sectionGapClassName)}>
+                {tx.outputs.map((output, index) => {
+                  const highlighted = highlightVout === index
+                  const rowClassName = cn(
+                    'gap-1 sm:flex-row sm:items-center sm:gap-4',
+                    highlighted ? 'p-3' : 'flex flex-col rounded-md -mx-1 px-1',
+                  )
+                  const rowBody = (
+                    <>
+                      <span className="design-type-addresses break-all min-w-0 sm:flex-1">
+                        {truncateAddress(output.address)}
+                      </span>
+                      <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto sm:shrink-0 sm:gap-4 sm:overflow-visible">
+                        <span className="flex min-w-0 items-center gap-1">
+                          {output.owner ? (
+                            getOwnerIcon(output.owner) === 'wallet' ? (
+                              <Wallet className="h-4 w-4 shrink-0" />
+                            ) : (
+                              <FlaskConical className="h-4 w-4 shrink-0" />
+                            )
+                          ) : null}
+                          {output.owner ? (
+                            <LabOwnerDisplayWithAddressType
+                              owner={output.owner}
+                              wallets={wallets}
+                              entities={entities}
+                            />
                           ) : (
-                            <FlaskConical className="h-4 w-4 shrink-0" />
-                          )
-                        ) : null}
-                        {output.owner ? (
-                          <LabOwnerDisplayWithAddressType
-                            owner={output.owner}
-                            wallets={wallets}
-                            entities={entities}
-                          />
-                        ) : (
-                          <Badge variant="secondary">unknown</Badge>
+                            <DesignBadge>unknown</DesignBadge>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <BitcoinAmountDisplay amountSats={output.amountSats} size="sm" />
+                        </span>
+                        {output.isChange && (
+                          <DesignBadge>Change</DesignBadge>
                         )}
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <BitcoinAmountDisplay amountSats={output.amountSats} size="sm" />
-                      </span>
-                      {output.isChange && (
-                        <Badge variant="secondary" className="shrink-0">
-                          Change
-                        </Badge>
-                      )}
+                      </div>
+                    </>
+                  )
+                  if (highlighted) {
+                    return (
+                      <DesignCard
+                        id={`lab-tx-vout-${index}`}
+                        data-testid={`lab-tx-vout-${index}`}
+                        key={`${output.address}-${index}`}
+                        elevation={2}
+                        cornerSize="small"
+                        className={rowClassName}
+                      >
+                        {rowBody}
+                      </DesignCard>
+                    )
+                  }
+                  return (
+                    <div
+                      id={`lab-tx-vout-${index}`}
+                      data-testid={`lab-tx-vout-${index}`}
+                      key={`${output.address}-${index}`}
+                      className={rowClassName}
+                    >
+                      {rowBody}
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </DesignCardContent>
+        </DesignCard>
       </InfomodeWrapper>
     </div>
   )

@@ -12,16 +12,15 @@ import {
   REGTEST_DASHBOARD_MIN_VISIBLE_SATS,
 } from './helpers/regtest'
 import { runRegtestPostFundDashboardCheck } from './helpers/regtest-onchain-balance-diagnostics'
-import {
-  waitForOnchainRailNotSyncing,
-  waitForOnchainRailSyncAttemptFinished,
-} from './helpers/dashboard-sync'
+import { waitForOnchainRailNotSyncing } from './helpers/dashboard-sync'
 import {
   assertSendPageSpendableOnChainBalance,
+  chooseSendAmountEntryUnit,
   waitForSendReviewTransactionButtonEnabled,
 } from './helpers/send-page'
 import { goToWalletTab } from './helpers/wallet-nav'
 import {
+  clickSettingsNetworkButton,
   waitForSettingsAddressTypeSwitchComplete,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
@@ -29,6 +28,8 @@ import {
   openSettingsMainTab,
 } from './helpers/settings-waits'
 import { ensureSegwitAddressesFeatureOn } from './helpers/segwit-addresses-feature'
+import { clickDrawerNavLink } from './helpers/drawer-nav'
+import { designOnOffGroup, turnDesignOnOffOn } from './helpers/design-on-off-switch'
 
 /** Redirect follows broadcast + persistence; post-broadcast sync runs in the background (see useBroadcastTransactionMutation). */
 const POST_BROADCAST_URL_TIMEOUT_MS = E2E_IS_CI ? 45_000 : 20_000
@@ -65,11 +66,10 @@ test.describe('Send Page', () => {
       .getByLabel('Recipient Address')
       .fill('tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx')
 
-    const unitSelect = page.getByLabel('Unit for amount entry')
-    await expect(unitSelect).toBeVisible()
-    await unitSelect.selectOption('sat')
+    await expect(page.getByRole('button', { name: /Unit for amount entry/ })).toBeVisible()
+    await chooseSendAmountEntryUnit(page, 'sat')
     await expect(page.getByPlaceholder('0')).toBeVisible()
-    await unitSelect.selectOption('BTC')
+    await chooseSendAmountEntryUnit(page, 'BTC')
     await expect(page.getByPlaceholder('0.00000000')).toBeVisible()
 
     await page.getByLabel(/Amount/).fill('0.001')
@@ -93,28 +93,22 @@ test.describe('Send Page', () => {
 
       await importWalletViaUI(page, TEST_MNEMONIC, TEST_PASSWORD)
       await goToWalletTab(page, 'Dashboard')
-      // Import syncs public testnet before Regtest is enabled. A mempool.space
-      // timeout leaves the sync-error banner up; switching networks does not need that sync.
-      await waitForOnchainRailSyncAttemptFinished(page)
+      // Leave the public testnet scan in place. Switching to Regtest drops it.
 
-      await page.getByRole('link', { name: /settings/i }).click()
+      await clickDrawerNavLink(page, 'Settings')
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
       await openSettingsFeaturesTab(page)
-      const regtestModeSwitch = page.getByRole('switch', {
-        name: 'Enable Regtest mode for developers',
-      })
-      await regtestModeSwitch.scrollIntoViewIfNeeded()
-      await regtestModeSwitch.click()
+      await turnDesignOnOffOn(designOnOffGroup(page, 'Enable Regtest mode for developers'))
       await openSettingsMainTab(page)
 
-      await page.getByRole('button', { name: 'Regtest' }).click()
+      await clickSettingsNetworkButton(page, 'Regtest')
       await waitForSettingsNetworkSwitchComplete(page)
       await waitForSettingsNetworkModeButtonSelected(page, 'Regtest')
       await ensureSegwitAddressesFeatureOn(page)
       await goToWalletTab(page, 'Dashboard')
       await waitForOnchainRailNotSyncing(page)
 
-      await page.getByRole('link', { name: /settings/i }).click()
+      await clickDrawerNavLink(page, 'Settings')
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
       await page.getByRole('button', { name: 'SegWit (BIP84)' }).click()
       await page.getByRole('button', { name: 'Change' }).click()
@@ -126,10 +120,10 @@ test.describe('Send Page', () => {
       await expect(page.getByText('Receive Bitcoin')).toBeVisible()
       const addressEl = page
         .locator('[data-infomode-id="receive-receiving-address-card"]')
-        .locator('.font-mono')
+        .getByRole('textbox', { name: 'Receiving address' })
       await expect(addressEl).toBeVisible({ timeout: 10_000 })
-      await expect(addressEl).toHaveText(/bcrt1/, { timeout: 45_000 })
-      const receiveAddress = (await addressEl.textContent())?.trim()
+      await expect(addressEl).toHaveValue(/bcrt1/, { timeout: 45_000 })
+      const receiveAddress = (await addressEl.inputValue()).trim()
       if (!receiveAddress || !receiveAddress.startsWith('bcrt1')) {
         throw new Error(`Expected regtest address, got: ${receiveAddress}`)
       }
@@ -150,7 +144,7 @@ test.describe('Send Page', () => {
       await expect(page.getByText('Send Bitcoin')).toBeVisible()
       await assertSendPageSpendableOnChainBalance(page, 1_000)
       await page.locator('#recipient-address').fill(sendRecipientAddress)
-      await page.getByLabel('Unit for amount entry').selectOption('sat')
+      await chooseSendAmountEntryUnit(page, 'sat')
       const amountInput = page.locator('#send-amount')
       await amountInput.fill('1000')
       await expect(amountInput).toHaveValue('1000')

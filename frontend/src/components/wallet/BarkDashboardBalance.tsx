@@ -1,12 +1,20 @@
 import { Link } from '@tanstack/react-router'
-import { Loader2 } from 'lucide-react'
+import { Loader2, SquareArrowLeftEnter, SquareArrowRightExit } from 'lucide-react'
 import { FiatBtcAmountDisplay } from '@/components/FiatBtcAmountDisplay'
+import { BarkIcon } from '@/components/icons/BarkIcon'
 import { BarkNextRefreshHint } from '@/components/bark/BarkNextRefreshHint'
 import { BarkSessionLoadError } from '@/components/bark/BarkSessionLoadError'
 import { BarkSessionLoading } from '@/components/bark/BarkSessionLoading'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { DesignButton } from '@/components/design/DesignButton'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardHeader,
+  DesignCardTitle,
+  DesignCardDescription,
+} from '@/components/design/DesignCard'
 import { BarkPendingActionBanner } from '@/components/wallet/BarkPendingActionBanner'
+import { DashboardAdvancedActionsLink } from '@/components/wallet/DashboardAdvancedActionsLink'
 import { RailSyncControl } from '@/components/wallet/RailSyncControl'
 import { RailSyncErrorBanner } from '@/components/wallet/RailSyncErrorBanner'
 import { useBarkLoadLifecycleSnapshot } from '@/hooks/useBarkLoadLifecycleSnapshot'
@@ -16,14 +24,22 @@ import {
   useMainnetFiatAmountProps,
   type MainnetFiatAmountDisplayProps,
 } from '@/hooks/useMainnetFiatAmountProps'
-import { isBarkNetworkMode } from '@/lib/bark/bark-utils'
+import { isBarkDashboardBalanceVisible } from '@/lib/bark/bark-dashboard-visibility'
+import { isBarkActiveForNetworkMode } from '@/lib/bark/bark-utils'
+import {
+  networkSwitchDashboardLoadingMessage,
+  useDashboardStore,
+} from '@/stores/dashboardStore'
 import {
   barkRefreshNoticeText,
   barkRefreshWarningText,
   type BarkRefreshStatus,
 } from '@/lib/bark/bark-refresh-status'
 import { useFeatureStore } from '@/stores/featureStore'
-import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
+import {
+  selectCommittedNetworkMode,
+  useWalletStore,
+} from '@/stores/walletStore'
 
 export function BarkDashboardBalance() {
   const networkMode = useWalletStore(selectCommittedNetworkMode)
@@ -39,8 +55,18 @@ export function BarkDashboardBalance() {
     rateLoading: fiatAmount.rateLoading,
   }
 
-  const show = isBarkEnabled && isBarkNetworkMode(networkMode)
-  if (!show || loadSnapshot.loadPhase === 'not-configured') return null
+  const switchLoading = useDashboardStore((state) => state.networkSwitchLoading)
+  const barkAppliesDuringSwitch =
+    switchLoading?.includeLayer2Rails === true &&
+    (isBarkActiveForNetworkMode(networkMode) ||
+      isBarkActiveForNetworkMode(switchLoading.networkMode))
+  const show =
+    isBarkDashboardBalanceVisible({
+      networkMode,
+      isBarkEnabled,
+      loadPhase: loadSnapshot.loadPhase,
+    }) || barkAppliesDuringSwitch
+  if (!show) return null
 
   const spendableSats = syncSnapshot.spendableSats
   const lockedSats = syncSnapshot.lockedSats ?? 0
@@ -53,14 +79,17 @@ export function BarkDashboardBalance() {
     loadSnapshot.loadPhase === 'loaded' && isSyncing && spendableSats == null
 
   return (
-    <Card
+    <DesignCard
       data-testid="dashboard-bark-balance-card"
       data-rail-bark-load={loadSnapshot.loadPhase}
       data-rail-bark-sync={syncSnapshot.syncPhase}
     >
-      <CardHeader className="pb-2">
+      <DesignCardHeader>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <CardTitle className="text-base">Bark balance</CardTitle>
+          <DesignCardTitle>
+            <BarkIcon className="h-4 w-4" />
+            Bark balance
+          </DesignCardTitle>
           <RailSyncControl
             rail="bark"
             syncLabel="Sync Bark"
@@ -73,18 +102,25 @@ export function BarkDashboardBalance() {
             syncErrorDetailInBanner={loadSnapshot.loadPhase === 'loaded'}
           />
         </div>
-      </CardHeader>
-      <CardContent className="space-y-2">
+      </DesignCardHeader>
+      <DesignCardContent className="space-y-2">
+        {barkAppliesDuringSwitch && switchLoading != null ? (
+          <BarkSessionLoading
+            embedded
+            heading={networkSwitchDashboardLoadingMessage(switchLoading.networkMode)}
+          />
+        ) : (
+          <>
         <BarkNextRefreshHint />
         {loadSnapshot.loadPhase === 'load-error' ? (
           <BarkSessionLoadError embedded errorMessage={loadSnapshot.errorMessage} />
         ) : null}
         {showEstablishingSession ? <BarkSessionLoading embedded /> : null}
         {showSyncPlaceholder ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <DesignCardDescription className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             Loading…
-          </div>
+          </DesignCardDescription>
         ) : null}
         <RailSyncErrorBanner
           rail="bark"
@@ -98,12 +134,13 @@ export function BarkDashboardBalance() {
           <FiatBtcAmountDisplay
             amountSats={totalSats}
             {...fiatAmountProps}
+            amountTypography="largeBalances"
             data-testid="dashboard-bark-balance-amount"
           />
         ) : null}
         {spendableSats != null && (lockedSats > 0 || exitingSats > 0) ? (
-          <div
-            className="space-y-1 text-sm text-muted-foreground"
+          <DesignCardDescription
+            className="space-y-1"
             data-testid="dashboard-bark-balance-subbalances"
           >
             <BarkSubBalanceRow
@@ -128,24 +165,29 @@ export function BarkDashboardBalance() {
                 testId="dashboard-bark-balance-exiting"
               />
             ) : null}
-          </div>
+          </DesignCardDescription>
         ) : null}
         <BarkPendingActionBanner />
         <BarkRefreshStatusLine status={syncSnapshot.refreshStatus} />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" asChild>
+          <DesignButton type="button" appearance="secondary" asChild>
             <Link to="/wallet/bark/board" data-testid="dashboard-bark-board-link">
-              Board from on-chain
+              <SquareArrowLeftEnter aria-hidden />
+              Board
             </Link>
-          </Button>
-          <Button type="button" variant="outline" size="sm" asChild>
+          </DesignButton>
+          <DesignButton type="button" appearance="secondary" asChild>
             <Link to="/wallet/bark/offboard" data-testid="dashboard-bark-offboard-link">
-              Exit to on-chain
+              <SquareArrowRightExit aria-hidden />
+              Offboard
             </Link>
-          </Button>
+          </DesignButton>
+          <DashboardAdvancedActionsLink section="bark" />
         </div>
-      </CardContent>
-    </Card>
+          </>
+        )}
+      </DesignCardContent>
+    </DesignCard>
   )
 }
 
@@ -167,6 +209,7 @@ function BarkSubBalanceRow({
         amountSats={amountSats}
         {...fiatAmountProps}
         isDetail
+        amountTypography="smallBalances"
         data-testid={testId}
       />
     </div>
@@ -177,15 +220,15 @@ function BarkRefreshStatusLine({ status }: { status: BarkRefreshStatus | undefin
   const notice = status == null ? null : barkRefreshNoticeText(status)
   if (notice != null) {
     return (
-      <p className="text-sm text-muted-foreground" data-testid="dashboard-bark-refresh-notice">
+      <DesignCardDescription data-testid="dashboard-bark-refresh-notice">
         {notice}
-      </p>
+      </DesignCardDescription>
     )
   }
   const warning = status == null ? null : barkRefreshWarningText(status)
   if (warning == null) return null
   return (
-    <p className="text-sm text-destructive" data-testid="dashboard-bark-refresh-warning">
+    <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="dashboard-bark-refresh-warning">
       {warning}
     </p>
   )

@@ -1,4 +1,4 @@
-import { awaitInFlightWalletSecretsWrites } from '@/db'
+import { awaitInFlightWalletSecretsWrites } from '@/db/wallet-secrets-write-tracker'
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { proxy } from 'comlink'
 import { toast } from 'sonner'
@@ -9,15 +9,17 @@ import {
   arkadeBoardingStatusQueryKey,
   arkadeBumperAddressQueryKey,
   arkadeBumperInfoQueryKey,
-  arkadeCollaborativeExitFeeQueryKey,
+  arkadeOffboardFeeQueryKey,
   arkadeDisabledQueryKey,
   ARKADE_QUERY_DISABLED,
   arkadeAddressQueryKey,
+  arkadeReceiveGapQueryKey,
   arkadeAutonomousModeStatusQueryKey,
   arkadeDelegateInfoQueryKey,
   arkadeExitCandidatesQueryKey,
   arkadeHistoryQueryKey,
   arkadeOperatorConfigDiffQueryKey,
+  arkadeOperatorInfoViewQueryKey,
   arkadeOperatorScheduledSessionQueryKey,
   arkadeOperatorTrustStatusQueryKey,
   arkadeRecoverableVtxoFeeQueryKey,
@@ -33,9 +35,10 @@ import {
 } from '@/lib/arkade/arkade-query-keys'
 import type {
   ArkadeBalanceInfo,
+  ArkadeOffchainReceiveGap,
   ArkadeBatchJoinResult,
   ArkadeBoardingStatus,
-  ArkadeCollaborativeExitFeeEstimateParams,
+  ArkadeOffboardFeeEstimateParams,
   ArkadePendingBatchIntent,
   ArkadeSignerMigrationResult,
   ArkadeVtxoOutpoint,
@@ -105,6 +108,7 @@ import {
   isArkadeSupportedNetworkMode,
   type ArkadeSupportedNetworkMode,
 } from '@/lib/arkade/arkade-endpoints'
+import type { ArkadeWalletKey } from '@/lib/arkade/arkade-session-scope'
 import {
   getCommittedNetworkMode,
   selectCommittedNetworkMode,
@@ -120,10 +124,6 @@ import {
 } from '@/lib/arkade/arkade-boarding-settle-optimistic'
 import { errorMessage } from '@/lib/shared/utils'
 import { isWalletSecretsSessionActive } from '@/lib/wallet/wallet-secrets-session'
-import {
-  isOperatorTrustPendingDigestChangedError,
-  operatorTrustPendingDigestChangedMessage,
-} from '@/lib/arkade/arkade-operator-trust-utils'
 import {
   assertArkadeSessionUnlocked,
 } from '@/lib/arkade/proceed-unilateral-exit-step'
@@ -226,19 +226,15 @@ function walletScopedQueryKey(
   activeWalletId: number | null,
   networkMode: NetworkMode,
   arkadeAccountId: string | null,
-  buildKey: (
-    walletId: number,
-    network: ArkadeSupportedNetworkMode,
-    arkadeAccountId: string,
-  ) => readonly unknown[],
+  buildKey: (walletKey: ArkadeWalletKey) => readonly unknown[],
   disabledScope: string,
 ): readonly unknown[] {
   if (activeWalletId != null && isArkadeSupportedNetworkMode(networkMode)) {
-    return buildKey(
-      activeWalletId,
+    return buildKey({
+      walletId: activeWalletId,
       networkMode,
-      arkadeAccountId ?? `pending-${networkMode}`,
-    )
+      arkadeAccountId: arkadeAccountId ?? `pending-${networkMode}`,
+    })
   }
   return arkadeDisabledQueryKey(disabledScope)
 }
@@ -254,35 +250,38 @@ async function invalidateArkadeWalletDataQueries(
 
   const invalidations = [
     queryClient.invalidateQueries({
-      queryKey: arkadeHistoryQueryKey(walletId, networkMode, arkadeAccountId),
+      queryKey: arkadeHistoryQueryKey({ walletId, networkMode, arkadeAccountId }),
     }),
     queryClient.invalidateQueries({
-      queryKey: arkadeExitCandidatesQueryKey(walletId, networkMode, arkadeAccountId),
+      queryKey: arkadeExitCandidatesQueryKey({ walletId, networkMode, arkadeAccountId }),
     }),
     queryClient.invalidateQueries({
-      queryKey: arkadeUnilateralExitsInProgressQueryKey(walletId, networkMode, arkadeAccountId),
+      queryKey: arkadeUnilateralExitsInProgressQueryKey({ walletId, networkMode, arkadeAccountId }),
     }),
     queryClient.invalidateQueries({
-      queryKey: arkadeBumperInfoQueryKey(walletId, networkMode, arkadeAccountId),
+      queryKey: arkadeBumperInfoQueryKey({ walletId, networkMode, arkadeAccountId }),
     }),
     queryClient.invalidateQueries({
-      queryKey: arkadeVtxoExpiryQueryKey(walletId, networkMode, arkadeAccountId),
+      queryKey: arkadeVtxoExpiryQueryKey({ walletId, networkMode, arkadeAccountId }),
     }),
     queryClient.invalidateQueries({
-      queryKey: arkadeOperatorScheduledSessionQueryKey(walletId, networkMode, arkadeAccountId),
+      queryKey: arkadeOperatorScheduledSessionQueryKey({ walletId, networkMode, arkadeAccountId }),
     }),
     queryClient.invalidateQueries({
-      queryKey: arkadeVtxoListQueryKey(walletId, networkMode, arkadeAccountId),
+      queryKey: arkadeVtxoListQueryKey({ walletId, networkMode, arkadeAccountId }),
     }),
     queryClient.invalidateQueries({
-      queryKey: arkadeRecoverableVtxoFeeQueryKey(walletId, networkMode, arkadeAccountId),
+      queryKey: arkadeRecoverableVtxoFeeQueryKey({ walletId, networkMode, arkadeAccountId }),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: arkadeReceiveGapQueryKey({ walletId, networkMode, arkadeAccountId }),
     }),
   ]
 
   if (!options?.skipBalance) {
     invalidations.unshift(
       queryClient.invalidateQueries({
-        queryKey: arkadeBalanceQueryKey(walletId, networkMode, arkadeAccountId),
+        queryKey: arkadeBalanceQueryKey({ walletId, networkMode, arkadeAccountId }),
       }),
     )
   }
@@ -290,7 +289,7 @@ async function invalidateArkadeWalletDataQueries(
   if (!options?.skipBoardingStatus) {
     invalidations.push(
       queryClient.invalidateQueries({
-        queryKey: arkadeBoardingStatusQueryKey(walletId, networkMode, arkadeAccountId),
+        queryKey: arkadeBoardingStatusQueryKey({ walletId, networkMode, arkadeAccountId }),
       }),
     )
   }
@@ -350,6 +349,30 @@ export function useArkadeHistoryQuery() {
       return getArkadeWorker().getTransactionHistory()
     },
     ...arkadeDashboardPeriodicQueryOptions,
+  })
+}
+
+export async function readArkadeOffchainReceiveGap(): Promise<ArkadeOffchainReceiveGap> {
+  return withReadyArkadeWorker(() => getArkadeWorker().getOffchainReceiveGap())
+}
+
+export function useArkadeOffchainReceiveGapQuery(receiveAddress: string) {
+  const { networkMode, activeWalletId, activeArkadeAccountId, sessionReady } =
+    useArkadeQueryBase()
+
+  return useQuery({
+    queryKey: [
+      ...walletScopedQueryKey(
+        activeWalletId,
+        networkMode,
+        activeArkadeAccountId,
+        arkadeReceiveGapQueryKey,
+        'receive-gap',
+      ),
+      receiveAddress,
+    ],
+    enabled: sessionReady && receiveAddress.length > 0,
+    queryFn: () => readArkadeOffchainReceiveGap(),
   })
 }
 
@@ -632,7 +655,7 @@ function toastBatchJoinResult(
   }
   abandonInFlightRegisteredIntents()
   if (idleMessage != null) {
-    toast.message(idleMessage)
+    toast.info(idleMessage)
   }
 }
 
@@ -655,12 +678,8 @@ function patchPendingBatchIntentQueryCaches(
   intent: ArkadePendingBatchIntent,
 ): void {
   rememberInFlightRegisteredIntent(intent)
-  const boardingStatusKey = arkadeBoardingStatusQueryKey(
-    walletId,
-    networkMode,
-    arkadeAccountId,
-  )
-  const balanceKey = arkadeBalanceQueryKey(walletId, networkMode, arkadeAccountId)
+  const boardingStatusKey = arkadeBoardingStatusQueryKey({ walletId, networkMode, arkadeAccountId })
+  const balanceKey = arkadeBalanceQueryKey({ walletId, networkMode, arkadeAccountId })
   queryClient.setQueryData<ArkadeBoardingStatus>(boardingStatusKey, (previous) =>
     previous == null
       ? previous
@@ -875,11 +894,9 @@ export function useArkadeSignerMigrationPartialResultQuery() {
     activeWalletId,
     networkMode,
     activeArkadeAccountId,
-    (walletId, scopedNetworkMode, arkadeAccountId) =>
+    (walletKey) =>
       arkadeSignerMigrationPartialResultQueryKey(
-        walletId,
-        scopedNetworkMode,
-        arkadeAccountId,
+        walletKey,
         migrationHint?.previousSignerPkHex ?? '',
       ),
     'signer-migration-partial',
@@ -948,10 +965,7 @@ export function useArkadeSignerMigrationMutation() {
       const migrationHint = useWalletStore.getState().arkadeSignerMigrationHint
       const partialResultQueryKey =
         migrationHint != null
-          ? arkadeSignerMigrationPartialResultQueryKey(
-              activeWalletId,
-              networkMode,
-              activeArkadeAccountId,
+          ? arkadeSignerMigrationPartialResultQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }, 
               migrationHint.previousSignerPkHex,
             )
           : null
@@ -1002,16 +1016,8 @@ export function useArkadeOnboardMutation() {
         return undefined
       }
 
-      const boardingStatusKey = arkadeBoardingStatusQueryKey(
-        activeWalletId,
-        networkMode,
-        activeArkadeAccountId,
-      )
-      const balanceKey = arkadeBalanceQueryKey(
-        activeWalletId,
-        networkMode,
-        activeArkadeAccountId,
-      )
+      const boardingStatusKey = arkadeBoardingStatusQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId })
+      const balanceKey = arkadeBalanceQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId })
       await queryClient.cancelQueries({ queryKey: boardingStatusKey })
       await queryClient.cancelQueries({ queryKey: balanceKey })
 
@@ -1048,16 +1054,8 @@ export function useArkadeOnboardMutation() {
       }
 
       const settledSats = context?.settledSats ?? 0
-      const boardingStatusKey = arkadeBoardingStatusQueryKey(
-        activeWalletId,
-        networkMode,
-        activeArkadeAccountId,
-      )
-      const balanceKey = arkadeBalanceQueryKey(
-        activeWalletId,
-        networkMode,
-        activeArkadeAccountId,
-      )
+      const boardingStatusKey = arkadeBoardingStatusQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId })
+      const balanceKey = arkadeBalanceQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId })
 
       await queryClient.refetchQueries({ queryKey: balanceKey })
       const fetchedBalance = queryClient.getQueryData<ArkadeBalanceInfo>(balanceKey)
@@ -1249,10 +1247,7 @@ export function useArkadeUnilateralExitCompletionFeeQuery(params: {
       activeArkadeAccountId != null &&
       isArkadeSupportedNetworkMode(networkMode)
         ? [
-            ...arkadeUnilateralExitCompletionFeeQueryKey(
-              activeWalletId,
-              networkMode,
-              activeArkadeAccountId,
+            ...arkadeUnilateralExitCompletionFeeQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }, 
               sortedVtxoOutpoints,
               destinationTrimmed,
               params.feeRateSatPerVb,
@@ -1273,7 +1268,7 @@ export function useArkadeUnilateralExitCompletionFeeQuery(params: {
   })
 }
 
-export function useArkadeCollaborativeExitMutation() {
+export function useArkadeOffboardMutation() {
   const queryClient = useQueryClient()
   const { networkMode, activeWalletId, activeArkadeAccountId } =
     useArkadeQueryBase()
@@ -1291,7 +1286,7 @@ export function useArkadeCollaborativeExitMutation() {
         activeArkadeAccountId,
       )
       return withReadyArkadeWorker(() =>
-        getArkadeWorker().collaborativeExit(params, proxy(onRegistered)),
+        getArkadeWorker().offboard(params, proxy(onRegistered)),
       )
     },
     onMutate: async (params) => {
@@ -1302,11 +1297,7 @@ export function useArkadeCollaborativeExitMutation() {
       ) {
         return undefined
       }
-      const balanceKey = arkadeBalanceQueryKey(
-        activeWalletId,
-        networkMode,
-        activeArkadeAccountId,
-      )
+      const balanceKey = arkadeBalanceQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId })
       const previousBalance = queryClient.getQueryData<ArkadeBalanceInfo>(balanceKey)
       const deductedSats =
         params.amountSats ??
@@ -1318,11 +1309,11 @@ export function useArkadeCollaborativeExitMutation() {
         networkMode,
         activeArkadeAccountId,
         deductedSats,
-        'collaborativeExitInProgressSats',
+        'offboardInProgressSats',
       )
     },
     onSuccess: async (result, _params, context) => {
-      toastBatchJoinResult(result, 'collaborative_exit')
+      toastBatchJoinResult(result, 'offboard')
       if (activeWalletId != null && activeArkadeAccountId != null) {
         await invalidateArkadeWalletDataQueries(
           queryClient,
@@ -1408,11 +1399,7 @@ export function useArkadeRecoverableVtxoFeeQuery(params: { enabled: boolean }) {
       activeWalletId != null &&
       activeArkadeAccountId != null &&
       isArkadeSupportedNetworkMode(networkMode)
-        ? arkadeRecoverableVtxoFeeQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
-          )
+        ? arkadeRecoverableVtxoFeeQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId })
         : arkadeDisabledQueryKey('recoverable-vtxo-fee'),
     enabled,
     queryFn: () =>
@@ -1421,7 +1408,7 @@ export function useArkadeRecoverableVtxoFeeQuery(params: { enabled: boolean }) {
   })
 }
 
-export function useArkadeCollaborativeExitFeeQuery(params: {
+export function useArkadeOffboardFeeQuery(params: {
   enabled: boolean
   destinationAddress: string
   amountSats?: number
@@ -1437,24 +1424,21 @@ export function useArkadeCollaborativeExitFeeQuery(params: {
       activeWalletId != null &&
       activeArkadeAccountId != null &&
       isArkadeSupportedNetworkMode(networkMode)
-        ? arkadeCollaborativeExitFeeQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
+        ? arkadeOffboardFeeQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }, 
             destinationTrimmed,
             params.amountSats,
           )
-        : arkadeDisabledQueryKey('exit-fee-collaborative'),
+        : arkadeDisabledQueryKey('exit-fee-offboard'),
     enabled,
     queryFn: () =>
       withReadyArkadeWorker(() => {
-        const estimateParams: ArkadeCollaborativeExitFeeEstimateParams = {
+        const estimateParams: ArkadeOffboardFeeEstimateParams = {
           destinationAddress: destinationTrimmed,
         }
         if (params.amountSats != null) {
           estimateParams.amountSats = params.amountSats
         }
-        return getArkadeWorker().getCollaborativeExitFeeEstimate(estimateParams)
+        return getArkadeWorker().getArkadeOffboardFeeEstimateView(estimateParams)
       }),
     // Field tracking can miss the settled quote, so the panel stays on Loading
     // until some other state update (editing the amount) re-renders it.
@@ -1504,11 +1488,7 @@ export function useArkadeAutonomousModeMutation() {
         isArkadeSupportedNetworkMode(networkMode)
       ) {
         await queryClient.invalidateQueries({
-          queryKey: arkadeAutonomousModeStatusQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
-          ),
+          queryKey: arkadeAutonomousModeStatusQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }),
         })
         await invalidateOperatorTrustQueries(
           queryClient,
@@ -1517,11 +1497,7 @@ export function useArkadeAutonomousModeMutation() {
           activeArkadeAccountId,
         )
         await queryClient.invalidateQueries({
-          queryKey: arkadeExitCandidatesQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
-          ),
+          queryKey: arkadeExitCandidatesQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }),
         })
       }
     },
@@ -1544,10 +1520,13 @@ async function invalidateOperatorTrustQueries(
   arkadeAccountId: string,
 ): Promise<void> {
   await queryClient.invalidateQueries({
-    queryKey: arkadeOperatorTrustStatusQueryKey(walletId, networkMode, arkadeAccountId),
+    queryKey: arkadeOperatorTrustStatusQueryKey({ walletId, networkMode, arkadeAccountId }),
   })
   await queryClient.invalidateQueries({
-    queryKey: arkadeOperatorConfigDiffQueryKey(walletId, networkMode, arkadeAccountId),
+    queryKey: arkadeOperatorConfigDiffQueryKey({ walletId, networkMode, arkadeAccountId }),
+  })
+  await queryClient.invalidateQueries({
+    queryKey: arkadeOperatorInfoViewQueryKey({ walletId, networkMode, arkadeAccountId }),
   })
 }
 
@@ -1567,6 +1546,24 @@ export function useOperatorTrustStatusQuery() {
     queryFn: () =>
       withReadyArkadeWorker(() => getArkadeWorker().getOperatorTrustStatus()),
     staleTime: ARKADE_SESSION_POLL_STALE_MS,
+  })
+}
+
+export function useOperatorInfoViewQuery() {
+  const { networkMode, activeWalletId, activeArkadeAccountId, sessionReady } =
+    useArkadeQueryBase()
+
+  return useQuery({
+    queryKey: walletScopedQueryKey(
+      activeWalletId,
+      networkMode,
+      activeArkadeAccountId,
+      arkadeOperatorInfoViewQueryKey,
+      'operator-info-view',
+    ),
+    enabled: sessionReady,
+    queryFn: () => withReadyArkadeWorker(() => getArkadeWorker().getOperatorInfoView()),
+    staleTime: ARKADE_SLOW_METADATA_STALE_MS,
   })
 }
 
@@ -1592,6 +1589,18 @@ export function useOperatorConfigDiffQuery(enabled: boolean) {
 export function useAcceptOperatorConfigMutation() {
   const queryClient = useQueryClient()
   const { networkMode, activeWalletId, activeArkadeAccountId } = useArkadeQueryBase()
+  const queryScope =
+    activeWalletId != null &&
+    activeArkadeAccountId != null &&
+    isArkadeSupportedNetworkMode(networkMode)
+      ? { walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }
+      : null
+
+  async function syncStoreFromLoadedWasm(): Promise<void> {
+    if (queryScope == null) return
+    await refreshArkadeStoreFromLoadedWasm(queryScope.arkadeAccountId, queryScope.walletId)
+    await orchestrateArkadeSave(queryScope)
+  }
 
   return useMutation({
     mutationFn: async () => {
@@ -1599,77 +1608,30 @@ export function useAcceptOperatorConfigMutation() {
         await withReadyArkadeWorker(async () => {
           await getArkadeWorker().acceptPendingOperatorConfig()
         })
-      } catch (error) {
-        if (
-          isOperatorTrustPendingDigestChangedError(error) &&
-          activeWalletId != null &&
-          activeArkadeAccountId != null &&
-          isArkadeSupportedNetworkMode(networkMode)
-        ) {
-          await refreshArkadeStoreFromLoadedWasm(activeArkadeAccountId, activeWalletId)
-          await orchestrateArkadeSave({
-            walletId: activeWalletId,
-            networkMode,
-            arkadeAccountId: activeArkadeAccountId,
-          })
-          await invalidateOperatorTrustQueries(
-            queryClient,
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
-          )
-          await queryClient.invalidateQueries({
-            queryKey: arkadeAutonomousModeStatusQueryKey(
-              activeWalletId,
-              networkMode,
-              activeArkadeAccountId,
-            ),
-          })
-        }
-        throw error
+      } catch (acceptError) {
+        // A failed exit sync still leaves the new config accepted and autonomous mode off.
+        // The accept error is the one to report.
+        await syncStoreFromLoadedWasm().catch(() => undefined)
+        throw acceptError
       }
-      if (
-        activeWalletId != null &&
-        activeArkadeAccountId != null &&
-        isArkadeSupportedNetworkMode(networkMode)
-      ) {
-        await refreshArkadeStoreFromLoadedWasm(activeArkadeAccountId, activeWalletId)
-        await orchestrateArkadeSave({
-          walletId: activeWalletId,
-          networkMode,
-          arkadeAccountId: activeArkadeAccountId,
-        })
-      }
+      await syncStoreFromLoadedWasm()
     },
-    onSuccess: async () => {
-      if (
-        activeWalletId != null &&
-        activeArkadeAccountId != null &&
-        isArkadeSupportedNetworkMode(networkMode)
-      ) {
-        await invalidateOperatorTrustQueries(
-          queryClient,
-          activeWalletId,
-          networkMode,
-          activeArkadeAccountId,
-        )
-        await queryClient.invalidateQueries({
-          queryKey: arkadeAutonomousModeStatusQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
-          ),
-        })
-        await queryClient.invalidateQueries({
-          queryKey: arkadeBalanceQueryKey(activeWalletId, networkMode, activeArkadeAccountId),
-        })
-      }
+    onSettled: async () => {
+      if (queryScope == null) return
+      await invalidateOperatorTrustQueries(
+        queryClient,
+        queryScope.walletId,
+        queryScope.networkMode,
+        queryScope.arkadeAccountId,
+      )
+      await queryClient.invalidateQueries({
+        queryKey: arkadeAutonomousModeStatusQueryKey(queryScope),
+      })
+      await queryClient.invalidateQueries({
+        queryKey: arkadeBalanceQueryKey(queryScope),
+      })
     },
     onError: (error) => {
-      if (isOperatorTrustPendingDigestChangedError(error)) {
-        toast.info(operatorTrustPendingDigestChangedMessage(error))
-        return
-      }
       toast.error(
         error instanceof Error ? error.message : 'Could not accept operator configuration',
       )
@@ -1699,11 +1661,7 @@ export function useReviewOperatorConfigInAutonomousMutation() {
           activeArkadeAccountId,
         )
         await queryClient.invalidateQueries({
-          queryKey: arkadeAutonomousModeStatusQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
-          ),
+          queryKey: arkadeAutonomousModeStatusQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }),
         })
       }
     },
@@ -1731,10 +1689,7 @@ export function useArkadeUnilateralExitTopologyQuery(params: {
       activeWalletId != null &&
       activeArkadeAccountId != null &&
       isArkadeSupportedNetworkMode(networkMode)
-        ? arkadeUnilateralExitTopologyQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
+        ? arkadeUnilateralExitTopologyQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }, 
             sortedOutpoints,
           )
         : arkadeDisabledQueryKey('unilateral-exit-topology'),
@@ -1766,10 +1721,7 @@ export function useArkadeUnilateralExitBatchEstimateQuery(params: {
       activeWalletId != null &&
       activeArkadeAccountId != null &&
       isArkadeSupportedNetworkMode(networkMode)
-        ? arkadeUnilateralExitBatchEstimateQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
+        ? arkadeUnilateralExitBatchEstimateQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }, 
             sortedOutpoints,
             params.feeRateSatPerVb,
           )
@@ -1814,10 +1766,7 @@ export function useArkadeUnilateralExitProgressQuery(params: {
       activeWalletId != null &&
       activeArkadeAccountId != null &&
       isArkadeSupportedNetworkMode(networkMode)
-        ? arkadeUnilateralExitProgressQueryKey(
-            activeWalletId,
-            networkMode,
-            activeArkadeAccountId,
+        ? arkadeUnilateralExitProgressQueryKey({ walletId: activeWalletId, networkMode, arkadeAccountId: activeArkadeAccountId }, 
             sortedOutpoints,
           )
         : arkadeDisabledQueryKey('unilateral-exit-progress'),

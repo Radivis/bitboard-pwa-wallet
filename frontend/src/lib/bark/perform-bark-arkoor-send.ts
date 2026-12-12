@@ -3,11 +3,11 @@ import {
   BARK_EMERGENCY_EXIT_BLOCKS_ACTION,
   barkEmergencyExitBlocksAmount,
 } from '@/lib/bark/emergency-exit-blocks-action'
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import type { BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type { BarkArkoorSendResult, BarkBalanceParts, BarkSyncResult } from '@/workers/bark-api'
 
 export type BarkArkoorWasm = Pick<
-  BitboardBarkWasm,
+  BitcoinCodexBarkWasm,
   'bark_validate_arkoor_address' | 'bark_estimate_arkoor_payment_fee' | 'bark_send_arkoor'
 >
 

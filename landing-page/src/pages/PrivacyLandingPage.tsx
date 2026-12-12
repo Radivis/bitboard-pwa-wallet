@@ -1,9 +1,9 @@
 import { ArrowLeft } from 'lucide-react';
 import { LegalLocaleSwitcherLanding } from '@/src/components/LegalLocaleSwitcherLanding';
-import { useLegalLocale } from '@legal-locale';
-import { PrivacyPolicyLayout } from '@common/privacy/PrivacyPolicyLayout';
-import { PrivacyPolicyDe } from '@common/privacy/PrivacyPolicyDe';
-import { PrivacyPolicyEn } from '@common/privacy/PrivacyPolicyEn';
+import { useLegalLocale } from '@shared/legal-locale';
+import { PrivacyPolicyLayout } from '@shared/privacy/PrivacyPolicyLayout';
+import { PrivacyPolicyDe } from '@shared/privacy/PrivacyPolicyDe';
+import { PrivacyPolicyEn } from '@shared/privacy/PrivacyPolicyEn';
 
 export function PrivacyLandingPage() {
   const { locale, setLocale } = useLegalLocale();

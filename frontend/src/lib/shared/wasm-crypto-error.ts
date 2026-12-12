@@ -1,19 +1,28 @@
 export type WasmCryptoErrorPayload = { code: string; message: string }
 
-/** Matches Rust `MSG_NO_ACTIVE_WALLET` in `crypto/src/error.rs`. */
+/** Matches Rust `MSG_NO_ACTIVE_WALLET` in `bitcoin-codex-crypto/src/error.rs`. */
 export const NO_ACTIVE_WALLET_WASM_MESSAGE =
   'No active wallet. Call create_wallet or load_wallet first.'
 
 export const WASM_CRYPTO_ERROR_CODE_NO_ACTIVE_WALLET = 'no_active_wallet'
 
-/** Matches Rust `CODE_ESPLORA_NETWORK_MISMATCH` in `crypto/src/error.rs`. */
+/** Matches Rust `CODE_ESPLORA_NETWORK_MISMATCH` in `bitcoin-codex-crypto/src/error.rs`. */
 export const WASM_CRYPTO_ERROR_CODE_ESPLORA_NETWORK_MISMATCH = 'esplora_network_mismatch'
 
-/** Matches Rust `CODE_ESPLORA_CHAIN_MISMATCH` in `crypto/src/error.rs`. */
+/** Matches Rust `CODE_ESPLORA_CHAIN_MISMATCH` in `bitcoin-codex-crypto/src/error.rs`. */
 export const WASM_CRYPTO_ERROR_CODE_ESPLORA_CHAIN_MISMATCH = 'esplora_chain_mismatch'
 
-/** Matches Rust `CODE_SYNC_SUPERSEDED` in `crypto/src/error.rs`. */
+/** Matches Rust `CODE_SYNC_SUPERSEDED` in `bitcoin-codex-crypto/src/error.rs`. */
 export const WASM_CRYPTO_ERROR_CODE_SYNC_SUPERSEDED = 'sync_superseded'
+
+/** Matches Rust `CODE_SIGNING_KEY_MISMATCH` in `bitcoin-codex-crypto/src/error.rs`. */
+export const WASM_CRYPTO_ERROR_CODE_SIGNING_KEY_MISMATCH = 'signing_key_mismatch'
+
+/** Thrown by the crypto worker when a sign call runs before any wallet was loaded there. */
+export const WASM_CRYPTO_ERROR_CODE_NO_SIGNING_CONTEXT = 'no_signing_context'
+
+export const SIGNING_KEYS_UNAVAILABLE_USER_MESSAGE =
+  'The loaded wallet is not ready to sign. Lock and unlock the wallet, then try again.'
 
 const SYNC_SUPERSEDED_MESSAGE =
   'On-chain sync was discarded because the loaded wallet changed'
@@ -26,6 +35,17 @@ export class SyncSupersededError extends Error {
     super(SYNC_SUPERSEDED_MESSAGE)
     this.name = 'SyncSupersededError'
   }
+}
+
+const SIGNING_KEYS_UNAVAILABLE_CODES: ReadonlySet<string> = new Set([
+  WASM_CRYPTO_ERROR_CODE_SIGNING_KEY_MISMATCH,
+  WASM_CRYPTO_ERROR_CODE_NO_SIGNING_CONTEXT,
+])
+
+/** True when a sign call could not get keys that match the loaded wallet. Nothing was signed. */
+export function isSigningKeysUnavailableError(err: unknown): boolean {
+  const code = wasmCryptoErrorCode(err)
+  return code != null && SIGNING_KEYS_UNAVAILABLE_CODES.has(code)
 }
 
 export function isSyncSupersededError(err: unknown): boolean {

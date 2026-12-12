@@ -42,7 +42,7 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
     ...actual,
     useWalletStore: useWalletStoreMock,
     NETWORK_LABELS: {
-      lab: 'Lab',
+      lab: 'Labnet',
       regtest: 'Regtest',
       signet: 'Signet',
       mutinynet: 'Mutinynet',
@@ -100,12 +100,6 @@ vi.mock('@/hooks/useLightningDashboardQueries', () => ({
 
 vi.mock('@/components/WalletUnlock', () => ({
   WalletUnlock: () => <div data-testid="wallet-unlock">Unlock</div>,
-}))
-
-vi.mock('@/components/TransactionItem', () => ({
-  TransactionItem: ({ transaction }: { transaction: { txid: string } }) => (
-    <div data-testid={`tx-${transaction.txid}`}>Transaction</div>
-  ),
 }))
 
 vi.mock('@/hooks/useBitcoinUnit', () => ({
@@ -234,7 +228,7 @@ describe('DashboardPage', () => {
   it('redirects to setup when no active wallet', () => {
     walletStoreState.activeWalletId = null
     renderWithProviders(<DashboardPage />)
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/setup' })
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/wallet/setup' })
   })
 
   it('displays balance with BitcoinAmountDisplay', () => {

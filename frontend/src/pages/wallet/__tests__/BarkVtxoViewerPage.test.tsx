@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { useBarkExitChainNoticeStore } from '@/lib/bark/bark-exit-seizure-notice'
 import { BarkVtxoViewerPage } from '@/pages/wallet/BarkVtxoViewerPage'
-import { BARK_VTXO_VIEWER_PAGE_SIZE } from '@/lib/bark/bark-vtxo-viewer-display'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import type { NetworkMode } from '@/stores/walletStore'
 import type { BarkEmergencyExitRow, BarkExitGraph, BarkVtxoList, BarkVtxoRow } from '@/workers/bark-api'
@@ -112,6 +111,14 @@ vi.mock('@/hooks/useRailManualSyncMutations', () => ({
   useBarkManualSyncMutation: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    writable: true,
+    value: width,
+  })
+}
+
 function vtxoList(rows: BarkVtxoRow[]): BarkVtxoList {
   return { tipHeight: 50, rows }
 }
@@ -123,6 +130,7 @@ function sampleRow(overrides: Partial<BarkVtxoRow> & Pick<BarkVtxoRow, 'id'>): B
     state: 'spendable',
     lockHolder: null,
     registered: false,
+    createdAtUnixSeconds: null,
     ...overrides,
   }
 }
@@ -166,6 +174,7 @@ describe('BarkVtxoViewerPage', () => {
     const disabled = renderWithProviders(<BarkVtxoViewerPage />)
     expect(screen.getByText(/available on Signet and Mainnet when Bark is enabled/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Search')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('bark-vtxo-legend')).not.toBeInTheDocument()
     disabled.unmount()
 
     featureState.isBarkEnabled = true
@@ -173,6 +182,7 @@ describe('BarkVtxoViewerPage', () => {
     walletStoreState.loadedDescriptorWallet = { networkMode: 'mutinynet' }
     renderWithProviders(<BarkVtxoViewerPage />)
     expect(screen.queryByLabelText('Search')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('bark-vtxo-legend')).not.toBeInTheDocument()
   })
 
   it('BARK-SESS-03 shows the Bark session loading screen while the session is loading', () => {
@@ -181,6 +191,7 @@ describe('BarkVtxoViewerPage', () => {
     expect(screen.getByTestId('bark-session-loading')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Establishing Bark session' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Search')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('bark-vtxo-legend')).not.toBeInTheDocument()
   })
 
   it('BARK-SESS-04 shows the Bark session error screen when open fails', () => {
@@ -193,6 +204,7 @@ describe('BarkVtxoViewerPage', () => {
     expect(screen.getByTestId('bark-session-load-error')).toBeInTheDocument()
     expect(screen.getByText('signet unreachable')).toBeInTheDocument()
     expect(screen.queryByLabelText('Search')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('bark-vtxo-legend')).not.toBeInTheDocument()
   })
 
   it('does not stay on Loading VTXOs while Bark sync holds the session', () => {
@@ -211,6 +223,7 @@ describe('BarkVtxoViewerPage', () => {
       'The VTXO list loads when Bark sync finishes.',
     )
     expect(screen.queryByText('No VTXOs in this wallet yet.')).not.toBeInTheDocument()
+    expect(screen.getByTestId('bark-vtxo-legend')).toBeInTheDocument()
   })
 
   it('shows a list error instead of an empty wallet', () => {
@@ -228,6 +241,36 @@ describe('BarkVtxoViewerPage', () => {
     )
     expect(screen.queryByText('Loading VTXOs…')).not.toBeInTheDocument()
     expect(screen.queryByText('No VTXOs in this wallet yet.')).not.toBeInTheDocument()
+    expect(screen.getByTestId('bark-vtxo-legend')).toBeInTheDocument()
+  })
+
+  it('explains the coin states and the Registered tag before Back to management', () => {
+    renderWithProviders(<BarkVtxoViewerPage />)
+
+    const legend = screen.getByTestId('bark-vtxo-legend')
+    expect(legend).toHaveTextContent('Legend')
+    expect(legend).toHaveTextContent('Spendable')
+    expect(legend).toHaveTextContent('Available to send, refresh, or exit.')
+    expect(legend.querySelector('.lucide-coins')).toHaveClass('size-6')
+    expect(legend).toHaveTextContent(
+      'Held by another operation, so it cannot be selected until that operation finishes or is cancelled.',
+    )
+    expect(legend.querySelector('.lucide-lock')).toBeTruthy()
+    expect(legend).toHaveTextContent('Forfeited in a round or a send, and no longer part of the Bark balance.')
+    expect(legend.querySelector('.lucide-banknote-x')).toBeTruthy()
+    expect(legend).toHaveTextContent(
+      'Taken on-chain through an emergency exit, and no longer part of the Bark balance. The server will not use it even before the on-chain coins are claimed.',
+    )
+    expect(legend.querySelector('.lucide-square-arrow-right-exit')).toBeTruthy()
+    expect(legend).toHaveTextContent('Registered')
+    expect(legend).toHaveTextContent(
+      "The Bark server has this coin's id and its signed exit chain, so that it can be recovered. Recovery means restoring this wallet from the Bark server. The tag stays once that has happened.",
+    )
+
+    const legendBeforeBack =
+      legend.compareDocumentPosition(screen.getByRole('link', { name: 'Back to management' })) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+    expect(legendBeforeBack).toBeTruthy()
   })
 
   it('BARK-VTX-04 hides spent and exited until the toggle is off, and keeps locked visible', () => {
@@ -238,7 +281,7 @@ describe('BarkVtxoViewerPage', () => {
     expect(screen.queryByTestId('bark-vtxo-card-spent:2')).not.toBeInTheDocument()
     expect(screen.queryByTestId('bark-vtxo-card-exit:3')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByLabelText('Hide spent and exited'))
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }))
 
     expect(screen.getByTestId('bark-vtxo-card-spent:2')).toBeInTheDocument()
     expect(screen.getByTestId('bark-vtxo-card-exit:3')).toBeInTheDocument()
@@ -298,31 +341,48 @@ describe('BarkVtxoViewerPage', () => {
   it('BARK-VTX-06 filters by a state chip whose count is from the full list', () => {
     renderWithProviders(<BarkVtxoViewerPage />)
 
-    expect(screen.getByRole('button', { name: 'Spent (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Spent (1)' }).querySelector('.lucide-banknote-x')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Locked (1)' }))
 
     expect(screen.getByTestId('bark-vtxo-card-lock:1')).toBeInTheDocument()
     expect(screen.queryByTestId('bark-vtxo-card-spend:0')).not.toBeInTheDocument()
   })
 
-  it('BARK-VTX-07 paginates at 20 cards', () => {
-    const rows = Array.from({ length: BARK_VTXO_VIEWER_PAGE_SIZE + 2 }, (_, index) =>
+  it('BARK-VTX-07 pages 6, 12, and 18 cards by screen size', () => {
+    const rows = Array.from({ length: 20 }, (_, index) =>
       sampleRow({ id: `row:${index}`, expiryHeight: index }),
     )
     vtxoListQuery.mockReturnValue({ data: vtxoList(rows), isLoading: false, isError: false, error: null })
 
-    renderWithProviders(<BarkVtxoViewerPage />)
+    setViewportWidth(639)
+    const smallScreen = renderWithProviders(<BarkVtxoViewerPage />)
+    expect(screen.getByTestId('bark-vtxo-card-row:5')).toBeInTheDocument()
+    expect(screen.queryByTestId('bark-vtxo-card-row:6')).not.toBeInTheDocument()
+    smallScreen.unmount()
 
-    expect(screen.getByTestId('bark-vtxo-card-row:0')).toBeInTheDocument()
+    setViewportWidth(640)
+    const mediumScreen = renderWithProviders(<BarkVtxoViewerPage />)
+    expect(screen.getByTestId('bark-vtxo-card-row:11')).toBeInTheDocument()
+    expect(screen.queryByTestId('bark-vtxo-card-row:12')).not.toBeInTheDocument()
+    mediumScreen.unmount()
+
+    setViewportWidth(1024)
+    renderWithProviders(<BarkVtxoViewerPage />)
+    const firstCard = screen.getByTestId('bark-vtxo-card-row:0')
+    const controlsBeforeCards =
+      screen.getByRole('button', { name: 'Next page' }).compareDocumentPosition(firstCard) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+    expect(controlsBeforeCards).toBeTruthy()
     expect(
-      screen.queryByTestId(`bark-vtxo-card-row:${BARK_VTXO_VIEWER_PAGE_SIZE}`),
-    ).not.toBeInTheDocument()
+      screen.getByRole('button', { name: 'Next page' }).closest('[data-slot="design-pagination"]')
+        ?.parentElement?.className,
+    ).not.toContain('border-t')
+    expect(screen.getByTestId('bark-vtxo-card-row:17')).toBeInTheDocument()
+    expect(screen.queryByTestId('bark-vtxo-card-row:18')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
 
-    expect(
-      screen.getByTestId(`bark-vtxo-card-row:${BARK_VTXO_VIEWER_PAGE_SIZE}`),
-    ).toBeInTheDocument()
+    expect(screen.getByTestId('bark-vtxo-card-row:18')).toBeInTheDocument()
     expect(screen.queryByTestId('bark-vtxo-card-row:0')).not.toBeInTheDocument()
   })
 })

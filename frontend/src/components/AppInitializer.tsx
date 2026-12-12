@@ -2,13 +2,14 @@ import { type ReactNode, useEffect, useLayoutEffect } from 'react'
 import { useNavigate, useLocation } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useWalletStore } from '@/stores/walletStore'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { appQueryClient } from '@/lib/shared/app-query-client'
 import { prefetchLabChainState } from '@/hooks/useLabChainStateQuery'
 import { ActiveWalletBootstrap } from '@/components/ActiveWalletBootstrap'
 import { runMainnetStrictMigrationAfterHydration } from '@/lib/settings/mainnet-access-strict-migration'
 import { runRegtestStrictMigrationAfterHydration } from '@/lib/settings/regtest-mode-strict-migration'
 import { runSegwitAddressesStrictMigrationAfterHydration } from '@/lib/settings/segwit-addresses-strict-migration'
+import { pathnameIsWalletSetupRoute } from '@/lib/shared/pathname-is-wallet-route'
 import { useWalletCryptoSessionPathGateStore } from '@/stores/walletCryptoSessionPathGateStore'
 import { useAutoLockActivityBumps } from '@/hooks/useAutoLockActivityBumps'
 import { useLabCrossTabCacheSync } from '@/hooks/useLabCrossTabCacheSync'
@@ -59,16 +60,18 @@ export function AppInitializer({ children }: AppInitializerProps) {
   useEffect(() => {
     if (isLoading) return
 
-    const isSetupRoute = location.pathname.startsWith('/setup')
+    const isSetupRoute = pathnameIsWalletSetupRoute(location.pathname)
     const isWalletsRoute = location.pathname === '/wallet/wallets'
     const isSettingsRoute = location.pathname.startsWith('/settings')
     const isLibraryRoute = location.pathname.startsWith('/library')
     const isLabRoute = location.pathname.startsWith('/lab')
     const isPrivacyRoute = location.pathname === '/privacy'
+    const isStartRoute = location.pathname === '/'
+    const isGuidesRoute = location.pathname.startsWith('/guides')
 
     if (!wallets || wallets.length === 0) {
       // After create/import, `addWallet` invalidates this query; cached data can stay
-      // `[]` until the refetch finishes. Do not send the user back to /setup while the
+      // `[]` until the refetch finishes. Do not send the user back to /wallet/setup while the
       // list is catching up or the store already has an active wallet id.
       if (activeWalletId != null || isFetching) {
         return
@@ -78,9 +81,11 @@ export function AppInitializer({ children }: AppInitializerProps) {
         !isSettingsRoute &&
         !isLibraryRoute &&
         !isLabRoute &&
-        !isPrivacyRoute
+        !isPrivacyRoute &&
+        !isStartRoute &&
+        !isGuidesRoute
       ) {
-        navigate({ to: '/setup' })
+        navigate({ to: '/wallet/setup' })
       }
       return
     }

@@ -5,12 +5,13 @@ export const article: LibraryArticle = {
   slug: 'nwc-alby-browser-extension',
   title: 'Alby browser extension and NWC',
   tagIds: ['lightning', 'wallets'],
+  level: 2,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
         <p>
           The <strong>Alby browser extension</strong> adds Lightning and NWC to Chrome, Firefox, and
-          other browsers. If you work at a desktop, you can connect Bitboard to your Alby wallet
+          other browsers. If you work at a desktop, you can connect Bitcoin Codex to your Alby wallet
           without switching to a mobile app. For Lightning basics, see{' '}
           <ArticleLink slug="the-lightning-network">The Lightning network</ArticleLink>.
         </p>
@@ -22,7 +23,7 @@ export const article: LibraryArticle = {
             Install the Alby browser extension from{' '}
             <a
               href="https://getalby.com/products/browser-extension"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -35,13 +36,13 @@ export const article: LibraryArticle = {
             create a new NWC connection.
           </li>
           <li>
-            Copy the <code className="text-sm">nostr+walletconnect://</code> URI.
+            Copy the <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI into the NWC
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI into the NWC
             connection field.
           </li>
-          <li>Save. Bitboard can now request payments through your Alby wallet.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Alby wallet.</li>
         </ol>
       </ArticleSection>
 
@@ -50,7 +51,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://getalby.com/products/browser-extension"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

@@ -1,84 +1,74 @@
 import { test, expect, type Page } from '@playwright/test'
-import { createWalletViaUI } from './helpers/wallet-setup'
+import {
+  TEST_PASSWORD,
+  createWalletViaUI,
+  dismissSetAppPasswordModalIfPresent,
+} from './helpers/wallet-setup'
+import { clickDrawerNavLink } from './helpers/drawer-nav'
+import {
+  clickSettingsNetworkButton,
+  waitForSettingsNetworkSwitchComplete,
+} from './helpers/settings-waits'
 
 async function getDocumentNetwork(page: Page): Promise<string | undefined> {
   return page.evaluate(() => document.documentElement.dataset.network)
 }
 
 test.describe('Infomode on Settings', () => {
-  test('toggle, network card vs Lab explainer, then normal Lab switch', async ({ page }) => {
+  test('toggle infomode, then switch to Labnet from the network drawer', async ({ page }) => {
     test.setTimeout(120_000)
     await createWalletViaUI(page)
 
-    await page.getByRole('link', { name: /settings/i }).click()
+    await clickDrawerNavLink(page, 'Settings')
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+    await expect(page.getByText('Currency / unit defaults')).toBeVisible()
+    await expect(page.locator('[data-infomode-id="settings-network-card"]')).toHaveCount(0)
 
-    const networkCardDescription = page
-      .locator('[data-infomode-id="settings-network-card"]')
-      .getByText('Select the Bitcoin network to connect to.')
-    const networkCard = page.locator('[data-infomode-id="settings-network-card"]')
-    const testnetInNetworkCard = networkCard.getByRole('button', { name: 'Testnet' })
-    const labButton = page.getByRole('button', { name: 'Lab', exact: true })
+    await page.getByRole('button', { name: 'Turn on infomode' }).click()
+    await expect(page.getByText('Infomode on')).toBeVisible()
+    await page.getByRole('button', { name: 'Turn off infomode' }).click()
+    await expect(page.getByText('Infomode off')).toBeVisible()
+
+    const networkBefore = await getDocumentNetwork(page)
+    expect(networkBefore).toBeDefined()
+    expect(networkBefore).not.toBe('lab')
+
+    await clickSettingsNetworkButton(page, 'Labnet')
+    await waitForSettingsNetworkSwitchComplete(page)
+    await expect
+      .poll(async () => getDocumentNetwork(page), { timeout: 60_000 })
+      .toBe('lab')
+  })
+})
+
+test.describe('Infomode on Create Wallet', () => {
+  test('explains the word count without a toast, and suppresses choosing 24 words', async ({
+    page,
+  }) => {
+    const suppressionMessage = /Action has been suppressed due to active infomode/
     const infomodeDialog = page.getByRole('dialog', { name: 'Infomode explanation' })
+
+    await page.goto('/wallet/setup')
+    await page.getByRole('button', { name: 'Create New Wallet' }).click()
+    await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
+    await expect(page.getByText('Step 1/3')).toBeVisible()
 
     await page.getByRole('button', { name: 'Turn on infomode' }).click()
     await expect(page.getByText('Infomode on')).toBeVisible()
 
-    const suppressionRe = /Action has been suppressed due to active infomode/
-
-    await networkCardDescription.click()
-    await expect(page.getByText(suppressionRe)).toHaveCount(0)
+    await page.getByText('Word Count', { exact: true }).click()
+    await expect(page.getByText(suppressionMessage)).toHaveCount(0)
     await expect(infomodeDialog).toBeVisible()
-    await expect(infomodeDialog.getByRole('heading', { name: 'Bitcoin networks' })).toBeVisible()
+    await expect(infomodeDialog.getByRole('heading', { name: 'Word Count' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Close explanation' }).click()
     await expect(page.locator('[data-infomode-popup]')).toHaveCount(0)
 
-    await testnetInNetworkCard.click()
-    await expect(page.getByText(suppressionRe)).toBeVisible()
+    await page.getByRole('button', { name: '24 Words' }).click()
+    await expect(page.getByText(suppressionMessage)).toBeVisible()
     await expect(infomodeDialog).toBeVisible()
-    await expect(infomodeDialog.getByRole('heading', { name: 'Testnet' })).toBeVisible()
-
-    await page.getByRole('button', { name: 'Close explanation' }).click()
-    await expect(page.locator('[data-infomode-popup]')).toHaveCount(0)
-
-    const committedDescriptorBlock = page.locator(
-      '[data-infomode-id="settings-network-committed-descriptor"]',
-    )
-    // Visible label is exactly "Receiving descriptor"; sr-only help begins with "Receiving descriptor hidden…"
-    await committedDescriptorBlock
-      .getByText('Receiving descriptor', { exact: true })
-      .click()
-    // Static label only (no control): no *new* suppression from this tap; a toast may still
-    // be visible from the network-mode button above until Sonner’s duration elapses.
-    await expect(infomodeDialog).toBeVisible()
-    await expect(infomodeDialog.getByRole('heading', { name: 'Output descriptors' })).toBeVisible()
-
-    await page.getByRole('button', { name: 'Close explanation' }).click()
-    await expect(page.locator('[data-infomode-popup]')).toHaveCount(0)
-
-    const networkBefore = await getDocumentNetwork(page)
-    expect(networkBefore).toBeDefined()
-
-    await labButton.click()
-    await expect(page.getByText(suppressionRe)).toBeVisible()
-    await expect(infomodeDialog).toBeVisible()
-    await expect(
-      infomodeDialog.getByRole('heading', { name: 'Lab', exact: true }),
-    ).toBeVisible()
-    await expect(infomodeDialog.getByRole('heading', { name: 'Bitcoin networks' })).toHaveCount(0)
-    expect(await getDocumentNetwork(page)).toBe(networkBefore)
-
-    await page.getByRole('button', { name: 'Turn off infomode' }).click()
-    await expect(page.getByText('Infomode off')).toBeVisible()
-    await expect(page.locator('[data-infomode-popup]')).toHaveCount(0)
-
-    await networkCardDescription.click()
-    await expect(page.locator('[data-infomode-popup]')).toHaveCount(0)
-
-    await labButton.click()
-    await expect
-      .poll(async () => getDocumentNetwork(page), { timeout: 60_000 })
-      .toBe('lab')
+    await expect(infomodeDialog.getByRole('heading', { name: '24-word backup' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '12 Words' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: '24 Words' })).toHaveAttribute('aria-pressed', 'false')
   })
 })

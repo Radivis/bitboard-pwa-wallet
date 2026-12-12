@@ -5,27 +5,27 @@ name: arkade-regtest
 
 services:
   bitcoin:
-    container_name: bitboard-regtest-bitcoin
+    container_name: bitcoin-codex-regtest-bitcoin
   bitcoin-miner:
-    container_name: bitboard-regtest-bitcoin-miner
+    container_name: bitcoin-codex-regtest-bitcoin-miner
   postgres:
-    container_name: bitboard-regtest-postgres
+    container_name: bitcoin-codex-regtest-postgres
   nbxplorer:
-    container_name: bitboard-regtest-nbxplorer
+    container_name: bitcoin-codex-regtest-nbxplorer
   fulcrum:
-    container_name: bitboard-regtest-fulcrum
+    container_name: bitcoin-codex-regtest-fulcrum
   mempool_mariadb:
-    container_name: bitboard-regtest-mempool-mariadb
+    container_name: bitcoin-codex-regtest-mempool-mariadb
   mempool_api:
-    container_name: bitboard-regtest-mempool-api
+    container_name: bitcoin-codex-regtest-mempool-api
   mempool_web:
-    container_name: bitboard-regtest-mempool-web
+    container_name: bitcoin-codex-regtest-mempool-web
     ports: !reset []
 
   esplora_gateway:
     build:
       context: ../../docker/esplora-gateway
-    container_name: bitboard-regtest-esplora-gateway
+    container_name: bitcoin-codex-regtest-esplora-gateway
     profiles: ["base"]
     restart: on-failure
     depends_on:
@@ -40,31 +40,31 @@ services:
     ports:
       - "${MEMPOOL_WEB_PORT:-7030}:8080"
   lnd:
-    container_name: bitboard-regtest-lnd
+    container_name: bitcoin-codex-regtest-lnd
   arkd-wallet:
-    container_name: bitboard-regtest-arkd-wallet
+    container_name: bitcoin-codex-regtest-arkd-wallet
   arkd:
-    container_name: bitboard-regtest-arkd
+    container_name: bitcoin-codex-regtest-arkd
   arkade-wallet:
-    container_name: bitboard-regtest-arkade-wallet
+    container_name: bitcoin-codex-regtest-arkade-wallet
   arkade-explorer:
-    container_name: bitboard-regtest-arkade-explorer
+    container_name: bitcoin-codex-regtest-arkade-explorer
   boltz-lnd:
-    container_name: bitboard-regtest-boltz-lnd
+    container_name: bitcoin-codex-regtest-boltz-lnd
   boltz-fulmine:
-    container_name: bitboard-regtest-boltz-fulmine
+    container_name: bitcoin-codex-regtest-boltz-fulmine
   fulmine-delegator:
-    container_name: bitboard-regtest-fulmine-delegator
+    container_name: bitcoin-codex-regtest-fulmine-delegator
   boltz:
-    container_name: bitboard-regtest-boltz
+    container_name: bitcoin-codex-regtest-boltz
   nginx-boltz:
-    container_name: bitboard-regtest-nginx-boltz
+    container_name: bitcoin-codex-regtest-nginx-boltz
   lnurl-server:
-    container_name: bitboard-regtest-lnurl-server
+    container_name: bitcoin-codex-regtest-lnurl-server
   emulator:
-    container_name: bitboard-regtest-emulator
+    container_name: bitcoin-codex-regtest-emulator
   solver:
-    container_name: bitboard-regtest-solver
+    container_name: bitcoin-codex-regtest-solver
 
   # Bark server. Profile `bark` only — `start --profile ark` does not boot it.
   # Image pin matches bark-wallet 0.8.0. The client still speaks protocol
@@ -74,7 +74,7 @@ services:
   # replace it. The image start script reads CAPTAIND_CONFIG.
   captaind:
     image: docker.io/secondark/captaind:0.8.0
-    container_name: bitboard-regtest-captaind
+    container_name: bitcoin-codex-regtest-captaind
     profiles: ["bark"]
     restart: on-failure
     depends_on:

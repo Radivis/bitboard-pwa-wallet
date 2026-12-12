@@ -1,14 +1,19 @@
+import { type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { Hash, Wallet } from 'lucide-react'
+import { DesignButton } from '@/components/design/DesignButton'
+import { sectionGapClassName } from '@/components/design/section-gap'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
+import { DesignInput } from '@/components/design/DesignInput'
+import { DesignOptionMenu } from '@/components/design/DesignOptionMenu'
+import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   LAB_MAX_BLOCKS_PER_MINE,
@@ -17,11 +22,50 @@ import {
 import type { LabEntityRecord } from '@/workers/lab-api'
 import { formatLabEntityMineOptionLabel } from '@/lib/lab/lab-entity-keys'
 import { LabOwnerType } from '@/lib/lab/lab-owner-type'
-import { cn } from '@/lib/shared/utils'
 import { useFeatureStore } from '@/stores/featureStore'
 import { useRequireUnlockedWallet } from '@/hooks/useRequireUnlockedWallet'
 import type { WalletStatus } from '@/stores/walletStore'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
+
+const OWNER_TYPE_OPTIONS: readonly DesignSwitchOption<LabOwnerType>[] = [
+  { value: LabOwnerType.LabEntity, label: 'Lab entity' },
+  { value: LabOwnerType.Wallet, label: 'Wallet' },
+]
+
+function mineButtonLabel(mineCount: string, mining: boolean): string {
+  if (mining) return 'Mining...'
+  const parsedCount = Number.parseInt(mineCount, 10)
+  if (parsedCount === 1) return 'Mine block'
+  return 'Mine blocks'
+}
+
+function frameOwnerTypeOption(
+  option: DesignSwitchOption<LabOwnerType>,
+  optionButton: ReactNode,
+) {
+  if (option.value === LabOwnerType.LabEntity) {
+    return (
+      <InfomodeWrapper
+        infoId="lab-owner-type-name-button"
+        infoTitle="Lab entity"
+        infoText="Lab entities are simulated participants with a BIP39-backed descriptor wallet stored in plaintext in the lab database—use them for “Alice”, “Bob”, etc., without touching your real wallet."
+        className="w-full"
+      >
+        {optionButton}
+      </InfomodeWrapper>
+    )
+  }
+  return (
+    <InfomodeWrapper
+      infoId="lab-owner-type-wallet-button"
+      infoTitle="Wallet"
+      infoText="Mining rewards go straight to your loaded wallet’s active receive address (you must be unlocked). Use this when you want the lab chain to fund the same wallet you use elsewhere in Bitcoin Codex for practice sends and sync."
+      className="w-full"
+    >
+      {optionButton}
+    </InfomodeWrapper>
+  )
+}
 
 export function LabBlocksCard({
   blockCount,
@@ -74,168 +118,135 @@ export function LabBlocksCard({
       infoText="This simulates a single miner extending the lab chain—no proof of work, just the same block and coinbase structure as real Bitcoin for learning. Choose how many blocks to append, who receives the subsidy, then mine. Blocks are cryptographically structured like mainnet but exist only inside this app."
       className="rounded-xl"
     >
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="space-y-1.5">
-              <CardTitle>Currently mined block</CardTitle>
-              <CardDescription>
-                Simplified single-miner setup · Chain height (blocks mined): {blockCount}
-              </CardDescription>
-            </div>
-            <Link
-              to="/lab/block/current"
-              preload={false}
-              className="inline-flex shrink-0 rounded-md border border-border bg-muted/40 px-2 py-1 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              Current template
-            </Link>
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+      <DesignCard>
+        <DesignCardHeader>
+          <DesignCardTitle>Mine Blocks</DesignCardTitle>
+          <DesignCardDescription>
+            Let a Lab entity mine a block, or mine one yourself, so you get the mining reward
+            directly into your simulated Labnet wallet. In this Lab mining is instant, generates
+            simulated Labnet coins, and processes transactions in the mempool.
+          </DesignCardDescription>
+        </DesignCardHeader>
+        <DesignCardContent className={sectionGapClassName}>
           <div className="flex flex-col gap-4">
+          <div className="space-y-2">
+            <Label>
+              <InfomodeWrapper
+                as="span"
+                infoId="lab-owner-type-label"
+                infoTitle="Owner type"
+                infoText="Decides who receives the freshly mined lab coins. “Lab entity” credits a simulated participant with a local descriptor wallet (plaintext in the lab DB). “Wallet” sends the reward to your unlocked Bitcoin Codex wallet’s receive address (your real seed, encrypted)."
+              >
+                Owner type
+              </InfomodeWrapper>
+            </Label>
+            <DesignSwitch
+              aria-label="Owner type"
+              value={ownerType}
+              onValueChange={setOwnerType}
+              options={OWNER_TYPE_OPTIONS}
+              frameOption={frameOwnerTypeOption}
+            />
+          </div>
+          {ownerType === LabOwnerType.Wallet ? (
             <div className="space-y-2">
-              <Label htmlFor="mine-count">Number of blocks</Label>
-              <Input
-                id="mine-count"
-                type="number"
-                min={LAB_MIN_BLOCKS_PER_MINE}
-                max={LAB_MAX_BLOCKS_PER_MINE}
-                value={mineCount}
-                onChange={(e) => setMineCount(e.target.value)}
-                className="w-24"
-              />
+              <Label htmlFor="target-address">Target address (active wallet)</Label>
+              {walletUnlocked ? (
+                <DesignInput
+                  id="target-address"
+                  type="text"
+                  leadingIcon={Wallet}
+                  value={currentAddress ?? ''}
+                  readOnly
+                  className="design-type-addresses min-w-[200px]"
+                />
+              ) : (
+                <DesignCardDescription className="py-2">
+                  Unlock wallet to mine to it
+                </DesignCardDescription>
+              )}
             </div>
+          ) : noLivingEntities ? (
+            <DesignCardDescription>
+              Create at least one living lab entity on the{' '}
+              <Link to="/lab/control" className="design-type-emphasis underline">
+                Control
+              </Link>{' '}
+              page before mining here.
+            </DesignCardDescription>
+          ) : (
             <div className="space-y-2">
-              <Label>
+              <Label htmlFor="lab-entity-mine-select">
                 <InfomodeWrapper
                   as="span"
-                  infoId="lab-owner-type-label"
-                  infoTitle="Owner type"
-                  infoText="Decides who receives the freshly mined lab coins. “Lab entity” credits a simulated participant with a local descriptor wallet (plaintext in the lab DB). “Wallet” sends the reward to your unlocked Bitboard wallet’s receive address (your real seed, encrypted)."
+                  infoId="lab-entity-mine-select-label"
+                  infoTitle="Lab entity"
+                  infoText="Coinbase rewards are paid to this entity’s current receive address. Dead entities are not listed."
                 >
-                  Owner type
+                  Lab entity
                 </InfomodeWrapper>
               </Label>
-              <div className="flex gap-2">
-                <InfomodeWrapper
-                  infoId="lab-owner-type-name-button"
-                  infoTitle="Lab entity"
-                  infoText="Lab entities are simulated participants with a BIP39-backed descriptor wallet stored in plaintext in the lab database—use them for “Alice”, “Bob”, etc., without touching your real wallet."
-                >
-                  <Button
-                    type="button"
-                    variant={
-                      ownerType === LabOwnerType.LabEntity ? 'default' : 'outline'
-                    }
-                    size="sm"
-                    onClick={() => setOwnerType(LabOwnerType.LabEntity)}
-                  >
-                    Lab entity
-                  </Button>
-                </InfomodeWrapper>
-                <InfomodeWrapper
-                  infoId="lab-owner-type-wallet-button"
-                  infoTitle="Wallet"
-                  infoText="Mining rewards go straight to your loaded wallet’s active receive address (you must be unlocked). Use this when you want the lab chain to fund the same wallet you use elsewhere in Bitboard for practice sends and sync."
-                >
-                  <Button
-                    type="button"
-                    variant={
-                      ownerType === LabOwnerType.Wallet ? 'default' : 'outline'
-                    }
-                    size="sm"
-                    onClick={() => setOwnerType(LabOwnerType.Wallet)}
-                  >
-                    Wallet
-                  </Button>
-                </InfomodeWrapper>
-              </div>
+              <DesignOptionMenu
+                id="lab-entity-mine-select"
+                className="w-full max-w-md"
+                ariaLabel="Lab entity"
+                value={selectedLabEntityId == null ? '' : String(selectedLabEntityId)}
+                options={livingEntities.map((entity) => ({
+                  value: String(entity.labEntityId),
+                  label: formatLabEntityMineOptionLabel(entity, isSegwitAddressesEnabled),
+                }))}
+                onValueChange={(entityId) => setSelectedLabEntityId(Number(entityId))}
+              />
             </div>
-            {ownerType === LabOwnerType.Wallet ? (
-              <div className="space-y-2">
-                <Label htmlFor="target-address">Target address (active wallet)</Label>
-                {walletUnlocked ? (
-                  <Input
-                    id="target-address"
-                    type="text"
-                    value={currentAddress ?? ''}
-                    readOnly
-                    className="min-w-[200px] font-mono text-sm"
-                  />
-                ) : (
-                  <p className="text-sm text-muted-foreground py-2">
-                    Unlock wallet to mine to it
-                  </p>
-                )}
-              </div>
-            ) : noLivingEntities ? (
-              <p className="text-sm text-muted-foreground">
-                Create at least one living lab entity on the{' '}
-                <Link to="/lab/control" className="underline font-medium text-foreground">
-                  Control
-                </Link>{' '}
-                page before mining here.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                <Label htmlFor="lab-entity-mine-select">
-                  <InfomodeWrapper
-                    as="span"
-                    infoId="lab-entity-mine-select-label"
-                    infoTitle="Lab entity"
-                    infoText="Coinbase rewards are paid to this entity’s current receive address. Dead entities are not listed."
-                  >
-                    Lab entity
-                  </InfomodeWrapper>
-                </Label>
-                <select
-                  id="lab-entity-mine-select"
-                  className={cn(
-                    'flex h-10 w-full max-w-md rounded-md border border-input bg-background px-3 py-2 text-sm',
-                    'ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                  )}
-                  value={selectedLabEntityId ?? ''}
-                  onChange={(event) => {
-                    const selectedValue = event.target.value
-                    setSelectedLabEntityId(selectedValue === '' ? null : Number(selectedValue))
-                  }}
-                >
-                  {livingEntities.map((entity) => (
-                    <option key={entity.labEntityId} value={entity.labEntityId}>
-                      {formatLabEntityMineOptionLabel(entity, isSegwitAddressesEnabled)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {ownerType === LabOwnerType.Wallet && activeWallet && (
-              <p className="text-sm text-muted-foreground">Mining to: {activeWallet.name}</p>
-            )}
+          )}
+          {ownerType === LabOwnerType.Wallet && activeWallet && (
+            <DesignCardDescription>Mining to: {activeWallet.name}</DesignCardDescription>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="mine-count">Number of blocks</Label>
+            <DesignInput
+              id="mine-count"
+              type="number"
+              leadingIcon={Hash}
+              min={LAB_MIN_BLOCKS_PER_MINE}
+              max={LAB_MAX_BLOCKS_PER_MINE}
+              value={mineCount}
+              onChange={(e) => setMineCount(e.target.value)}
+              className="w-24"
+            />
           </div>
-          <div className="border-t border-border pt-4">
-            <InfomodeWrapper
-              infoId="lab-mine-blocks-button"
-              infoTitle="Mine blocks"
-              infoText="Runs the lab miner for the number of blocks you entered. Each block can pay coinbase to your chosen target, creating spendable test coins instantly—no electricity, no real network, just a teaching sandbox."
+          <InfomodeWrapper
+            infoId="lab-mine-blocks-button"
+            infoTitle="Mine blocks"
+            infoText="Runs the lab miner for the number of blocks you entered. Each block can pay coinbase to your chosen target, creating spendable test coins instantly—no electricity, no real network, just a teaching sandbox."
+          >
+            <DesignButton
+              onClick={handleMineClick}
+              disabled={
+                mining ||
+                noLivingEntities ||
+                (ownerType === LabOwnerType.Wallet &&
+                  walletUnlocked &&
+                  (!currentAddress || !activeWallet))
+              }
             >
-              <Button
-                onClick={handleMineClick}
-                disabled={
-                  mining ||
-                  noLivingEntities ||
-                  (ownerType === LabOwnerType.Wallet &&
-                    walletUnlocked &&
-                    (!currentAddress || !activeWallet))
-                }
-              >
-                {mining ? 'Mining...' : 'Mine blocks'}
-              </Button>
-            </InfomodeWrapper>
-          </div>
+              {mineButtonLabel(mineCount, mining)}
+            </DesignButton>
+          </InfomodeWrapper>
           {unlockDialog}
-        </CardContent>
-      </Card>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <DesignCardDescription>
+              Chain height (blocks mined): {blockCount}
+            </DesignCardDescription>
+            <DesignButton appearance="tertiary" asChild>
+              <Link to="/lab/block/current" preload={false}>
+                Current template
+              </Link>
+            </DesignButton>
+          </div>
+        </DesignCardContent>
+      </DesignCard>
     </InfomodeWrapper>
   )
 }

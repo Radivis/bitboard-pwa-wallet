@@ -40,8 +40,8 @@ flowchart TB
     CryptoWorker[crypto.worker]
   end
   subgraph wasm [Rust WASM]
-    BdkWasm[bitboard_crypto]
-    LdkWasm[bitboard_lightning]
+    BdkWasm[bitcoin_codex_crypto]
+    LdkWasm[bitcoin_codex_lightning]
   end
   subgraph persistence [Persistence]
     SQLite[(SQLite OPFS)]
@@ -71,13 +71,13 @@ flowchart TB
 
 
 
-The `bitboard_lightning` crate is the core, compiled to WASM and loaded by the crypto worker (with the option to move it to a dedicated worker later). External services are introduced incrementally across phases.
+The `bitcoin_codex_lightning` crate is the core, compiled to WASM and loaded by the crypto worker (with the option to move it to a dedicated worker later). External services are introduced incrementally across phases.
 
 ---
 
 ## Phase 0 (Done): PoC -- LDK compiles to WASM
 
-Validates that the `lightning` crate compiles and runs on `wasm32-unknown-unknown`. Implemented in the `bitboard-lightning` crate. `KeysManager` creates a node keypair from a seed and returns the node public key.
+Validates that the `lightning` crate compiles and runs on `wasm32-unknown-unknown`. Implemented in the `bitcoin-codex-lightning` crate. `KeysManager` creates a node keypair from a seed and returns the node public key.
 
 ---
 
@@ -91,7 +91,7 @@ Validates that the `lightning` crate compiles and runs on `wasm32-unknown-unknow
 - SQLite schema for Lightning node state: `lightning_nodes` table (network, encrypted seed/keys, channel monitors, network graph snapshot, scorer data)
 - Implement LDK's `Persist` trait backed by SQLite/OPFS -- channel monitor updates are written to the DB
 - Implement LDK's `KVStore` trait for general key-value persistence (network graph, scorer, manager state)
-- Node lifecycle in `bitboard-lightning`: `create_node(seed, network)`, `restore_node(persisted_state)`, `stop_node()` exposed via `wasm_bindgen`
+- Node lifecycle in `bitcoin-codex-lightning`: `create_node(seed, network)`, `restore_node(persisted_state)`, `stop_node()` exposed via `wasm_bindgen`
 - Encrypted storage for sensitive Lightning state (reuse the existing encryption worker pattern)
 - Design (but do not yet implement) the cloud backup strategy (VSS or equivalent)
 
@@ -124,7 +124,7 @@ Validates that the `lightning` crate compiles and runs on `wasm32-unknown-unknow
 
 **Key deliverables:**
 
-- **On-chain wallet integration**: when LDK fires `FundingGenerationReady`, coordinate with the BDK on-chain wallet (in `bitboard_crypto`) to create and sign the funding transaction. This requires cross-WASM-module communication through the worker layer.
+- **On-chain wallet integration**: when LDK fires `FundingGenerationReady`, coordinate with the BDK on-chain wallet (in `bitcoin_codex_crypto`) to create and sign the funding transaction. This requires cross-WASM-module communication through the worker layer.
 - **Channel open flow**: expose `open_channel(peer_pubkey, amount_sats, push_msat)` via wasm_bindgen. Handle the full negotiation: `OpenChannel` -> `AcceptChannel` -> `FundingGenerationReady` event -> fund -> `FundingSigned` -> wait for confirmations -> `ChannelReady`.
 - **Channel close flows**: cooperative close (`close_channel`) and force close (`force_close_channel`). Handle `SpendableOutputs` events to sweep funds back to the on-chain wallet.
 - **Channel state UI**: display open/pending/closed channels in the management page.

@@ -3,7 +3,7 @@ import { errorMessage } from '@/lib/shared/utils'
 
 export class BarkOffboardParkedError extends Error {
   constructor() {
-    super('This exit is still in progress. Sync Bark to continue it.')
+    super('This offboard is still in progress. Sync Bark to continue it.')
     this.name = 'BarkOffboardParkedError'
   }
 }
@@ -29,7 +29,7 @@ async function submitOffboard(
   try {
     if (review.mode === 'amount') {
       if (review.amountSats == null) {
-        throw new Error('Bark exit amount is missing')
+        throw new Error('Offboard amount is missing')
       }
       return await deps.sendOnchain(review.destinationAddress, review.amountSats)
     }

@@ -5,9 +5,9 @@ feature:
     - As a user, I want to create a new wallet with a BIP39 mnemonic so I can start using Bitcoin
     - As a user, I want to import an existing wallet from a mnemonic so I can restore my funds
     - As a user, I want to choose between Taproot (BIP86) and SegWit (BIP84) address types
-    - As a user, I want a single Bitboard app password that encrypts all stored wallet secrets on this device
+    - As a user, I want a single Bitcoin Codex app password that encrypts all stored wallet secrets on this device
     - As a user, I want to lock the app so decrypted keys are cleared until I enter my app password again
-    - As a user, I want to unlock the app with my Bitboard app password to access my funds
+    - As a user, I want to unlock the app with my Bitcoin Codex app password to access my funds
     - As a user, I want to receive Bitcoin by displaying an address and QR code
     - As a user, I want to send Bitcoin to an address
     - As a user, I want to see my wallet balance and sync status
@@ -17,7 +17,7 @@ feature:
     - As a user, I want to back up my mnemonic from Settings
   requirements:
     - Mnemonic must be 12 or 24 words (BIP39 English wordlist)
-    - All sensitive data encrypted at rest with the Bitboard app password (AES-256-GCM via Argon2id KDF); the same password encrypts every wallet on this device
+    - All sensitive data encrypted at rest with the Bitcoin Codex app password (AES-256-GCM via Argon2id KDF); the same password encrypts every wallet on this device
     - The mnemonic is stored as a separate ciphertext from the rest of wallet secrets (descriptor wallets, Lightning NWC metadata); decrypt the mnemonic only when an operation requires the master seed (e.g. new descriptor wallet derivation, seed backup, app password change).
     - Security posture does not target isolating blast radius to a single descriptor wallet; the shared payload can still reveal all materialized descriptor wallet state when decrypted; see doc/SECURITY.md
     - Crypto operations run off-main-thread in a Web Worker
@@ -29,7 +29,7 @@ feature:
       - description: "Blocking first-run dialog before create/import when no wallets exist and no session password"
       - file: frontend/src/components/SetAppPasswordModal.tsx
       - visible_elements:
-        - title Set Bitboard app password
+        - title Set Bitcoin Codex app password
         - prominent red warning: no password recovery; losing the app password may cause permanent loss of funds if the mnemonic is not backed up
         - password and confirm password fields with strength indicator
         - Continue button (disabled until passwords match and meet minimum length)
@@ -39,51 +39,62 @@ feature:
       - click_event:
         - Continue: store password in session and dismiss modal so create/import can proceed
         - Use near-zero security mode: persist wrapped secret, start secrets session, dismiss modal so create/import can proceed
+    - SetupWelcome:
+      - description: "Choose to create or import a wallet"
+      - path: /wallet/setup
+      - file: frontend/src/pages/setup/SetupWelcomePage.tsx
+      - visible_elements:
+        - screen heading Wallet setup
+        - description when no wallet exists yet: Create your first Bitcoin Codex wallet.
+        - description when at least one wallet exists: Add another Bitcoin Codex wallet.
+        - description stays hidden until the wallet list has loaded
+        - Create New Wallet card and button
+        - Import Existing Wallet card and button
     - CreateWallet:
       - description: "Multi-step flow to create a new wallet"
-      - path: /setup/create
-      - file: frontend/src/routes/setup/create.tsx
+      - path: /wallet/setup/create
+      - file: frontend/src/routes/wallet/setup/create.tsx
       - visible_elements:
         - If at least one wallet exists and session is locked: Unlock to continue dialog (WalletUnlock variant setup) before the form
         - If no wallets and no session password: SetAppPasswordModal only until Continue
-        - back arrow to setup welcome
-          - click_event:
-            - if no wallets exist yet: end secrets session and clear near-zero settings so the app-password / near-zero choice can be made again, then go to /setup
-            - if any wallet exists: go to /setup without clearing the session
-        - step indicator showing current step out of total steps (three steps)
+        - step indicator showing Step n/3 and a progress bar labeled Step n of 3
+        - bottom step navigation (First, Previous, Next, Last), including the hide/show toggle. The chevrons are buttons and stay in component state
         - Step 1 - Generate:
-          - word count selector (12 or 24 words)
-          - generate button (uses session app password for encryption; no inline password fields)
-            - click_event:
-              - generate BIP39 mnemonic and advance to step 2
+          - word count switch with the options 12 Words and 24 Words. The selected option is pressed
+          - Generate and show words is the primary button and does the same as Next: generate a BIP39 mnemonic with the session app password (no inline password fields) and advance to step 2. Last does the same and does not skip verification
+          - when a phrase is already in memory, Generate and show words, Next, and Last return to step 2 without generating again
+          - Generate but skip backup, including its warning modal, still creates the wallet without showing the words
         - Step 2 - Backup:
-          - mnemonic word grid displaying all words with numbered positions
-          - warning text advising user to write down the words
-          - continue button
+          - each seed word in a badge, numbered in order (for example 1 abandon)
+          - risk banner titled "Write down these words in order. You will need them to recover your wallet."
+          - I've Written It Down is the primary button and advances to step 3. Next and Last do the same. Previous returns to the word count and keeps the generated phrase in memory
+          - Skip – let's do that later
             - click_event:
-              - advance to step 3
+              - open the Quick start without viewing backup warning: the phrase stays encrypted on this device and can be backed up later from Wallet → Management; continuing to the next step is safer; skipping makes permanent loss the expected outcome if the device, data, or app password is lost
+              - Abort closes the warning and stays on the backup step
+              - Understood! Proceed! persists the already encrypted wallet with markNoMnemonicBackup and finishes setup, so the seed-phrase-not-backed-up banner shows on the wallet screens
         - Step 3 - Confirm:
           - prompt to enter specific words by position (e.g. "Enter word #3, #7, #11")
-          - input fields for the requested words
-          - confirm button (disabled until correct words entered)
+          - DesignInput fields for the requested words
+          - Previous and First return to earlier steps. There is no forward chevron
+          - Confirm & Finish button (disabled until correct words entered)
             - click_event:
               - validate words match, persist encrypted secrets with session app password, navigate to Dashboard
     - ImportWallet:
       - description: "Import an existing wallet by entering a BIP39 mnemonic"
-      - path: /setup/import
-      - file: frontend/src/routes/setup/import.tsx
+      - path: /wallet/setup/import
+      - file: frontend/src/routes/wallet/setup/import.tsx
       - visible_elements:
         - If at least one wallet exists and session is locked: Unlock to continue dialog before the form
         - If no wallets and no session password: SetAppPasswordModal only until Continue
-        - back arrow to setup welcome
-          - click_event:
-            - if no wallets exist yet: end secrets session and clear near-zero settings so the app-password / near-zero choice can be made again, then go to /setup
-            - if any wallet exists: go to /setup without clearing the session
         - mnemonic input (textarea or individual word inputs)
         - validation indicator showing whether mnemonic is valid
         - restore wallet button (disabled until mnemonic is valid; encryption uses session app password)
           - click_event:
-            - validate mnemonic, encrypt with session app password, restore wallet, persist to IndexedDB
+            - after the secrets session is ready, the encryption worker decrypts each existing wallet mnemonic and rejects the import when the same seed phrase is already stored. The main thread sends ciphertext and wallet ids and receives only the matching wallet id (comparison ignores letter case and extra spaces; the seed itself is the identity, independent of network, address type, or account)
+            - on a duplicate: show an error toast naming the existing wallet, leave the seed phrase in the field, and do not encrypt or insert a wallet
+            - if an existing mnemonic cannot be decrypted, abort the import and show a banner naming that wallet. When the wallet name cannot be read, the banner identifies it by its id and says the name could not be read. It recommends deleting that wallet and importing it again from its seed phrase, warns not to delete it without the seed phrase, notes that device-only data such as Lightning connections and Arkade state is removed, and links to the Wallets page
+            - otherwise encrypt with the session app password, restore the wallet, and persist it
             - navigate to Dashboard
     - Dashboard:
       - description: "Main wallet view showing balance, sync status, and recent transactions"
@@ -98,9 +109,9 @@ feature:
           - click_event:
             - trigger wallet sync against configured Esplora endpoint
         - recent transactions list
-          - paginated activity list (5 / 8 / 10 items per page on small / medium / large viewports; page navigator when more than one page)
+          - paginated activity list (5 / 8 / 10 items per page on small / medium / large viewports; page navigator under the card title when more than one page, with no rule above the list)
           - on public networks, on-chain and Lightning activity are merged in one list
-          - lab network dashboard uses the same pagination for wallet-scoped lab transactions
+          - the Labnet dashboard uses the same pagination for wallet-scoped lab transactions
           - each transaction shows: direction (sent/received), amount, date, confirmation status
             - sent amount in list = net paid to recipients (excludes fee)
             - received amount in list = net received (unchanged)
@@ -116,26 +127,41 @@ feature:
       - requirements:
         - Wallet must be unlocked to view
         - If no wallet exists, redirect to CreateWallet or ImportWallet choice
-        - If wallet is locked, show unlock prompt (Bitboard app password)
+        - If wallet is locked, show unlock prompt (Bitcoin Codex app password)
         - On public networks (non-lab), the dashboard shows on-chain balance and activity from the loaded BDK wallet (changeset) immediately after unlock; Esplora sync refreshes that view in the background
+        - On-chain, Arkade, Bark, and Lightning balances are separate cards in that order. The on-chain card is titled Balance when it is the only balance card, Lab Balance on Labnet, and On-chain balance when another rail card is visible. The inner On-chain label is omitted when the title is On-chain balance
+        - The Arkade, Bark, and Lightning cards each have a tertiary Advanced actions button that opens that rail's card on Management
         - When Esplora sync has not succeeded this session but a prior successful sync exists, stale indicators show last verified with Esplora (`lastSuccessfulEsploraSyncAt`)
-        - Lab network does not use Esplora timestamps; lab dashboard uses simulator chain state only
+        - Labnet does not use Esplora timestamps; the lab dashboard uses simulator chain state only
     - Receive:
       - description: "Display a Bitcoin address and QR code for receiving payments"
       - path: /wallet/receive
       - file: frontend/src/routes/wallet/receive.tsx
       - visible_elements:
-        - current receive address displayed as text
+        - current receive address in a readonly input
         - QR code encoding the current receive address (bitcoin: URI)
         - copy button
           - click_event:
             - copy address to clipboard, show confirmation toast
         - new address button
           - click_event:
-            - derive next unused address, update display
+            - when the trailing unused gap is 0, derive the next address and update the display
+            - when chain history is not available yet on a public network and the gap is under 20, derive the next address and update the display
+            - when chain history is available and the gap is 1 through 19, ask for confirmation first; the text states the unused run after this click, which is the current gap plus one; cancelling leaves the current address in place
+            - when the gap is 20 or greater, ask with a hard warning and an unchecked opt-in, including before chain history is available; the reveal stays disabled until the box is checked, and the choice is not remembered
+            - confirming reads the gap again and follows the new band: reveal immediately only when the gap is now 0, stay on the hard warning if the gap has moved to 20 or greater
         - address type indicator (Taproot or SegWit)
+        - payment count for the current address, including 0, once chain history is available (`Payments to this address: N`). Copy stays the filled button while that count is 0, including before the count is known. Generate takes the filled style once the count is above 0. The buttons keep their places
+          - infomode: address reuse links payments to one recipient and is a deanonymization risk; a count of 0 means the address is still fresh. Links to the article Address reuse and deanonymization
+        - unused-gap line only when the gap is 2 or greater (`Unused gap: N`)
+          - infomode: a normal wallet looks ahead 20 addresses and stops scanning after that; passing that limit does not destroy coins, but a seed-only restore and most other wallets will not find later addresses. This wallet still can, because it remembers revealed addresses. Generating past 20 asks for an opt-in. Links to the article The gap limit
+        - saved-state note when a public network has a prior Esplora sync that this session has not verified
       - requirements:
         - Wallet must be unlocked
+        - Counts and the gap come from the loaded wallet's canonical outputs (`list_output`) on the external chain. A spent payment still counts. Two outputs of one transaction count once. Change outputs do not move the external gap. The gap is the run of revealed external addresses after the highest index that has a canonical payment; with no payment yet it is `last revealed index + 1`
+        - On a public network, the count, the gap line, and the soft confirmation stay hidden until a successful Esplora sync exists (`lastSuccessfulEsploraSyncAt` or a sync completed this session). The hard warning still uses the loaded wallet's gap before that sync, because a missing sync can only hide payments and that shrinks the gap
+        - On Labnet, the count, the gap line, and both confirmations use the local chain as soon as an external address has been revealed. There is no Esplora saved-state note
+        - The first reveal, when the page has no address yet, does not ask for confirmation
     - Send:
       - description: "Send Bitcoin to a recipient address"
       - path: /wallet/send
@@ -146,7 +172,7 @@ feature:
           - paste button
             - click_event:
               - paste address from clipboard
-          - amount input field with BTC/sats toggle
+          - amount input field using the Settings Bitcoin unit (sat when unset), with a per-send unit selector, and the fiat currency when fiat denomination mode is on for mainnet
           - available balance display
           - send max button
             - click_event:
@@ -191,12 +217,15 @@ feature:
             - click_event:
               - change active network, re-sync wallet
           - Esplora endpoint input field with current URL displayed
-          - save endpoint button
+          - Fallback endpoint URL on mainnet, testnet, and signet (hidden on lab, regtest, and Mutinynet). The field shows the Blockstream base for that network until a different URL is saved
+          - Use fallback checkbox, unchecked until the user saves it on
+          - Save Endpoint Data button
             - click_event:
-              - persist custom Esplora URL for the selected network
-          - reset to default button
+              - persist the primary Esplora URL, the fallback URL, and the Use fallback flag for the selected network in one write
+          - reset to default button on each URL field
             - click_event:
-              - reset Esplora URL to the default for the selected network
+              - restore that field's draft only. The primary field returns to the network default. The fallback field returns to the saved fallback URL, or the Blockstream default when none is stored
+              - does not write until Save Endpoint Data
         - Address type section:
           - address type selector (Taproot / SegWit)
             - click_event:
@@ -206,7 +235,7 @@ feature:
             - click_event:
               - decide whether near-zero security is configured from SQLite settings (not only the in-memory store flag)
               - when near-zero is configured: restore or reuse the secrets session and display the mnemonic — do not prompt for an app password — only when that live session is the near-zero wrap secret (leftover near-zero settings plus a user-password session still prompt)
-              - otherwise: prompt for Bitboard app password confirmation
+              - otherwise: prompt for Bitcoin Codex app password confirmation
               - on success: display mnemonic words in a secure modal
           - warning text about seed phrase security
         - Wallet management section:
@@ -219,12 +248,12 @@ feature:
           - Otherwise: Change app password button (disabled when no wallets exist)
             - click_event:
               - open Change app password modal (file: frontend/src/components/ChangeAppPasswordModal.tsx)
-              - same prominent red warning as Set Bitboard app password (no recovery; fund loss risk without mnemonic backup)
+              - same prominent red warning as Set Bitcoin Codex app password (no recovery; fund loss risk without mnemonic backup)
               - user enters current password, new password, and confirmation
               - on submit: decrypt all `wallet_secrets` with current password, re-encrypt with new password, persist all rows in a single database transaction, then update session password
               - UI: spinner with “Encrypting secrets with new password…” while running; success screen with checkmark and Done
           - Data Backups (file: frontend/src/components/settings/DataBackupsCard.tsx): Export wallet data / Import wallet backup; when near-zero security mode is active, export is disabled and a note next to Export wallet data states that wallet exports require an app password; import stays available
-        - Near-zero banner (below app header, not on /setup): red alert when near-zero mode is active; Set up password now opens upgrade modal; small “Set up a password later” dismisses until the browser tab session ends (sessionStorage)
+        - Near-zero banner (below app header, not on /wallet/setup): red alert when near-zero mode is active; Set up password now opens upgrade modal; small “Set up a password later” dismisses until the browser tab session ends (sessionStorage)
         - Idle auto-lock is suppressed while near-zero security is configured (file: frontend/src/stores/sessionStore.ts): the timer is not started, an already-armed timer is cleared when near-zero becomes active, and a due timer does not lock. Manual lock still redirects to Library. After Set a real password succeeds, auto-lock is armed (file: frontend/src/components/UpgradeFromNearZeroPasswordModal.tsx)
         - On database ready, sync the near-zero active flag from SQLite on every route without restoring the secrets session (file: frontend/src/components/DatabaseReadyGate.tsx)
         - Near-zero restores the secrets session only for operations that need it — wallet-route secrets gate, action-gated unlock, seed phrase reveal — via restoreNearZeroSecretsSessionForOperation (file: frontend/src/lib/wallet/restore-near-zero-secrets-session.ts). Browsing Library, Lab, or Settings does not restore the session
@@ -241,4 +270,5 @@ feature:
           - mutinynet: "https://mutinynet.com/api"
           - testnet: "https://mempool.space/testnet4/api"
           - mainnet: "https://mempool.space/api"
-        - Legacy whitelisted Esplora provider (`legacy`): testnet3 via Blockstream `/testnet/api`. Public signet uses the default provider (`https://mempool.space/signet/api`), not a second legacy row.
+        - Testnet3 is not a supported network. `https://blockstream.info/testnet/api` and `https://mempool.space/testnet/api` are rejected for the primary and fallback fields. A stored copy of either base, and any other stored URL whose genesis hash is testnet3, is deleted when the primary or fallback setting is read. When that genesis cannot be read, the stored URL stays. Resolution of a removed URL uses that network's default endpoint. When Use fallback stays on, the fallback default is the Blockstream endpoint, so a retry still has a second server. A stored URL for another known chain stays in use so sync can reject it. A persisted chain that only loads as testnet3 is discarded from the testnet slot and replaced with an empty testnet4 chain. It is not moved to a testnet3 network. Public signet uses the default provider (`https://mempool.space/signet/api`).
+        - Optional Esplora fallback on mainnet, testnet, and signet only. Defaults, used when no fallback URL is stored: mainnet `https://blockstream.info/api`, testnet `https://blockstream.info/testnet4/api`, signet `https://blockstream.info/signet/api`. Use fallback is off until saved on. An empty fallback field is rejected before any endpoint row is written, including when Use fallback is off. The error tells the user to reset that field to the default or enter a valid URL. A primary or fallback URL that matches a known public base for another chain is rejected under that field before any row is written. A testnet3 endpoint is rejected for both fields. An unknown primary or fallback URL is checked against its genesis hash, and against the Signet tip height when that genesis is the signet genesis. If the server cannot be reached, the URL is still saved and the field says the chain could not be verified. Mutinynet's primary URL uses the same chain check. A signet genesis whose tip height cannot be read is rejected on mainnet, testnet, and Mutinynet. On signet that URL is saved, and the field says Signet and Mutinynet could not be told apart. If the selected network changes before the settings write, nothing is saved and an error toast says the network changed. When Use fallback is on, a failed sync, broadcast, fee-estimate fetch, or Lightning tip check is retried once against that URL. HTTP 400, HTTP 404, and a cancelled or superseded scan are not retried. Lab, regtest, and Mutinynet never fall back. The same-origin proxy does not send a request to Blockstream unless that URL was the one the app asked for.

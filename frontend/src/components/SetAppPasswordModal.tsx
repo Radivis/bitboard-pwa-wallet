@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { KeyRound } from 'lucide-react'
 import { DialogDescription } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { AppModal } from '@/components/AppModal'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignModal } from '@/components/design/DesignModal'
 import { beginWalletSecretsSession } from '@/lib/wallet/wallet-secrets-session'
 import {
   AppPasswordFields,
@@ -11,6 +11,7 @@ import {
 } from '@/components/AppPasswordFields'
 import { AppPasswordFundsLossWarning } from '@/components/AppPasswordFundsLossWarning'
 import { NearZeroSecurityOptIn } from '@/components/NearZeroSecurityOptIn'
+import { sectionGapClassName } from '@/components/design/section-gap'
 
 const SET_APP_PASSWORD_FIELDS_CONFIG = {
   ids: {
@@ -23,6 +24,8 @@ const SET_APP_PASSWORD_FIELDS_CONFIG = {
   },
 } as const
 
+const SET_APP_PASSWORD_FORM_ID = 'set-app-password-form'
+
 interface SetAppPasswordModalProps {
   open: boolean
   /** Called after the secrets session has been started successfully. */
@@ -30,7 +33,7 @@ interface SetAppPasswordModalProps {
 }
 
 /**
- * Blocking first-run dialog: set the Bitboard app password before any wallet exists.
+ * Blocking first-run dialog: set the Bitcoin Codex app password before any wallet exists.
  * On success, starts the encryption-worker secrets session (same secret used to encrypt all wallets).
  */
 export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordModalProps) {
@@ -73,38 +76,52 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
   }
 
   const handleBackToSetup = () => {
-    navigate({ to: '/setup' })
+    navigate({ to: '/wallet/setup' })
   }
 
   return (
-    <AppModal
+    <DesignModal
       isOpen={open}
       onOpenChange={() => {}}
       onCancel={handleBackToSetup}
       title={
         <>
           <KeyRound className="mt-0.5 h-5 w-5 shrink-0" />
-          <span className="min-w-0 leading-tight">Set Bitboard app password</span>
+          <span className="min-w-0">Set Bitcoin Codex app password</span>
         </>
       }
       closeAriaLabel="Back to setup"
-      contentClassName="sm:max-w-md"
       onInteractOutside={(e) => e.preventDefault()}
       onEscapeKeyDown={(e) => e.preventDefault()}
+      footer={
+        <>
+          <DesignButton appearance="secondary" asChild>
+            <Link to="/wallet/setup">Back to setup</Link>
+          </DesignButton>
+          <DesignButton
+            type="submit"
+            form={SET_APP_PASSWORD_FORM_ID}
+            disabled={!passwordsValid || isSubmitting}
+          >
+            Continue
+          </DesignButton>
+        </>
+      }
     >
-      <div className="space-y-4">
-        <DialogDescription className="w-full max-w-none text-left text-sm text-muted-foreground">
-          Choose a password for this browser. It encrypts all wallets you store in Bitboard on this
+      <div className={`flex flex-col ${sectionGapClassName}`}>
+        <div className="flex flex-col gap-4">
+        <DialogDescription className="w-full max-w-none text-left">
+          Choose a password for this browser. It encrypts all wallets you store in Bitcoin Codex on this
           device.{' '}
-          <span className="font-medium text-foreground/90">
-            Use Infomode (lightbulb button above) to get more information about parts of this form
+          <span className="design-type-emphasis">
+            Use Infomode (question mark button above) to get more information about parts of this form
             by tapping them.
           </span>
         </DialogDescription>
 
         <AppPasswordFundsLossWarning />
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form id={SET_APP_PASSWORD_FORM_ID} onSubmit={handleSubmit} className="space-y-4">
           <AppPasswordFields
             config={SET_APP_PASSWORD_FIELDS_CONFIG}
             newPassword={password}
@@ -114,20 +131,13 @@ export function SetAppPasswordModal({ open, onSessionStarted }: SetAppPasswordMo
           />
 
           {submitError != null && (
-            <p className="text-sm text-destructive">{submitError}</p>
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">{submitError}</p>
           )}
-
-          <Button type="submit" className="w-full" disabled={!passwordsValid || isSubmitting}>
-            Continue
-          </Button>
-
-          <Button variant="ghost" className="w-full" asChild>
-            <Link to="/setup">Back to setup</Link>
-          </Button>
         </form>
+        </div>
 
         <NearZeroSecurityOptIn onSessionStarted={onSessionStarted} />
       </div>
-    </AppModal>
+    </DesignModal>
   )
 }

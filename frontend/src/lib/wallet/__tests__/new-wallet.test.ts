@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SplitWalletSecretsEncryptedBlobs } from '@/db'
+import type { SplitWalletSecretsEncryptedBlobs } from '@/db/wallet-persistence'
 import { useWalletStore } from '@/stores/walletStore'
 
 const mockEnsureSchemaAndDataMigrated = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
@@ -21,11 +21,17 @@ const mockCloseArkadeSessionForWalletSwitch = vi.hoisted(() =>
   vi.fn().mockResolvedValue(undefined),
 )
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: mockEnsureSchemaAndDataMigrated,
   getDatabase: mockGetDatabase,
-  persistNewWalletWithSecrets: mockPersistNewWalletWithSecrets,
+}))
+
+vi.mock('@/db/wallet-no-mnemonic-backup', () => ({
   setWalletNoMnemonicBackupFlag: mockSetWalletNoMnemonicBackupFlag,
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
+  persistNewWalletWithSecrets: mockPersistNewWalletWithSecrets,
 }))
 
 vi.mock('@/lib/wallet/wallet-query-cache-sync', () => ({

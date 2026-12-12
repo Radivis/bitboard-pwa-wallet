@@ -7,7 +7,8 @@ dir = "target/nextest"
 filter = "test(^zero2prod::)"
 
 [profile.ci]
-junit = { path = "target/nextest/junit.xml" }
+# Nextest writes this relative to the profile directory `target/nextest/ci/`.
+junit = { path = "junit.xml" }
 failure-output = "immediate"
 # Do not cancel the test run on the first failure.
 fail-fast = false

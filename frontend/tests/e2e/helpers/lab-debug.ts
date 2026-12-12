@@ -11,6 +11,6 @@ import type { Page } from '@playwright/test'
  */
 export async function enableLabPipelineDebug(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    window.localStorage.setItem('bitboard_lab_debug', '1')
+    window.localStorage.setItem('bitcoin-codex_lab_debug', '1')
   })
 }

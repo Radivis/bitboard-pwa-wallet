@@ -509,9 +509,20 @@ pub struct Client<B, W, S> {
 
 struct ServerState {
     server_info: server::Info,
+    /// Raw `/v1/info` JSON from the last WASM refresh. Native gRPC has none.
+    get_info_body: Option<serde_json::Value>,
     fee_estimator: ark_fees::Estimator,
     server_info_refreshed_at: MonotonicInstant,
     contract_manager: Mutex<ContractManager>,
+}
+
+/// Scripts `restore_contracts` would derive for one key index.
+#[derive(Clone, Debug)]
+pub struct DiscoveryIndexCandidates {
+    pub index: u32,
+    pub offchain_scripts: Vec<ScriptBuf>,
+    pub boarding_scripts: Vec<ScriptBuf>,
+    pub boarding_addresses: Vec<Address>,
 }
 
 #[derive(Clone, Debug)]
@@ -916,6 +927,7 @@ where
         contract_manager.register_builtins()?;
         let state = Arc::new(RwLock::new(ServerState {
             server_info,
+            get_info_body: None,
             fee_estimator,
             server_info_refreshed_at: MonotonicInstant::now(),
             contract_manager: Mutex::new(contract_manager),
@@ -978,6 +990,7 @@ where
         let server_info = timeout_op(self.timeout, self.network_client.get_info())
             .await
             .context("Failed to get Ark server info")??;
+        let get_info_body = refreshed_get_info_body(&self.network_client);
 
         tracing::debug!(ark_server_url = ?self.network_client, "Connected to Ark server");
 
@@ -986,16 +999,13 @@ where
         contract_manager.register_builtins()?;
         let state = Arc::new(RwLock::new(ServerState {
             server_info: server_info.clone(),
+            get_info_body,
             fee_estimator,
             server_info_refreshed_at: MonotonicInstant::now(),
             contract_manager: Mutex::new(contract_manager),
         }));
         let hook_state = state.clone();
-        self.network_client
-            .set_info_refresh_hook(move |server_info| {
-                update_server_state(&hook_state, server_info)
-                    .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
-            });
+        install_info_refresh_hook(&mut self.network_client, hook_state);
 
         let client = Client {
             inner: self,
@@ -1116,15 +1126,49 @@ fn build_fee_estimator(server_info: &server::Info) -> Result<ark_fees::Estimator
 fn update_server_state(
     state: &Arc<RwLock<ServerState>>,
     server_info: server::Info,
+    get_info_body: Option<serde_json::Value>,
 ) -> Result<(), Error> {
     let fee_estimator = build_fee_estimator(&server_info)?;
     let mut state = state
         .write()
         .map_err(|_| Error::ad_hoc("client server state lock poisoned"))?;
     state.server_info = server_info;
+    state.get_info_body = get_info_body;
     state.fee_estimator = fee_estimator;
     state.server_info_refreshed_at = MonotonicInstant::now();
     Ok(())
+}
+
+fn refreshed_get_info_body(network_client: &ark_grpc::Client) -> Option<serde_json::Value> {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    {
+        return network_client.last_get_info_body();
+    }
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    {
+        let _ = network_client;
+        None
+    }
+}
+
+fn install_info_refresh_hook(
+    network_client: &mut ark_grpc::Client,
+    hook_state: Arc<RwLock<ServerState>>,
+) {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    {
+        network_client.set_info_refresh_hook(move |server_info, get_info_body| {
+            update_server_state(&hook_state, server_info, get_info_body)
+                .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
+        });
+    }
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    {
+        network_client.set_info_refresh_hook(move |server_info| {
+            update_server_state(&hook_state, server_info, None)
+                .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
+        });
+    }
 }
 
 impl<B, W, S> Client<B, W, S>
@@ -1154,9 +1198,14 @@ where
         self.with_server_state(|state| state.server_info.clone())
     }
 
+    /// Raw `/v1/info` body stored with the last refresh. Empty after a cached install.
+    pub fn server_info_body_snapshot(&self) -> Result<Option<serde_json::Value>, Error> {
+        self.with_server_state(|state| state.get_info_body.clone())
+    }
+
     /// Replace the cached operator info without a network refresh.
     pub fn install_cached_server_info(&self, server_info: server::Info) -> Result<(), Error> {
-        update_server_state(&self.state, server_info)
+        update_server_state(&self.state, server_info, None)
     }
 
     fn cached_server_info_if_fresh(&self) -> Result<Option<server::Info>, Error> {
@@ -1194,11 +1243,16 @@ where
     /// Callers must already hold `server_info_refresh_lock`, or otherwise guarantee that
     /// concurrent refreshes are serialized.
     async fn refresh_server_info_unlocked(&self) -> Result<server::Info, Error> {
-        let server_info = timeout_op(self.inner.timeout, self.network_client().get_info())
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        let mut network_client = self.network_client();
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        let network_client = self.network_client();
+        let server_info = timeout_op(self.inner.timeout, network_client.get_info())
             .await
             .context("Failed to refresh Ark server info")??;
+        let get_info_body = refreshed_get_info_body(&network_client);
 
-        update_server_state(&self.state, server_info.clone())?;
+        update_server_state(&self.state, server_info.clone(), get_info_body)?;
 
         Ok(server_info)
     }
@@ -1666,6 +1720,57 @@ where
         Ok(report)
     }
 
+    /// Candidate scripts for indices `0..end_exclusive`, using the same contracts as
+    /// [`Self::restore_contracts`]. Does not contact the operator.
+    pub fn discovery_candidates_before(
+        &self,
+        end_exclusive: u32,
+    ) -> Result<Vec<DiscoveryIndexCandidates>, Error> {
+        if end_exclusive == 0 {
+            return Ok(Vec::new());
+        }
+        let server_info = self.server_info_snapshot()?;
+        let ctx = ContractContext::new(server_info.network);
+        let all_server_keys: Vec<XOnlyPublicKey> = server_info.all_server_keys().collect();
+        let offchain_exit_delays = ark_core::candidate_exit_delays(
+            server_info.unilateral_exit_delay,
+            server_info.network,
+        )?;
+        let boarding_exit_delays =
+            ark_core::candidate_exit_delays(server_info.boarding_exit_delay, server_info.network)?;
+        let batch = self.restore_candidate_batch(
+            0,
+            end_exclusive,
+            &all_server_keys,
+            &offchain_exit_delays,
+            &boarding_exit_delays,
+        )?;
+        let mut rows = Vec::with_capacity(batch.len());
+        for (index, _keypair, candidates) in batch {
+            let mut offchain_scripts = Vec::new();
+            let mut boarding_scripts = Vec::new();
+            let mut boarding_addresses = Vec::new();
+            for candidate in &candidates {
+                match candidate.discovery_target(self.secp(), &ctx)? {
+                    RestoreDiscoveryTarget::Offchain(_) => {
+                        offchain_scripts.push(candidate.script_pubkey(self.secp(), &ctx)?);
+                    }
+                    RestoreDiscoveryTarget::Boarding(address) => {
+                        boarding_scripts.push(candidate.script_pubkey(self.secp(), &ctx)?);
+                        boarding_addresses.push(address);
+                    }
+                }
+            }
+            rows.push(DiscoveryIndexCandidates {
+                index,
+                offchain_scripts,
+                boarding_scripts,
+                boarding_addresses,
+            });
+        }
+        Ok(rows)
+    }
+
     fn restore_candidate_batch(
         &self,
         start_index: u32,
@@ -2010,7 +2115,7 @@ where
 
     /// Boarding outputs the wallet should watch, with the owner secret used to spend them.
     ///
-    /// Bitboard persists these in its JSON envelope. The SDK contract store is in memory and
+    /// Bitcoin Codex persists these in its JSON envelope. The SDK contract store is in memory and
     /// does not survive a reload by itself.
     pub fn boarding_outputs_for_persistence(
         &self,
@@ -2940,6 +3045,12 @@ mod digest_guard_tests {
         }
     }
 
+    /// Tonic builds a rustls connector even for plaintext `http://` test servers.
+    /// aws-lc-rs is the provider rustls still installs by default.
+    fn install_rustls_crypto_provider() {
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    }
+
     async fn connect_test_client(
         mock: MockArkServer,
     ) -> Client<DummyBlockchain, DummyWallet, InMemorySwapStorage> {
@@ -3009,7 +3120,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn list_vtxos_splits_outpoints_before_the_indexer_header_limit() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         mock.state
@@ -3032,7 +3143,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn server_info_uses_fresh_cache_without_refetching() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         let state = mock.state.clone();
@@ -3046,7 +3157,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn list_contracts_returns_wallet_contract_views() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let client = connect_test_client(MockArkServer::default()).await;
         let contracts = client.list_contracts().await.unwrap();
@@ -3058,7 +3169,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn boarding_addresses_include_default_row_when_scripts_overlap() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let client = connect_test_client(MockArkServer::default()).await;
         let addresses = client.get_boarding_addresses().await.unwrap();
@@ -3068,7 +3179,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn restore_contracts_rejects_zero_gap_limit() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let client = connect_test_client(MockArkServer::default()).await;
         let err = client.restore_contracts(0).await.unwrap_err();
@@ -3078,7 +3189,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn restore_contracts_reports_gap_limit_for_static_provider() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let client = connect_test_client(MockArkServer::default()).await;
         let report = client.restore_contracts(20).await.unwrap();
@@ -3090,7 +3201,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn server_info_zero_ttl_always_refreshes() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         let state = mock.state.clone();
@@ -3106,7 +3217,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn server_info_refreshes_expired_cache_once_for_concurrent_callers() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         let state = mock.state.clone();
@@ -3124,7 +3235,7 @@ mod digest_guard_tests {
 
     #[tokio::test]
     async fn guarded_client_refreshes_info_and_does_not_retry_on_digest_mismatch() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_rustls_crypto_provider();
 
         let mock = MockArkServer::default();
         let state = mock.state.clone();
@@ -3150,6 +3261,7 @@ mod digest_guard_tests {
         contract_manager.register_builtins().unwrap();
         let cached_state = Arc::new(RwLock::new(ServerState {
             server_info: initial_info,
+            get_info_body: None,
             fee_estimator: build_fee_estimator(&info_response("stale-digest").try_into().unwrap())
                 .unwrap(),
             server_info_refreshed_at: Instant::now()
@@ -3159,7 +3271,7 @@ mod digest_guard_tests {
         }));
         let hook_state = cached_state.clone();
         inner.set_info_refresh_hook(move |server_info| {
-            update_server_state(&hook_state, server_info)
+            update_server_state(&hook_state, server_info, None)
                 .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
         });
 

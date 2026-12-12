@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { WalletUnlock } from '@/components/WalletUnlock'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
 import { useWalletStore } from '@/stores/walletStore'
 import { useActiveWalletLoadQuery } from '@/hooks/useActiveWalletLoadQuery'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import { hydrateNearZeroSessionForWalletRoute } from '@/lib/wallet/near-zero-wallet-hydration'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 type WalletUnlockOrNearZeroLoadingProps = {
   walletName?: string
@@ -17,10 +19,10 @@ type WalletUnlockOrNearZeroLoadingProps = {
 }
 
 const NEAR_ZERO_AUTOMATIC_UNLOCK_BOOTSTRAP_FAILED =
-  'Bitboard could not finish unlocking automatically. This can happen right after locking; try again or reload the page.'
+  'Bitcoin Codex could not finish unlocking automatically. This can happen right after locking; try again or reload the page.'
 
 const NEAR_ZERO_AUTOMATIC_UNLOCK_RESTORE_FAILED =
-  "Bitboard could not restore the near-zero session from this device's storage. Try again. If this keeps happening, clear this site's data in your browser settings. That deletes local wallets; recover with your seed phrase or a signed wallet backup."
+  "Bitcoin Codex could not restore the near-zero session from this device's storage. Try again. If this keeps happening, clear this site's data in your browser settings. That deletes local wallets; recover with your seed phrase or a signed wallet backup."
 
 type NearZeroGatedStatusProps = {
   restoreFailed: boolean
@@ -37,10 +39,10 @@ function NearZeroGatedFailureNotice({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
-      <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
-      <Button type="button" onClick={onRetry}>
+      <DesignCardDescription className="max-w-sm">{message}</DesignCardDescription>
+      <DesignButton appearance="primary" type="button" onClick={onRetry}>
         Try again
-      </Button>
+      </DesignButton>
     </div>
   )
 }

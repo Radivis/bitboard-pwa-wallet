@@ -5,12 +5,13 @@ export const article: LibraryArticle = {
   slug: 'nwc-alby-go',
   title: 'Alby Go and NWC',
   tagIds: ['lightning', 'wallets'],
+  level: 2,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
         <p>
           <strong>Alby Go</strong> is Alby&apos;s mobile Lightning app. It is a practical choice when
-          you mostly pay and receive on your phone and want to connect Bitboard to a mobile wallet
+          you mostly pay and receive on your phone and want to connect Bitcoin Codex to a mobile wallet
           via NWC. For Lightning basics, see{' '}
           <ArticleLink slug="the-lightning-network">The Lightning network</ArticleLink>.
         </p>
@@ -22,7 +23,7 @@ export const article: LibraryArticle = {
             Install Alby Go from{' '}
             <a
               href="https://getalby.com/products/alby-go"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -36,14 +37,14 @@ export const article: LibraryArticle = {
           </li>
           <li>
             Create a new connection and copy the{' '}
-            <code className="text-sm">nostr+walletconnect://</code> URI (you may need to share or
+            <code className="design-type-addresses">nostr+walletconnect://</code> URI (you may need to share or
             display it as a QR code).
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI into the NWC
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI into the NWC
             connection field.
           </li>
-          <li>Save. Bitboard can now request payments through your Alby Go wallet.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Alby Go wallet.</li>
         </ol>
       </ArticleSection>
 
@@ -52,7 +53,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://getalby.com/products/alby-go"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

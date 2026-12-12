@@ -5,13 +5,14 @@ export const article: LibraryArticle = {
   slug: 'nwc-primal-wallet',
   title: 'Primal wallet and NWC',
   tagIds: ['lightning', 'wallets'],
+  level: 2,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
         <p>
           <strong>Primal</strong> is a Nostr-focused app with built-in wallet features. If you
           already use Nostr for social posts and zaps, Primal is a natural place to manage Lightning
-          and export an NWC connection for Bitboard. For Lightning basics, see{' '}
+          and export an NWC connection for Bitcoin Codex. For Lightning basics, see{' '}
           <ArticleLink slug="the-lightning-network">The Lightning network</ArticleLink>.
         </p>
       </ArticleSection>
@@ -22,7 +23,7 @@ export const article: LibraryArticle = {
             Install Primal from{' '}
             <a
               href="https://primal.net/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -36,12 +37,12 @@ export const article: LibraryArticle = {
           </li>
           <li>
             Create a connection and copy the{' '}
-            <code className="text-sm">nostr+walletconnect://</code> URI.
+            <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI.
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI.
           </li>
-          <li>Save. Bitboard can now request payments through your Primal wallet.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Primal wallet.</li>
         </ol>
       </ArticleSection>
 
@@ -50,7 +51,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://primal.net/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

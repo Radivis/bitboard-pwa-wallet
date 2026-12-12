@@ -5,17 +5,18 @@ export const article: LibraryArticle = {
   slug: 'esplora-privacy',
   title: 'Esplora privacy',
   tagIds: ['privacy', 'security', 'bitcoin', 'wallets'],
+  level: 3,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
         <p>
-          Bitboard uses <strong>Esplora</strong> — a public block-explorer HTTP API — to sync your
+          Bitcoin Codex uses <strong>Esplora</strong> — a public block-explorer HTTP API — to sync your
           on-chain balance and history, estimate fees, and broadcast signed transactions. Esplora
           operators never receive your seed phrase, app password, or private keys, but they{' '}
           <strong>do</strong> learn which addresses and transactions your wallet asks about.
         </p>
         <p>
-          On the <strong>hosted</strong> Bitboard app, default and other allowlisted Esplora bases
+          On the <strong>hosted</strong> Bitcoin Codex app, default and other allowlisted Esplora bases
           are reached through a <strong>same-origin proxy</strong> on the deployment (paths under{' '}
           <code>/api/esplora/…</code>). That hides your IP address from the Esplora provider — they
           see the hosting proxy’s egress IP instead. It does <strong>not</strong> hide{' '}
@@ -28,15 +29,17 @@ export const article: LibraryArticle = {
         <p>
           Esplora is not a wallet backend in the custodial sense. It is a read-mostly index of public
           chain data plus a few write endpoints (mainly broadcasting already-signed transactions).
-          When Bitboard syncs, it asks Esplora about the script pubkeys (addresses) your wallet has
+          When Bitcoin Codex syncs, it asks Esplora about the script pubkeys (addresses) your wallet has
           already revealed — one HTTP request per address — and merges the answers into your local{' '}
-          <ArticleLink slug="what-is-a-wallet">wallet</ArticleLink> state. When you send on-chain,
+          <ArticleLink slug="what-is-a-wallet">wallet</ArticleLink> state. A fresh restore does not
+          ask about every possible address. It stops after a run of unused ones — see{' '}
+          <ArticleLink slug="the-gap-limit">The gap limit</ArticleLink>. When you send on-chain,
           the signed transaction is posted to Esplora’s <code>/tx</code> endpoint so miners can pick
           it up.
         </p>
         <p>
           <strong>What Esplora does not receive:</strong> your BIP39 seed, extended private keys,
-          Bitboard app password, or unsigned transaction drafts. Signing happens locally in the
+          Bitcoin Codex app password, or unsigned transaction drafts. Signing happens locally in the
           crypto worker; only public chain data and already-signed transactions cross the network.
           That is a different risk from{' '}
           <ArticleLink slug="not-your-keys-not-your-coins-explained">
@@ -45,7 +48,7 @@ export const article: LibraryArticle = {
           , but it is still a <strong>usage profile</strong> the indexer can build.
         </p>
         <p>
-          <strong>How requests are routed in Bitboard</strong> depends on network and Settings:
+          <strong>How requests are routed in Bitcoin Codex</strong> depends on network and Settings:
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
@@ -61,7 +64,12 @@ export const article: LibraryArticle = {
             requests. Settings shows a warning for this case.
           </li>
           <li>
-            <strong>Regtest and Lab:</strong> Esplora traffic stays local (for example{' '}
+            <strong>Use fallback</strong> (mainnet, testnet, and signet) is off until you save it on.
+            Blockstream receives queries only after the primary endpoint fails, and only when that
+            checkbox is on.
+          </li>
+          <li>
+            <strong>Regtest and Labnet:</strong> Esplora traffic stays local (for example{' '}
             <code>localhost</code>) or on your own regtest setup — not through the public proxy.
           </li>
         </ul>
@@ -90,7 +98,7 @@ export const article: LibraryArticle = {
         <p>
           Esplora’s REST API is built <strong>per script / per address</strong>. There is no
           protocol-level “give me everything for this anonymous session” mode. During a wallet sync,
-          Bitboard (via BDK) may issue many address lookups in a short burst; after a send, it may
+          Bitcoin Codex (via BDK) may issue many address lookups in a short burst; after a send, it may
           fetch related transactions and post a raw transaction. An Esplora operator can{' '}
           <strong>cluster those requests as belonging to one wallet</strong> — linking addresses,
           UTXOs, and broadcasts — even without knowing your IP address.
@@ -104,7 +112,7 @@ export const article: LibraryArticle = {
           network; Esplora makes it cheap to learn which subset <em>you</em> care about right now.
         </p>
         <p>
-          <strong>What about Tor?</strong> If you open the hosted Bitboard app over Tor, you mainly
+          <strong>What about Tor?</strong> If you open the hosted Bitcoin Codex app over Tor, you mainly
           replace your real IP in the <strong>hosting provider’s</strong> logs with a Tor exit IP.
           Esplora traffic for allowlisted endpoints still leaves from the deployment’s proxy, so
           Esplora continues to see the proxy’s egress IP — Tor does not insert itself into that
@@ -123,7 +131,7 @@ export const article: LibraryArticle = {
             disk and indexing time on mainnet. The upstream{' '}
             <a
               href="https://github.com/Blockstream/esplora"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -142,7 +150,7 @@ export const article: LibraryArticle = {
           </li>
           <li>
             <strong>Stronger models</strong> (your own full node, client-side block filtering instead
-            of per-address server queries) are outside what Esplora provides today; Bitboard does not
+            of per-address server queries) are outside what Esplora provides today; Bitcoin Codex does not
             currently implement those alternatives for on-chain sync.
           </li>
         </ul>

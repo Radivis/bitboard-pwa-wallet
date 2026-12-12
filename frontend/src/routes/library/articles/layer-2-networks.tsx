@@ -5,6 +5,7 @@ export const article: LibraryArticle = {
   slug: 'layer-2-networks',
   title: 'Layer 2 networks',
   tagIds: ['l2', 'bitcoin'],
+  level: 2,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
@@ -36,10 +37,9 @@ export const article: LibraryArticle = {
       <ArticleSection title="Other L2 approaches">
         <p>
           <strong>Arkade</strong> is another way to move Bitcoin off the main chain using{' '}
-          <strong>VTXOs</strong> (virtual UTXOs) and an operator that batches settlements. Bitboard
-          Wallet supports Arkade on mainnet and signet—see{' '}
+          <strong>VTXOs</strong> (virtual UTXOs) and an operator that batches settlements. Bitcoin Codex supports Arkade on mainnet and signet—see{' '}
           <ArticleLink slug="what-is-a-vtxo">What is a VTXO?</ArticleLink> and{' '}
-          <ArticleLink slug="arkade-bitboard-wallet">Arkade in Bitboard Wallet</ArticleLink>.
+          <ArticleLink slug="arkade-bitcoin-codex">Arkade in Bitcoin Codex</ArticleLink>.
         </p>
       </ArticleSection>
 

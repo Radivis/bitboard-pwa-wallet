@@ -1,47 +1,48 @@
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
 import {
-  ensureSchemaAndDataMigrated,
-  getDatabase,
   getWalletSecretsEncrypted,
-  loadWalletSecretsPayload,
-} from '@/db'
-import {
-  BUMPER_ACCOUNT_ID,
-  BUMPER_ADDRESS_TYPE,
-} from '@/lib/wallet/bumper-segwit0-policy'
-import {
-  findDescriptorWallet,
-  persistDescriptorWalletRowIfMissing,
-} from '@/lib/wallet/descriptor-wallet-manager'
-import type { BitcoinNetwork, DescriptorWalletData } from '@/lib/wallet/wallet-domain-types'
+  updateWalletSecretsEncryptedPayloadWithRetry,
+} from '@/db/wallet-persistence'
+import type { BitcoinNetwork } from '@/lib/wallet/wallet-domain-types'
 import { ensureSecretsChannel } from '@/workers/secrets-channel'
+import { useCryptoStore } from '@/stores/cryptoStore'
+import type { BumperSegwit0RowView } from '@/workers/crypto-api'
 
 /** Ensure `(network, segwit, 0)` exists without replacing crypto ACTIVE_WALLET. */
 export async function ensureSegwit0DescriptorRow(params: {
   walletId: number
   network: BitcoinNetwork
-}): Promise<DescriptorWalletData> {
+}): Promise<BumperSegwit0RowView> {
   const { walletId, network } = params
   await ensureSchemaAndDataMigrated()
   await ensureSecretsChannel()
   const walletDb = getDatabase()
-  const secretsPayload = await loadWalletSecretsPayload(walletDb, walletId)
-  const existing = findDescriptorWallet({
-    secretsPayload,
-    network,
-    addressType: BUMPER_ADDRESS_TYPE,
-    accountId: BUMPER_ACCOUNT_ID,
-  })
-  if (existing) {
-    return existing
+  const encryptedBlobs = await getWalletSecretsEncrypted(walletDb, walletId)
+  const { ensureBumperSegwit0Row } = useCryptoStore.getState()
+  const readBumperRow = (encryptedPayload: typeof encryptedBlobs.payload) =>
+    ensureBumperSegwit0Row({
+      encryptedPayload,
+      encryptedMnemonic: encryptedBlobs.mnemonic,
+      network,
+    })
+
+  const preview = await readBumperRow(encryptedBlobs.payload)
+  if (preview.encryptedPayloadToStore == null) {
+    return preview.bumperRow
   }
 
-  const encryptedBlobs = await getWalletSecretsEncrypted(walletDb, walletId)
-  return persistDescriptorWalletRowIfMissing({
+  let rowView: BumperSegwit0RowView | null = null
+  await updateWalletSecretsEncryptedPayloadWithRetry({
     walletDb,
     walletId,
-    encryptedMnemonic: encryptedBlobs.mnemonic,
-    targetNetwork: network,
-    targetAddressType: BUMPER_ADDRESS_TYPE,
-    targetAccountId: BUMPER_ACCOUNT_ID,
+    transform: async (currentPayload) => {
+      const patched = await readBumperRow(currentPayload)
+      rowView = patched.bumperRow
+      return patched.encryptedPayloadToStore
+    },
   })
+  if (rowView == null) {
+    throw new Error('Bumper SegWit v0 row CAS completed without a row')
+  }
+  return rowView
 }

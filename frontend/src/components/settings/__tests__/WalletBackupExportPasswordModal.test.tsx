@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { WalletBackupExportPasswordModal } from '@/components/settings/WalletBackupExportPasswordModal'
 
-vi.mock('@/components/infomode/InfomodeToggle', () => ({
-  InfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
+vi.mock('@/components/design/DesignInfomodeToggle', () => ({
+  DesignInfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
 }))
 
 describe('WalletBackupExportPasswordModal', () => {
@@ -34,7 +34,7 @@ describe('WalletBackupExportPasswordModal', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'same-app-password')
 
     await waitFor(() => {
-      expect(screen.getByText(/Same as your Bitboard app password/i)).toBeInTheDocument()
+      expect(screen.getByText(/Same as your Bitcoin Codex app password/i)).toBeInTheDocument()
     })
     expect(defaultProps.checkSigningPasswordMatchesAppPassword).toHaveBeenCalledWith(
       'same-app-password',
@@ -54,7 +54,7 @@ describe('WalletBackupExportPasswordModal', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/does not match your Bitboard app password/i),
+        screen.getByText(/does not match your Bitcoin Codex app password/i),
       ).toBeInTheDocument()
     })
   })
@@ -93,7 +93,7 @@ describe('WalletBackupExportPasswordModal', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'short')
 
     expect(
-      screen.getByText(/Bitboard’s minimum app password length/i),
+      screen.getByText(/Bitcoin Codex’s minimum app password length/i),
     ).toBeInTheDocument()
     expect(check).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Sign and export' })).toBeDisabled()

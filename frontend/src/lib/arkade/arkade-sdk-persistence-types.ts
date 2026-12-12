@@ -1,7 +1,7 @@
 /** Max UTF-8 byte length for `sdkPersistenceJson` (VTXO-heavy wallets). */
 export const ARKADE_SDK_PERSISTENCE_JSON_MAX_BYTES = 10 * 1024 * 1024
 
-/** Subset of the Bitboard Ark persistence envelope read on the main thread. */
+/** Subset of the Bitcoin Codex Ark persistence envelope read on the main thread. */
 export type ArkadeSdkPersistenceWalletDb = {
   offchainNextDerivationIndex?: number
 }

@@ -1,6 +1,6 @@
 # Bark persistence
 
-Bark (Second's Ark wallet) is a **separate rail** from on-chain BDK and from Arkade. Balances and VTXOs come from the Bark server and `bitboard-bark` WASM. They are not added to the on-chain total or the Arkade total.
+Bark (Second's Ark wallet) is a **separate rail** from on-chain BDK and from Arkade. Balances and VTXOs come from the Bark server and `bitcoin-codex-bark` WASM. They are not added to the on-chain total or the Arkade total.
 
 For save/sync orchestration, see [wallet rail lifecycle](../wallet-rail-lifecycle.md). For how an emergency exit is driven, see [Bark emergency exit](../bark-emergency-exit.md).
 
@@ -32,16 +32,16 @@ Each account represents a Bark configuration for a specific `networkMode` (enfor
 
 **Size limit:** each `recordEnvelope` must not exceed 10 MB of UTF-8 (`BARK_RECORD_ENVELOPE_MAX_BYTES` in `wallet-domain-types.ts`). An over-cap envelope is kept on the payload. Session open refuses it. Dropping it would open an empty wallet and lose the exit chain.
 
-## Rust record store (`bitboard-bark`)
+## Rust record store (`bitcoin-codex-bark`)
 
-File: `bitboard-bark/src/record_store.rs`
+File: `bitcoin-codex-bark/src/record_store.rs`
 
 | Type | Purpose |
 |------|---------|
 | `SharedRecordStore` | In-memory `StorageAdaptor` (put, get, delete, query_sorted, get_all) |
 | Encoded envelope | `version: 1` plus `Vec<Record>`, postcard bytes, standard base64 |
 
-`StorageAdaptorWrapper` implements `BarkPersister`. Bitboard does not re-declare VTXO, movement, or exit tables. `query_sorted` uses Bark's `SortKey` order and skips records that have no sort key.
+`StorageAdaptorWrapper` implements `BarkPersister`. Bitcoin Codex does not re-declare VTXO, movement, or exit tables. `query_sorted` uses Bark's `SortKey` order and skips records that have no sort key.
 
 `bark_open_session` loads the open network's envelope, then `Wallet::open` with that persister and `MemoryLockManager`. `datadir` is unset, so Bark does not open its platform IndexedDB. An empty envelope string means there is no encrypted envelope yet. A corrupt envelope or an unknown version fails the open.
 

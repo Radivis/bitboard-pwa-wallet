@@ -4,7 +4,7 @@ import {
   LEGAL_NOTICE_FLAG_EN,
   legalLocaleSwitcherLandingButtonClass,
   type LegalLocale,
-} from '@legal-locale';
+} from '@shared/legal-locale';
 
 export function LegalLocaleSwitcherLanding({
   activeLocale,

@@ -15,6 +15,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.4.0] - TBD
+
+### Security
+
+- The revealed descriptor shown is now actually the public descriptor - WARNING: Previously it was the private descriptor! If you have copied that private descriptor somewhere, you should create a new wallet with a new seed phrase, as the security of the prior wallet should be considered as compromised.
+- New security architecture: The wallet is in watch-only mode by default. Private keys are derived from the stored mnemonic just in time whenever they are required. So, during sessions in which no private key or mnemonic lookups happen, they won't get exposed at all. This policy is effective on layer 1 (onchain), but not layer 2 (Arkade, Bark, Lightning). Those lookups are:
+  - Signing an on-chain send
+  - Signing a lab send
+  - Deriving a descriptor wallet that is not stored yet, including the Arkade bumper wallet - this also happens just in time when switching to a combination of network and address type that was not used before
+  - Showing the recovery phrase
+  - Changing the app password
+  - Checking an imported seed phrase against wallets already on this device - this happens when creating a new wallet
+  - Opening an Arkade session
+  - Opening a Bark session
+  - Signing a Bark boarding funding transaction. Settling an Arkade boarding UTXO signs with the keys loaded when that Arkade session was opened
+  - Signing a Bark emergency-exit fee bump. An Arkade unilateral-exit fee bump signs with the bumper wallet loaded for that session
+- Moved a lot of operations requiring lookup of senstive data (e.g. password check and re-encryption of wallet secrets after password change) to the encryption worker
+- On-chain wallets store public descriptors only. Signing decrypts the recovery phrase in the crypto worker for that signature only. Existing wallets are converted the next time they are unlocked.
+
+### Added
+
+- Network selector on the top bar for switching networks quickly without having to go to the "Settings" page (visible once a wallet exists)
+- Wallet lock toggle button on the top bar (visible once a wallet exists)
+- Almost always visible back button on the top bar
+- New "Guides" area that can be visited via the hamburger menu
+- There is a dedicated start page for the app that is shown when opening the app (instead of wallet setup or dashboard)
+- The receive page shows the number of receives for the current address
+- The receive page shows the current address gap, if it is 2 or higher
+- Confirmation modal for "Generate New Address" when the unused gap is 1–19 after a sync, and an opt-in once the gap reaches 20, including before the first sync
+- Operator info page for Arkade that can be entered via the Arkade section of the wallet management page
+- Library articles now have levels from Beginner to Specialist
+- Filter by minimum level, maximum level, and bookmarks in the Library
+- Sorting of articles in the Library by level or alphabetically
+- New Library articles: "Address reuse and deanonymization", "Can Bitcoin transactions be dropped?", "Dust Limit", "Privacy in Ark", and "The gap limit"
+- Esplora fallback settings – usable on Mainnet, Testnet4, and Signet – deactivated by default
+
+### Changed
+- Removed (previously merely unofficial) support for Testnet3: Trying to connect to Testnet3 in the Testnet4 network mode reads as network mismatch error causing a wipe of Testnet3-related chain data (handling this less destructively would have required adding official support for the already deprecated Testnet3)
+- Changed the name of the app from "Bitboard Wallet" to "Bitcoin Codex" reflecting its broader focus as Bitcoin learning app
+- Complete redesign of the app according to a new design system
+- Removed network selector on the Settings page
+- The theme switcher is now in the side drawer
+- The bottom nav bar now only has one row at max; top level navigation now works through the side drawer
+- Removed the Favorites page in the Library, since it has become redundant through the new filter switch
+- Renamed favorites to bookmarks in the Library
+- Renamed collaborative exit to offboard
+- Removed the "unilateral exit prepared" badge, which indicated the existence of unilateral exit materials for an Arkade VTXO, because that has been standard since version 0.3.4
+- Importing a seed phrase that another wallet already uses is now rejected during wallet creation
+- Error toasts now remain visible until they are dismissed manually
+- Removing a NWC connected Lightning wallet now requires confirmation within a modal
+- A switch of the network can now be aborted mid-flight by selecting a different target network
+- Bitcoin amounts are displayed as sats by default and denoted by a new "sat" icon from the Bitcoin Wallet UI Kit & Design System (see https://www.bitcoinuikit.com/)
+- The pagination component is now usually positioned above the component it navigates through
+- After wallet locking the user is redirected to the new start page, not the Library index page
+- Toasts raised by tapping the infomode toggle only appear twice per browser session
+
+### Fixed
+- Flickering of on-chain boarding status on Arkade Board page is now gone
+
 ## [0.3.7] - 2026-11-11
 
 ### Added
@@ -35,6 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Historical Mutinynet Arkade accounts that still pointed at the Signet operator proxy are rewritten to the Mutinynet proxy on upgrade
 - On-chain wallets whose Signet or Mutinynet history got mixed by the v0.3.6 network split (all transactions stuck as pending) are repaired on unlock: affected Signet / Mutinynet descriptor wallets are reset and rescanned once from Esplora
 - On-chain sync now stops with "Wrong Esplora network" when the Esplora server for Signet serves Mutinynet (or the other way around) instead of mixing both chains, and reports an Esplora chain mismatch, which Full rescan repairs, when the server's chain replaces the saved one down to genesis
+
 
 ## [0.3.6] - 2026-10-23
 
@@ -140,7 +200,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - An Arkade signer key rotation won't completely block the Arkade rail now; key rotation should be handled gracefully now
-- Bitboard now runs an automatic post-sync anchor+chain reconcile, if Esplora declares any transaction as confirmed, but BDK still classifies it as unconfirmed
+- Bitcoin Codex now runs an automatic post-sync anchor+chain reconcile, if Esplora declares any transaction as confirmed, but BDK still classifies it as unconfirmed
 
 ## [0.3.1] - 2026-06-18
 ### Added
@@ -163,7 +223,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Arkade Support: enable under Settings → Features; separate balance, receive, send, and board-from-on-chain flows on mainnet, and signet (Mutinynet)
 - Network-scoped default Fulmine delegator URLs (env-configurable) for background VTXO renewal
-- Library articles "Arkade in Bitboard Wallet" and "VTXO expiry and renewal"; deploy notes in `docs/deploy/fulmine-delegator-vps.md`
+- Library articles "Arkade in Bitcoin Codex" and "VTXO expiry and renewal"; deploy notes in `docs/deploy/fulmine-delegator-vps.md`
 - Arkade collaborative and unilateral exit from Management (per-VTXO unilateral flow with unroll progress)
 - Arkade exit fee estimates: operator policy and satoshi preview for collaborative exit; unroll step count and bumper fee lower bound for unilateral exit
 

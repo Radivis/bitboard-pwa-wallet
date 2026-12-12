@@ -29,15 +29,15 @@ Those three are the same bug: unlock treats Esplora like first-import `full_scan
 | **Full scan** | `full_scan_wallet` / `ArkBdkWallet::sync` → `start_full_scan_at` | Walk **both** keychains from index 0 until `stop_gap` consecutive unused scripts. Each script → `/scripthash/{hash}/txs` (plus pagination / tx bodies as needed). First request is usually `GET /blocks`. |
 | **Incremental sync** | `sync_wallet` → `start_sync_with_revealed_spks_at` | Only scripts **already revealed** in the loaded changeset. Cheap after a changeset exists. |
 
-Crypto comments already state the policy: full scan after create/import; `sync_wallet` for later updates (`crypto/src/lib.rs`). Unlock ignores that.
+Crypto comments already state the policy: full scan after create/import; `sync_wallet` for later updates (`bitcoin-codex-crypto/src/lib.rs`). Unlock ignores that.
 
 Request volume for one full scan ≈ `(last_used_index + stop_gap) × 2 keychains` GETs, plus `/blocks`. A wallet with many used addresses is hundreds of `/txs` in one unlock.
 
 On this branch:
 
-- Main wallet full scan: `stop_gap = 20` (`FULL_SCAN_STOP_GAP` in `frontend/src/lib/wallet/wallet-utils.ts`), parallel HTTP `2` (`FULL_SCAN_PARALLEL_REQUESTS` in `crypto/src/lib.rs`). Incremental parallel is `5`.
+- Main wallet full scan: `stop_gap = 20` (`FULL_SCAN_STOP_GAP` in `frontend/src/lib/wallet/wallet-utils.ts`), parallel HTTP `2` (`FULL_SCAN_PARALLEL_REQUESTS` in `bitcoin-codex-crypto/src/lib.rs`). Incremental parallel is `5`.
 - Ark bumper “sync”: `full_scan(request, 5, 5)` — stop_gap 5, **parallel 5** (`third_party/ark-bdk-wallet/src/lib.rs`).
-- Main full-scan HTTP timeout 30s; incremental 5s (`crypto/src/esplora.rs`).
+- Main full-scan HTTP timeout 30s; incremental 5s (`bitcoin-codex-crypto/src/esplora.rs`).
 - Whole-scan retries: `withEsploraFullScanRetries` (3 attempts) and Ark `ONCHAIN_SYNC_MAX_ATTEMPTS = 3`. A 429/timeout can **restart the entire HD walk**.
 
 ---
@@ -93,7 +93,7 @@ Full-scan UI: `Scanning blockchain…` then `Wallet synced` with a shared toast 
 
 Unlock starts Arkade load in parallel with on-chain post-unlock sync (`runUnlockLoad`). WASM `ArkadeSession::open` **awaits** Esplora before returning, so the spinner “Establishing Arkade session…” includes the bumper scan:
 
-```237:237:bitboard-arkade/src/session/open.rs
+```237:237:bitcoin-codex-arkade/src/session/open.rs
         sync_onchain_wallet_for_session_open(&client).await;
 ```
 
@@ -101,7 +101,7 @@ Unlock starts Arkade load in parallel with on-chain post-unlock sync (`runUnlock
 
 The bumper BDK wallet is `create_wallet_no_persist()` every session (`ArkBdkWallet::new_from_xpriv`). Ark JSON persistence stores boarding outputs and offchain snapshot, **not** a BDK changeset. Every session is a cold full scan of the boarding/on-chain HD wallet, even when the main crypto wallet already has a changeset.
 
-Same helper is used on autonomous-mode enter (`bitboard-arkade/src/session/autonomous.rs`) and on unilateral-exit proceed/complete (those can stay stricter; they need chain truth for fees/prevouts). Unlock/session-open is the user-visible stall.
+Same helper is used on autonomous-mode enter (`bitcoin-codex-arkade/src/session/autonomous.rs`) and on unilateral-exit proceed/complete (those can stay stricter; they need chain truth for fees/prevouts). Unlock/session-open is the user-visible stall.
 
 The bumper and the main wallet are **different BDK instances** (different workers) hitting the **same** Mutinynet `/api/esplora` origin. Parallel 2 (crypto full scan) + parallel 5 (ark bumper) is enough to 429 public Esplora.
 
@@ -217,8 +217,8 @@ WASM: after Rust/path-dep edits, `cd frontend && npm run build:wasm` and hard-re
 | `frontend/src/hooks/useOnchainPeriodicSyncQuery.ts` | Accidental first incremental + toast |
 | `frontend/src/components/ActiveWalletBootstrap.tsx` | Mounts that query always |
 | `frontend/src/lib/esplora/esplora-full-scan-retry.ts` | Restarts whole full scan |
-| `bitboard-arkade/src/session/open.rs` | Awaits bumper Esplora on open |
+| `bitcoin-codex-arkade/src/session/open.rs` | Awaits bumper Esplora on open |
 | `third_party/ark-bdk-wallet/src/lib.rs` | Empty wallet + `full_scan(..., 5, 5)` |
-| `crypto/src/lib.rs` | `sync_wallet` vs `full_scan_wallet` |
+| `bitcoin-codex-crypto/src/lib.rs` | `sync_wallet` vs `full_scan_wallet` |
 | `docs/wallet-rail-lifecycle.md` | Says postUnlock is incremental (lie today) |
 | `docs/descriptor-wallet-switching.md` | When full scan is actually required |

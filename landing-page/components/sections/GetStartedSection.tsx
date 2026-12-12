@@ -76,7 +76,7 @@ const GET_STARTED_STEPS: (StepSingle | StepDual)[] = [
     title: 'Create a wallet',
     desc: 'Spin up a wallet on the Start screen. You can skip password and mnemonic backup for a fast first run.',
     icon: Wallet,
-    path: '/setup',
+    path: '/wallet/setup',
     nav: { type: 'single', label: 'Setup' },
   },
   {

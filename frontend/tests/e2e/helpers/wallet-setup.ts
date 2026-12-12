@@ -1,5 +1,6 @@
 import { type Page, expect } from '@playwright/test'
 import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
+import { goToWalletTab } from './wallet-nav'
 
 export const TEST_MNEMONIC = TEST_MNEMONIC_12
 
@@ -21,9 +22,9 @@ export async function expectNoInitialWalletSyncErrorToast(page: Page) {
   await expect(syncErrorToast).not.toBeVisible({ timeout: 12_000 })
 }
 
-/** First-run blocking dialog on /setup/create and /setup/import when no wallets exist yet. */
+/** First-run blocking dialog on /wallet/setup/create and /wallet/setup/import when no wallets exist yet. */
 export async function dismissSetAppPasswordModalIfPresent(page: Page, password: string) {
-  const heading = page.getByRole('heading', { name: 'Set Bitboard app password' })
+  const heading = page.getByRole('heading', { name: 'Set Bitcoin Codex app password' })
   try {
     await heading.waitFor({ state: 'visible', timeout: 8000 })
   } catch {
@@ -43,7 +44,7 @@ export async function confirmConfirmAppPasswordModalIfPresent(page: Page, passwo
   } catch {
     return
   }
-  await page.getByLabel('Bitboard app password').fill(password)
+  await page.getByLabel('Bitcoin Codex app password').fill(password)
   await page.getByRole('button', { name: 'Restore wallet' }).click()
   await expect(heading).not.toBeVisible({ timeout: 15_000 })
 }
@@ -59,35 +60,37 @@ export async function dismissSetupUnlockIfPresent(page: Page, password: string) 
   } catch {
     return
   }
-  await page.getByLabel('Bitboard app password').fill(password)
+  await page.getByLabel('Bitcoin Codex app password').fill(password)
   await page.getByRole('button', { name: 'Unlock' }).click()
   await expect(heading).not.toBeVisible({ timeout: 60_000 })
 }
 
-export async function createWalletViaUI(page: Page) {
-  await page.goto('/setup')
-  await page.getByRole('button', { name: 'Create New Wallet' }).click()
+export async function readCreateWalletBackupWords(page: Page): Promise<string[]> {
+  const badges = page.locator('[data-slot="design-badge"]')
+  await expect(badges.first()).toBeVisible()
+  const count = await badges.count()
+  const words: string[] = []
+  for (let index = 0; index < count; index++) {
+    const text = (await badges.nth(index).textContent())?.trim() ?? ''
+    const separatorIndex = text.indexOf(' ')
+    const word = separatorIndex === -1 ? text : text.slice(separatorIndex + 1)
+    if (word) words.push(word)
+  }
+  return words
+}
 
-  await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
-
-  await expect(page.getByText('Step 1 of 3')).toBeVisible()
-  const generateButton = page.getByRole('button', { name: 'Generate & Continue' })
+export async function finishCreateWalletFromGenerateStep(page: Page): Promise<void> {
+  await expect(page.getByText('Step 1/3')).toBeVisible()
+  const generateButton = page.getByRole('button', { name: 'Generate and show words' })
   await expect(generateButton).toBeEnabled()
   await generateButton.click()
 
-  await expect(page.getByText('Step 2 of 3')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('Step 2/3')).toBeVisible({ timeout: 30000 })
 
-  const wordSpans = page.locator('.font-mono.text-sm')
-  await expect(wordSpans.first()).toBeVisible()
-  const words: string[] = []
-  const count = await wordSpans.count()
-  for (let i = 0; i < count; i++) {
-    const text = await wordSpans.nth(i).textContent()
-    if (text) words.push(text.trim())
-  }
+  const words = await readCreateWalletBackupWords(page)
 
   await page.getByRole('button', { name: "I've Written It Down" }).click()
-  await expect(page.getByText('Step 3 of 3')).toBeVisible()
+  await expect(page.getByText('Step 3/3')).toBeVisible()
 
   const inputs = page.getByPlaceholder(/Enter word #/)
   const inputCount = await inputs.count()
@@ -105,13 +108,41 @@ export async function createWalletViaUI(page: Page) {
   await expectNoInitialWalletSyncErrorToast(page)
 }
 
+export async function createWalletViaUI(page: Page) {
+  await page.goto('/wallet/setup')
+  await page.getByRole('button', { name: 'Create New Wallet' }).click()
+
+  await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
+  await finishCreateWalletFromGenerateStep(page)
+}
+
+/** Adds a wallet while the app password session is already unlocked. */
+export async function createAdditionalWalletViaUI(page: Page): Promise<void> {
+  await goToWalletTab(page, 'Management')
+  await page.getByRole('button', { name: 'Add Wallet' }).click()
+  await page.getByRole('button', { name: 'Create New Wallet' }).click()
+  await dismissSetupUnlockIfPresent(page, TEST_PASSWORD)
+  await dismissSetAppPasswordModalIfPresent(page, TEST_PASSWORD)
+  await finishCreateWalletFromGenerateStep(page)
+}
+
+export async function renameActiveWallet(page: Page, walletName: string): Promise<void> {
+  await goToWalletTab(page, 'Management')
+  const nameInput = page.getByLabel('Wallet name')
+  await expect(nameInput).toBeVisible()
+  await nameInput.fill(walletName)
+  await page.getByRole('button', { name: 'Save name' }).click()
+  await expect(page.getByText('Wallet name updated')).toBeVisible()
+}
+
 export async function importWalletViaUI(
   page: Page,
   mnemonic: string = TEST_MNEMONIC,
   password: string = TEST_PASSWORD,
 ) {
-  await page.goto('/setup')
+  await page.goto('/wallet/setup')
   await page.getByRole('button', { name: 'Import Wallet' }).click()
+  await page.waitForURL(/\/wallet\/setup\/import(?:\/|\?|$)/)
 
   await dismissSetAppPasswordModalIfPresent(page, password)
   await dismissSetupUnlockIfPresent(page, password)
@@ -126,6 +157,20 @@ export async function importWalletViaUI(
     timeout: 60000,
   })
   await expectNoInitialWalletSyncErrorToast(page)
+}
+
+/**
+ * Lock replaces the wallet page, then leaves wallet routes. The privacy notice
+ * is that signal. A wallet that has not finished the introduction is then sent
+ * from Start to `/guides/introduction`, with the notice still visible.
+ */
+export async function waitForWalletLockRedirectToStart(page: Page): Promise<void> {
+  await expect(
+    page.getByRole('region', { name: 'Wallet lock privacy notice' }),
+  ).toBeVisible({ timeout: 15_000 })
+  await expect
+    .poll(() => !new URL(page.url()).pathname.startsWith('/wallet'), { timeout: 15_000 })
+    .toBe(true)
 }
 
 export async function expectWalletUnlockDialog(page: Page): Promise<void> {

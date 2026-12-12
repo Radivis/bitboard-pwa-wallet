@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { BarkDashboardBalance } from '@/components/wallet/BarkDashboardBalance'
+import { useDashboardStore } from '@/stores/dashboardStore'
 import { BARK_EMERGENCY_EXIT_BLOCKS_ACTION } from '@/lib/bark/emergency-exit-blocks-action'
 import { useFiatDenominationStore } from '@/stores/fiatDenominationStore'
+import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
 import type { NetworkMode } from '@/stores/walletStore'
 import type { BarkNextRefreshObservation } from '@/lib/bark/bark-next-refresh-hint'
 import type { BarkPendingAction } from '@/workers/bark-api'
@@ -83,9 +85,14 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
     Link: ({
       children,
       to,
+      search,
       ...props
-    }: { children: ReactNode; to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) => (
-      <a href={to} {...props}>
+    }: {
+      children: ReactNode
+      to: string
+      search?: { section?: string }
+    } & AnchorHTMLAttributes<HTMLAnchorElement>) => (
+      <a href={search?.section != null ? `${to}?section=${search.section}` : to} {...props}>
         {children}
       </a>
     ),
@@ -114,8 +121,8 @@ function pendingOffboard(): BarkPendingAction {
   return {
     id: '20fb503685add1f2fe5af4056979dc98',
     kind: 'offboard',
-    title: 'Bark exit',
-    status: 'This exit is still in progress. Sync Bark to continue it.',
+    title: 'Offboard',
+    status: 'This offboard is still in progress. Sync Bark to continue it.',
     amountSats: 10_000,
     feeSats: 50_815,
     destination: 'tb1qcurrentaddressxxxxxxxx',
@@ -126,7 +133,9 @@ function pendingOffboard(): BarkPendingAction {
 
 describe('BarkDashboardBalance', () => {
   beforeEach(() => {
+    useDashboardStore.setState({ networkSwitchLoading: null })
     pendingActions.current = []
+    useBitcoinDisplayUnitStore.setState({ defaultBitcoinUnit: 'BTC' })
     useFiatDenominationStore.setState({ fiatDenominationMode: false, defaultFiatCurrency: 'USD' })
     fiatRatesQueryMock.mockReturnValue({ data: undefined, isPending: false })
     featureState.isBarkEnabled = true
@@ -163,7 +172,8 @@ describe('BarkDashboardBalance', () => {
 
     const hint = screen.getByTestId('bark-next-refresh-hint')
     expect(hint).toHaveTextContent('Unlock this wallet around')
-    expect(hint).toHaveClass('border-amber-500/40')
+    expect(hint).toHaveAttribute('data-slot', 'design-banner')
+    expect(hint).toHaveAttribute('data-status', 'warning')
     expect(hint.parentElement?.firstElementChild).toBe(hint)
   })
 
@@ -178,9 +188,11 @@ describe('BarkDashboardBalance', () => {
     renderWithProviders(<BarkDashboardBalance />)
     expect(screen.getByTestId('dashboard-bark-balance-card')).toBeInTheDocument()
     expect(screen.getByText('Bark balance')).toBeInTheDocument()
+    const barkHeading = screen.getByText('Bark balance').closest('[data-slot="design-card-title"]')
+    expect(barkHeading?.querySelector('span')).toHaveClass('h-4', 'w-4', 'bg-current')
   })
 
-  it('BARK-BOARD-01 links to Board from on-chain when Bark is enabled on signet', () => {
+  it('BARK-BOARD-01 links to Board when Bark is enabled on signet', () => {
     renderWithProviders(<BarkDashboardBalance />)
     expect(screen.getByTestId('dashboard-bark-board-link')).toHaveAttribute(
       'href',
@@ -188,7 +200,16 @@ describe('BarkDashboardBalance', () => {
     )
   })
 
-  it('BARK-EXIT-01 links to Exit to on-chain when Bark is enabled on signet', () => {
+  it('DASH-BARK-22 links Advanced actions to the Bark card in Management', () => {
+    renderWithProviders(<BarkDashboardBalance />)
+    const advancedActions = screen.getByTestId('dashboard-bark-advanced-actions')
+    expect(advancedActions).toHaveTextContent('Advanced actions')
+    expect(advancedActions).toHaveAttribute('data-type', 'tertiary')
+    expect(advancedActions).toHaveClass('w-fit', 'self-start')
+    expect(advancedActions).toHaveAttribute('href', '/wallet/management?section=bark')
+  })
+
+  it('BARK-EXIT-01 links to Offboard when Bark is enabled on signet', () => {
     renderWithProviders(<BarkDashboardBalance />)
     expect(screen.getByTestId('dashboard-bark-offboard-link')).toHaveAttribute(
       'href',
@@ -214,27 +235,27 @@ describe('BarkDashboardBalance', () => {
   it('BARK-EXIT-02 omits the exit link when Bark is disabled or the network is not signet', () => {
     featureState.isBarkEnabled = false
     const disabled = renderWithProviders(<BarkDashboardBalance />)
-    expect(disabled.queryByRole('link', { name: 'Exit to on-chain' })).not.toBeInTheDocument()
+    expect(disabled.queryByRole('link', { name: 'Offboard' })).not.toBeInTheDocument()
     disabled.unmount()
 
     featureState.isBarkEnabled = true
     walletStoreState.networkMode = 'mutinynet'
     walletStoreState.loadedDescriptorWallet = { networkMode: 'mutinynet' }
     const mutinynet = renderWithProviders(<BarkDashboardBalance />)
-    expect(mutinynet.queryByRole('link', { name: 'Exit to on-chain' })).not.toBeInTheDocument()
+    expect(mutinynet.queryByRole('link', { name: 'Offboard' })).not.toBeInTheDocument()
   })
 
   it('BARK-BOARD-02 omits the board link when Bark is disabled or the network is not signet', () => {
     featureState.isBarkEnabled = false
     const disabled = renderWithProviders(<BarkDashboardBalance />)
-    expect(disabled.queryByRole('link', { name: 'Board from on-chain' })).not.toBeInTheDocument()
+    expect(disabled.queryByRole('link', { name: 'Board' })).not.toBeInTheDocument()
     disabled.unmount()
 
     featureState.isBarkEnabled = true
     walletStoreState.networkMode = 'mutinynet'
     walletStoreState.loadedDescriptorWallet = { networkMode: 'mutinynet' }
     const mutinynet = renderWithProviders(<BarkDashboardBalance />)
-    expect(mutinynet.queryByRole('link', { name: 'Board from on-chain' })).not.toBeInTheDocument()
+    expect(mutinynet.queryByRole('link', { name: 'Board' })).not.toBeInTheDocument()
   })
 
   it('DASH-BARK-03 shows spendable sats after a successful sync', () => {
@@ -274,11 +295,11 @@ describe('BarkDashboardBalance', () => {
     const spendable = screen.getByTestId('dashboard-bark-balance-spendable')
     const locked = screen.getByTestId('dashboard-bark-balance-locked')
     const exiting = screen.getByTestId('dashboard-bark-balance-exiting')
-    expect(spendable).toHaveClass('text-sm')
+    expect(spendable).toHaveClass('design-type-small-balances')
     expect(spendable).not.toHaveClass('text-3xl')
-    expect(locked).toHaveClass('text-sm')
+    expect(locked).toHaveClass('design-type-small-balances')
     expect(locked).not.toHaveClass('text-3xl')
-    expect(exiting).toHaveClass('text-sm')
+    expect(exiting).toHaveClass('design-type-small-balances')
     expect(exiting).not.toHaveClass('text-3xl')
   })
 
@@ -298,9 +319,9 @@ describe('BarkDashboardBalance', () => {
     pendingActions.current = [pendingOffboard()]
     renderWithProviders(<BarkDashboardBalance />)
     const banner = screen.getByTestId('bark-pending-action-banner')
-    expect(banner).toHaveTextContent('Bark exit')
+    expect(banner).toHaveTextContent('Offboard')
     expect(banner).toHaveTextContent(
-      'This exit is still in progress. Sync Bark to continue it.',
+      'This offboard is still in progress. Sync Bark to continue it.',
     )
     expect(screen.getByTestId('bark-pending-action-amount')).toHaveTextContent('0.00010000')
     expect(banner).toHaveTextContent('tb1qcurr...xxxxxxxx')
@@ -321,7 +342,7 @@ describe('BarkDashboardBalance', () => {
     renderWithProviders(<BarkDashboardBalance />)
     const banner = screen.getByTestId('bark-pending-action-banner')
     expect(banner).toHaveAttribute('data-state', 'error')
-    expect(banner).toHaveClass('border-red-500/40')
+    expect(banner).toHaveAttribute('data-status', 'error')
     expect(banner).toHaveTextContent('vtxo is not spendable (state: spent)')
   })
 
@@ -423,6 +444,17 @@ describe('BarkDashboardBalance', () => {
     )
     expect(screen.queryByTestId('dashboard-bark-refresh-notice')).not.toBeInTheDocument()
     expect(screen.queryByTestId('wallet-sync-error-banner-bark')).not.toBeInTheDocument()
+  })
+
+  it('shows the Bark session loader after teardown during a network switch', () => {
+    loadSnapshot.current.loadPhase = 'not-configured'
+    useDashboardStore.getState().beginNetworkSwitchLoading(new AbortController().signal, 'signet', true)
+    renderWithProviders(<BarkDashboardBalance />)
+    expect(screen.getByTestId('bark-session-loading')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Loading data for Signet network' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('dashboard-bark-balance-amount')).not.toBeInTheDocument()
   })
 
   it('DASH-BARK-12 shows the embedded session loading screen while Bark is opening', () => {

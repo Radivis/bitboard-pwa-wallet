@@ -147,6 +147,8 @@ export type BarkVtxoRow = {
   state: BarkVtxoState
   lockHolder: BarkVtxoLockHolder | null
   registered: boolean
+  /** Unix seconds of the movement that produced this coin. Null when that movement is unknown. */
+  createdAtUnixSeconds: number | null
 }
 
 export type BarkVtxoList = {
@@ -226,12 +228,18 @@ export type BarkExitGraph = {
 }
 
 export interface BarkService {
-  setSecretsPort(port: MessagePort): Promise<void>
   setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void>
+  /**
+   * Stored regtest record envelope for the dev e2e fixture.
+   * Throws unless `VITE_E2E_BARK_REGTEST` is set in a dev build.
+   * The rest of the wallet payload stays in the worker.
+   */
+  readRegtestRecordEnvelopeForE2e(walletId: number): Promise<string>
   ping(): Promise<boolean>
   openSession(params: OpenBarkSessionParams): Promise<OpenBarkSessionResult>
   closeSession(): Promise<void>
   peekReceiveAddress(index: number): Promise<string>
+  receivePaymentCount(index: number): Promise<number>
   revealNextReceiveAddress(): Promise<BarkRevealedReceiveAddress>
   sync(): Promise<BarkSyncResult>
   readSpendableBalance(): Promise<BarkBalanceParts>

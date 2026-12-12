@@ -22,6 +22,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   return {
     ...actual,
     Outlet: () => <div data-testid="unlocked-content">Dashboard content</div>,
+    useLocation: () => ({ pathname: '/wallet' }),
   }
 })
 
@@ -44,9 +45,20 @@ vi.mock('@/lib/wallet/lifecycle/lock-lifecycle-orchestrator', async (importOrigi
   }
 })
 
-vi.mock('@/db', () => ({
-  useWallets: () => ({ data: [{ walletId: 1, name: 'Test Wallet', createdAt: '' }] }),
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+vi.mock('@/db/database', () => ({
   getDatabase: () => ({}),
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useWallets: () => ({ data: [{ walletId: 1, name: 'Test Wallet', createdAt: '' }] }),
 }))
 
 describe('WalletUnlockOrNearZeroLoading near-zero hydration', () => {

@@ -25,9 +25,12 @@ vi.mock('@/lib/wallet/wallet-secrets-session', () => ({
 const dbMocks = vi.hoisted(() => ({
   generateAndPersistNearZeroSession: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   generateAndPersistNearZeroSession: (...args: unknown[]) =>
     dbMocks.generateAndPersistNearZeroSession(...args),
 }))
@@ -36,8 +39,8 @@ vi.mock('@/components/PasswordStrengthIndicator', () => ({
   PasswordStrengthIndicator: () => <div data-testid="password-strength" />,
 }))
 
-vi.mock('@/components/infomode/InfomodeToggle', () => ({
-  InfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
+vi.mock('@/components/design/DesignInfomodeToggle', () => ({
+  DesignInfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
 }))
 
 describe('SetAppPasswordModal', () => {
@@ -59,7 +62,7 @@ describe('SetAppPasswordModal', () => {
     renderWithProviders(<SetAppPasswordModal open />)
 
     expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.getByText(/Bitboard cannot recover your app password/i)).toBeInTheDocument()
+    expect(screen.getByText(/Bitcoin Codex cannot recover your app password/i)).toBeInTheDocument()
     expect(screen.getByText(/permanently lose access to your funds/i)).toBeInTheDocument()
   })
 
@@ -99,7 +102,7 @@ describe('SetAppPasswordModal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back to setup' }))
 
-    expect(mockNavigate).toHaveBeenCalledWith({ to: '/setup' })
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/wallet/setup' })
   })
 
   it('submits matching passwords of at least 12 chars and starts wallet secrets session', async () => {

@@ -19,7 +19,8 @@ import type {
   StoredArkadeAccount,
   WalletSecretsPayload,
 } from '@/lib/wallet/wallet-domain-types'
-import { getDatabase, getWalletSecretsEncrypted } from '@/db'
+import { getDatabase } from '@/db/database'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 
 export {
   assertOperatorSignerMatches,

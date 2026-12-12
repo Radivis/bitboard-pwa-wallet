@@ -49,6 +49,10 @@ vi.mock('@/workers/crypto-factory', () => ({
   waitForCryptoWorkerHealthy: vi.fn().mockResolvedValue(undefined),
 }))
 
+vi.mock('@/db/data-migrations/run-pending-wallet-data-migrations', () => ({
+  runPendingWalletDataMigrationsForUnlock: vi.fn().mockResolvedValue(undefined),
+}))
+
 function createWrapper(queryClient: QueryClient, pathname = '/wallet') {
   useWalletCryptoSessionPathGateStore.getState().setPathname(pathname)
   return function Wrapper({ children }: { children: ReactNode }) {

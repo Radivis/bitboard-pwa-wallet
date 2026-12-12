@@ -1,4 +1,5 @@
-import { expose, wrap, type Remote } from 'comlink'
+import { wrap, type Remote } from 'comlink'
+import { bindPeerPageEndpoint, pageServiceWithoutSecretsPort } from '@/workers/peer-page-endpoint'
 import type {
   EncryptedBlobMessage,
   SecretsChannelService,
@@ -29,9 +30,9 @@ import type {
   ArkadePersistedDashboard,
   ArkadeBatchJoinResult,
   ArkadeBoardingStatus,
-  ArkadeCollaborativeExitFeeEstimate,
-  ArkadeCollaborativeExitFeeEstimateParams,
-  ArkadeCollaborativeExitParams,
+  ArkadeOffboardFeeEstimate,
+  ArkadeOffboardFeeEstimateParams,
+  ArkadeOffboardParams,
   ArkadeCompleteUnilateralExitParams,
   ArkadeDelegateInfo,
   ArkadeExitCandidateDto,
@@ -62,7 +63,9 @@ import type {
   ArkadeWalletScope,
   ArkadeOperatorScheduledSession,
   ArkadeOperatorTrustStatus,
+  ArkadeOffchainReceiveGap,
   ArkadeOperatorConfigDiffResult,
+  ArkadeOperatorInfoView,
   ArkadeUnilateralExitInProgressDto,
   ArkadeVtxoExitRecordDto,
   ArkadeAutonomousModeStatus,
@@ -75,21 +78,19 @@ import type {
   OpenArkadeSessionResult,
 } from '@/workers/arkade-api'
 
-import {
-  persistAfterCriticalWithLightOperatorSync,
-  shouldScheduleBackgroundFullVtxoReconcile,
-} from '@/lib/arkade/arkade-operator-sync-policy'
+import { persistAfterCriticalWithLightOperatorSync } from '@/lib/arkade/arkade-operator-sync-policy'
+import { createArkadeOperatorSyncQueue } from '@/lib/arkade/arkade-operator-sync-queue'
 import {
   backgroundMaintenanceDeferral,
   backgroundMaintenanceFinishedOutcome,
   backgroundWorkAfterLeavingAutonomousMode,
   createSingleFlightScheduler,
 } from '@/lib/arkade/background-full-vtxo-reconcile'
-import { loadBitboardArkadeWasm } from '@/lib/arkade/load-bitboard-arkade-wasm'
+import { loadBitcoinCodexArkadeWasm } from '@/lib/arkade/load-bitcoin-codex-arkade-wasm'
 
-type BitboardArkadeWasm = Awaited<ReturnType<typeof loadBitboardArkadeWasm>>
+type BitcoinCodexArkadeWasm = Awaited<ReturnType<typeof loadBitcoinCodexArkadeWasm>>
 
-let arkadeWasmModule: BitboardArkadeWasm | null = null
+let arkadeWasmModule: BitcoinCodexArkadeWasm | null = null
 let wasmInitError: string | null = null
 let secretsProxy: Remote<SecretsChannelService> | null = null
 let encryptedWalletSecretsHost:
@@ -144,19 +145,19 @@ function getEncryptedPayloadDeps(): ArkadeEncryptedPayloadDeps {
   }
 }
 
-async function getArkadeWasm(): Promise<BitboardArkadeWasm> {
+async function getArkadeWasm(): Promise<BitcoinCodexArkadeWasm> {
   if (wasmInitError) {
     throw new Error(`WASM init failed: ${wasmInitError}`)
   }
   if (!arkadeWasmModule) {
-    arkadeWasmModule = await loadBitboardArkadeWasm()
+    arkadeWasmModule = await loadBitcoinCodexArkadeWasm()
   }
   return arkadeWasmModule
 }
 
 /** Ensures WASM failures surface with readable messages through Comlink (mirrors crypto.worker). */
 async function invokeWasmArkade<T>(
-  run: (wasmModule: BitboardArkadeWasm) => T | Promise<T>,
+  run: (wasmModule: BitcoinCodexArkadeWasm) => T | Promise<T>,
 ): Promise<T> {
   try {
     const wasmModule = await getArkadeWasm()
@@ -187,7 +188,7 @@ async function syncBumperWalletImpl(): Promise<void> {
 
 async function initWasm() {
   try {
-    arkadeWasmModule = await loadBitboardArkadeWasm()
+    arkadeWasmModule = await loadBitcoinCodexArkadeWasm()
     console.info('[arkade.worker] WASM module loaded successfully')
   } catch (err) {
     wasmInitError = err instanceof Error ? err.message : String(err)
@@ -278,6 +279,13 @@ let onBackgroundFullReconcileFinished:
   | ((outcome: BackgroundFullVtxoReconcileOutcome) => void | Promise<void>)
   | null = null
 
+/** Serializes operator sync, background discovery, and the post-settle light sync. */
+const arkadeOperatorSyncQueue = createArkadeOperatorSyncQueue()
+
+function enqueueArkadeOperatorSync<T>(run: () => Promise<T>): Promise<T> {
+  return arkadeOperatorSyncQueue.enqueue(run)
+}
+
 let backgroundMaintenanceRunsDiscovery = false
 let backgroundMaintenanceRunsFullReconcile = false
 let discoveryDeferredUntilAutonomousEnds = false
@@ -291,27 +299,37 @@ const runBackgroundMaintenanceSingleFlight = createSingleFlightScheduler(async (
   if (!runDiscovery && !runFullReconcile) {
     return
   }
-  const deferral = backgroundMaintenanceDeferral({
-    runDiscovery,
-    runFullReconcile,
-    autonomousActive: await getAutonomousModeActive(),
-  })
-  if (deferral.defer) {
-    discoveryDeferredUntilAutonomousEnds = true
-    fullReconcileDeferredUntilAutonomousEnds =
-      fullReconcileDeferredUntilAutonomousEnds || deferral.fullReconcileDeferred
-    await onBackgroundFullReconcileFinished?.({ ok: true, blockedByAutonomousMode: true })
-    return
-  }
   const reconcileScope = captureOpenPersistScope()
   try {
-    const reconcileResult: unknown = await invokeWasmArkade((wasmModule) => {
-      if (runDiscovery) {
-        return wasmModule.arkade_background_key_discovery(runFullReconcile)
+    const queued = await enqueueArkadeOperatorSync(async () => {
+      const deferral = backgroundMaintenanceDeferral({
+        runDiscovery,
+        runFullReconcile,
+        autonomousActive: await getAutonomousModeActive(),
+      })
+      if (deferral.defer) {
+        return { kind: 'deferred' as const, fullReconcileDeferred: deferral.fullReconcileDeferred }
       }
-      return wasmModule.arkade_reconcile_full_offchain_vtxo_list() as Promise<unknown>
+      const wasmResult: unknown = await invokeWasmArkade((wasmModule) => {
+        if (runDiscovery) {
+          return wasmModule.arkade_background_key_discovery(runFullReconcile)
+        }
+        return wasmModule.arkade_reconcile_full_offchain_vtxo_list() as Promise<unknown>
+      })
+      if (!stampedPersistScopeStillMatchesOpenSession(reconcileScope, activeSessionParams)) {
+        return { kind: 'discarded' as const }
+      }
+      await flushSdkPersistenceNowOrThrow(reconcileScope)
+      return { kind: 'finished' as const, wasmResult }
     })
-    if (!stampedPersistScopeStillMatchesOpenSession(reconcileScope, activeSessionParams)) {
+    if (queued.kind === 'deferred') {
+      discoveryDeferredUntilAutonomousEnds = true
+      fullReconcileDeferredUntilAutonomousEnds =
+        fullReconcileDeferredUntilAutonomousEnds || queued.fullReconcileDeferred
+      await onBackgroundFullReconcileFinished?.({ ok: true, blockedByAutonomousMode: true })
+      return
+    }
+    if (queued.kind === 'discarded') {
       await onBackgroundFullReconcileFinished?.({
         ok: false,
         warningMessage: runDiscovery
@@ -320,9 +338,8 @@ const runBackgroundMaintenanceSingleFlight = createSingleFlightScheduler(async (
       })
       return
     }
-    await flushSdkPersistenceNowOrThrow(reconcileScope)
     await onBackgroundFullReconcileFinished?.(
-      backgroundMaintenanceFinishedOutcome(reconcileResult, runDiscovery),
+      backgroundMaintenanceFinishedOutcome(queued.wasmResult, runDiscovery),
     )
   } catch (error) {
     const warningMessage =
@@ -344,8 +361,20 @@ function scheduleBackgroundKeyDiscoverySingleFlight(includeFullReconcile: boolea
   runBackgroundMaintenanceSingleFlight()
 }
 
-function scheduleBackgroundFullFromSyncResult(result: ArkadeOperatorSyncResult): void {
-  if (shouldScheduleBackgroundFullVtxoReconcile(result.fullReconcileDue)) {
+/** Runs background work deferred while autonomous mode was on, then a due full list. */
+function scheduleBackgroundWorkAfterLeavingAutonomousMode(
+  result: ArkadeOperatorSyncResult | undefined,
+): void {
+  const followUp = backgroundWorkAfterLeavingAutonomousMode({
+    discoveryWasDeferred: discoveryDeferredUntilAutonomousEnds,
+    fullReconcileWasDeferred: fullReconcileDeferredUntilAutonomousEnds,
+    fullReconcileDue: result?.fullReconcileDue,
+  })
+  discoveryDeferredUntilAutonomousEnds = false
+  fullReconcileDeferredUntilAutonomousEnds = false
+  if (followUp.scheduleKeyDiscovery) {
+    scheduleBackgroundKeyDiscoverySingleFlight(followUp.includeFullReconcile)
+  } else if (followUp.scheduleFullReconcileOnly) {
     scheduleBackgroundFullVtxoReconcileSingleFlight()
   }
 }
@@ -362,26 +391,25 @@ async function syncWithOperatorCore(
 }
 
 async function persistAfterUnilateralExitOperation(): Promise<void> {
-  const { awaitArkadeSyncQuiescence } = await import(
-    '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
-  )
-  await awaitArkadeSyncQuiescence()
-  // Unilateral exit never syncs with the ASP after proceed/complete/unroll.
+  // Unilateral exit does not sync with the ASP. Waiting on the operator-sync
+  // tracker here imports the main-thread orchestrator into this worker, where
+  // that tracker is a different instance and a non-empty one never finishes.
   await flushSdkPersistenceNowOrThrow()
 }
 
 async function persistAfterCriticalOperation(): Promise<void> {
-  const { awaitArkadeSyncQuiescence } = await import(
-    '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
-  )
-  const autonomousActive =
-    activeSessionParams != null ? await getAutonomousModeActive() : true
-  await persistAfterCriticalWithLightOperatorSync({
-    awaitUserFacingQuiescence: awaitArkadeSyncQuiescence,
-    autonomousActive,
-    runLightOperatorSync: () => syncWithOperatorCore(false),
-    scheduleBackgroundFullReconcile: scheduleBackgroundFullVtxoReconcileSingleFlight,
-    flushPersistence: flushSdkPersistenceNowOrThrow,
+  await enqueueArkadeOperatorSync(async () => {
+    const autonomousActive =
+      activeSessionParams != null ? await getAutonomousModeActive() : true
+    await persistAfterCriticalWithLightOperatorSync({
+      // Already inside arkadeOperatorSyncQueue. The main-thread tracker is a
+      // different module instance in this worker, so it cannot see the click's sync.
+      awaitUserFacingQuiescence: async () => {},
+      autonomousActive,
+      runLightOperatorSync: () => syncWithOperatorCore(false),
+      scheduleBackgroundFullReconcile: scheduleBackgroundFullVtxoReconcileSingleFlight,
+      flushPersistence: flushSdkPersistenceNowOrThrow,
+    })
   })
 }
 
@@ -404,7 +432,7 @@ async function persistBatchJoinResult(result: ArkadeBatchJoinResult): Promise<vo
 
 async function runBatchJoinAndPersist(
   run: (
-    wasmModule: BitboardArkadeWasm,
+    wasmModule: BitcoinCodexArkadeWasm,
     onRegistered: (intent: ArkadePendingBatchIntent) => Promise<void>,
   ) => unknown | Promise<unknown>,
   onRegistered?: (intent: ArkadePendingBatchIntent) => void,
@@ -513,11 +541,11 @@ async function openSessionImpl(
   }
 }
 
-const arkadeService: ArkadeService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    secretsProxy = wrap<SecretsChannelService>(port)
-  },
+function installArkadeSecretsPort(port: MessagePort): void {
+  secretsProxy = wrap<SecretsChannelService>(port)
+}
 
+const arkadeService: ArkadeService = {
   async setEncryptedWalletSecretsHost(host: EncryptedWalletSecretsHost): Promise<void> {
     encryptedWalletSecretsHost = host
   },
@@ -573,11 +601,7 @@ const arkadeService: ArkadeService = {
   async syncWithOperator(
     scheduleBackgroundFull = false,
   ): Promise<ArkadeOperatorSyncResult> {
-    const { awaitArkadeSyncQuiescence } = await import(
-      '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
-    )
-    await awaitArkadeSyncQuiescence()
-    return syncWithOperatorCore(scheduleBackgroundFull)
+    return enqueueArkadeOperatorSync(() => syncWithOperatorCore(scheduleBackgroundFull))
   },
 
   scheduleBackgroundKeyDiscovery(includeFullReconcile: boolean): void {
@@ -600,22 +624,15 @@ const arkadeService: ArkadeService = {
   },
 
   async exitAutonomousMode(): Promise<void> {
-    const result = (await invokeWasmArkade((wasmModule) =>
-      wasmModule.arkade_exit_autonomous_mode(),
-    )) as ArkadeOperatorSyncResult
-    await flushSdkPersistenceNowOrThrow()
-    const followUp = backgroundWorkAfterLeavingAutonomousMode({
-      discoveryWasDeferred: discoveryDeferredUntilAutonomousEnds,
-      fullReconcileWasDeferred: fullReconcileDeferredUntilAutonomousEnds,
-      fullReconcileDue: result?.fullReconcileDue,
-    })
-    discoveryDeferredUntilAutonomousEnds = false
-    fullReconcileDeferredUntilAutonomousEnds = false
-    if (followUp.scheduleKeyDiscovery) {
-      scheduleBackgroundKeyDiscoverySingleFlight(followUp.includeFullReconcile)
-    } else if (followUp.scheduleFullReconcileOnly) {
-      scheduleBackgroundFullVtxoReconcileSingleFlight()
+    let result: ArkadeOperatorSyncResult
+    try {
+      result = (await invokeWasmArkade((wasmModule) =>
+        wasmModule.arkade_exit_autonomous_mode(),
+      )) as ArkadeOperatorSyncResult
+    } finally {
+      await flushSdkPersistenceNowOrThrow()
     }
+    scheduleBackgroundWorkAfterLeavingAutonomousMode(result)
   },
 
   async getAutonomousModeStatus(): Promise<ArkadeAutonomousModeStatus> {
@@ -637,12 +654,21 @@ const arkadeService: ArkadeService = {
     return diff as ArkadeOperatorConfigDiffResult
   },
 
+  async getOperatorInfoView(): Promise<ArkadeOperatorInfoView> {
+    const view = await invokeWasmArkade((wasmModule) => wasmModule.arkade_operator_info_view())
+    return view as ArkadeOperatorInfoView
+  },
+
   async acceptPendingOperatorConfig(): Promise<void> {
-    const result = (await invokeWasmArkade((wasmModule) =>
-      wasmModule.arkade_accept_pending_operator_config(),
-    )) as ArkadeOperatorSyncResult
-    await flushSdkPersistenceNowOrThrow()
-    scheduleBackgroundFullFromSyncResult(result ?? {})
+    let result: ArkadeOperatorSyncResult
+    try {
+      result = (await invokeWasmArkade((wasmModule) =>
+        wasmModule.arkade_accept_pending_operator_config(),
+      )) as ArkadeOperatorSyncResult
+    } finally {
+      await flushSdkPersistenceNowOrThrow()
+    }
+    scheduleBackgroundWorkAfterLeavingAutonomousMode(result)
   },
 
   async reviewOperatorConfigInAutonomousMode(): Promise<void> {
@@ -750,6 +776,13 @@ const arkadeService: ArkadeService = {
     )
     await persistAfterCriticalOperation()
     return address
+  },
+
+  async getOffchainReceiveGap() {
+    return invokeWasmArkade(
+      (wasmModule) =>
+        wasmModule.arkade_offchain_receive_gap() as ArkadeOffchainReceiveGap,
+    )
   },
 
   async getBoardingAddress(): Promise<string> {
@@ -957,13 +990,13 @@ const arkadeService: ArkadeService = {
     )
   },
 
-  async collaborativeExit(
-    params: ArkadeCollaborativeExitParams,
+  async offboard(
+    params: ArkadeOffboardParams,
     onRegistered?: (intent: ArkadePendingBatchIntent) => void,
   ): Promise<ArkadeBatchJoinResult> {
     return runBatchJoinAndPersist(
       (wasmModule, wasmOnRegistered) =>
-        wasmModule.arkade_collaborative_exit(params, wasmOnRegistered),
+        wasmModule.arkade_offboard(params, wasmOnRegistered),
       onRegistered,
     )
   },
@@ -978,14 +1011,14 @@ const arkadeService: ArkadeService = {
     return txid
   },
 
-  async getCollaborativeExitFeeEstimate(
-    params: ArkadeCollaborativeExitFeeEstimateParams,
-  ): Promise<ArkadeCollaborativeExitFeeEstimate> {
+  async getArkadeOffboardFeeEstimateView(
+    params: ArkadeOffboardFeeEstimateParams,
+  ): Promise<ArkadeOffboardFeeEstimate> {
     return invokeWasmArkade(
       (wasmModule) =>
-        wasmModule.arkade_get_collaborative_exit_fee_estimate(
+        wasmModule.arkade_get_offboard_fee_estimate(
           params,
-        ) as Promise<ArkadeCollaborativeExitFeeEstimate>,
+        ) as Promise<ArkadeOffboardFeeEstimate>,
     )
   },
 
@@ -1130,4 +1163,7 @@ const arkadeService: ArkadeService = {
   },
 }
 
-expose(arkadeService)
+bindPeerPageEndpoint({
+  pageService: pageServiceWithoutSecretsPort(arkadeService),
+  installSecretsPort: installArkadeSecretsPort,
+})

@@ -27,7 +27,7 @@ const OPERATOR_ENV_OVERRIDES: Record<ArkadeSupportedNetworkMode, string | undefi
   regtest: import.meta.env.VITE_ARKADE_OPERATOR_REGTEST,
 }
 
-/** Empty unless set via VITE_ARKADE_DELEGATOR_* (Bitboard Fulmine delegator is opt-in). */
+/** Empty unless set via VITE_ARKADE_DELEGATOR_* (Bitcoin Codex Fulmine delegator is opt-in). */
 const DEFAULT_DELEGATORS: Record<ArkadeSupportedNetworkMode, string> = {
   mainnet: import.meta.env.VITE_ARKADE_DELEGATOR_MAINNET ?? '',
   signet: import.meta.env.VITE_ARKADE_DELEGATOR_SIGNET ?? '',

@@ -2,14 +2,14 @@ import { Globe, ExternalLink, ScrollText } from 'lucide-react';
 import { GitHubMark } from '@/src/GitHubMark';
 import { FooterOutboundLink } from './FooterOutboundLink';
 import { LegalLocaleSwitcherLanding } from '@/src/components/LegalLocaleSwitcherLanding';
-import { LegalHubSections } from '@common/legal/LegalHubSections';
+import { LegalHubSections } from '@shared/legal/LegalHubSections';
 import {
   LEGAL_HUB_TITLE_DE,
   LEGAL_HUB_TITLE_EN,
   PRIVACY_PAGE_TITLE_DE,
   PRIVACY_PAGE_TITLE_EN,
   useLegalLocale,
-} from '@legal-locale';
+} from '@shared/legal-locale';
 
 interface SiteFooterProps {
   githubUrl: string;

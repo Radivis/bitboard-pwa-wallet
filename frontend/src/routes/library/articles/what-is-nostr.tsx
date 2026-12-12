@@ -5,6 +5,7 @@ export const article: LibraryArticle = {
   slug: 'what-is-nostr',
   title: 'What is Nostr?',
   tagIds: ['nostr', 'decentralized-networks', 'cryptography'],
+  level: 1,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
@@ -51,10 +52,10 @@ export const article: LibraryArticle = {
         </p>
       </ArticleSection>
 
-      <ArticleSection title="How Bitboard Wallet Handles This">
+      <ArticleSection title="How Bitcoin Codex Handles This">
         <p>
-          Bitboard uses <strong>Nostr Wallet Connect</strong> so you can link a Lightning wallet
-          that speaks NIP-47 without Bitboard holding your Lightning keys. Understanding Nostr helps
+          Bitcoin Codex uses <strong>Nostr Wallet Connect</strong> so you can link a Lightning wallet
+          that speaks NIP-47 without Bitcoin Codex holding your Lightning keys. Understanding Nostr helps
           you reason about what the connection string does and why relays appear in the URI.
         </p>
       </ArticleSection>
@@ -64,7 +65,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://nostr.com/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

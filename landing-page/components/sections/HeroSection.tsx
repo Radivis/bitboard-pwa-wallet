@@ -27,7 +27,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
         >
           <img
             src="/logo.jpg"
-            alt="BitBoard Logo"
+            alt="Bitcoin Codex logo"
             className="w-48 h-48 md:w-[512px] md:h-[512px] object-contain relative z-10"
             referrerPolicy="no-referrer"
           />

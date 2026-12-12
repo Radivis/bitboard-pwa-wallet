@@ -27,8 +27,8 @@ export function arkadeUnilateralExitInProgressSats(balance: ArkadeBalanceInfo): 
   return balance.unilateralExitInProgressSats ?? 0
 }
 
-export function arkadeCollaborativeExitInProgressSats(balance: ArkadeBalanceInfo): number {
-  return balance.collaborativeExitInProgressSats ?? 0
+export function arkadeOffboardInProgressSats(balance: ArkadeBalanceInfo): number {
+  return balance.offboardInProgressSats ?? 0
 }
 
 export function arkadeHasBoardingBalance(balance: ArkadeBalanceInfo): boolean {
@@ -38,7 +38,7 @@ export function arkadeHasBoardingBalance(balance: ArkadeBalanceInfo): boolean {
 export function arkadeHasExitInProgress(balance: ArkadeBalanceInfo): boolean {
   return (
     arkadeUnilateralExitInProgressSats(balance) > 0 ||
-    arkadeCollaborativeExitInProgressSats(balance) > 0
+    arkadeOffboardInProgressSats(balance) > 0
   )
 }
 

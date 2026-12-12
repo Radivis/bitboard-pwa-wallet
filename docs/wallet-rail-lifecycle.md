@@ -1,15 +1,15 @@
 # Wallet rail lifecycle architecture
 
-This document specifies the lifecycle architecture for Bitboard’s three wallet rails: **on-chain**, **Lightning (NWC)**, and **Arkade** — per-rail load/sync/save orchestrators, React subscription hooks, per-rail dashboard sync controls, and per-rail “last synced” captions.
+This document specifies the lifecycle architecture for Bitcoin Codex’s three wallet rails: **on-chain**, **Lightning (NWC)**, and **Arkade** — per-rail load/sync/save orchestrators, React subscription hooks, per-rail dashboard sync controls, and per-rail “last synced” captions.
 
 Related docs:
 
 - [Lock lifecycle](../frontend/src/lib/wallet/lifecycle/lock-lifecycle-orchestrator.ts)
 - [Application architecture](../doc/ARCHITECTURE.md) — TanStack Query vs Zustand
 - [Descriptor wallet switching](descriptor-wallet-switching.md)
-- [On-chain wallet model](onchain-bitboard-wallet-model.md)
-- [Lightning wallet model](lightning-bitboard-wallet-model.md)
-- [Arkade wallet model](arkade-bitboard-wallet-model.md)
+- [On-chain wallet model](onchain-bitcoin-codex-model.md)
+- [Lightning wallet model](lightning-bitcoin-codex-model.md)
+- [Arkade wallet model](arkade-bitcoin-codex-model.md)
 - [Wallet lifecycle contracts](../doc/features/wallet-lifecycle.yaml) — test-oriented contract IDs
 
 ## Motivation
@@ -123,7 +123,7 @@ When a rail is **`not-configured`**, all three lifecycles for that rail **must**
 
 When a rail becomes configured (gates satisfied — see per-rail sections), load, sync, and save transition out of `not-configured` together into their idle steady states (`not-syncing`, `not-saving`) before any in-flight work begins.
 
-**Lab exception:** On **lab** network, the on-chain Esplora rail has **no sync** — `OnchainSyncLifecycle` stays `not-configured` permanently. **Load** and **save** still apply to the **lab database** (`labDb` / lab worker state via `runLabOp` + `persistLabState`), modeled as a separate concern from Esplora-backed on-chain sync or as lab-specific load/save orchestration (detail in lab implementation planning).
+**Labnet exception:** On **Labnet**, the on-chain Esplora rail has **no sync** — `OnchainSyncLifecycle` stays `not-configured` permanently. **Load** and **save** still apply to the **lab database** (`labDb` / lab worker state via `runLabOp` + `persistLabState`), modeled as a separate concern from Esplora-backed on-chain sync or as lab-specific load/save orchestration (detail in lab implementation planning).
 
 ### Allowed combinations (examples)
 
@@ -149,7 +149,7 @@ When a rail becomes configured (gates satisfied — see per-rail sections), load
 4. **LockLifecycle gates all rails.** No load/sync/save when `no-lock` or during `locking`. Unlock delegates to per-rail load entry points.
 5. **SaveLifecycle is internal-first for status text**, but sync is user-targetable: the **dashboard exposes a sync control per configured rail** (on-chain, Lightning when connected, Arkade when active) so users can trigger targeted sync without syncing everything. Save phases remain primarily for lock handoff and debugging; save UI is not required in v1.
 6. **Per-rail sync state** is aggregated via `useAnyRailSyncing()` / `isAnyRailSyncing()` — not a global `walletStatus: 'syncing'`.
-7. **One Lightning machine per rail** (v1). Sync and save aggregate across all NWC connections for the active Bitboard wallet.
+7. **One Lightning machine per rail** (v1). Sync and save aggregate across all NWC connections for the active Bitcoin Codex wallet.
 8. **One Arkade account** per `(walletId, networkMode)` — no multi-account aggregation on the Arkade rail.
 
 ## Route independence and wallet hydration
@@ -161,15 +161,15 @@ The **only** deliberate coupling between routing and wallet crypto is **when to 
 | Concept | Meaning |
 |---------|---------|
 | **Hydration** | Near-zero session restore (`restoreNearZeroSecretsSessionForOperation` from the wallet-route gate, action-gated unlock, or seed-phrase reveal) plus bootstrap unlock (`orchestrateBootstrapUnlock` → per-rail **load**) when WASM is required. Restore must invalidate the secrets-session probe and drop a stale successful bootstrap cache while the wallet is still gated. Distinct from background **sync** and **save**, which follow load and are not route-gated. |
-| **Wallet route** | Any path under `/wallet` (dashboard, send, receive, management, wallets picker, etc.). Legacy `/` redirects to `/wallet`. |
-| **Non-wallet route** | Settings, setup, lab, library, privacy, and any other path that is not a wallet route. |
+| **Wallet route** | Any path under `/wallet` (dashboard, send, receive, management, wallets picker, etc.). `/` is the Start hub and is not a wallet route. |
+| **Non-wallet route** | Start, Guides, Settings, setup, lab, library, privacy, and any other path that is not a wallet route. |
 
 ### Rules
 
 1. **Start hydration only for operations that need a secrets session.** The `/wallet/*` secrets gate may restore a near-zero session and bootstrap when the wallet UI is gated. Settings, Lab, Library, or setup must **not** start hydration by themselves; those screens use `ensureWalletUnlockedForAction` / `useRequireUnlockedWallet` at action time (and seed-phrase reveal restores or reuses the session without a password prompt when the wrap is live).
 2. **Lifecycle is route-agnostic.** In-flight load, sync, and save continue regardless of navigation. Do not cancel debounced sync timers, disable bootstrap queries mid-flight, or skip save because the user left `/wallet`.
 3. **Lock and explicit user actions are exceptions.** Lock teardown, manual unlock, and network switch are intentional lifecycle drivers — not “navigation interference” in the sense above.
-4. **Privacy redirect after lock** (wallet route → Library via `navigateToLibraryIfOnWalletRoute`) stays in place. It is privacy-enhancing: the user leaves wallet UI after locking. It does not tear down in-flight lifecycle work; it only defers **the next** hydration until the user opens a wallet route again.
+4. **Privacy redirect after lock** (wallet route → Start via `navigateToStartIfOnWalletRoute`) stays in place. It is privacy-enhancing: the user leaves wallet UI after locking. It does not tear down in-flight lifecycle work; it only defers **the next** hydration until the user opens a wallet route again.
 5. **No route-based “special cases” for crypto needs.** Lab and Settings are **not** hydration entry points just because some screens eventually need wallet access. Do not add `/lab` or `/settings` to hydration gates to “pre-unlock” for those flows.
 
 ### Action-gated unlock (`requireUnlockedWallet`)
@@ -189,9 +189,8 @@ async function requireUnlockedWallet(action: () => void | Promise<void>): Promis
 
 | Area | Route stays passive | Unlock at action time |
 |------|---------------------|------------------------|
-| **Settings — receiving descriptor** | Settings main page renders without hydrating WASM. Show copy such as “Unlock your wallet to view the receiving descriptor” when locked (`NetworkCardCommittedDescriptor` today). | Reveal, copy, or export descriptor → `requireUnlockedWallet` then load descriptor from encrypted secrets / WASM as needed. |
-| **Settings — network / address type switch** | Network cards render; locked state is visible. | Applying a switch that loads a different descriptor → `requireUnlockedWallet` (today partially inlined via `WalletUnlock` on network selector). |
-| **Lab** | Lab has **its own** chain DB, entities, and simulated wallets. Browsing blocks, lab entities, and lab-only mining do not require Bitboard wallet hydration. | Operations that credit **your** Bitboard wallet (e.g. mine block reward to “Wallet”, lab sends that use the live receive address) → `requireUnlockedWallet` before proceeding. Lab may still switch **network mode** to `lab` on entry (`runLabRouteBeforeLoad`); that is network UX, not a substitute for unlock on wallet-backed actions. |
+| **Network drawer / address type** | The header network drawer and the Settings address-type card render while locked. | Applying a switch that loads a different descriptor → `requireUnlockedWallet`, then the descriptor-wallet switch mutation. |
+| **Lab** | Lab has **its own** chain DB, entities, and simulated wallets. Browsing blocks, lab entities, and lab-only mining do not require Bitcoin Codex wallet hydration. | Operations that credit **your** Bitcoin Codex wallet (e.g. mine block reward to “Wallet”, lab sends that use the live receive address) → `requireUnlockedWallet` before proceeding. Lab may still switch **network mode** to `lab` on entry (`runLabRouteBeforeLoad`); that is network UX, not a substitute for unlock on wallet-backed actions. |
 | **Setup** | Create/import flows manage their own password/session steps. | After persist, await load inside `orchestrateOnchainSetupAfterPersist`, then navigate. The `setupInitial` full scan continues in the background and must not block that navigation. |
 
 **Anti-pattern:** Treating `/settings` or `/lab` like `/wallet` for route-wide hydration so bootstrap runs on navigation.
@@ -204,7 +203,7 @@ async function requireUnlockedWallet(action: () => void | Promise<void>): Promis
 - **`requireUnlockedWallet`** handles action-gated unlock on Settings, Lab, and similar — lifecycle orchestrators do not branch on pathname.
 - Lifecycle orchestrators stay free of `useLocation` and pathname checks; a dedicated hydration coordinator reads “entered wallet route” once.
 - TanStack Query `enabled` for bootstrap load may react to wallet-route entry, but must not flip off in a way that aborts an in-flight bootstrap when the user navigates away (LockLifecycle `bootstrap_unlock` extends the enabled window during unlock; the same “finish what you started” rule applies when leaving the route).
-- Post-lock redirect to Library remains in place.
+- Post-lock redirect to Start remains in place.
 
 ### Known violations (audit)
 
@@ -341,9 +340,9 @@ Lock teardown **awaits** in-flight sync (best-effort cancel/debounce) and save q
 
 ### When `not-configured`
 
-- **Lab network:** Esplora-backed **on-chain sync** is inactive — `OnchainSyncLifecycle` remains `not-configured`. Crypto worker load for lab wallet operations and **lab DB load/save** (`labDb`) are modeled under the on-chain rail (no separate `Lab*` lifecycle modules).
+- **Labnet:** Esplora-backed **on-chain sync** is inactive — `OnchainSyncLifecycle` remains `not-configured`. Crypto worker load for lab wallet operations and **lab DB load/save** (`labDb`) are modeled under the on-chain rail (no separate `Lab*` lifecycle modules).
 - `LockLifecycle` not `unlocked` (including `locked`, `locking`, `no-lock`) — all three on-chain lifecycles are `not-configured`.
-- Otherwise, when `LockLifecycle` is `unlocked` and a descriptor wallet exists for the committed triple, the on-chain rail is **configured** (load, sync, and save lifecycles leave `not-configured` together; sync stays `not-configured` on lab per lab exception).
+- Otherwise, when `LockLifecycle` is `unlocked` and a descriptor wallet exists for the committed triple, the on-chain rail is **configured** (load, sync, and save lifecycles leave `not-configured` together; sync stays `not-configured` on Labnet per the Labnet exception).
 
 ### LoadLifecycle
 
@@ -365,7 +364,7 @@ Lock teardown **awaits** in-flight sync (best-effort cancel/debounce) and save q
 
 - Esplora incremental or full scan via crypto worker
 - Incremental sync includes WASM **anchor+chain reconcile** after `bdk_esplora` (see [`esplora-bdk-anchor-reconcile.md`](esplora-bdk-anchor-reconcile.md))
-- Network switch full scan (`switchDescriptorWallet` path)
+- Network switch full scan (`switchDescriptorWalletNow` path)
 
 **Does not persist** — on success triggers SaveLifecycle.
 
@@ -634,7 +633,7 @@ Stale banners are **informational** (amber, no Retry). Sync-error banners are **
 5. **React lifecycle hooks:** orchestrator-owned phase; `useSyncExternalStore` hooks in `frontend/src/hooks/`; stable snapshot getters for referential equality; TanStack Query for async work only.
 6. **Lightning `sync-error` aggregation:** **any failure** among dashboard-matching connections.
 7. **Route vs unlock:** Hydration starts on wallet routes only; Lab/Settings needs use `requireUnlockedWallet` at action time, not route-wide hydration (see [Action-gated unlock](#action-gated-unlock-requireunlockedwallet)).
-8. **Post-lock Library redirect:** retained for privacy (`navigateToLibraryIfOnWalletRoute`).
+8. **Post-lock Start redirect:** retained for privacy (`navigateToStartIfOnWalletRoute`).
 
 ### Still open
 
@@ -681,13 +680,13 @@ Audit of the codebase against [Route independence and wallet hydration](#route-i
 | Location | What happens | Notes |
 |----------|----------------|-------|
 | [`lab-route-before-load.ts`](../frontend/src/lib/lab/lab-route-before-load.ts) via [`routes/lab.tsx`](../frontend/src/routes/lab.tsx) | `beforeLoad` runs `switchToLabNetwork` (persist, `loadDescriptorWalletWithoutSync`, network mode → lab). | **Network/lab UX**, not a substitute for `requireUnlockedWallet`. Wallet-backed lab actions still need action-time unlock. Refactor may narrow what runs on entry vs on first wallet-backed action. |
-| [`AppInitializer.tsx`](../frontend/src/components/AppInitializer.tsx) | Wallet-list effects redirect to `/setup`, `/wallet/wallets`, etc. based on pathname. | Navigation policy, not rail lifecycle — OK. |
+| [`AppInitializer.tsx`](../frontend/src/components/AppInitializer.tsx) | Wallet-list effects redirect to `/wallet/setup`, `/wallet/wallets`, etc. based on pathname. | Navigation policy, not rail lifecycle — OK. |
 
 ### Intentional / aligned behavior (not violations)
 
 | Location | Behavior |
 |----------|----------|
-| [`app-router.ts`](../frontend/src/lib/shared/app-router.ts) `navigateToLibraryIfOnWalletRoute` | After lock, redirect off `/wallet` to Library for privacy. **Keep.** Does not cancel in-flight sync/save. |
+| [`app-router.ts`](../frontend/src/lib/shared/app-router.ts) `navigateToStartIfOnWalletRoute` | After lock, redirect off `/wallet` to Start for privacy. **Keep.** Does not cancel in-flight sync/save. |
 | Lock → Library + hydration on next wallet visit | Matches rules 1 and 4. |
 | Settings/Lab browsable while locked | Sensitive ops use `requireUnlockedWallet`; route-wide hydration is not required. |
 | Dashboard Arkade queries → `scheduleBackgroundArkadeOperatorSync` | Operator sync debounced from query fetches when balance/history/VTxO queries run (hydration, manual invalidation, or opt-in periodic `refetchInterval`). Timer may complete after navigation. **Correct** under route-independent lifecycle — do not cancel on route change. |

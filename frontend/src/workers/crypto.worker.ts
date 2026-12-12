@@ -1,4 +1,5 @@
-import { expose, proxy, wrap, type Remote } from 'comlink';
+import { proxy, wrap, type Remote } from 'comlink';
+import { bindPeerPageEndpoint, pageServiceWithoutSecretsPort } from '@/workers/peer-page-endpoint';
 import { serializeSelectedOutpointsForWasm } from '@/lib/wallet/manual-utxo-selection';
 import type {
   AddressType,
@@ -13,6 +14,7 @@ import type {
 } from './crypto-types';
 import {
   mapWireBalanceToDomain,
+  mapWireExternalReceiveGapToDomain,
   mapWireCreateWalletResultToDomain,
   mapWireDescriptorPairToDomain,
   mapWireDraftPsbtResultToDomain,
@@ -23,9 +25,10 @@ import {
   mapWireWalletUtxoListToDomain,
   parseWasmJsonWire,
 } from './crypto-wire-mappers';
-import type { WalletUtxoRow } from './crypto-api';
+import type { MigrateWalletSecretsPayloadParams, WalletUtxoRow } from './crypto-api';
 import type {
   WireBalanceInfo,
+  WireExternalReceiveGap,
   WireCreateWalletResult,
   WireDescriptorPair,
   WireDraftPsbtResult,
@@ -37,40 +40,58 @@ import type {
 } from './crypto-wire-types';
 import type { EncryptedBlobMessage, SecretsChannelService } from './secrets-channel-types';
 import {
-  assertIso8601LastSuccessfulEsploraSyncAt,
   parseWalletPayloadJson,
   type WalletSecretsPayload,
 } from '@/lib/wallet/wallet-domain-types';
+import {
+  BUMPER_ACCOUNT_ID,
+  BUMPER_ADDRESS_TYPE,
+} from '@/lib/wallet/bumper-segwit0-policy';
+import {
+  applyDescriptorWalletChangesetFields,
+  findOrCreateDescriptorWalletRowEncrypted,
+  patchLastSuccessfulEsploraSyncAtEncrypted,
+  persistBumperSegwit0SidecarEncrypted,
+  toBumperSegwit0RowView,
+} from '@/workers/descriptor-wallet-payload-patch';
+import { sumMainnetOnChainBalanceFromEncryptedPayload as sumMainnetBalanceFromPayload } from '@/workers/mainnet-onchain-balance-from-payload';
+import { applyPendingWalletDataMigrationsEncrypted } from '@/workers/wallet-data-migration-payload';
 import { rethrowWasmCryptoErrorForComlink } from '@/lib/shared/wasm-crypto-error';
+import {
+  type DecryptedSigningMaterial,
+  replaceActiveWalletEncryptedMnemonic,
+  setActiveWalletSigningContext,
+  withDecryptedSigningMnemonic,
+} from './active-wallet-signing-context';
 
-type BitboardCryptoModule = typeof import('@/wasm-pkg/bitboard_crypto');
+type BitcoinCodexCryptoModule = typeof import('@/wasm-pkg/bitcoin_codex_crypto');
 
-let cryptoWasmModule: BitboardCryptoModule | null = null;
+let cryptoWasmModule: BitcoinCodexCryptoModule | null = null;
 let wasmInitError: string | null = null;
 let secretsProxy: Remote<SecretsChannelService> | null = null;
 
-let lightningWasm: typeof import('@/wasm-pkg/bitboard_lightning') | null = null;
+let lightningWasm: typeof import('@/wasm-pkg/bitcoin_codex_lightning') | null = null;
 
 async function getLightningWasm() {
   if (!lightningWasm) {
-    lightningWasm = await import('@/wasm-pkg/bitboard_lightning');
+    lightningWasm = await import('@/wasm-pkg/bitcoin_codex_lightning');
   }
   return lightningWasm;
 }
 
-async function getWasm(): Promise<BitboardCryptoModule> {
+async function getWasm(): Promise<BitcoinCodexCryptoModule> {
   if (wasmInitError) {
     throw new Error(`WASM init failed: ${wasmInitError}`);
   }
   if (!cryptoWasmModule) {
-    cryptoWasmModule = await import('@/wasm-pkg/bitboard_crypto');
+    cryptoWasmModule = await import('@/wasm-pkg/bitcoin_codex_crypto');
   }
   return cryptoWasmModule;
 }
 
 /** Ensures structured `{ code, message }` WASM errors survive Comlink on the main thread. */
 async function invokeWasmCrypto<T>(
-  run: (wasmModule: BitboardCryptoModule) => T | Promise<T>,
+  run: (wasmModule: BitcoinCodexCryptoModule) => T | Promise<T>,
 ): Promise<T> {
   try {
     const wasmModule = await getWasm();
@@ -81,14 +102,19 @@ async function invokeWasmCrypto<T>(
 }
 
 type FundingPsbtWasm = {
-  sign_funding_psbt(psbtBase64: string): Promise<unknown>;
+  sign_funding_psbt(
+    psbtBase64: string,
+    mnemonic: string,
+    addressType: string,
+    accountId: number,
+  ): Promise<unknown>;
   apply_unconfirmed_funding_transaction(
     rawTxHex: string,
     lastSeenUnixSeconds: bigint,
   ): Promise<void>;
 };
 
-function fundingPsbtWasm(wasmModule: BitboardCryptoModule): FundingPsbtWasm {
+function fundingPsbtWasm(wasmModule: BitcoinCodexCryptoModule): FundingPsbtWasm {
   return wasmModule as unknown as FundingPsbtWasm;
 }
 
@@ -96,16 +122,39 @@ type P2aCpfpWasm = {
   sign_p2a_cpfp_child(
     parentTxHex: string,
     effectiveFeeRateSatPerVb: number,
+    mnemonic: string,
+    addressType: string,
+    accountId: number,
   ): Promise<string>;
 };
 
-function p2aCpfpWasm(wasmModule: BitboardCryptoModule): P2aCpfpWasm {
+function p2aCpfpWasm(wasmModule: BitcoinCodexCryptoModule): P2aCpfpWasm {
   return wasmModule as unknown as P2aCpfpWasm;
+}
+
+type LabSignWasmParams = {
+  utxosJson: string
+  toAddress: string
+  amountSats: bigint
+  feeRateSatPerVb: number
+  changeAddress: string
+  applyChangeFreeBump: boolean
+  mnemonic: string
+  addressType: string
+  accountId: number
+}
+
+type LabSignWasm = {
+  build_and_sign_lab_transaction(params: LabSignWasmParams): Promise<unknown>
+}
+
+function labSignWasm(wasmModule: BitcoinCodexCryptoModule): LabSignWasm {
+  return wasmModule as unknown as LabSignWasm;
 }
 
 async function initWasm() {
   try {
-    cryptoWasmModule = await import('@/wasm-pkg/bitboard_crypto');
+    cryptoWasmModule = await import('@/wasm-pkg/bitcoin_codex_crypto');
     console.info('[crypto.worker] WASM module loaded successfully');
   } catch (err) {
     wasmInitError = err instanceof Error ? err.message : String(err);
@@ -123,6 +172,18 @@ function requestDecrypt(encryptedBlob: EncryptedBlobMessage): Promise<string> {
 function requestEncrypt(plaintext: string): Promise<EncryptedBlobMessage> {
   if (!secretsProxy) return Promise.reject(new Error('Secrets port not set'));
   return secretsProxy.encrypt(plaintext);
+}
+
+/** One WASM sign call with the active wallet's mnemonic decrypted for that call. */
+function invokeWasmCryptoWithSigningMaterial<T>(
+  run: (
+    wasmModule: BitcoinCodexCryptoModule,
+    signingMaterial: DecryptedSigningMaterial,
+  ) => T | Promise<T>,
+): Promise<T> {
+  return withDecryptedSigningMnemonic(requestDecrypt, (signingMaterial) =>
+    invokeWasmCrypto((wasmModule) => run(wasmModule, signingMaterial)),
+  );
 }
 
 /** Shape stored in DB / returned to main (transferable fields only). */
@@ -215,6 +276,23 @@ function findDescriptorWalletInPayload({
   );
 }
 
+type EncryptedDescriptorWalletLookup = {
+  encryptedPayload: EncryptedBlobMessage;
+  network: BitcoinNetwork;
+  addressType: AddressType;
+  accountId: number;
+};
+
+/** Decrypts the payload via the secrets channel and returns the matching descriptor wallet. */
+async function readDescriptorWalletFromEncryptedPayload(
+  lookup: EncryptedDescriptorWalletLookup,
+): Promise<DescriptorWalletData | undefined> {
+  const { encryptedPayload, network, addressType, accountId } = lookup;
+  const plaintext = await requestDecrypt(encryptedPayload);
+  const payload = parseWalletPayloadJson(plaintext);
+  return findDescriptorWalletInPayload({ payload, network, addressType, accountId });
+}
+
 async function findOrCreateDescriptorWalletRow(
   params: {
     encryptedPayload: EncryptedBlobMessage;
@@ -232,61 +310,84 @@ async function findOrCreateDescriptorWalletRow(
     targetAddressType,
     targetAccountId,
   } = params;
-  const payloadPlain = await requestDecrypt(encryptedPayload);
-  const payload = parseWalletPayloadJson(payloadPlain);
-  const existing = findDescriptorWalletInPayload({
-    payload,
-    network: targetNetwork,
-    addressType: targetAddressType,
-    accountId: targetAccountId,
-  });
-  if (existing) {
-    return {
-      descriptorWalletData: existing,
-      encryptedPayloadToStore: null,
-      encryptedMnemonicToStore: null,
-    };
-  }
-
-  let mnemonicPlain = await requestDecrypt(encryptedMnemonic);
-  try {
-    const walletResultWire = await invokeWasmCrypto((wasmModule) =>
-      wasmModule[createWalletExport](
-        mnemonicPlain,
-        targetNetwork,
-        targetAddressType,
-        targetAccountId,
-      ),
-    );
-    const walletResult = mapWireCreateWalletResultToDomain(
-      walletResultWire as WireCreateWalletResult,
-    );
-    const descriptorWallet: DescriptorWalletData = {
+  const created = await findOrCreateDescriptorWalletRowEncrypted(
+    {
+      decrypt: requestDecrypt,
+      encrypt: encryptPlaintextToStoreFields,
+      deriveDescriptorWalletRow: async ({ mnemonic, network, addressType, accountId }) => {
+        const walletResultWire = await invokeWasmCrypto((wasmModule) =>
+          wasmModule[createWalletExport](mnemonic, network, addressType, accountId),
+        );
+        const walletResult = mapWireCreateWalletResultToDomain(
+          walletResultWire as WireCreateWalletResult,
+        );
+        return {
+          externalDescriptor: walletResult.externalDescriptor,
+          internalDescriptor: walletResult.internalDescriptor,
+          changesetJson: walletResult.changesetJson,
+        };
+      },
+    },
+    {
+      encryptedPayload,
+      encryptedMnemonic,
       network: targetNetwork,
       addressType: targetAddressType,
       accountId: targetAccountId,
-      externalDescriptor: walletResult.externalDescriptor,
-      internalDescriptor: walletResult.internalDescriptor,
-      changeSet: walletResult.changesetJson,
-      fullScanDone: false,
-    };
-    payload.descriptorWallets.push(descriptorWallet);
-    const payloadEnc = await encryptPlaintextToStoreFields(JSON.stringify(payload));
+    },
+  );
+  return {
+    descriptorWalletData: created.descriptorWalletData,
+    encryptedPayloadToStore: created.encryptedPayloadToStore,
+    encryptedMnemonicToStore: null,
+  };
+}
+
+async function openLocalWalletSession(params: {
+  externalDescriptor: string;
+  internalDescriptor: string;
+  network: BitcoinNetwork;
+  changesetJson: string;
+  useEmptyChain: boolean;
+}): Promise<{
+  getBalance: () => Promise<BalanceInfo>;
+  exportChangeset: () => Promise<string>;
+  free: () => void;
+}> {
+  const {
+    externalDescriptor,
+    internalDescriptor,
+    network,
+    changesetJson,
+    useEmptyChain,
+  } = params;
+  return invokeWasmCrypto((wasmModule) => {
+    const session = new wasmModule.WalletSession(
+      externalDescriptor,
+      internalDescriptor,
+      network,
+      changesetJson,
+      useEmptyChain,
+    );
     return {
-      descriptorWalletData: descriptorWallet,
-      encryptedPayloadToStore: payloadEnc,
-      encryptedMnemonicToStore: null,
+      getBalance: async () => {
+        const wire = await invokeWasmCrypto(() => session.get_balance());
+        return mapWireBalanceToDomain(wire as WireBalanceInfo);
+      },
+      exportChangeset: async () =>
+        invokeWasmCrypto(() => session.export_changeset()),
+      free: () => {
+        session.free();
+      },
     };
-  } finally {
-    mnemonicPlain = '';
-  }
+  });
+}
+
+function installCryptoSecretsPort(port: MessagePort): void {
+  secretsProxy = wrap<SecretsChannelService>(port);
 }
 
 const cryptoService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    secretsProxy = wrap<SecretsChannelService>(port);
-  },
-
   async ping(): Promise<boolean> {
     await getWasm();
     return true;
@@ -332,10 +433,21 @@ const cryptoService = {
     network: BitcoinNetwork;
     changesetJson: string;
     useEmptyChain: boolean;
+    encryptedMnemonic: EncryptedBlobMessage;
+    addressType: AddressType;
+    accountId: number;
   }): Promise<boolean> {
-    const { externalDescriptor, internalDescriptor, network, changesetJson, useEmptyChain } =
-      params;
-    return invokeWasmCrypto((wasmModule) =>
+    const {
+      externalDescriptor,
+      internalDescriptor,
+      network,
+      changesetJson,
+      useEmptyChain,
+      encryptedMnemonic,
+      addressType,
+      accountId,
+    } = params;
+    const loaded = await invokeWasmCrypto((wasmModule) =>
       wasmModule.load_wallet(
         externalDescriptor,
         internalDescriptor,
@@ -344,6 +456,8 @@ const cryptoService = {
         useEmptyChain,
       ),
     );
+    setActiveWalletSigningContext({ encryptedMnemonic, addressType, accountId });
+    return loaded;
   },
 
   async openWalletSession(params: {
@@ -353,34 +467,49 @@ const cryptoService = {
     changesetJson: string;
     useEmptyChain: boolean;
   }): Promise<import('./crypto-api').WalletSessionHandle> {
+    const session = await openLocalWalletSession(params);
+    // Comlink cannot structured-clone function objects; proxy keeps the handle on the worker.
+    return proxy(session);
+  },
+
+  async sumMainnetOnChainBalanceFromEncryptedPayload(params: {
+    encryptedPayload: EncryptedBlobMessage;
+  }): Promise<import('./crypto-api').MainnetOnChainBalanceFromPayload> {
+    return sumMainnetBalanceFromPayload(
+      {
+        decrypt: requestDecrypt,
+        openSession: (sessionParams) => openLocalWalletSession(sessionParams),
+      },
+      params.encryptedPayload,
+    );
+  },
+
+  async changesetWithSyntheticConfirmedReceive(params: {
+    externalDescriptor: string;
+    internalDescriptor: string;
+    network: BitcoinNetwork;
+    changesetJson: string;
+    amountSats: number;
+  }): Promise<string> {
+    if (!import.meta.env.DEV) {
+      throw new Error('Synthetic confirmed receive is only available in dev builds');
+    }
     const {
       externalDescriptor,
       internalDescriptor,
       network,
       changesetJson,
-      useEmptyChain,
+      amountSats,
     } = params;
-    return invokeWasmCrypto((wasmModule) => {
-      const session = new wasmModule.WalletSession(
+    return invokeWasmCrypto((wasmModule) =>
+      wasmModule.changeset_with_synthetic_confirmed_receive(
         externalDescriptor,
         internalDescriptor,
         network,
         changesetJson,
-        useEmptyChain,
-      );
-      // Comlink cannot structured-clone function objects; proxy keeps the handle on the worker.
-      return proxy({
-        getBalance: async () => {
-          const wire = await invokeWasmCrypto(() => session.get_balance());
-          return mapWireBalanceToDomain(wire as WireBalanceInfo);
-        },
-        exportChangeset: async () =>
-          invokeWasmCrypto(() => session.export_changeset()),
-        free: () => {
-          session.free();
-        },
-      });
-    });
+        BigInt(amountSats),
+      ),
+    );
   },
 
   async getNewAddress(): Promise<string> {
@@ -389,6 +518,11 @@ const cryptoService = {
 
   async getCurrentAddress(): Promise<string> {
     return invokeWasmCrypto((wasmModule) => wasmModule.get_current_address());
+  },
+
+  async getExternalReceiveGap(): Promise<import('./crypto-api').ExternalReceiveGap> {
+    const wire = await invokeWasmCrypto((wasmModule) => wasmModule.get_external_receive_gap());
+    return mapWireExternalReceiveGapToDomain(wire as WireExternalReceiveGap);
   },
 
   async buildAndSignLabTransaction(params: {
@@ -407,15 +541,19 @@ const cryptoService = {
       changeAddress,
       applyChangeFreeBump = false,
     } = params;
-    const wasmLabSignResponse = await invokeWasmCrypto((wasmModule) =>
-      wasmModule.build_and_sign_lab_transaction(
-        utxosJson,
-        toAddress,
-        BigInt(amountSats),
-        feeRateSatPerVb,
-        changeAddress,
-        applyChangeFreeBump,
-      ),
+    const wasmLabSignResponse = await invokeWasmCryptoWithSigningMaterial(
+      (wasmModule, { mnemonic, addressType, accountId }) =>
+        labSignWasm(wasmModule).build_and_sign_lab_transaction({
+          utxosJson,
+          toAddress,
+          amountSats: BigInt(amountSats),
+          feeRateSatPerVb,
+          changeAddress,
+          applyChangeFreeBump,
+          mnemonic,
+          addressType,
+          accountId,
+        }),
     );
     return mapWireLabSignResultToDomain(
       parseWasmJsonWire<WireLabSignResult>(wasmLabSignResponse),
@@ -590,25 +728,29 @@ const cryptoService = {
   },
 
   async signAndExtractTransaction(psbtBase64: string): Promise<string> {
-    return invokeWasmCrypto((wasmModule) =>
-      wasmModule.sign_and_extract_transaction(psbtBase64),
+    return invokeWasmCryptoWithSigningMaterial((wasmModule, { mnemonic, addressType, accountId }) =>
+      wasmModule.sign_and_extract_transaction(psbtBase64, mnemonic, addressType, accountId),
     );
   },
 
   async signP2aCpfpChild(
     params: import('./crypto-api').SignP2aCpfpChildParams,
   ): Promise<string> {
-    return invokeWasmCrypto((wasmModule) =>
+    return invokeWasmCryptoWithSigningMaterial((wasmModule, { mnemonic, addressType, accountId }) =>
       p2aCpfpWasm(wasmModule).sign_p2a_cpfp_child(
         params.parentTxHex,
         params.effectiveFeeRateSatPerVb,
+        mnemonic,
+        addressType,
+        accountId,
       ),
     );
   },
 
   async signFundingPsbt(psbtBase64: string): Promise<import('./crypto-api').SignedFundingPsbt> {
-    const signed = await invokeWasmCrypto((wasmModule) =>
-      fundingPsbtWasm(wasmModule).sign_funding_psbt(psbtBase64),
+    const signed = await invokeWasmCryptoWithSigningMaterial(
+      (wasmModule, { mnemonic, addressType, accountId }) =>
+        fundingPsbtWasm(wasmModule).sign_funding_psbt(psbtBase64, mnemonic, addressType, accountId),
     );
     return parseWasmJsonWire<import('./crypto-api').SignedFundingPsbt>(signed);
   },
@@ -692,35 +834,101 @@ const cryptoService = {
         `No descriptor wallet found for ${network}/${addressType}/${accountId}`
       );
     }
-    descriptorWallet.changeSet = changesetJson;
-    if (markFullScanDone) {
-      descriptorWallet.fullScanDone = true;
-    }
-    if (lastSuccessfulEsploraSyncAt != null) {
-      assertIso8601LastSuccessfulEsploraSyncAt(lastSuccessfulEsploraSyncAt);
-      descriptorWallet.lastSuccessfulEsploraSyncAt = lastSuccessfulEsploraSyncAt;
-    }
+    applyDescriptorWalletChangesetFields(descriptorWallet, {
+      changesetJson,
+      markFullScanDone,
+      lastSuccessfulEsploraSyncAt,
+    });
     const newPlaintext = JSON.stringify(payload);
     const newBlob = await requestEncrypt(newPlaintext);
     return encryptedBlobMessageToStoreFields(newBlob);
   },
 
-  async readLastSuccessfulEsploraSyncAtForDescriptorWallet(params: {
+  async patchLastSuccessfulEsploraSyncAt(params: {
     encryptedPayload: EncryptedBlobMessage;
     network: BitcoinNetwork;
     addressType: AddressType;
     accountId: number;
-  }): Promise<string | undefined> {
-    const { encryptedPayload, network, addressType, accountId } = params;
-    const plaintext = await requestDecrypt(encryptedPayload);
-    const payload = parseWalletPayloadJson(plaintext);
-    const descriptorWallet = findDescriptorWalletInPayload({
-      payload,
-      network,
-      addressType,
-      accountId,
-    });
+    syncedAtIso: string;
+  }) {
+    return patchLastSuccessfulEsploraSyncAtEncrypted(
+      { decrypt: requestDecrypt, encrypt: requestEncrypt },
+      params,
+    );
+  },
+
+  async ensureBumperSegwit0Row(params: {
+    encryptedPayload: EncryptedBlobMessage;
+    encryptedMnemonic: EncryptedBlobMessage;
+    network: BitcoinNetwork;
+  }) {
+    const created = await findOrCreateDescriptorWalletRow(
+      {
+        encryptedPayload: params.encryptedPayload,
+        encryptedMnemonic: params.encryptedMnemonic,
+        targetNetwork: params.network,
+        targetAddressType: BUMPER_ADDRESS_TYPE,
+        targetAccountId: BUMPER_ACCOUNT_ID,
+      },
+      'create_wallet_without_activating',
+    );
+    return {
+      encryptedPayloadToStore: created.encryptedPayloadToStore,
+      bumperRow: toBumperSegwit0RowView(created.descriptorWalletData),
+    };
+  },
+
+  async persistBumperSegwit0Sidecar(params: {
+    encryptedPayload: EncryptedBlobMessage;
+    network: BitcoinNetwork;
+    changesetJson: string;
+    markFullScanDone: boolean;
+    lastSuccessfulEsploraSyncAt?: string;
+  }) {
+    return persistBumperSegwit0SidecarEncrypted(
+      { decrypt: requestDecrypt, encrypt: requestEncrypt },
+      params,
+    );
+  },
+
+  async migrateWalletSecretsPayload(params: MigrateWalletSecretsPayloadParams) {
+    const encryptedPayload = await applyPendingWalletDataMigrationsEncrypted(
+      {
+        decrypt: requestDecrypt,
+        encrypt: requestEncrypt,
+        toPublicDescriptor: (descriptor) =>
+          invokeWasmCrypto((wasmModule) =>
+            wasmModule.public_descriptor_from_private(descriptor),
+          ),
+      },
+      params,
+    );
+    return encryptedBlobMessageToStoreFields(encryptedPayload);
+  },
+
+  async readLastSuccessfulEsploraSyncAtForDescriptorWallet(
+    params: EncryptedDescriptorWalletLookup,
+  ): Promise<string | undefined> {
+    const descriptorWallet = await readDescriptorWalletFromEncryptedPayload(params);
     return descriptorWallet?.lastSuccessfulEsploraSyncAt;
+  },
+
+  async readExternalPublicDescriptorForDescriptorWallet(
+    params: EncryptedDescriptorWalletLookup,
+  ): Promise<string | undefined> {
+    const descriptorWallet = await readDescriptorWalletFromEncryptedPayload(params);
+    if (!descriptorWallet) return undefined;
+    return invokeWasmCrypto((wasmModule) =>
+      wasmModule.public_descriptor_from_private(descriptorWallet.externalDescriptor),
+    );
+  },
+
+  async toPublicDescriptor(descriptor: string): Promise<string> {
+    return invokeWasmCrypto((wasmModule) => wasmModule.public_descriptor_from_private(descriptor));
+  },
+
+  async setActiveWalletEncryptedMnemonic(encryptedMnemonic: EncryptedBlobMessage): Promise<void> {
+    replaceActiveWalletEncryptedMnemonic(encryptedMnemonic);
   },
 
   async createWalletAndEncryptSecrets(params: {
@@ -756,6 +964,7 @@ const cryptoService = {
         payload,
         mnemonicPlaintext: mnemonic,
       });
+    setActiveWalletSigningContext({ encryptedMnemonic, addressType, accountId });
     return {
       encryptedPayload,
       encryptedMnemonic,
@@ -788,6 +997,7 @@ const cryptoService = {
         payload,
         mnemonicPlaintext: mnemonic,
       });
+    setActiveWalletSigningContext({ encryptedMnemonic, addressType, accountId });
     return {
       encryptedPayload,
       encryptedMnemonic,
@@ -804,4 +1014,7 @@ const cryptoService = {
   },
 };
 
-expose(cryptoService);
+bindPeerPageEndpoint({
+  pageService: pageServiceWithoutSecretsPort(cryptoService),
+  installSecretsPort: installCryptoSecretsPort,
+});

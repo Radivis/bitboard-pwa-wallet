@@ -9,6 +9,7 @@ export interface Database {
   wallet_secrets: WalletSecretsTable
   library_history: LibraryHistoryTable
   library_articles: LibraryArticlesTable
+  guide_progress: GuideProgressTable
   device_data_migrations: DeviceDataMigrationsTable
   wallet_data_migrations: WalletDataMigrationsTable
 }
@@ -68,12 +69,18 @@ export type NewLibraryHistoryRow = Insertable<LibraryHistoryTable>
 interface LibraryArticlesTable {
   article_slug: string
   /** SQLite BOOLEAN; JS `boolean` when selected, bind `0`/`1` on insert/update (driver limitation). */
-  is_favorite: ColumnType<boolean, number, number>
+  is_bookmarked: ColumnType<boolean, number, number>
 }
 
 export type LibraryArticleRow = Selectable<LibraryArticlesTable>
 export type NewLibraryArticleRow = Insertable<LibraryArticlesTable>
 export type LibraryArticleUpdate = Updateable<LibraryArticlesTable>
+
+/** One row per guide the user has finished. Absence means not completed. */
+interface GuideProgressTable {
+  guide_id: string
+  completed_at: string
+}
 
 /** One row per device-level data migration (e.g. settings rewrites). */
 interface DeviceDataMigrationsTable {

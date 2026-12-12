@@ -1,11 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
+import { setWalletNoMnemonicBackupFlag } from '@/db/wallet-no-mnemonic-backup'
 import {
-  ensureSchemaAndDataMigrated,
-  getDatabase,
   persistNewWalletWithSecrets,
-  setWalletNoMnemonicBackupFlag,
   type SplitWalletSecretsEncryptedBlobs,
-} from '@/db'
+} from '@/db/wallet-persistence'
 import { closeArkadeSessionForWalletSwitch } from '@/lib/arkade/arkade-session-service'
 import { closeBarkSessionForWalletChange } from '@/lib/bark/bark-session-service'
 import { suggestDefaultWalletName } from '@/lib/wallet/default-wallet-name'

@@ -15,6 +15,7 @@ import {
   setupRegtestArkadeWallet,
 } from './arkade-management'
 import {
+  clickArkadeGenerateNewAddress,
   goToReceiveArkadeMode,
   readDashboardArkadeOffchainSpendableSats,
   readReceiveArkadeAddress,
@@ -118,7 +119,11 @@ async function confirmSettledVtxoAndSync(page: Page): Promise<void> {
 export async function prepareCollaborativeExitScenario(page: Page): Promise<void> {
   await prepareFundedArkadeBalance(page)
   await confirmSettledVtxoAndSync(page)
-  await goToArkadeManagementPanel(page)
+  await expect(
+    page
+      .getByTestId('dashboard-arkade-balance-card')
+      .getByRole('link', { name: 'Offboard' }),
+  ).toBeVisible()
 }
 
 export async function prepareUnilateralUnrollScenario(page: Page): Promise<void> {
@@ -161,9 +166,7 @@ export async function selfSendToNewArkadeReceiveAddress(
 ): Promise<void> {
   await goToReceiveArkadeMode(page)
   const previousAddress = await readReceiveArkadeAddress(page)
-  const generateButton = page.getByTestId('arkade-generate-new-address')
-  await expect(generateButton).toBeEnabled({ timeout: 15_000 })
-  await generateButton.click()
+  await clickArkadeGenerateNewAddress(page)
   await expect(page.getByText('New Arkade address generated')).toBeVisible({ timeout: 60_000 })
 
   let newAddress = previousAddress
@@ -277,7 +280,7 @@ export async function assertPreconfirmedVtxoVisibleOnViewer(
  * restart arkd, and reload so the wallet reopens with a signer migration hint.
  *
  * When `ARKADE_REGTEST_EXPORT_BOARDED_FIXTURE` is set, writes `{ mnemonic, persistence_before_rotate }`
- * JSON for `bitboard-arkade` `cooperative_signer_migration_clears_pending_recovery_due_to_expired_signer_with_boarded_fixture`.
+ * JSON for `bitcoin-codex-arkade` `cooperative_signer_migration_clears_pending_recovery_due_to_expired_signer_with_boarded_fixture`.
  */
 export async function prepareSignerMigrationScenario(page: Page): Promise<number> {
   const boardSats = DEFAULT_BOARD_SATS
@@ -310,5 +313,39 @@ export async function prepareSignerMigrationScenario(page: Page): Promise<number
   await expect(page.getByTestId('arkade-signer-migration-banner')).toBeVisible({
     timeout: 60_000,
   })
+  await acceptRotatedSignerBeforeCooperativeMigration(page)
   return balanceBeforeRotate
+}
+
+/**
+ * Rotating the operator signer changes the config digest. The review modal then
+ * enters autonomous mode, which disables Migrate funds until the new signer is accepted.
+ */
+async function acceptRotatedSignerBeforeCooperativeMigration(page: Page): Promise<void> {
+  const reviewDialog = page.getByRole('dialog', { name: 'Operator configuration changed' })
+  const migrateButton = page.getByRole('button', { name: /Migrate funds/i })
+
+  await expect(async () => {
+    if (await reviewDialog.isVisible()) return
+    if (await migrateButton.isEnabled()) return
+    throw new Error('waiting for the operator review dialog or an enabled Migrate funds button')
+  }).toPass({ timeout: 60_000 })
+
+  if (!(await reviewDialog.isVisible())) return
+
+  const reviewChanges = reviewDialog.getByRole('button', { name: 'Review changes' })
+  await expect(reviewChanges).toBeEnabled({ timeout: 90_000 })
+  await reviewChanges.click()
+  await expect(page).toHaveURL(/\/wallet\/arkade\/operator-info$/, { timeout: 30_000 })
+  await page
+    .getByRole('button', { name: 'Trust Arkade operator and accept changes' })
+    .first()
+    .click()
+
+  await goToWalletTab(page, 'Dashboard')
+  await expect(reviewDialog).toHaveCount(0)
+  await expect(page.getByTestId('arkade-signer-migration-banner')).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(migrateButton).toBeEnabled({ timeout: 60_000 })
 }

@@ -1,0 +1,880 @@
+diff --git a/lib/chain.mjs b/lib/chain.mjs
+index 2575622..5f64cf8 100644
+--- a/lib/chain.mjs
++++ b/lib/chain.mjs
+@@ -8,20 +8,120 @@
+ // flow mines at each funding point; tests that broadcast a tx and await a
+ // confirmation must mine themselves via `node regtest.mjs mine`.
+ import { dockerExec } from './proc.mjs';
+-import { log, warn } from './log.mjs';
+-import { waitFor, waitForOrFail } from './wait.mjs';
++import { log, warn, fail } from './log.mjs';
++import { sleep, waitForOrFail } from './wait.mjs';
+ 
+ const CLI = ['bitcoin-cli', '-regtest', '-rpcuser=admin1', '-rpcpassword=123'];
+ 
+ // Name used only if we have to create a wallet ourselves (see bootstrapChain).
+ const WALLET = 'default';
++const WALLET_READY_ATTEMPTS = 10;
++const WALLET_READY_INTERVAL_MS = 2000;
+ 
+-function loadedWalletCount() {
++function commandDetail(result) {
++  return `${result.stderr || ''} ${result.stdout || ''}`.trim();
++}
++
++function detailIncludes(result, ...needles) {
++  const detail = commandDetail(result).toLowerCase();
++  return needles.some((needle) => detail.includes(needle));
++}
++
++function formatWalletName(name) {
++  return name === '' ? '""' : name;
++}
++
++function ambiguousWalletDetail(wallets) {
++  const names = wallets.map(formatWalletName).join(', ');
++  return `expected exactly one Bitcoin Core wallet, found ${wallets.length}: ${names}`;
++}
++
++// Null when listwallets itself failed. An empty array means the RPC is up and
++// no wallet is loaded — Core 31 does not auto-load a wallet after restart.
++function listLoadedWallets() {
++  const result = bitcoinCli(['listwallets'], { capture: true });
++  if (result.code !== 0) return null;
+   try {
+-    return JSON.parse(bitcoinCli(['listwallets'], { capture: true }).stdout).length;
++    const names = JSON.parse(result.stdout);
++    return Array.isArray(names) ? names : null;
+   } catch {
+-    return 0;
++    return null;
++  }
++}
++
++// Load the named wallet when a restart left it on disk, or create it once.
++// load_on_startup makes the next bitcoind boot load it without this retry.
++// A missing wallet is the only signal to create; a wallet that is still
++// loading must be retried, not replaced.
++function loadOrCreateDefaultWallet() {
++  const loaded = bitcoinCli(
++    ['-named', 'loadwallet', `filename=${WALLET}`, 'load_on_startup=true'],
++    { capture: true },
++  );
++  const afterLoad = listLoadedWallets();
++  if (afterLoad != null && afterLoad.length === 1) return { ready: true };
++  if (afterLoad != null && afterLoad.length > 1) {
++    return { ready: false, ambiguous: true, detail: ambiguousWalletDetail(afterLoad) };
++  }
++
++  const walletMissing = detailIncludes(loaded, 'does not exist', 'not found');
++  if (!walletMissing) {
++    return {
++      ready: false,
++      detail: `loadwallet ${WALLET} failed: ${commandDetail(loaded)}`,
++    };
+   }
++
++  const created = bitcoinCli(
++    ['-named', 'createwallet', `wallet_name=${WALLET}`, 'load_on_startup=true'],
++    { capture: true },
++  );
++  const afterCreate = listLoadedWallets();
++  if (afterCreate != null && afterCreate.length === 1) return { ready: true };
++  if (afterCreate != null && afterCreate.length > 1) {
++    return { ready: false, ambiguous: true, detail: ambiguousWalletDetail(afterCreate) };
++  }
++  if (created.code !== 0) {
++    return {
++      ready: false,
++      detail: `createwallet ${WALLET} failed: ${commandDetail(created)}`,
++    };
++  }
++  return { ready: false, detail: `createwallet ${WALLET} left no single wallet loaded` };
++}
++
++/** Wallet RPCs (mine, faucet, send) need exactly one loaded wallet.
++ * An already-loaded wallet is ready immediately. load_on_startup is recorded
++ * when this function loads or creates `default`; a wallet that is already
++ * loaded records that flag on the next restart, once listwallets is empty. */
++export async function ensureWalletReady() {
++  let lastFailure = 'Bitcoin Core listwallets did not answer';
++  for (let attempt = 1; attempt <= WALLET_READY_ATTEMPTS; attempt += 1) {
++    const wallets = listLoadedWallets();
++    if (wallets != null && wallets.length === 1) return true;
++    if (wallets != null && wallets.length > 1) {
++      warn(ambiguousWalletDetail(wallets));
++      return false;
++    }
++
++    if (wallets == null) {
++      lastFailure = 'Bitcoin Core listwallets did not answer';
++    } else {
++      const result = loadOrCreateDefaultWallet();
++      if (result.ambiguous) {
++        warn(result.detail);
++        return false;
++      }
++      if (result.ready) return true;
++      if (result.detail) lastFailure = result.detail;
++    }
++
++    if (attempt === WALLET_READY_ATTEMPTS) break;
++    log(`Waiting for Bitcoin Core wallet... (${attempt}/${WALLET_READY_ATTEMPTS})`);
++    await sleep(WALLET_READY_INTERVAL_MS);
++  }
++  warn(lastFailure);
++  return false;
+ }
+ 
+ export function bitcoinCli(args, opts = {}) {
+@@ -36,7 +136,11 @@ export function getBalance() {
+   return Number.isFinite(n) ? n : 0;
+ }
+ 
+-export function mine(n = 1) {
++export async function mine(n = 1) {
++  if (!(await ensureWalletReady())) {
++    warn('mine aborted: Bitcoin Core wallet is not ready');
++    return false;
++  }
+   const r = bitcoinCli(['-generate', String(n)], { capture: true });
+   if (r.code !== 0) warn(`mine ${n} failed: ${r.stderr || r.stdout}`);
+   return r.code === 0;
+@@ -51,20 +155,12 @@ export async function bootstrapChain() {
+   // Ensure EXACTLY ONE wallet is loaded, so bitcoin-cli (and Boltz) can route
+   // wallet RPCs without an explicit -rpcwallet. The wrinkle: btcpay/Core images
+   // differ — Core 30's image auto-creates the empty-named "" wallet on startup,
+-  // while Core 31 creates none and rejects empty names. So we first wait for the
+-  // image's own wallet, and only create our own (named) wallet if none appears —
+-  // creating a second one would make every wallet RPC ambiguous.
+-  const auto = await waitFor('Bitcoin Core wallet', () => loadedWalletCount() > 0, {
+-    attempts: 15,
+-    intervalMs: 2000,
+-  });
+-  if (!auto) {
+-    await waitForOrFail('Bitcoin Core wallet (created)', () => {
+-      if(loadedWalletCount() === 0) {
+-        bitcoinCli(['createwallet', WALLET], {capture: true})
+-      }
+-      return loadedWalletCount() > 0;
+-    }, { attempts: 10, intervalMs: 2000 });
++  // while Core 31 creates none and rejects empty names. After a container restart
++  // the wallet directory may already exist on disk without being loaded, so
++  // listwallets stays empty until loadwallet runs. createwallet sets
++  // load_on_startup so the following boot loads that same wallet.
++  if (!(await ensureWalletReady())) {
++    fail('Bitcoin Core wallet did not become ready in time');
+   }
+ 
+   if (getBalance() >= 1) return;
+@@ -90,38 +186,99 @@ export async function bootstrapChain() {
+ // NOT mine to confirm the send. Pass { confirm: true } to mine one block so the
+ // send confirms immediately; otherwise it sits in the mempool until the next
+ // block (the auto-miner, an explicit `mine`, or a later faucet --confirm).
+-export function faucet(address, amountBtc, { confirm = false } = {}) {
++export async function faucet(address, amountBtc, { confirm = false } = {}) {
++  if (!(await ensureWalletReady())) {
++    warn('faucet aborted: Bitcoin Core wallet is not ready');
++    return false;
++  }
+   const amt = parseFloat(amountBtc);
+   let guard = 0;
+   while (getBalance() < amt && guard++ < 5) {
+     log(`Node wallet has < ${amt} BTC spendable; mining 101 blocks to top up...`);
+-    mine(101);
++    if (!(await mine(101))) return false;
+   }
+   const r = bitcoinCli(['sendtoaddress', address, String(amountBtc)], { capture: true });
+   if (r.code !== 0) {
+     warn(`faucet ${amountBtc} -> ${address} failed: ${r.stderr || r.stdout}`);
+     return false;
+   }
+-  if (confirm) mine(1);
++  if (confirm && !(await mine(1))) return false;
+   return true;
+ }
+ 
+-// Simulate a chain reorg of `depth` blocks: invalidate the block at
+-// (tip - depth + 1) — orphaning it and everything after — then mine a strictly
+-// longer competing branch (depth + 1 blocks) so it becomes the active chain.
+-export function reorg(depth = 1) {
++// First block a `depth` reorg orphans: tip - depth + 1. Null when the wallet or
++// chain cannot satisfy the request.
++function reorgTarget(depth) {
+   const tip = parseInt(bitcoinCli(['getblockcount'], { capture: true }).stdout, 10);
+   if (!Number.isFinite(tip) || tip < depth) {
+     warn(`cannot reorg ${depth} block(s): chain height is ${tip}`);
+-    return false;
++    return null;
+   }
+-  const target = tip - depth + 1; // first block to orphan
++  const target = tip - depth + 1;
+   const hash = bitcoinCli(['getblockhash', String(target)], { capture: true }).stdout.trim();
+-  log(`Reorg: invalidating block ${target} (${hash.slice(0, 12)}…), re-mining ${depth + 1}...`);
++  if (!hash) {
++    warn(`cannot reorg: missing block hash at height ${target}`);
++    return null;
++  }
++  return { target, hash };
++}
++
++function invalidateBlock(hash) {
+   const inv = bitcoinCli(['invalidateblock', hash], { capture: true });
+   if (inv.code !== 0) {
+     warn(`invalidateblock failed: ${inv.stderr || inv.stdout}`);
+     return false;
+   }
+-  return mine(depth + 1);
++  return true;
++}
++
++// Coinbase-only blocks. `generateblock` with an empty tx list does not pull the
++// mempool, so orphaned transactions stay at 0 confirmations.
++async function mineCoinbaseOnlyBlocks(count) {
++  const addr = bitcoinCli(['getnewaddress'], { capture: true }).stdout.trim();
++  if (!addr) {
++    warn('generateblock aborted: getnewaddress returned empty');
++    return false;
++  }
++  for (let i = 0; i < count; i += 1) {
++    const mined = bitcoinCli(['generateblock', addr, '[]'], { capture: true });
++    if (mined.code !== 0) {
++      warn(`generateblock failed: ${mined.stderr || mined.stdout}`);
++      return false;
++    }
++  }
++  return true;
++}
++
++// Simulate a chain reorg of `depth` blocks: invalidate the block at
++// (tip - depth + 1) — orphaning it and everything after — then mine a strictly
++// longer competing branch (depth + 1 blocks) so it becomes the active chain.
++// `-generate` includes mempool transactions, so an orphaned tx is usually mined again.
++export async function reorg(depth = 1) {
++  if (!(await ensureWalletReady())) {
++    warn('reorg aborted: Bitcoin Core wallet is not ready');
++    return false;
++  }
++  const located = reorgTarget(depth);
++  if (!located) return false;
++  log(`Reorg: invalidating block ${located.target} (${located.hash.slice(0, 12)}…), re-mining ${depth + 1}...`);
++  if (!invalidateBlock(located.hash)) return false;
++  return await mine(depth + 1);
++}
++
++// Same orphan point as `reorg`, then a longer coinbase-only branch. Mempool
++// transactions from the orphaned blocks are not re-mined.
++export async function reorgExcludingMempool(depth = 1) {
++  if (!(await ensureWalletReady())) {
++    warn('reorg aborted: Bitcoin Core wallet is not ready');
++    return false;
++  }
++  const located = reorgTarget(depth);
++  if (!located) return false;
++  const replacementBlocks = depth + 1;
++  log(
++    `Reorg excluding mempool: invalidating block ${located.target} (${located.hash.slice(0, 12)}…), mining ${replacementBlocks} empty block(s)...`,
++  );
++  if (!invalidateBlock(located.hash)) return false;
++  return await mineCoinbaseOnlyBlocks(replacementBlocks);
+ }
+diff --git a/lib/compose.mjs b/lib/compose.mjs
+index dc00adf..96e5f9b 100644
+--- a/lib/compose.mjs
++++ b/lib/compose.mjs
+@@ -3,18 +3,27 @@
+ // and compose.ark.yml share one network and resolve each other by service name.
+ import { fileURLToPath } from 'node:url';
+ import { dirname, join } from 'node:path';
++import { existsSync } from 'node:fs';
+ import { docker } from './proc.mjs';
+ 
+ const here = dirname(fileURLToPath(import.meta.url));
+ export const ROOT = join(here, '..');
+ const BASE = join(ROOT, 'docker', 'compose.base.yml');
+ const ARK = join(ROOT, 'docker', 'compose.ark.yml');
++// Bitcoin Codex parent repo (typical submodule layout): ../docker/arkade-regtest.override.yml
++const PARENT_OVERRIDE = join(ROOT, '..', 'docker', 'arkade-regtest.override.yml');
+ 
+ function baseArgs(profiles = []) {
+-  return [
++  const args = [
+     'compose',
+     '-f', BASE,
+     '-f', ARK,
++  ];
++  if (existsSync(PARENT_OVERRIDE)) {
++    args.push('-f', PARENT_OVERRIDE);
++  }
++  return [
++    ...args,
+     ...profiles.flatMap((p) => ['--profile', p]),
+   ];
+ }
+@@ -31,7 +40,10 @@ export function composeUp(services = [], { profiles = [] } = {}) {
+ 
+ // Every service is profile-gated, so stop/down must enable all profiles to
+ // target the whole project (compose ignores profiled services otherwise).
+-export const ALL_PROFILES = ['base', 'ark', 'delegate', 'boltz', 'emulator', 'solver'];
++// `bark` is on the stop list so a running captaind is torn down with the stack.
++// It is not on the unscoped start list: only `--profile bark` boots captaind.
++export const START_PROFILES = ['base', 'ark', 'delegate', 'boltz', 'emulator', 'solver'];
++export const ALL_PROFILES = [...START_PROFILES, 'bark'];
+ 
+ export function composeStop() {
+   return compose(['stop'], { profiles: ALL_PROFILES });
+diff --git a/lib/esplora-diagnostics.mjs b/lib/esplora-diagnostics.mjs
+new file mode 100644
+index 0000000..a670e8b
+--- /dev/null
++++ b/lib/esplora-diagnostics.mjs
+@@ -0,0 +1,129 @@
++// Esplora tx probes for manual regtest debugging.
++//   node regtest.mjs esplora-tip
++//   node regtest.mjs esplora-tx <txid> [txid...]
++// Call after loadEnv(), so MEMPOOL_WEB_PORT matches the published gateway.
++import { env } from './env.mjs';
++import { fetchText } from './wait.mjs';
++import { log, fail } from './log.mjs';
++
++function esploraApiBase() {
++  return `http://localhost:${env('MEMPOOL_WEB_PORT', '3000')}/api`;
++}
++
++async function fetchJson(url) {
++  const { ok, status, text } = await fetchText(url);
++  if (!ok) {
++    return { ok: false, status, text };
++  }
++  try {
++    return { ok: true, status, body: JSON.parse(text) };
++  } catch {
++    return { ok: true, status, body: text };
++  }
++}
++
++async function fetchChainTipHeight() {
++  const { ok, body } = await fetchJson(`${esploraApiBase()}/blocks/tip/height`);
++  if (!ok) return null;
++  if (typeof body === 'number') return body;
++  if (typeof body === 'string' && /^\d+$/.test(body.trim())) {
++    return Number.parseInt(body.trim(), 10);
++  }
++  return null;
++}
++
++function confirmationsFromBlockHeight(blockHeight, tipHeight) {
++  if (typeof blockHeight !== 'number' || tipHeight == null) return null;
++  return Math.max(0, tipHeight - blockHeight + 1);
++}
++
++// Null when this endpoint did not answer, or when a confirmed status has no
++// block height to count from. Unconfirmed is 0.
++function confirmationsFromStatus(probe, tipHeight) {
++  if (!probe.ok || probe.body == null || typeof probe.body !== 'object') return null;
++  const status = probe.body;
++  if (status.confirmed !== true) return 0;
++  return confirmationsFromBlockHeight(status.block_height, tipHeight);
++}
++
++function responseSnippet(probe) {
++  const raw = probe.text ?? (typeof probe.body === 'string' ? probe.body : JSON.stringify(probe.body ?? ''));
++  return String(raw).slice(0, 120);
++}
++
++function logConfirmationDisagreement(sources) {
++  const known = sources.filter((source) => source.confirmations != null);
++  if (known.length < 2) return;
++  const baseline = known[0].confirmations;
++  if (known.every((source) => source.confirmations === baseline)) return;
++  const detail = known.map((source) => `${source.name}=${source.confirmations}`).join(' ');
++  log(`  confirmation sources disagree: ${detail}`);
++}
++
++async function probeTx(txid, tipHeight) {
++  const api = esploraApiBase();
++  const statusRes = await fetchJson(`${api}/tx/${txid}/status`);
++  const rawRes = await fetchText(`${api}/tx/${txid}/raw`);
++  const merkleRes = await fetchJson(`${api}/tx/${txid}/merkle-proof`);
++  const txRes = await fetchJson(`${api}/tx/${txid}`);
++
++  const status = statusRes.ok && statusRes.body != null && typeof statusRes.body === 'object'
++    ? statusRes.body
++    : null;
++  const txJsonStatus = txRes.ok && txRes.body?.status != null && typeof txRes.body.status === 'object'
++    ? txRes.body.status
++    : null;
++  const merkleHeight = merkleRes.ok && typeof merkleRes.body?.block_height === 'number'
++    ? merkleRes.body.block_height
++    : null;
++
++  const statusConfirmations = confirmationsFromStatus(
++    { ok: statusRes.ok, body: status },
++    tipHeight,
++  );
++  const txConfirmations = confirmationsFromStatus(
++    { ok: txRes.ok, body: txJsonStatus },
++    tipHeight,
++  );
++  const merkleConfirmations = confirmationsFromBlockHeight(merkleHeight, tipHeight);
++
++  log(`txid ${txid}`);
++  log(
++    `  /status: http=${statusRes.status} confirmed=${status == null ? '(missing)' : status.confirmed === true} block_height=${status?.block_height ?? '(missing)'} confirmations=${statusConfirmations ?? 'unknown'}`,
++  );
++  log(`  /raw: http=${rawRes.status} available=${rawRes.ok}`);
++  if (merkleHeight != null) {
++    log(
++      `  /merkle-proof: block_height=${merkleHeight} confirmations=${merkleConfirmations ?? 'unknown'}`,
++    );
++  } else {
++    log(`  /merkle-proof: http=${merkleRes.status} ${responseSnippet(merkleRes)}`.trim());
++  }
++  log(
++    `  /tx JSON: http=${txRes.status} confirmed=${txJsonStatus == null ? '(missing)' : txJsonStatus.confirmed === true} block_height=${txJsonStatus?.block_height ?? '(missing)'} confirmations=${txConfirmations ?? 'unknown'}`,
++  );
++  logConfirmationDisagreement([
++    { name: 'status', confirmations: statusConfirmations },
++    { name: 'tx', confirmations: txConfirmations },
++    { name: 'merkle', confirmations: merkleConfirmations },
++  ]);
++}
++
++export async function esploraTip() {
++  const api = esploraApiBase();
++  const tip = await fetchChainTipHeight();
++  log(`Esplora ${api}`);
++  log(`chain_tip_height=${tip ?? 'unknown'}`);
++}
++
++export async function esploraTx(txids) {
++  if (!txids || txids.length === 0) {
++    fail('usage: node regtest.mjs esplora-tx <txid> [txid...]');
++  }
++  const api = esploraApiBase();
++  const tip = await fetchChainTipHeight();
++  log(`Esplora ${api} chain_tip_height=${tip ?? 'unknown'}`);
++  for (const txid of txids) {
++    await probeTx(txid, tip);
++  }
++}
+diff --git a/lib/log.mjs b/lib/log.mjs
+index 5e2a31e..fbb5aab 100644
+--- a/lib/log.mjs
++++ b/lib/log.mjs
+@@ -10,11 +10,11 @@ function stamp() {
+ }
+ 
+ export function log(msg) {
+-  console.log(`${GREEN}[${stamp()}] ${msg}${RESET}`);
++  console.error(`${GREEN}[${stamp()}] ${msg}${RESET}`);
+ }
+ 
+ export function warn(msg) {
+-  console.log(`${YELLOW}[${stamp()}] WARNING: ${msg}${RESET}`);
++  console.error(`${YELLOW}[${stamp()}] WARNING: ${msg}${RESET}`);
+ }
+ 
+ // Aborts the current run. Throws a marked error rather than calling
+diff --git a/lib/proc.mjs b/lib/proc.mjs
+index 687eaad..623a533 100644
+--- a/lib/proc.mjs
++++ b/lib/proc.mjs
+@@ -21,7 +21,14 @@ export function docker(args, { capture = false } = {}) {
+   };
+ }
+ 
+-// Run a command inside a container by name: `docker exec <container> <argv...>`.
+-export function dockerExec(container, argv, opts = {}) {
+-  return docker(['exec', container, ...argv], opts);
++// Run a command inside a container by logical name: `docker exec <container> <argv...>`.
++// When ARKADE_REGTEST_CONTAINER_PREFIX is set (Bitcoin Codex .env.regtest), matches
++// docker/arkade-regtest.override.yml container_name values.
++export function resolveContainerName(logicalName) {
++  const prefix = process.env.ARKADE_REGTEST_CONTAINER_PREFIX || '';
++  return `${prefix}${logicalName}`;
++}
++
++export function dockerExec(logicalContainer, argv, opts = {}) {
++  return docker(['exec', resolveContainerName(logicalContainer), ...argv], opts);
+ }
+diff --git a/lib/setup/arkd.mjs b/lib/setup/arkd.mjs
+index e0d9a1c..609ef04 100644
+--- a/lib/setup/arkd.mjs
++++ b/lib/setup/arkd.mjs
+@@ -77,8 +77,8 @@ async function setupWallet() {
+     return;
+   }
+   log(`Funding arkd server wallet at ${serverAddr} (21 txs for fee estimation)...`);
+-  for (let i = 0; i < 21; i++) faucet(serverAddr, 1);
+-  mine(1); // confirm the batch (faucet no longer mines per-tx)
++  for (let i = 0; i < 21; i++) await faucet(serverAddr, 1);
++  await mine(1); // confirm the batch (faucet no longer mines per-tx)
+   const { text: balance } = await fetchText(`${arkdAdminUrl()}/v1/admin/wallet/balance`);
+   log(`Server wallet balance: ${balance}`);
+ }
+diff --git a/lib/setup/boltz.mjs b/lib/setup/boltz.mjs
+index 347c250..acd938f 100644
+--- a/lib/setup/boltz.mjs
++++ b/lib/setup/boltz.mjs
+@@ -26,7 +26,7 @@ async function setupLndChannel() {
+   const addr = lncli('boltz-lnd', ['newaddress', 'p2wkh']).json?.address;
+   if (!addr) fail('Could not get boltz-lnd address');
+   log(`Funding boltz-lnd at ${addr}...`);
+-  faucet(addr, env('LND_FAUCET_AMOUNT', '2'), { confirm: true });
++  await faucet(addr, env('LND_FAUCET_AMOUNT', '2'), { confirm: true });
+   await sleep(10000);
+ 
+   const bal = parseInt(
+@@ -50,7 +50,7 @@ async function setupLndChannel() {
+   ]);
+ 
+   log('Mining 10 blocks to confirm channel...');
+-  mine(10);
++  await mine(10);
+   await sleep(10000);
+ 
+   // Push some liquidity so the channel is balanced for reverse swaps.
+@@ -67,7 +67,7 @@ async function fundBoltzCore() {
+   log('Funding Boltz Bitcoin Core wallet...');
+   const addr = bitcoinCli(['getnewaddress'], { capture: true }).stdout;
+   if (addr) {
+-    faucet(addr, 5, { confirm: true });
++    await faucet(addr, 5, { confirm: true });
+     log(`Boltz core wallet funded at ${addr}`);
+   } else {
+     warn('Could not get a Bitcoin Core address to fund Boltz');
+diff --git a/lib/setup/captaind.mjs b/lib/setup/captaind.mjs
+new file mode 100644
+index 0000000..197f2e0
+--- /dev/null
++++ b/lib/setup/captaind.mjs
+@@ -0,0 +1,132 @@
++// Bark server bring-up. The container is defined by the parent compose override
++// under profile `bark`. A listening port is not enough: the round wallet must
++// hold trusted coins before start returns.
++import net from 'node:net';
++import { env } from '../env.mjs';
++import { log, fail } from '../log.mjs';
++import { sleep } from '../wait.mjs';
++import { faucet, mine } from '../chain.mjs';
++import { dockerExec, resolveContainerName } from '../proc.mjs';
++
++const ROUND_WALLET_FUND_BTC = '1';
++const TRUSTED_BALANCE_MINE_LIMIT = 12;
++const POLL_MS = 2000;
++const DEFAULT_TIMEOUT_MS = 120_000;
++
++function healthTimeoutMs() {
++  const parsed = Number(env('BARK_REGTEST_HEALTH_TIMEOUT_MS', ''));
++  if (Number.isFinite(parsed) && parsed > 0) return parsed;
++  return process.env.CI ? 180_000 : DEFAULT_TIMEOUT_MS;
++}
++
++function captaindPort() {
++  return Number(env('CAPTAIND_PORT', '3535'));
++}
++
++function portAcceptsConnection(port) {
++  return new Promise((resolve) => {
++    const socket = net.connect({ host: '127.0.0.1', port });
++    const finish = (open) => {
++      socket.destroy();
++      resolve(open);
++    };
++    socket.setTimeout(2000);
++    socket.once('connect', () => finish(true));
++    socket.once('timeout', () => finish(false));
++    socket.once('error', () => finish(false));
++  });
++}
++
++function readRoundWallet() {
++  const result = dockerExec('captaind', ['captaind', 'rpc', 'wallet'], { capture: true });
++  if (result.code !== 0) return null;
++  try {
++    const rounds = JSON.parse(result.stdout)?.rounds;
++    if (rounds == null || typeof rounds.address !== 'string' || rounds.address.length === 0) {
++      return null;
++    }
++    const trustedBalanceSats = Number(rounds.trusted_balance);
++    const untrustedBalanceSats = Number(rounds.untrusted_balance);
++    const totalBalanceSats = Number(rounds.total_balance);
++    if (!Number.isFinite(trustedBalanceSats)) return null;
++    const confirmedUtxoCount = Array.isArray(rounds.confirmed_utxos)
++      ? rounds.confirmed_utxos.length
++      : 0;
++    return {
++      address: rounds.address,
++      trustedBalanceSats,
++      untrustedBalanceSats: Number.isFinite(untrustedBalanceSats) ? untrustedBalanceSats : 0,
++      totalBalanceSats: Number.isFinite(totalBalanceSats) ? totalBalanceSats : 0,
++      confirmedUtxoCount,
++    };
++  } catch {
++    return null;
++  }
++}
++
++function roundWalletHasCoins(wallet) {
++  return (
++    wallet.totalBalanceSats > 0 ||
++    wallet.untrustedBalanceSats > 0 ||
++    wallet.confirmedUtxoCount > 0
++  );
++}
++
++async function waitForRoundWallet(deadline, timeoutMs) {
++  const containerName = resolveContainerName('captaind');
++  while (Date.now() < deadline) {
++    if (await portAcceptsConnection(captaindPort())) {
++      const wallet = readRoundWallet();
++      if (wallet != null) return wallet;
++    }
++    await sleep(POLL_MS);
++  }
++  fail(
++    `captaind round wallet did not answer within ${timeoutMs}ms (${containerName}). ` +
++      'Profile bark starts captaind only when the parent compose override is present.',
++  );
++}
++
++// One confirmation leaves the coin untrusted. Mine until captaind reports
++// trusted sats, matching the parent bark-regtest health check.
++async function waitForTrustedBalance(deadline) {
++  let minesSinceCoins = 0;
++  while (Date.now() < deadline) {
++    const funded = readRoundWallet();
++    if (funded != null && funded.trustedBalanceSats > 0) {
++      log(`captaind round wallet balance: ${funded.trustedBalanceSats} sats`);
++      return;
++    }
++    if (funded != null && roundWalletHasCoins(funded)) {
++      if (minesSinceCoins >= TRUSTED_BALANCE_MINE_LIMIT) {
++        fail(
++          `captaind round wallet has coins but trusted_balance stayed 0 after ${minesSinceCoins} extra blocks`,
++        );
++      }
++      if (!(await mine(1))) fail('captaind round wallet mine failed');
++      minesSinceCoins += 1;
++    }
++    await sleep(POLL_MS);
++  }
++  fail('captaind round wallet stayed unfunded');
++}
++
++export async function setupCaptaind() {
++  const timeoutMs = healthTimeoutMs();
++  const wallet = await waitForRoundWallet(Date.now() + timeoutMs, timeoutMs);
++  if (wallet.trustedBalanceSats > 0) {
++    log(
++      `captaind round wallet already funded (${wallet.trustedBalanceSats} sats at ${wallet.address})`,
++    );
++    return;
++  }
++
++  if (!roundWalletHasCoins(wallet)) {
++    log(`Funding captaind round wallet at ${wallet.address} (${ROUND_WALLET_FUND_BTC} BTC)...`);
++    if (!(await faucet(wallet.address, ROUND_WALLET_FUND_BTC, { confirm: true }))) {
++      fail(`faucet of captaind round wallet at ${wallet.address} failed`);
++    }
++  }
++  // Fresh budget. Boot can consume the first timeout; trusted balance still needs mines.
++  await waitForTrustedBalance(Date.now() + timeoutMs);
++}
+diff --git a/lib/setup/fulmine.mjs b/lib/setup/fulmine.mjs
+index 6732fee..b3ee6b1 100644
+--- a/lib/setup/fulmine.mjs
++++ b/lib/setup/fulmine.mjs
+@@ -71,7 +71,7 @@ async function setupWallet({ label, port, noteAmount }) {
+     });
+     if (!redeem.ok) warn(`${label} note redeem failed: HTTP ${redeem.status} ${redeem.text}`);
+   }
+-  mine(3); // confirm the round commitment tx
++  await mine(3); // confirm the round commitment tx
+   await sleep(3000);
+ 
+   log(`${label} wallet setup completed`);
+diff --git a/lib/setup/signer.mjs b/lib/setup/signer.mjs
+index 06bd4f5..13cd16e 100644
+--- a/lib/setup/signer.mjs
++++ b/lib/setup/signer.mjs
+@@ -21,7 +21,7 @@ import { env } from '../env.mjs';
+ import { log, fail } from '../log.mjs';
+ import { sleep, waitFor, fetchJson, fetchText } from '../wait.mjs';
+ import { compose, ROOT } from '../compose.mjs';
+-import { docker } from '../proc.mjs';
++import { docker, resolveContainerName } from '../proc.mjs';
+ 
+ // Wiped by `clean` (which also wipes arkd-wallet's volume, resetting the signer).
+ const STATE_FILE = join(ROOT, '.signer-state.json');
+@@ -161,8 +161,8 @@ async function applyAndRestart(active, deprecated) {
+   await unlockArkdUntilSynced('arkd to re-sync to the recreated wallet');
+   // `docker stop` blocks until arkd is down, so no settle is needed before
+   // starting it again; the post-restart readiness poll covers arkd's boot.
+-  docker(['container', 'stop', 'arkd']);
+-  docker(['container', 'start', 'arkd']);
++  docker(['container', 'stop', resolveContainerName('arkd')]);
++  docker(['container', 'start', resolveContainerName('arkd')]);
+   await unlockArkdUntilSynced('arkd to restart and re-sync');
+ }
+ 
+diff --git a/regtest.mjs b/regtest.mjs
+index 3a9717e..fbdb947 100644
+--- a/regtest.mjs
++++ b/regtest.mjs
+@@ -9,27 +9,33 @@
+ //   node regtest.mjs rpc <args...>     (bitcoin-cli passthrough, in the bitcoin container)
+ //   node regtest.mjs rotate-signer [--cutoff <secs>] [--new-key <hex>]  (rotate operator signer; deprecate the previous)
+ //   node regtest.mjs set-signers --active <priv> [--deprecated <priv>[:<cutoff>],...]  (apply an explicit signer set)
+-//   node regtest.mjs signer-info       (print the active + deprecated signer set)
++//   node regtest.mjs esplora-tip
++//   node regtest.mjs esplora-tx <txid> [txid...]
+ //
+ // Profiles (and their dependencies) let you bring up a subset of the stack:
+ //   ark → base,  delegate → ark,  boltz → ark,  emulator → ark,
+-//   solver → ark + emulator. `--profile boltz` brings up base+ark+boltz.
++//   solver → ark + emulator, bark → ark.
++//   `--profile boltz` brings up base+ark+boltz.
++//   `--profile bark` brings up base+ark+captaind and waits until the round
++//   wallet holds trusted coins. `--profile ark` does not.
+ //   Selection precedence: --profile flags > REGTEST_PROFILES env (comma-list)
+-//   > full stack.
++//   > START_PROFILES (bark is omitted; stop/clean still include it).
+ //
+ // Replaces the old bash scripts + the nigiri binary entirely.
+ import { loadEnv, env } from './lib/env.mjs';
+ import { log, warn, fail } from './lib/log.mjs';
+-import { ROOT, composeUp, composeStop, composeDown, ALL_PROFILES } from './lib/compose.mjs';
+-import { docker } from './lib/proc.mjs';
++import { ROOT, composeUp, composeStop, composeDown, START_PROFILES } from './lib/compose.mjs';
++import { docker, dockerExec, resolveContainerName } from './lib/proc.mjs';
+ import { sleep, waitForOrFail, httpOk, fetchJson } from './lib/wait.mjs';
+-import { bitcoinCli, bootstrapChain, mine, faucet, reorg } from './lib/chain.mjs';
++import { bitcoinCli, bootstrapChain, mine, faucet, reorg, reorgExcludingMempool } from './lib/chain.mjs';
+ import { setupArkd, applyArkdFees } from './lib/setup/arkd.mjs';
+ import { setupFulmine, setupDelegator } from './lib/setup/fulmine.mjs';
+ import { setupBoltz } from './lib/setup/boltz.mjs';
+ import { setupSolver } from './lib/setup/solver.mjs';
+ import { createInvoice, payInvoice } from './lib/invoice.mjs';
+ import { rotateSigner, setSigners, signerInfo, clearSignerState } from './lib/setup/signer.mjs';
++import { setupCaptaind } from './lib/setup/captaind.mjs';
++import { esploraTip, esploraTx } from './lib/esplora-diagnostics.mjs';
+ 
+ // Each profile's direct prerequisites. resolveProfiles() expands the transitive
+ // closure so the orchestrator can enable every profile a target tier needs.
+@@ -40,6 +46,7 @@ const PROFILE_DEPS = {
+   boltz: ['ark'], // boltz + its own boltz-fulmine + boltz-lnd (independent of the delegator)
+   emulator: ['ark'],
+   solver: ['ark', 'emulator'],
++  bark: ['ark'],
+ };
+ 
+ function resolveProfiles(requested) {
+@@ -139,6 +146,9 @@ function banner(active) {
+     lines.push(`  Solver HTTP     http://localhost:${env('SOLVER_HTTP_PORT', '7091')}`);
+     lines.push(`  Solver gRPC     localhost:${env('SOLVER_GRPC_PORT', '7090')}`);
+   }
++  if (active.has('bark')) {
++    lines.push(`  Captaind        http://localhost:${env('CAPTAIND_PORT', '3535')}`);
++  }
+   lines.push(
+     '',
+     `  Active profiles: ${[...active].join(', ')}`,
+@@ -156,7 +166,7 @@ async function start(opts) {
+     .split(',')
+     .map((s) => s.trim())
+     .filter(Boolean);
+-  const requested = opts.profiles.length ? opts.profiles : fromEnv.length ? fromEnv : ALL_PROFILES;
++  const requested = opts.profiles.length ? opts.profiles : fromEnv.length ? fromEnv : START_PROFILES;
+   const active = new Set(resolveProfiles(requested));
+ 
+   // Emulator opt-out: clearing EMULATOR_IMAGE disables it — and the solver,
+@@ -209,6 +219,9 @@ async function start(opts) {
+   // Apply the configured arkd intent fees last — every wallet above settles/
+   // redeems with fees zeroed, so this must run after all of them.
+   if (active.has('ark')) await applyArkdFees();
++  // Captaind funding mines. Run it after arkd fees so a Bark wait cannot
++  // skip that step, and so start does not return before the round wallet is funded.
++  if (active.has('bark')) await setupCaptaind();
+ 
+   banner(active);
+ }
+@@ -238,7 +251,8 @@ async function main() {
+   // `ark` / `arkd` are raw passthroughs into the arkd container, so forward
+   // every following token verbatim (flags included) without our own parsing.
+   if (argv[0] === 'ark' || argv[0] === 'arkd') {
+-    const res = docker(['exec', 'arkd', ...argv]); // argv[0] is the binary name in the container
++    loadEnv(ROOT, '');
++    const res = dockerExec('arkd', argv);
+     process.exitCode = res.code;
+     return;
+   }
+@@ -248,14 +262,15 @@ async function main() {
+   // `bitcoin-cli -regtest … getblockcount`, keeping downstream migrations a
+   // find-replace (`nigiri rpc …` → `node regtest.mjs rpc …`, same arg shape).
+   if (argv[0] === 'rpc') {
+-    const res = docker(['exec', 'bitcoin', 'bitcoin-cli', '-regtest', '-rpcuser=admin1', '-rpcpassword=123', ...argv.slice(1)]);
++    loadEnv(ROOT, '');
++    const res = dockerExec('bitcoin', ['bitcoin-cli', '-regtest', '-rpcuser=admin1', '-rpcpassword=123', ...argv.slice(1)]);
+     process.exitCode = res.code;
+     return;
+   }
+ 
+   const opts = parseArgs(argv);
+   if (!opts.command) {
+-    fail('usage: node regtest.mjs <start|stop|clean|faucet|mine|reorg|rpc|ark|arkd|rotate-signer|set-signers|signer-info> [options]');
++    fail('usage: node regtest.mjs <start|stop|clean|faucet|mine|reorg|reorg-excluding-mempool|rpc|ark|arkd|rotate-signer|set-signers|signer-info|esplora-tip|esplora-tx> [options]');
+   }
+ 
+   // faucet/mine act on a running node and don't need override discovery, but
+@@ -275,23 +290,32 @@ async function main() {
+     case 'faucet': {
+       const [address, amount] = opts.positional;
+       if (!address || !amount) fail('usage: node regtest.mjs faucet <address> <amountBtc> [--confirm]');
+-      if (!faucet(address, amount, { confirm: opts.confirm })) fail('faucet failed');
++      if (!(await faucet(address, amount, { confirm: opts.confirm }))) fail('faucet failed');
+       log(`Sent ${amount} BTC to ${address}${opts.confirm ? ' and mined 1 block' : ' (unconfirmed; mine to confirm)'}`);
+       break;
+     }
+     case 'mine': {
+       const n = parseInt(opts.positional[0] || '1', 10);
+-      if (!mine(n)) fail('mine failed');
++      if (!(await mine(n))) fail('mine failed');
+       log(`Mined ${n} block(s)`);
+       break;
+     }
+     case 'reorg': {
+       const depth = parseInt(opts.positional[0] || '1', 10);
+       if (!Number.isFinite(depth) || depth < 1) fail('usage: node regtest.mjs reorg [depth>=1]');
+-      if (!reorg(depth)) fail('reorg failed');
++      if (!(await reorg(depth))) fail('reorg failed');
+       log(`Reorged ${depth} block(s)`);
+       break;
+     }
++    case 'reorg-excluding-mempool': {
++      const depth = parseInt(opts.positional[0] || '1', 10);
++      if (!Number.isFinite(depth) || depth < 1) {
++        fail('usage: node regtest.mjs reorg-excluding-mempool [depth>=1]');
++      }
++      if (!(await reorgExcludingMempool(depth))) fail('reorg-excluding-mempool failed');
++      log(`Reorged ${depth} block(s) without re-mining the mempool`);
++      break;
++    }
+     case 'create-invoice':
+       createInvoice({ secondary: process.argv.includes('--secondary') });
+       break;
+@@ -304,6 +328,12 @@ async function main() {
+     case 'signer-info':
+       await signerInfo();
+       break;
++    case 'esplora-tip':
++      await esploraTip();
++      break;
++    case 'esplora-tx':
++      await esploraTx(opts.positional);
++      break;
+     case 'set-signers': {
+       if (!opts.active) fail('usage: node regtest.mjs set-signers --active <priv> [--deprecated <priv>[:<cutoff>],...]');
+       const deprecated = (opts.deprecated || '')

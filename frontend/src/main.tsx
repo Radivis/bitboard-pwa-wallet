@@ -1,3 +1,4 @@
+import '@/workers/encryption-worker-bootstrap'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
@@ -8,10 +9,12 @@ import './index.css'
 import { ensureE2eArkadeMockControl } from '@/lib/arkade/e2e/e2e-arkade-mock-control'
 import { ensureE2eArkadeRegtestControl } from '@/lib/arkade/e2e/e2e-arkade-regtest-control'
 import { ensureE2eBarkRegtestControl } from '@/lib/bark/e2e/e2e-bark-regtest-control'
+import { ensureE2eDescriptorBalanceSeed } from '@/lib/wallet/e2e/e2e-descriptor-balance-seed'
 
 ensureE2eArkadeMockControl()
 ensureE2eArkadeRegtestControl()
 ensureE2eBarkRegtestControl()
+ensureE2eDescriptorBalanceSeed()
 
 const router = createRouter({
   routeTree,

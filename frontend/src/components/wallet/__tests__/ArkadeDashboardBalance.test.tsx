@@ -2,7 +2,9 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { ArkadeDashboardBalance } from '@/components/wallet/ArkadeDashboardBalance'
+import { useDashboardStore } from '@/stores/dashboardStore'
 import type { NetworkMode } from '@/stores/walletStore'
+import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
 
 const balanceQueryMock = vi.hoisted(() => vi.fn())
 const walletStoreState = vi.hoisted(() => ({
@@ -10,7 +12,7 @@ const walletStoreState = vi.hoisted(() => ({
   arkadeBalance: null as { confirmedSats: number; totalSats: number } | null,
   arkadeSignerMigrationHint: null as {
     previousSignerPkHex: string
-    deprecatedStatus: 'migratable'
+    deprecatedStatus: 'migratable' | 'expired'
     cutoffUnix: number
   } | null,
 }))
@@ -38,12 +40,14 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
     Link: ({
       children,
       to,
+      search,
       ...props
     }: {
       children: React.ReactNode
       to: string
+      search?: { section?: string }
     }) => (
-      <a href={to} {...props}>
+      <a href={search?.section != null ? `${to}?section=${search.section}` : to} {...props}>
         {children}
       </a>
     ),
@@ -60,15 +64,31 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
     error: null,
   }),
   useArkadeSignerMigrationPartialResultQuery: () => ({ data: null }),
-  useArkadeAutonomousModeActive: () => false,
+  useArkadeAutonomousModeActive: () => dashboardActionState.autonomousModeActive,
+  useArkadeRenewMutation: () => ({ mutate: vi.fn(), isPending: false }),
+  useArkadeVtxoExpiryQuery: () => vtxoExpiryQueryMock(),
   useHasPendingBatchIntent: () => false,
-  useHasPendingBatchIntentKind: () => false,
+  useHasPendingBatchIntentKind: (kind: string) =>
+    kind === 'offboard' && dashboardActionState.pendingOffboard,
   usePendingBatchIntent: () => null,
   usePendingBatchIntents: () => [],
   useArkadeBoardingStatusQuery: () => ({ data: undefined }),
   useArkadeCancelPendingBatchIntentMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useArkadeRetryPendingBatchIntentMutation: () => ({ mutate: vi.fn(), isPending: false }),
 }))
+
+const dashboardActionState = vi.hoisted(() => ({
+  autonomousModeActive: false,
+  pendingOffboard: false,
+}))
+
+const vtxoExpiryQueryMock = vi.hoisted(() =>
+  vi.fn(() => ({
+    isLoading: false,
+    isError: false,
+    data: { earliestExpiresAt: null as number | null, expiringSoonCount: 0 },
+  })),
+)
 
 const recoverableFeeQueryMock = vi.hoisted(() =>
   vi.fn(() => ({
@@ -136,10 +156,19 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
 
 describe('ArkadeDashboardBalance', () => {
   beforeEach(() => {
+    useDashboardStore.setState({ networkSwitchLoading: null })
     vi.clearAllMocks()
+    useBitcoinDisplayUnitStore.setState({ defaultBitcoinUnit: 'BTC' })
     walletStoreState.networkMode = 'mutinynet'
     walletStoreState.arkadeBalance = null
     walletStoreState.arkadeSignerMigrationHint = null
+    dashboardActionState.autonomousModeActive = false
+    dashboardActionState.pendingOffboard = false
+    vtxoExpiryQueryMock.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: { earliestExpiresAt: null, expiringSoonCount: 0 },
+    })
     arkadeLifecycleState.rail = {
       loadPhase: 'loaded',
       syncPhase: 'not-syncing',
@@ -172,6 +201,24 @@ describe('ArkadeDashboardBalance', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('shows the Arkade session loader while a network switch is loading', () => {
+    useDashboardStore.getState().beginNetworkSwitchLoading(new AbortController().signal, 'signet', true)
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByTestId('arkade-session-loading')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Loading data for Signet network' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('dashboard-arkade-balance-amount')).not.toBeInTheDocument()
+  })
+
+  it('keeps the Arkade balance during an address-type switch', () => {
+    walletStoreState.arkadeBalance = { confirmedSats: 42_000, totalSats: 42_000 }
+    useDashboardStore.getState().beginNetworkSwitchLoading(new AbortController().signal, 'testnet', false)
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.queryByTestId('arkade-session-loading')).not.toBeInTheDocument()
+    expect(screen.getByTestId('dashboard-arkade-balance-amount')).toBeInTheDocument()
+  })
+
   it('DASH-ARK-10 shows loading spinner', () => {
     balanceQueryMock.mockReturnValue({ isLoading: true, data: undefined })
     renderWithProviders(<ArkadeDashboardBalance />)
@@ -201,7 +248,10 @@ describe('ArkadeDashboardBalance', () => {
     renderWithProviders(<ArkadeDashboardBalance />)
     expect(screen.getByTestId('dashboard-arkade-balance-amount')).toHaveTextContent('0.00230603')
     expect(screen.getByTestId('arkade-balance-boarding-spendable')).toHaveTextContent(
-      'ready to settle in management',
+      'ready to settle',
+    )
+    expect(screen.getByTestId('arkade-balance-boarding-spendable')).not.toHaveTextContent(
+      'in management',
     )
     expect(screen.getByTestId('arkade-balance-settle-in-management-link')).toHaveAttribute(
       'href',
@@ -326,6 +376,91 @@ describe('ArkadeDashboardBalance', () => {
     renderWithProviders(<ArkadeDashboardBalance />)
     expect(screen.getByTestId('arkade-recoverable-vtxo-banner')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Recover now' })).toBeInTheDocument()
+  })
+
+  it('links Advanced actions to the Arkade card in Management', () => {
+    renderWithProviders(<ArkadeDashboardBalance />)
+    const advancedActions = screen.getByTestId('dashboard-arkade-advanced-actions')
+    expect(advancedActions).toHaveTextContent('Advanced actions')
+    expect(advancedActions).toHaveAttribute('data-type', 'tertiary')
+    expect(advancedActions).toHaveClass('w-fit', 'self-start')
+    expect(advancedActions).toHaveAttribute('href', '/wallet/management?section=arkade')
+  })
+
+  it('DASH-ARK-50 links to Board', () => {
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByTestId('dashboard-arkade-board-link')).toHaveAttribute(
+      'href',
+      '/wallet/arkade/board',
+    )
+  })
+
+  it('DASH-ARK-50 disables boarding while autonomous mode is active', () => {
+    dashboardActionState.autonomousModeActive = true
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByTestId('dashboard-arkade-board-link')).toBeDisabled()
+    expect(screen.queryByRole('link', { name: 'Board', exact: true })).not.toBeInTheDocument()
+  })
+
+  it('DASH-ARK-51 links to Offboard when it is available', () => {
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByTestId('dashboard-arkade-offboard-link')).toHaveAttribute(
+      'href',
+      '/wallet/arkade/offboard',
+    )
+    expect(screen.queryByTestId('arkade-exit-collab-unavailable')).not.toBeInTheDocument()
+  })
+
+  it('DASH-ARK-52 disables collaborative exit while autonomous mode is active', () => {
+    dashboardActionState.autonomousModeActive = true
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByRole('button', { name: 'Offboard' })).toBeDisabled()
+    expect(screen.getByTestId('arkade-exit-collab-unavailable')).toHaveTextContent(
+      /autonomous mode/i,
+    )
+  })
+
+  it('DASH-ARK-52 disables collaborative exit while a collaborative intent is pending', () => {
+    dashboardActionState.pendingOffboard = true
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByRole('button', { name: 'Offboard' })).toBeDisabled()
+    expect(screen.getByTestId('arkade-exit-collab-unavailable')).toHaveTextContent(
+      /batch intent/i,
+    )
+  })
+
+  it('DASH-ARK-52 disables collaborative exit after signer rotation cutoff', () => {
+    walletStoreState.arkadeSignerMigrationHint = {
+      previousSignerPkHex: '02abc',
+      deprecatedStatus: 'expired',
+      cutoffUnix: 1_785_312_000,
+    }
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByRole('button', { name: 'Offboard' })).toBeDisabled()
+    expect(screen.getByTestId('arkade-exit-collab-unavailable')).toHaveTextContent(
+      /signer rotation cutoff/i,
+    )
+  })
+
+  it('DASH-ARK-53 shows VTXO expiry and puts Renew VTXOs now first', () => {
+    vtxoExpiryQueryMock.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: {
+        earliestExpiresAt: Math.floor(Date.now() / 1000) + 3_600,
+        expiringSoonCount: 1,
+      },
+    })
+    renderWithProviders(<ArkadeDashboardBalance />)
+    expect(screen.getByTestId('arkade-vtxo-expiry-indicator')).toHaveTextContent(
+      /1 need renewal soon/,
+    )
+    const renew = screen.getByRole('button', { name: 'Renew VTXOs now' })
+    expect(renew).toHaveAttribute('data-type', 'primary')
+    expect(
+      renew.compareDocumentPosition(screen.getByTestId('dashboard-arkade-board-link')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('DASH-ARK-16 shows sync error banner when sync fails without balance data', () => {

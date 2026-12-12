@@ -29,9 +29,6 @@ import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
 import { interleaveBeforeNextEncryptWithPassword } from './mock-encryption-worker'
 import {
   saveWalletSecrets,
-  loadWalletSecrets,
-  loadWalletSecretsWithPassword,
-  loadWalletSecretsPayload,
   deleteWalletSecrets,
   reencryptAllWalletSecretsWithNewPassword,
   listWalletIdsWithSecrets,
@@ -39,9 +36,14 @@ import {
   getWalletSecretsEncryptedWithRevision,
   putSplitWalletSecretsEncrypted,
   putSplitWalletSecretsEncryptedIfRevisionMatches,
-  updateWalletSecretsPayloadWithRetry,
   updateWalletSecretsEncryptedPayloadWithRetry,
 } from '../wallet-persistence'
+import {
+  loadWalletSecrets,
+  loadWalletSecretsPayload,
+  loadWalletSecretsWithPassword,
+  updateWalletSecretsPayloadWithRetry,
+} from './wallet-secrets-plaintext'
 
 describe('Wallet Persistence with Encryption', () => {
   let walletDb: Kysely<Database>
@@ -522,6 +524,85 @@ describe('Wallet Persistence with Encryption', () => {
       await Promise.all(concurrentWrites)
 
       expect(transformRuns).toBe(1)
+    })
+
+    it('rolls back the encrypted payload when the alongside write throws and does not retry', async () => {
+      await saveWalletSecrets({
+        walletDb,
+        walletId,
+        secrets: sampleSecrets,
+      })
+      const before = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
+      let transformRuns = 0
+
+      await expect(
+        updateWalletSecretsEncryptedPayloadWithRetry({
+          walletDb,
+          walletId,
+          transform: async (payloadBlob) => {
+            transformRuns += 1
+            return payloadBlob
+          },
+          writeAlongsideInTransaction: async () => {
+            throw new Error('alongside failed')
+          },
+        }),
+      ).rejects.toThrow('alongside failed')
+
+      expect(transformRuns).toBe(1)
+      const after = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
+      expect(after.revision).toBe(before.revision)
+      expect(after.payload).toEqual(before.payload)
+    })
+
+    it('retries an encrypted payload update and runs the alongside write once', async () => {
+      await saveWalletSecrets({
+        walletDb,
+        walletId,
+        secrets: sampleSecrets,
+      })
+
+      let injectedConflict = false
+      let alongsideRuns = 0
+      await updateWalletSecretsEncryptedPayloadWithRetry({
+        walletDb,
+        walletId,
+        transform: async (payloadBlob) => {
+          if (!injectedConflict) {
+            injectedConflict = true
+            await putSplitWalletSecretsEncrypted(walletDb, walletId, {
+              payload: payloadBlob,
+            })
+          }
+          return payloadBlob
+        },
+        writeAlongsideInTransaction: async () => {
+          alongsideRuns += 1
+        },
+      })
+
+      expect(alongsideRuns).toBe(1)
+      const withRevision = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
+      expect(withRevision.revision).toBeGreaterThanOrEqual(2)
+    })
+
+    it('does not write when an encrypted payload transform returns null', async () => {
+      await saveWalletSecrets({
+        walletDb,
+        walletId,
+        secrets: sampleSecrets,
+      })
+      const before = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
+
+      await updateWalletSecretsEncryptedPayloadWithRetry({
+        walletDb,
+        walletId,
+        transform: async () => null,
+      })
+
+      const after = await getWalletSecretsEncryptedWithRevision(walletDb, walletId)
+      expect(after.revision).toBe(before.revision)
+      expect(after.payload).toEqual(before.payload)
     })
   })
 })

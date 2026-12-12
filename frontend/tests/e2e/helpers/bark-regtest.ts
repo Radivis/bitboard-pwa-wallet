@@ -9,7 +9,7 @@ import { goToWalletTab } from './wallet-nav'
 const execFileAsync = promisify(execFile)
 
 const CAPTAIND_REGTEST_CONTAINER =
-  process.env.CAPTAIND_REGTEST_CONTAINER ?? 'bitboard-regtest-captaind'
+  process.env.CAPTAIND_REGTEST_CONTAINER ?? 'bitcoin-codex-regtest-captaind'
 
 /** Blocks a board tx needs before captaind counts it spendable. */
 export const BARK_REGTEST_BOARD_CONFIRMATIONS = 3
@@ -130,7 +130,7 @@ export async function readDashboardBarkSpendableSats(page: Page): Promise<number
   )
 }
 
-export async function exportBoardedBarkFixture(page: Page): Promise<{
+export async function exportBoardedBarkFixture(page: Page, password: string): Promise<{
   mnemonic: string
   recordEnvelope: string
 }> {
@@ -139,15 +139,15 @@ export async function exportBoardedBarkFixture(page: Page): Promise<{
     undefined,
     { timeout: 15_000 },
   )
-  return page.evaluate(async () => {
+  return page.evaluate(async (fixturePassword) => {
     const exportFn = window.__e2eExportBoardedBarkFixture
     if (exportFn == null) {
       throw new Error(
         '__e2eExportBoardedBarkFixture not available (DEV + VITE_E2E_BARK_REGTEST required)',
       )
     }
-    return exportFn()
-  })
+    return exportFn(fixturePassword)
+  }, password)
 }
 
 const BARK_REGTEST_SERVER_PORT = '3535'
@@ -211,8 +211,9 @@ export async function expectNoBarkServerContactDuring(
 export async function writeBoardedBarkFixture(
   page: Page,
   fixturePath: string,
+  password: string,
 ): Promise<void> {
-  const fixture = await exportBoardedBarkFixture(page)
+  const fixture = await exportBoardedBarkFixture(page, password)
   if (fixture.mnemonic.trim() === '' || fixture.recordEnvelope.trim() === '') {
     throw new Error('Bark boarded fixture is missing a mnemonic or record envelope')
   }

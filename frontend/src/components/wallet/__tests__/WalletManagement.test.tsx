@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router'
+import { InfomodeProvider } from '@/components/infomode/InfomodeProvider'
+import { WalletManagement } from '@/components/wallet/WalletManagement'
+import { useWalletStore } from '@/stores/walletStore'
+
+vi.mock('@/db/hooks', () => ({
+  useWallets: () => ({ data: [{ walletId: 1, name: 'Main' }] }),
+  useWallet: () => ({ data: { name: 'Main' }, isSuccess: true }),
+  useUpdateWallet: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteWallet: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useWalletNoMnemonicBackupFlag: () => ({ data: false }),
+}))
+
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+function renderWalletManagement() {
+  const rootRoute = createRootRoute({
+    component: () => (
+      <InfomodeProvider>
+        <Outlet />
+      </InfomodeProvider>
+    ),
+  })
+  const managementRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: 'wallet/management',
+    component: WalletManagement,
+  })
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([managementRoute]),
+    history: createMemoryHistory({ initialEntries: ['/wallet/management'] }),
+  })
+  return render(<RouterProvider router={router} />)
+}
+
+describe('WalletManagement', () => {
+  beforeEach(() => {
+    useWalletStore.setState({ activeWalletId: 1, walletStatus: 'unlocked' })
+  })
+
+  it('renders the wallet actions', async () => {
+    renderWalletManagement()
+
+    expect(await screen.findByRole('button', { name: 'Save name' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add Wallet' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete wallet' })).toBeInTheDocument()
+  })
+})

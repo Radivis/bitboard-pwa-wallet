@@ -5,12 +5,13 @@ export const article: LibraryArticle = {
   slug: 'nwc-electrum',
   title: 'Electrum and NWC',
   tagIds: ['lightning', 'wallets'],
+  level: 2,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
         <p>
           <strong>Electrum</strong> is a long-standing desktop Bitcoin wallet with Lightning support.
-          If your version includes NWC, you can connect Bitboard to Electrum-backed Lightning. Check
+          If your version includes NWC, you can connect Bitcoin Codex to Electrum-backed Lightning. Check
           Electrum&apos;s documentation for current capabilities. For Lightning basics, see{' '}
           <ArticleLink slug="the-lightning-network">The Lightning network</ArticleLink>.
         </p>
@@ -22,7 +23,7 @@ export const article: LibraryArticle = {
             Install Electrum from{' '}
             <a
               href="https://electrum.org/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -36,12 +37,12 @@ export const article: LibraryArticle = {
           </li>
           <li>
             If supported, create a connection and copy the{' '}
-            <code className="text-sm">nostr+walletconnect://</code> URI.
+            <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI.
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI.
           </li>
-          <li>Save. Bitboard can now request payments through Electrum.</li>
+          <li>Save. Bitcoin Codex can now request payments through Electrum.</li>
         </ol>
       </ArticleSection>
 
@@ -50,7 +51,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://electrum.org/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

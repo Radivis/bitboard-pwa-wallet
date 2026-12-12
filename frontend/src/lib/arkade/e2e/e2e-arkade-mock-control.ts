@@ -97,7 +97,8 @@ export function ensureE2eArkadeMockControl(): void {
       }
     },
     readPersistedReceiveDebugSnapshot: async () => {
-      const { getDatabase, getWalletSecretsEncrypted } = await import('@/db')
+      const { getDatabase } = await import('@/db/database')
+      const { getWalletSecretsEncrypted } = await import('@/db/wallet-persistence')
       const { findActiveArkadeAccountSummary } = await import(
         '@/lib/arkade/arkade-encrypted-persistence-manager'
       )

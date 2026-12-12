@@ -63,6 +63,32 @@ describe('arkade operator mock vtxo builder', () => {
     expect(mockState.pendingIncomingPayment).toBeNull()
   })
 
+  it('uses one stable outpoint per payment when scripts are repeated or reordered', () => {
+    resetE2eArkadeOperatorMockState(PARTITION)
+    const mockState = getE2eArkadeOperatorMockState(PARTITION)
+
+    buildMockVtxosForScripts(mockState, ['script_a'])
+    mockState.pendingIncomingPayment = {
+      txid: E2E_ARKADE_MOCK_RECEIVE_INCOMING_TXID,
+      amountSats: E2E_ARKADE_MOCK_RECEIVE_INCOMING_SATS,
+      timestamp: 1_700_000_100,
+    }
+    buildMockVtxosForScripts(mockState, ['script_a', 'script_b'])
+
+    const forward = buildMockVtxosForScripts(mockState, ['script_a', 'script_b', 'script_a'])
+    const reverse = buildMockVtxosForScripts(mockState, ['script_b', 'script_a'])
+
+    expect(forward).toHaveLength(2)
+    expect(forward.map((vtxo) => vtxo.outpoint)).toEqual([
+      { txid: E2E_ARKADE_MOCK_INCOMING_TXID, vout: 0 },
+      { txid: E2E_ARKADE_MOCK_RECEIVE_INCOMING_TXID, vout: 0 },
+    ])
+    expect(reverse.map((vtxo) => vtxo.outpoint)).toEqual([
+      { txid: E2E_ARKADE_MOCK_RECEIVE_INCOMING_TXID, vout: 0 },
+      { txid: E2E_ARKADE_MOCK_INCOMING_TXID, vout: 0 },
+    ])
+  })
+
   it('does not treat scripts[0] on later discovery batches as the default fixture', () => {
     resetE2eArkadeOperatorMockState(PARTITION)
     const mockState = getE2eArkadeOperatorMockState(PARTITION)

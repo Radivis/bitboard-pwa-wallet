@@ -13,7 +13,7 @@ export function barkMovementActivityLabel(
 ): string {
   if (subsystemName === 'bark.round' && subsystemKind === 'refresh') return 'Bark refresh'
   if (subsystemName === 'bark.board') return 'Bark boarding'
-  if (subsystemName === 'bark.offboard') return 'Bark exit'
+  if (subsystemName === 'bark.offboard') return 'Bark offboard'
   if (subsystemName === 'bark.exit') return 'Bark emergency exit'
   return 'Bark'
 }

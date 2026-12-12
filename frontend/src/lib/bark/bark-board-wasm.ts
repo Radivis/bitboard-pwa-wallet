@@ -2,7 +2,7 @@ import type {
   BarkBoardAccepted as WasmBarkBoardAccepted,
   BarkBoardFeeEstimate as WasmBarkBoardFeeEstimate,
   BarkPreparedBoardFunding as WasmBarkPreparedBoardFunding,
-} from '@/wasm-pkg/bitboard_bark/bitboard_bark'
+} from '@/wasm-pkg/bitcoin_codex_bark/bitcoin_codex_bark'
 import type {
   BarkBoardAccepted,
   BarkBoardFeeEstimate,

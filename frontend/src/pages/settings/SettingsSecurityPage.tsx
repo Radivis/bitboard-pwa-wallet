@@ -7,7 +7,7 @@ import { CompleteDataWipeCard } from '@/components/settings/CompleteDataWipeCard
 import { DataBackupsCard } from '@/components/settings/DataBackupsCard'
 import { ChangeAppPasswordModal } from '@/components/ChangeAppPasswordModal'
 import { UpgradeFromNearZeroPasswordModal } from '@/components/UpgradeFromNearZeroPasswordModal'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
 
 export function SettingsSecurityPage() {

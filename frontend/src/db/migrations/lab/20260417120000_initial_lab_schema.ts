@@ -1,12 +1,14 @@
 import type { Kysely } from 'kysely'
-import {
-  LAB_DEFAULT_BLOCK_WEIGHT_UNITS,
-  LAB_DEFAULT_MINER_SUBSIDY_SATS,
-} from '@/workers/lab-api'
 
 /**
  * Lab simulator SQLite schema. Legacy lab DBs may still list INTEGER for boolean columns in PRAGMA table_info until recreated; behavior is unchanged.
  */
+
+/** Frozen copy of `LAB_DEFAULT_BLOCK_WEIGHT_UNITS`. A change needs a new forward migration. */
+const LAB_DEFAULT_BLOCK_WEIGHT_UNITS = 4000
+
+/** Frozen copy of `LAB_DEFAULT_MINER_SUBSIDY_SATS`. A change needs a new forward migration. */
+const LAB_DEFAULT_MINER_SUBSIDY_SATS = 312_500_000
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- migrations run over multiple DB shapes
 export async function up(db: Kysely<any>): Promise<void> {

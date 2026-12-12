@@ -3,6 +3,8 @@ import { Label } from '@/components/ui/label'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
 import { cn } from '@/lib/shared/utils'
+import { DesignCard, DesignCardDescription } from '@/components/design/DesignCard'
+
 
 type BalanceQuery = {
   isPending: boolean
@@ -30,34 +32,34 @@ export function SendLightningWalletPicker(props: {
   return (
     <div className="space-y-2">
       <Label>Pay from Lightning wallet</Label>
-      <p className="text-xs text-muted-foreground">
+      <DesignCardDescription>
         {connectedLightningWallets.length > 1
           ? 'Select which connected wallet should pay this invoice.'
           : 'Using your connected Lightning wallet for this network.'}
-      </p>
+      </DesignCardDescription>
       <ul className="space-y-2">
         {connectedLightningWallets.map((connection, index) => {
           const balanceQuery = balanceQueries[index]
           const isSelected = connection.id === selectedConnectionId
           return (
             <li key={connection.id}>
+              <DesignCard
+                elevation={2}
+                cornerSize="small"
+                className={cn(isSelected && 'bg-[var(--design-nav-background-selected)]')}
+              >
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onSelectConnection(connection.id)}
-                className={cn(
-                  'flex w-full items-center justify-between gap-2 rounded-md border p-3 text-left text-sm transition-colors',
-                  isSelected
-                    ? 'border-primary bg-primary/5'
-                    : 'border-border hover:bg-muted/50',
-                )}
+                className="design-type-regular flex w-full items-center justify-between gap-2 p-3 text-left"
               >
-                <span className="min-w-0 flex-1 font-medium">{connection.label}</span>
+                <span className="design-type-emphasis min-w-0 flex-1">{connection.label}</span>
                 <span className="flex shrink-0 items-center gap-1 tabular-nums text-muted-foreground">
                   {balanceQuery?.isPending ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : balanceQuery?.isError ? (
-                    <span className="text-destructive">—</span>
+                    <span className="text-[var(--design-status-error-foreground)]">—</span>
                   ) : (
                     <>
                       <Zap className="h-3 w-3" />
@@ -71,6 +73,7 @@ export function SendLightningWalletPicker(props: {
                   )}
                 </span>
               </button>
+              </DesignCard>
             </li>
           )
         })}

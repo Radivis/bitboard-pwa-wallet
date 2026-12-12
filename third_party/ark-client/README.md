@@ -4,11 +4,11 @@ High-level client library for interacting with Arkade servers.
 
 `ark-client` provides the main wallet/client abstractions for receiving, selecting, and sending VTXOs, boarding funds on-chain, estimating fees, watching VTXO state, and coordinating Arkade rounds through the supported transport clients.
 
-## Bitboard fork
+## Bitcoin Codex fork
 
 This directory is a **vendored fork** of [ark-client 0.12.0](https://github.com/arkade-os/rust-sdk/tree/v0.12.0/ark-client). The workspace root `Cargo.toml` applies it with `[patch.crates-io]`.
 
-When pulling a newer upstream release, re-apply the patches below and run the listed regressions. Several divergences are also documented inline (`Bitboard vendor patch` in source).
+When pulling a newer upstream release, re-apply the patches below and run the listed regressions. Several divergences are also documented inline (`Bitcoin Codex vendor patch` in source).
 
 Human testing overview: [`TESTING.md`](../../TESTING.md). Ark regtest fixture notes: [`frontend/tests/e2e/fixtures/arkade-regtest/README.md`](../../frontend/tests/e2e/fixtures/arkade-regtest/README.md).
 
@@ -26,7 +26,7 @@ Human testing overview: [`TESTING.md`](../../TESTING.md). Ark regtest fixture no
 | **Batch intent delete (WASM)** | Pending intents can wedge later rounds if client drops after register and before follow-up signing. arkd `deleteIntent` matches only VTXO `Inputs`, not `BoardingInputs`. | Added `delete_registered_intent` using ownership-only proofs (`Delete` message, empty outputs, `expire_at: 0`). Boarding-only cancel surfaces an explicit error; boarding-only retry re-joins without calling `deleteIntent`. | `src/batch.rs`, `src/ark_grpc_wasm_shim.rs`, `src/error.rs` | Vitest pending-intent Cancel/Retry flows |
 | **WASM transport** | PWA has no native gRPC; needs REST-backed `ark_grpc` surface. | `ark_grpc_wasm_shim.rs` implements the client API over `ark-rest` (event stream, indexer, intents). | `src/ark_grpc_wasm_shim.rs` | Playwright Ark flows; `cargo test -p ark-rest --target wasm32-unknown-unknown` |
 | **Receive / address discovery** | VTXOs under deprecated signers were invisible; receive address handling diverged from on-chain. Discovery and contract hydrate mark the current receive key used, and a later `LastUnused` (boarding, change) minted the next index. The cursor is what we persist, so the address changed across unlock. | Discover and persist addresses for current + deprecated server keys. `LastUnused` always returns `next_index - 1` when the cursor is past 0, used flag included. A new receive key is only assigned by `KeypairIndex::New`. | `src/lib.rs`, `src/key_provider.rs` | `last_unused_restores_persisted_receive_key_without_advancing`; E2E ARK-RCV-02/04 |
-| **Recent-script VTXO sync** | Incremental operator sync must query only the gap window, not every cached HD index. | `Client::derivation_index_for_pk` is public so Bitboard can filter `get_offchain_addresses()` by index. `peek_next_offchain_derivation_index` was already public. | `src/lib.rs` | `bitboard-arkade` incremental VTXO merge unit tests |
+| **Recent-script VTXO sync** | Incremental operator sync must query only the gap window, not every cached HD index. | `Client::derivation_index_for_pk` is public so Bitcoin Codex can filter `get_offchain_addresses()` by index. `peek_next_offchain_derivation_index` was already public. | `src/lib.rs` | `bitcoin-codex-arkade` incremental VTXO merge unit tests |
 | **Collaborative exit (WASM)** | Off-chain send / exit path failed through the REST shim. arkd `INTENT_INSUFFICIENT_FEE` when the reserved gap ignores VTXO `expires_at` (Mutinynet: `amount * 0.002` only while `expiry - now() > 518656`) or is only the flat on-chain output fee (regtest: 1% of inputs plus 250). | Shim fixes for pending-tx and related REST conversions. `reserved_offboard_settlement` is the reservation for the exit UI, `estimate_onchain_fees*`, and `collaborative_redeem_vtxo_selection`. Annotated VTXO inputs take indexer expiry and birth in one conversion. `join_next_batch` confirms that gap with `EstimateIntentFee` before `RegisterIntent`. | `src/ark_grpc_wasm_shim.rs`, `src/send_vtxo.rs`, `src/batch.rs`, `src/fee_estimation.rs` | Collaborative exit E2E / Vitest; `mutinynet_intent_fee_is_zero_until_vtxo_expiry_is_set`; `regtest_intent_fee_reserves_input_percent_plus_flat_onchain_output` |
 
 Upstream contribution target for portable client fixes: [arkade-os/rust-sdk](https://github.com/arkade-os/rust-sdk). Operator/protocol bugs we cannot patch here: [`docs/arkade-upstream-fix-proposals.md`](../../docs/arkade-upstream-fix-proposals.md) (ARK-UP-01 covers boarding `deleteIntent`).
@@ -44,7 +44,7 @@ Enable optional SQLite storage support with:
 ark-client = { version = "0.12.0", features = ["sqlite"] }
 ```
 
-Bitboard does **not** use crates.io for this crate; depend on the path patch above.
+Bitcoin Codex does **not** use crates.io for this crate; depend on the path patch above.
 
 ## Documentation
 

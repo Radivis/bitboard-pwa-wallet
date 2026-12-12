@@ -7,7 +7,7 @@ Related:
 - Current rail decision: [bark-signet-rail.plan.md](../bark/bark-signet-rail.plan.md) (IndexedDB for protocol state; encrypted `barkRail` is metadata only)
 - Mainnet follow-up, which depends on this design: [bark_mainnet_rail plan](../../.cursor/plans/bark_mainnet_rail_438a6fd8.plan.md)
 - Metadata record: `StoredBarkRail` in `frontend/src/lib/wallet/wallet-domain-types.ts`
-- Session open: `bark_open_session` in `bitboard-bark/src/session.rs`
+- Session open: `bark_open_session` in `bitcoin-codex-bark/src/session.rs`
 - Arkade pattern to copy: [persistence/arkade.md](../persistence/arkade.md), `flushSdkPersistenceNowOrThrow` in `frontend/src/workers/arkade.worker.ts`
 - Bark SDK (0.7.1): `OpenWalletArgs.persister`, `bark::persist::adaptor::StorageAdaptor`, `StorageAdaptorWrapper`, `MemoryStorageAdaptor`
 
@@ -23,7 +23,7 @@ On WASM that store is Bark's IndexedDB database, keyed by wallet fingerprint. It
 
 The fingerprint is not a network key. `WalletSeed` derives it from the mnemonic, and the same mnemonic produces the same fingerprint on Signet and on Mainnet. IndexedDB is named with that fingerprint alone. `Wallet::create` refuses to overwrite a database that already has properties, and `Wallet::open` then follows the network stored in those properties, not the network passed to `open`. One fingerprint database cannot hold a Signet wallet and a Mainnet wallet.
 
-Arkade solved the encryption gap by keeping protocol state in `sdkPersistenceJson` on each account and flushing that string through the encryption worker after each WASM call. Bark should do the equivalent, using Bark's storage adaptor so Bitboard does not own Second's schema, with one record dump per network the way each Arkade account has its own `sdkPersistenceJson`.
+Arkade solved the encryption gap by keeping protocol state in `sdkPersistenceJson` on each account and flushing that string through the encryption worker after each WASM call. Bark should do the equivalent, using Bark's storage adaptor so Bitcoin Codex does not own Second's schema, with one record dump per network the way each Arkade account has its own `sdkPersistenceJson`.
 
 ---
 
@@ -93,7 +93,7 @@ Unlock decrypts the open network's dump before `Wallet::open`. That cost stays o
 ## Out of scope for this design
 
 - Implementing `BarkPersister` directly. That trait is about fifty methods, and the blanket impl on `StorageAdaptor` already covers them.
-- A `BarkPersister` that forwards each call into wa-sqlite or Kysely. Bitboard's SQLite stays app metadata.
+- A `BarkPersister` that forwards each call into wa-sqlite or Kysely. Bitcoin Codex's SQLite stays app metadata.
 - Re-declaring VTXO, movement, round, or exit tables in this repo. Second migrates the bytes inside `Record`.
 - Calling `get_full_vtxo` during sync in order to "store" the chain. That method only reads what `store_vtxos` already wrote.
 - Opening a second IndexedDB database per network. The split is the encrypted map. IndexedDB goes away after the migration below.
@@ -105,7 +105,7 @@ Unlock decrypts the open network's dump before `Wallet::open`. That cost stays o
 
 Existing Signet wallets have their protocol state in IndexedDB, under the fingerprint name. The new persister does not see it. Every wallet created so far was opened as Signet, so that copy belongs on the signet rail only.
 
-Signet can be wiped; the rail plan already accepts that for development databases. A keep-the-coins migration opens the IndexedDB adaptor once, copies `get_all` from each partition into the new adaptor, exports the encrypted dump onto `barkRails.signet`, then deletes the IndexedDB database. Do that before dropping the `indexed-db` feature from `bitboard-bark`.
+Signet can be wiped; the rail plan already accepts that for development databases. A keep-the-coins migration opens the IndexedDB adaptor once, copies `get_all` from each partition into the new adaptor, exports the encrypted dump onto `barkRails.signet`, then deletes the IndexedDB database. Do that before dropping the `indexed-db` feature from `bitcoin-codex-bark`.
 
 A legacy singular `barkRail` with `network: 'signet'` becomes `barkRails.signet`, metadata only, until the IndexedDB copy fills in the dump. Mainnet has no IndexedDB source. Its rail appears on the first successful Mainnet open, with an empty adaptor.
 

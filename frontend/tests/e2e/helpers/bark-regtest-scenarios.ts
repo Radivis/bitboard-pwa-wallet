@@ -17,6 +17,7 @@ import { runRegtestPostFundDashboardCheck } from './regtest-onchain-balance-diag
 import { fundRegtestWalletReceiveAddress, mineRegtestBlocks } from './regtest'
 import { E2E_DEV_SERVER_ORIGIN } from '../e2e-dev-server'
 import { goToWalletTab } from './wallet-nav'
+import { chooseSendAmountEntryUnit } from './send-page'
 import { importWalletViaUI, TEST_PASSWORD } from './wallet-setup'
 
 export const BARK_REGTEST_BOARD_AMOUNT_SATS = 100_000
@@ -36,9 +37,9 @@ async function readOnchainReceiveAddress(page: Page): Promise<string> {
   await goToWalletTab(page, 'Receive')
   const addressEl = page
     .locator('[data-infomode-id="receive-receiving-address-card"]')
-    .locator('.font-mono')
-  await expect(addressEl).toHaveText(/bcrt1/, { timeout: 45_000 })
-  const receiveAddress = (await addressEl.textContent())?.trim()
+    .getByRole('textbox', { name: 'Receiving address' })
+  await expect(addressEl).toHaveValue(/bcrt1/, { timeout: 45_000 })
+  const receiveAddress = (await addressEl.inputValue()).trim()
   if (receiveAddress == null || !receiveAddress.startsWith('bcrt1')) {
     throw new Error(`Expected regtest address, got: ${receiveAddress}`)
   }
@@ -115,7 +116,7 @@ export async function boardRegtestBarkWallet(
   if (exportFixturePath != null && exportFixturePath !== '') {
     const secondNetVtxoSats = await confirmBoard(page, BARK_REGTEST_BOARD_AMOUNT_SATS)
     await waitUntilBarkSpendableAtLeast(page, netVtxoSats + secondNetVtxoSats)
-    await writeBoardedBarkFixture(page, exportFixturePath)
+    await writeBoardedBarkFixture(page, exportFixturePath, TEST_PASSWORD)
   }
 
   return { mnemonic, netVtxoSats, onchainBefore, onchainAfter }
@@ -165,7 +166,7 @@ export async function sendBarkPayment(
   await goToWalletTab(page, 'Send')
   await page.locator('#recipient-address').fill(destination)
   await expect(page.getByRole('heading', { name: 'Send on Bark' })).toBeVisible()
-  await page.getByLabel('Unit for amount entry').selectOption('sat')
+  await chooseSendAmountEntryUnit(page, 'sat')
   await page.locator('#send-amount').fill(String(amountSats))
   const sendButton = page.getByRole('button', { name: 'Send on Bark' })
   await expect(sendButton).toBeEnabled({ timeout: 30_000 })

@@ -1,10 +1,10 @@
 # arkade-regtest Esplora quirks
 
-The arkade-regtest stack ships a **minimal Esplora-compatible API** on port 7030 (`MEMPOOL_WEB_PORT` in `.env.regtest`). Bitboard adds an **`esplora_gateway`** container ([`docker/esplora-gateway/`](../docker/esplora-gateway/)) in front of mempool's web UI: it serves `GET /tx/{txid}/raw`, confirmed and mempool `/status`, on-network JSON `status`, `/blocks/tip/height`, `/outspend`, `POST /txs/package`, and `POST /tx` from bitcoind, and proxies everything else to `mempool_web`. It is still not identical to production Esplora in every edge case. Wallet and test code must account for remaining differences or unilateral-exit flows (REG-04, REG-07) and other on-chain paths will misread chain state.
+The arkade-regtest stack ships a **minimal Esplora-compatible API** on port 7030 (`MEMPOOL_WEB_PORT` in `.env.regtest`). Bitcoin Codex adds an **`esplora_gateway`** container ([`docker/esplora-gateway/`](../docker/esplora-gateway/)) in front of mempool's web UI: it serves `GET /tx/{txid}/raw`, confirmed and mempool `/status`, on-network JSON `status`, `/blocks/tip/height`, `/outspend`, `POST /txs/package`, and `POST /tx` from bitcoind, and proxies everything else to `mempool_web`. It is still not identical to production Esplora in every edge case. Wallet and test code must account for remaining differences or unilateral-exit flows (REG-04, REG-07) and other on-chain paths will misread chain state.
 
 **Stack setup and E2E commands:** [frontend/tests/e2e/fixtures/arkade-regtest/README.md](../frontend/tests/e2e/fixtures/arkade-regtest/README.md)
 
-**Implementation:** `bitboard-arkade/src/esplora_blockchain.rs` (`EsploraBlockchain`, `map_tx_confirmations`, `find_tx_at`, `is_tx_relayed_on_network`).
+**Implementation:** `bitcoin-codex-arkade/src/esplora_blockchain.rs` (`EsploraBlockchain`, `map_tx_confirmations`, `find_tx_at`, `is_tx_relayed_on_network`).
 
 ---
 
@@ -89,7 +89,7 @@ Separate from step progress: detecting that the **final exit sweep** spent a VTX
 
 **Pitfall:** each unroll CPFP step spends the previous branch tx at **`vout 0`**. Treating “anything spent `vout 0` of the branch tip” as exit completion causes false `is_spent` / “Finalized” UI without a completion tx.
 
-**Rule:** completion probes must target the **actual virtual VTXO outpoint** `(host_txid, virtual_vout)`, not arbitrary branch-tip spends. See `detect_exiting_vtxo_completion_on_esplora` in `bitboard-arkade/src/session/unilateral_exit/onchain.rs`.
+**Rule:** completion probes must target the **actual virtual VTXO outpoint** `(host_txid, virtual_vout)`, not arbitrary branch-tip spends. See `detect_exiting_vtxo_completion_on_esplora` in `bitcoin-codex-arkade/src/session/unilateral_exit/onchain.rs`.
 
 ---
 
@@ -97,13 +97,13 @@ Separate from step progress: detecting that the **final exit sweep** spent a VTX
 
 | Gap | Wallet handling |
 |-----|-----------------|
-| `GET /tx/{txid}/raw` missing on stock mempool electrum API | Bitboard `esplora_gateway` serves `/raw` from bitcoind; ensure container `bitboard-regtest-esplora-gateway` is running on `MEMPOOL_WEB_PORT` |
+| `GET /tx/{txid}/raw` missing on stock mempool electrum API | Bitcoin Codex `esplora_gateway` serves `/raw` from bitcoind; ensure container `bitcoin-codex-regtest-esplora-gateway` is running on `MEMPOOL_WEB_PORT` |
 | Browser WASM `Failed to fetch` on Esplora `/raw` (sync-error, topology errors) | `esplora_gateway` must send CORS headers on `/raw` responses (same as proxied mempool routes); rebuild/restart `esplora_gateway` after gateway code changes |
 | REG-07 stuck at “Step 1 of N” after mining (`/raw` 200, `/status` still `confirmed: false`) | Rebuild `esplora_gateway` so confirmed `/status` comes from bitcoind; stale mempool electrum status alone must not gate `step_index` |
 | REG-07 / progress polls hang for minutes (`checkingProgress`) | Rebuild `esplora_gateway` so `/merkle-proof` returns **404** immediately; mempool **500** triggers six esplora-client retries per node |
 | `/fee-estimates` 404 | `map_fee_rate` falls back to `MIN_FEE_RATE_SAT_PER_VB` |
 | `POST /txs/package` without `Content-Type: application/json` | arkade-regtest mempool returns generic `submitpackage` / `sendrawtransaction` RPC `-1`; vendored `esplora-client` sets the header on package submit |
-| Address UTXO listings omit `block_time` | Vendored `coin_select` + status backfill; see [arkade-bitboard-wallet-model.md](arkade-bitboard-wallet-model.md) § unilateral exit completion coin-select |
+| Address UTXO listings omit `block_time` | Vendored `coin_select` + status backfill; see [arkade-bitcoin-codex-model.md](arkade-bitcoin-codex-model.md) § unilateral exit completion coin-select |
 | Indexer lag after `mine` | E2E helpers poll tip height / call `triggerArkadeRailSync`; see fixture README troubleshooting |
 
 ---
@@ -130,8 +130,8 @@ When REG-04 / REG-07 stuck at “Step 1 of N” despite mining, or lock/unlock r
 |------|-------------------|
 | E2E `@arkade-reg04` | Manual unilateral unroll + mining |
 | E2E `@arkade-reg07` | Preconfirmed VTXO + automatic unroll |
-| `bitboard-arkade/tests/autonomous_unilateral_exit_session_regtest.rs` | Native proceed-step unroll + complete in autonomous mode (Docker) |
-| `bitboard-arkade/tests/preconfirmed_unilateral_exit_proceed_regtest.rs` | Chained preconfirmed first-step broadcast, and a one-confirmation reorg that leaves the package in the mempool |
-| `cargo test -p bitboard-arkade --lib` | Unit coverage for orchestrator helpers |
+| `bitcoin-codex-arkade/tests/autonomous_unilateral_exit_session_regtest.rs` | Native proceed-step unroll + complete in autonomous mode (Docker) |
+| `bitcoin-codex-arkade/tests/preconfirmed_unilateral_exit_proceed_regtest.rs` | Chained preconfirmed first-step broadcast, and a one-confirmation reorg that leaves the package in the mempool |
+| `cargo test -p bitcoin-codex-arkade --lib` | Unit coverage for orchestrator helpers |
 
 Contracts: `doc/features/arkade-regtest-contract.yaml` (REG-04, REG-07).
