@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GuidesRouteImport } from './routes/guides'
+import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -28,6 +29,8 @@ import { Route as LabTransactionsRouteImport } from './routes/lab/transactions'
 import { Route as LibraryIndexRouteImport } from './routes/library/index'
 import { Route as LibraryHistoryRouteImport } from './routes/library/history'
 import { Route as LibraryTagsRouteImport } from './routes/library/tags'
+import { Route as PrivacyIndexRouteImport } from './routes/privacy/index'
+import { Route as PrivacyChangesRouteImport } from './routes/privacy/changes'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as SettingsFeaturesRouteImport } from './routes/settings/features'
@@ -77,6 +80,11 @@ const IndexRoute = IndexRouteImport.update({
 const GuidesRoute = GuidesRouteImport.update({
   id: '/guides',
   path: '/guides',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InboxRoute = InboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LabRoute = LabRouteImport.update({
@@ -164,6 +172,16 @@ const LibraryTagsRoute = LibraryTagsRouteImport.update({
   id: '/tags',
   path: '/tags',
   getParentRoute: () => LibraryRoute,
+} as any)
+const PrivacyIndexRoute = PrivacyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PrivacyRoute,
+} as any)
+const PrivacyChangesRoute = PrivacyChangesRouteImport.update({
+  id: '/changes',
+  path: '/changes',
+  getParentRoute: () => PrivacyRoute,
 } as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
@@ -383,9 +401,10 @@ const GuidesHowToGetBitcoinExchangesStepRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/guides': typeof GuidesRouteWithChildren
+  '/inbox': typeof InboxRoute
   '/lab': typeof LabRouteWithChildren
   '/library': typeof LibraryRouteWithChildren
-  '/privacy': typeof PrivacyRoute
+  '/privacy': typeof PrivacyRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
   '/wallet': typeof WalletRouteWithChildren
   '/guides/how-to-get-bitcoin': typeof GuidesHowToGetBitcoinRouteWithChildren
@@ -397,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/lab/transactions': typeof LabTransactionsRoute
   '/library/history': typeof LibraryHistoryRoute
   '/library/tags': typeof LibraryTagsRoute
+  '/privacy/changes': typeof PrivacyChangesRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/features': typeof SettingsFeaturesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -408,6 +428,7 @@ export interface FileRoutesByFullPath {
   '/guides/': typeof GuidesIndexRoute
   '/lab/': typeof LabIndexRoute
   '/library/': typeof LibraryIndexRoute
+  '/privacy/': typeof PrivacyIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/wallet/': typeof WalletIndexRoute
   '/guides/how-to-get-bitcoin/exchanges': typeof GuidesHowToGetBitcoinExchangesRouteWithChildren
@@ -443,13 +464,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/privacy': typeof PrivacyRoute
+  '/inbox': typeof InboxRoute
   '/lab/blocks': typeof LabBlocksRoute
   '/lab/control': typeof LabControlRoute
   '/lab/layer-2': typeof LabLayer2Route
   '/lab/transactions': typeof LabTransactionsRoute
   '/library/history': typeof LibraryHistoryRoute
   '/library/tags': typeof LibraryTagsRoute
+  '/privacy/changes': typeof PrivacyChangesRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/features': typeof SettingsFeaturesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -460,6 +482,7 @@ export interface FileRoutesByTo {
   '/guides': typeof GuidesIndexRoute
   '/lab': typeof LabIndexRoute
   '/library': typeof LibraryIndexRoute
+  '/privacy': typeof PrivacyIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/wallet': typeof WalletIndexRoute
   '/guides/introduction/guides': typeof GuidesIntroductionGuidesRoute
@@ -496,9 +519,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/guides': typeof GuidesRouteWithChildren
+  '/inbox': typeof InboxRoute
   '/lab': typeof LabRouteWithChildren
   '/library': typeof LibraryRouteWithChildren
-  '/privacy': typeof PrivacyRoute
+  '/privacy': typeof PrivacyRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
   '/wallet': typeof WalletRouteWithChildren
   '/guides/how-to-get-bitcoin': typeof GuidesHowToGetBitcoinRouteWithChildren
@@ -510,6 +534,7 @@ export interface FileRoutesById {
   '/lab/transactions': typeof LabTransactionsRoute
   '/library/history': typeof LibraryHistoryRoute
   '/library/tags': typeof LibraryTagsRoute
+  '/privacy/changes': typeof PrivacyChangesRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/features': typeof SettingsFeaturesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -521,6 +546,7 @@ export interface FileRoutesById {
   '/guides/': typeof GuidesIndexRoute
   '/lab/': typeof LabIndexRoute
   '/library/': typeof LibraryIndexRoute
+  '/privacy/': typeof PrivacyIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/wallet/': typeof WalletIndexRoute
   '/guides/how-to-get-bitcoin/exchanges': typeof GuidesHowToGetBitcoinExchangesRouteWithChildren
@@ -559,6 +585,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/guides'
+    | '/inbox'
     | '/lab'
     | '/library'
     | '/privacy'
@@ -573,6 +600,7 @@ export interface FileRouteTypes {
     | '/lab/transactions'
     | '/library/history'
     | '/library/tags'
+    | '/privacy/changes'
     | '/settings/about'
     | '/settings/features'
     | '/settings/security'
@@ -584,6 +612,7 @@ export interface FileRouteTypes {
     | '/guides/'
     | '/lab/'
     | '/library/'
+    | '/privacy/'
     | '/settings/'
     | '/wallet/'
     | '/guides/how-to-get-bitcoin/exchanges'
@@ -619,13 +648,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/privacy'
+    | '/inbox'
     | '/lab/blocks'
     | '/lab/control'
     | '/lab/layer-2'
     | '/lab/transactions'
     | '/library/history'
     | '/library/tags'
+    | '/privacy/changes'
     | '/settings/about'
     | '/settings/features'
     | '/settings/security'
@@ -636,6 +666,7 @@ export interface FileRouteTypes {
     | '/guides'
     | '/lab'
     | '/library'
+    | '/privacy'
     | '/settings'
     | '/wallet'
     | '/guides/introduction/guides'
@@ -671,6 +702,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/guides'
+    | '/inbox'
     | '/lab'
     | '/library'
     | '/privacy'
@@ -685,6 +717,7 @@ export interface FileRouteTypes {
     | '/lab/transactions'
     | '/library/history'
     | '/library/tags'
+    | '/privacy/changes'
     | '/settings/about'
     | '/settings/features'
     | '/settings/security'
@@ -696,6 +729,7 @@ export interface FileRouteTypes {
     | '/guides/'
     | '/lab/'
     | '/library/'
+    | '/privacy/'
     | '/settings/'
     | '/wallet/'
     | '/guides/how-to-get-bitcoin/exchanges'
@@ -733,9 +767,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GuidesRoute: typeof GuidesRouteWithChildren
+  InboxRoute: typeof InboxRoute
   LabRoute: typeof LabRouteWithChildren
   LibraryRoute: typeof LibraryRouteWithChildren
-  PrivacyRoute: typeof PrivacyRoute
+  PrivacyRoute: typeof PrivacyRouteWithChildren
   SettingsRoute: typeof SettingsRouteWithChildren
   WalletRoute: typeof WalletRouteWithChildren
 }
@@ -754,6 +789,13 @@ declare module '@tanstack/react-router' {
       path: '/guides'
       fullPath: '/guides'
       preLoaderRoute: typeof GuidesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inbox': {
+      id: '/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof InboxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lab': {
@@ -874,6 +916,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/library/tags'
       preLoaderRoute: typeof LibraryTagsRouteImport
       parentRoute: typeof LibraryRoute
+    }
+    '/privacy/': {
+      id: '/privacy/'
+      path: '/'
+      fullPath: '/privacy/'
+      preLoaderRoute: typeof PrivacyIndexRouteImport
+      parentRoute: typeof PrivacyRoute
+    }
+    '/privacy/changes': {
+      id: '/privacy/changes'
+      path: '/changes'
+      fullPath: '/privacy/changes'
+      preLoaderRoute: typeof PrivacyChangesRouteImport
+      parentRoute: typeof PrivacyRoute
     }
     '/settings/': {
       id: '/settings/'
@@ -1289,6 +1345,19 @@ const LibraryRouteChildren: LibraryRouteChildren = {
 const LibraryRouteWithChildren =
   LibraryRoute._addFileChildren(LibraryRouteChildren)
 
+interface PrivacyRouteChildren {
+  PrivacyChangesRoute: typeof PrivacyChangesRoute
+  PrivacyIndexRoute: typeof PrivacyIndexRoute
+}
+
+const PrivacyRouteChildren: PrivacyRouteChildren = {
+  PrivacyChangesRoute: PrivacyChangesRoute,
+  PrivacyIndexRoute: PrivacyIndexRoute,
+}
+
+const PrivacyRouteWithChildren =
+  PrivacyRoute._addFileChildren(PrivacyRouteChildren)
+
 interface SettingsRouteChildren {
   SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsFeaturesRoute: typeof SettingsFeaturesRoute
@@ -1370,9 +1439,10 @@ const WalletRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GuidesRoute: GuidesRouteWithChildren,
+  InboxRoute: InboxRoute,
   LabRoute: LabRouteWithChildren,
   LibraryRoute: LibraryRouteWithChildren,
-  PrivacyRoute: PrivacyRoute,
+  PrivacyRoute: PrivacyRouteWithChildren,
   SettingsRoute: SettingsRouteWithChildren,
   WalletRoute: WalletRouteWithChildren,
 }

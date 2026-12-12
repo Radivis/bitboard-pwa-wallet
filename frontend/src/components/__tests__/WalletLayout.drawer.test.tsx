@@ -46,6 +46,16 @@ vi.mock('@/lib/wallet/prepare-active-wallet-switch', () => ({
   prepareActiveWalletSwitch: prepareActiveWalletSwitchMock,
 }))
 
+vi.mock('@/components/privacy/PrivacyPolicyChangeBanner', () => ({
+  PrivacyPolicyChangeBanner: () => (
+    <section aria-label="Privacy policy changes">Privacy policy changes</section>
+  ),
+}))
+
+vi.mock('@/components/PwaUpdateBanner', () => ({
+  PwaUpdateBanner: () => <section aria-label="App update available">App update available</section>,
+}))
+
 function renderSetupLayout() {
   const queryClient = createTestQueryClient()
   const rootRoute = createRootRoute({
@@ -66,7 +76,7 @@ function renderSetupLayout() {
       </WalletLayout>
     ),
   })
-  const destinationPaths = ['wallet', 'wallet/send', 'wallet/receive', 'wallet/management', 'lab/blocks', 'library', 'guides', 'settings']
+  const destinationPaths = ['wallet', 'wallet/send', 'wallet/receive', 'wallet/management', 'lab/blocks', 'library', 'guides', 'settings', 'inbox']
   const destinationRoutes = destinationPaths.map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
@@ -115,6 +125,20 @@ describe('WalletLayout side drawer', () => {
     expect(screen.getByText('setup')).toBeInTheDocument()
   })
 
+  it('places global banners below the top bar', async () => {
+    renderSetupLayout()
+
+    const topBar = await screen.findByRole('banner')
+    const updateBanner = screen.getByRole('region', { name: 'App update available' })
+    const privacyBanner = screen.getByRole('region', { name: 'Privacy policy changes' })
+    expect(topBar.compareDocumentPosition(updateBanner) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(updateBanner.compareDocumentPosition(privacyBanner) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
   it('hamburger opens and closes the drawer without the old theme toggle', async () => {
     const user = userEvent.setup()
     renderSetupLayout()
@@ -130,6 +154,7 @@ describe('WalletLayout side drawer', () => {
     const drawer = screen.getByRole('dialog', { name: 'Menu' })
     expect(menuButton).toHaveAttribute('aria-expanded', 'true')
     expect(within(drawer).getByRole('link', { name: 'Wallet' })).toBeInTheDocument()
+    expect(within(drawer).getByRole('link', { name: 'Inbox' })).toHaveAttribute('href', '/inbox')
     expect(within(drawer).getByRole('button', { name: 'Dark mode' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Theme selection' })).not.toBeInTheDocument()
 

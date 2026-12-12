@@ -12,6 +12,8 @@ export interface Database {
   guide_progress: GuideProgressTable
   device_data_migrations: DeviceDataMigrationsTable
   wallet_data_migrations: WalletDataMigrationsTable
+  inbox_notes: InboxNotesTable
+  inbox_deletion_requests: InboxDeletionRequestsTable
 }
 
 interface WalletsTable {
@@ -103,3 +105,32 @@ interface WalletDataMigrationsTable {
 }
 
 export type WalletDataMigrationRow = Selectable<WalletDataMigrationsTable>
+
+interface InboxNotesTable {
+  event_id: string
+  pubkey: string
+  /** ISO-8601 timestamp from the Nostr event `created_at`. */
+  created_at: string
+  content: string
+  /** `security` or `announcement`. */
+  category: string
+  /**
+   * SQLite 0/1. `1` means a stored kind-5 named this event id.
+   * Several kind-5 events can name the same note, so this stays a flag instead of one kind-5 id.
+   */
+  retracted: number
+  received_at: string
+  read_at: string | null
+}
+
+export type InboxNoteRow = Selectable<InboxNotesTable>
+
+interface InboxDeletionRequestsTable {
+  event_id: string
+  pubkey: string
+  /** Canonical verified kind-5 event JSON. */
+  event_json: string
+  received_at: string
+}
+
+export type InboxDeletionRequestRow = Selectable<InboxDeletionRequestsTable>

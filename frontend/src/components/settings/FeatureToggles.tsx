@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { AlertTriangle, Coins, FlaskConical, Layers, RefreshCw, Zap } from 'lucide-react'
+import { AlertTriangle, Coins, FlaskConical, Layers, Megaphone, RefreshCw, Zap } from 'lucide-react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { BarkIcon } from '@/components/icons/BarkIcon'
 import { useFeatureStore } from '@/stores/featureStore'
@@ -11,6 +11,7 @@ import {
 import { executeNetworkSwitch } from '@/lib/settings/network-mode-switch'
 import { executeSettingsAddressTypeSwitch } from '@/lib/settings/execute-settings-address-type-switch'
 import { runFeatureToggleOffWork } from '@/lib/settings/feature-toggle-async'
+import { requestProductNoticeSync } from '@/lib/inbox/request-product-notice-sync'
 import { ArkadeFeatureInfomodeContent } from '@/components/arkade/infomode/ArkadeFeatureInfomodeContent'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { ARKADE_INFOMODE_IDS } from '@/lib/arkade/arkade-infomode'
@@ -100,6 +101,8 @@ export function FeatureToggles() {
   const setIsBarkEnabled = useFeatureStore((featureState) => featureState.setIsBarkEnabled)
   const isPeriodicSyncEnabled = useFeatureStore((featureState) => featureState.isPeriodicSyncEnabled)
   const setIsPeriodicSyncEnabled = useFeatureStore((featureState) => featureState.setIsPeriodicSyncEnabled)
+  const isAnnouncementsEnabled = useFeatureStore((featureState) => featureState.isAnnouncementsEnabled)
+  const setIsAnnouncementsEnabled = useFeatureStore((featureState) => featureState.setIsAnnouncementsEnabled)
 
   const [mainnetConfirmOpen, setMainnetConfirmOpen] = useState(false)
   const [arkadeConfirmOpen, setArkadeConfirmOpen] = useState(false)
@@ -313,6 +316,27 @@ export function FeatureToggles() {
               label="Enable periodic sync"
               enabled={isPeriodicSyncEnabled}
               onEnabledChange={setIsPeriodicSyncEnabled}
+            />
+          </div>
+        </InfomodeWrapper>
+
+        <InfomodeWrapper
+          infoId="settings-feature-announcements"
+          infoTitle="Announcements"
+          infoText="Security notices are always checked. Turn this on to also download announcements: planned privacy-policy edits, infrastructure changes, future features, and similar notes from Bitcoin Codex. Turning it off hides announcements you already downloaded and stops requesting new ones."
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Megaphone className="h-4 w-4" />
+              <span className="design-type-emphasis">Announcements</span>
+            </div>
+            <FeatureOnOffSwitch
+              label="Enable announcements"
+              enabled={isAnnouncementsEnabled}
+              onEnabledChange={(enabled) => {
+                setIsAnnouncementsEnabled(enabled)
+                if (enabled) void requestProductNoticeSync()
+              }}
             />
           </div>
         </InfomodeWrapper>

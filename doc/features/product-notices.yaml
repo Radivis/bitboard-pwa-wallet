@@ -1,0 +1,60 @@
+feature:
+  name: Product notices
+  description: >
+    Security notices from a pinned Nostr author are fetched on startup for every install.
+    Announcements are a separate opt-in. Privacy-policy changes use a banner and a changes
+    page, not the inbox.
+  user_stories:
+    - As a user, I want security notices from Bitcoin Codex checked on startup so I can read them without opting in
+    - As a user, I want announcements off until I turn them on under Settings → Features
+    - As a user, I want an inbox of the current notes as plain text
+    - As a user, I want that inbox in the hamburger menu, and not as a card on the start page
+    - As a user, I want a banner when the privacy policy revision changes, with a link to the changes summary and a dismiss control
+  requirements:
+    - Author allowlist is one compiled pubkey. Inserts store only that pubkey. Startup deletes notes and deletion requests from any other pubkey, which is how a later release retires a previously allowed author. Dev builds use a different pubkey that production builds reject
+    - Production tags are bitcoin-codex-security and bitcoin-codex-announcement. Dev builds use the same names with a -test suffix
+    - A note with the active security tag is a security notice, including when it also has the announcement tag. A note with only the announcement tag is an announcement. Other notes are dropped
+    - Kind-5 deletion requests from the pinned pubkey are stored whole. Their e tags exclude kind-1 notes from insert and flag already stored kind-1 notes as retracted. Retracted notes stay stored and are left out of the inbox. A kind-5 does not remove another kind-5
+    - A failed kind-5 fetch does not insert kind-1 notes and does not clear stored deletion requests. An empty successful kind-5 response leaves stored deletion requests in place and still fetches kind-1 notes
+    - Events that fail signature verification or whose pubkey is not the pinned author are dropped
+    - Note text is plain text. Bidi overrides and zero-width characters are stripped. Backticks are kept
+    - The announcements toggle defaults to off. Turning it off hides announcement rows and stops requesting that tag. Turning it on runs a sync
+    - The inbox is a top-level area at /inbox in the hamburger menu. It is not a start-page card and not a settings section tab. It stays reachable when no wallet exists
+    - The visible author label is Bitcoin Codex
+    - The privacy banner is rendered below the top bar. It stores the current revision id when either action is used and stays hidden for that revision. The security-notice fetch does not wait for the banner
+  pages:
+    - ProductNoticesInbox:
+      - description: Top-level inbox of security notices and, when enabled, announcements. It has no section footer
+      - path: /inbox
+      - file: frontend/src/pages/inbox/InboxPage.tsx
+      - visible_elements:
+        - screen heading Inbox
+        - note title with the category and the created time
+        - author label Bitcoin Codex in metadata type at the bottom of each note
+        - note body as plain text, newest first
+        - empty state when the active categories have no current notes
+    - AnnouncementsToggle:
+      - description: Opt-in on the features page
+      - path: /settings/features
+      - file: frontend/src/components/settings/FeatureToggles.tsx
+      - visible_elements:
+        - Announcements row inside General Features
+        - switch defaults to Off
+        - infomode text that security notices are always checked and this switch adds announcements
+    - PrivacyPolicyChangeBanner:
+      - description: Global banner below the top bar until the current privacy-policy revision is dismissed
+      - file: frontend/src/components/privacy/PrivacyPolicyChangeBanner.tsx
+      - visible_elements:
+        - title that the privacy policy has changes to review
+        - primary action linking to /privacy/changes
+        - dismiss action
+      - click_event:
+        - Review changes stores the revision id and opens the changes page
+        - Dismiss stores the revision id and hides the banner
+    - PrivacyPolicyChanges:
+      - description: Dated summary of material privacy-policy changes. The full policy remains the legal text
+      - path: /privacy/changes
+      - file: frontend/src/pages/privacy/PrivacyPolicyChangesPage.tsx
+      - visible_elements:
+        - heading for privacy policy changes
+        - dated entry for product notices describing startup relay contact, the opt-in announcements toggle, local storage until app data is wiped, and relays chosen by the app

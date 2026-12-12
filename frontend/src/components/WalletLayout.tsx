@@ -10,6 +10,7 @@ import {
   Shield,
   Sparkles,
   Info,
+  Inbox,
   Wallet,
   FlaskConical,
   BookOpen,
@@ -35,6 +36,8 @@ import { WalletTopBar } from '@/components/WalletTopBar'
 import { useWallets } from '@/db/hooks'
 import { prepareActiveWalletSwitch } from '@/lib/wallet/prepare-active-wallet-switch'
 import { BarkExitSeizureBanner } from '@/components/bark/BarkExitSeizureBanner'
+import { PwaUpdateBanner } from '@/components/PwaUpdateBanner'
+import { PrivacyPolicyChangeBanner } from '@/components/privacy/PrivacyPolicyChangeBanner'
 import { ArkadeOperatorInfoReviewModal } from '@/components/wallet/ArkadeOperatorInfoRedirect'
 import { useNetworkModeSelection } from '@/hooks/useNetworkModeSelection'
 import { useNetworkConnectivityStore } from '@/stores/networkConnectivityStore'
@@ -91,6 +94,12 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     label: 'Settings',
     icon: Settings,
     isActive: (pathname) => pathname.startsWith('/settings'),
+  },
+  {
+    to: '/inbox',
+    label: 'Inbox',
+    icon: Inbox,
+    isActive: (pathname) => pathname.startsWith('/inbox'),
   },
 ]
 
@@ -478,6 +487,8 @@ export function WalletLayout({ children }: WalletLayoutProps) {
           setWalletDrawerOpen((open) => !open)
         }}
       />
+      <PwaUpdateBanner />
+      <PrivacyPolicyChangeBanner />
 
       <DesignSideDrawer
         open={sideDrawerOpen}

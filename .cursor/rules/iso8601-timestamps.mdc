@@ -1,0 +1,27 @@
+---
+description: Persist timestamps we define as ISO-8601; keep Unix integers only where a dependency already uses them
+alwaysApply: true
+---
+
+# Timestamp format
+
+Store timestamps we define as **ISO-8601 UTC strings** (`Date.toISOString()` in TypeScript, RFC 3339 in Rust). SQLite columns, encrypted account metadata, and Zustand settings follow this.
+
+Keep a **Unix integer** only when the value lives in a format a dependency or protocol already defines that way, and we are storing that value as-is:
+
+- BDK changeset `confirmation_time` and unconfirmed `last_seen`
+- NWC / NIP-47 `created_at`, `settled_at`, and `expires_at` on the wire, and on a stored row that is that wire value (`LightningPayment.timestamp`)
+- Ark protocol fields the SDK types as `i64` seconds (`created_at`, `expires_at`, operator `cutoff_date`, scheduled-session start/end)
+- Bitcoin block timestamps
+- Bark record sort keys (unix milliseconds)
+
+When copying a dependency timestamp into a **field we own**, convert it to ISO-8601. Inbox does this for Nostr `created_at`. Do not add a new Unix integer so a field of ours matches BDK, NWC, or Ark. Do not rewrite an existing dependency blob just to change its clock format.
+
+```ts
+// ❌ BAD: our own sync marker stored as unix seconds
+lastSuccessfulEsploraSyncAt: Math.floor(Date.now() / 1000)
+
+// ✅ GOOD: our field is ISO-8601; the NWC row keeps the protocol integer
+lastSuccessfulEsploraSyncAt: new Date().toISOString()
+payments: transactions.map((tx) => ({ ...tx, timestamp: tx.created_at }))
+```

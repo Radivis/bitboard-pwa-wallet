@@ -426,7 +426,35 @@ export function PrivacyPolicyDe() {
         Ausführungen zur Verschlüsselung in dieser Datenschutzerklärung.
       </p>
 
-      <h2>9. Verschlüsselung sensibler App-Daten</h2>
+      <h2>9. Produktmitteilungen</h2>
+      <p>
+        Die App prüft bei jedem Start <strong>Sicherheitshinweise</strong> von Bitcoin Codex. Dafür
+        verbindet sich Ihr Browser direkt mit den Relays <strong>wss://relay.damus.io</strong>,{' '}
+        <strong>wss://nos.lol</strong> und <strong>wss://relay.primal.net</strong> und fragt Notizen
+        des fest eingebauten Ankündigungsschlüssels ab. Diese Relays wählt die App. Sie sind{' '}
+        <strong>unabhängig</strong> von den Relays, die Sie oder eine angebundene Lightning-Wallet für
+        Nostr Wallet Connect vorgeben. Bitcoin Codex betreibt diese Relays nicht.
+      </p>
+      <p>
+        <strong>Ankündigungen</strong> (geplante Änderungen dieser Erklärung, Infrastruktur, künftige
+        Funktionen und Ähnliches) lädt die App nur, wenn Sie unter{' '}
+        <strong>Einstellungen → Features</strong> die Option <strong>Ankündigungen</strong> einschalten.
+        Ohne diese Option speichert die App solche Notizen nicht.
+      </p>
+      <p>
+        Geladene Hinweise und Löschanfragen liegen in der Wallet-SQLite-Datenbank auf Ihrem Gerät, im
+        Klartext, weil die Notizen öffentlich sind. Sie bleiben gespeichert, bis Sie die App-Daten
+        löschen, zum Beispiel mit <strong>Alle App-Daten löschen</strong> unter{' '}
+        <strong>Einstellungen → Sicherheit</strong>.
+      </p>
+      <p>
+        Die Relay-Betreiber können außerhalb des EWR sitzen. Mit ihnen besteht{' '}
+        <strong>kein Auftragsverarbeitungsvertrag</strong>. Sie können Ihre IP-Adresse, den Zeitpunkt
+        und die Tatsache sehen, dass diese App den Ankündigungsschlüssel abgefragt hat. Bitcoin Codex
+        erhält diese Verbindungsdaten nicht, weil der Browser die Relays direkt kontaktiert.
+      </p>
+
+      <h2>10. Verschlüsselung sensibler App-Daten</h2>
       <p>
         Kurz gesagt: Ohne von Ihnen gesetztes <strong>App-Passwort</strong> liegen sensible Inhalte
         (z. B. Wiederherstellungsphrase, öffentliche On-Chain-Deskriptoren, Verbindungsdaten zu Lightning,
@@ -465,7 +493,7 @@ export function PrivacyPolicyDe() {
         Upgrade-Weg vom Near-Zero-Modus zu einem echten App-Passwort.
       </p>
 
-      <h2>10. Datensicherungen (Exports)</h2>
+      <h2>11. Datensicherungen (Exports)</h2>
       <p>
         Sie können Daten aus der App herunterladen (Export). <strong>Wallet-Exporte</strong> sind
         mit einer <strong>digitalen Signatur</strong> versehen; diese soll gewährleisten, dass der
@@ -493,7 +521,7 @@ export function PrivacyPolicyDe() {
         Migrations-Fehlerbericht sind davon nicht betroffen.
       </p>
 
-      <h2>11. Rechtsgrundlagen (Art. 6 DSGVO)</h2>
+      <h2>12. Rechtsgrundlagen (Art. 6 DSGVO)</h2>
       <p>
         Soweit personenbezogene Daten verarbeitet werden, stützt sich der Betreiber auf folgende
         Rechtsgrundlagen:
@@ -534,13 +562,20 @@ export function PrivacyPolicyDe() {
           Lightning-Funktionen).
         </li>
         <li>
+          <strong>Produktmitteilungen</strong> (Sicherheitshinweise bei jedem Start; Ankündigungen nur,
+          wenn Sie sie unter Einstellungen → Features einschalten):{' '}
+          <strong>Art. 6 Abs. 1 lit. f DSGVO</strong> (berechtigtes Interesse, Sie vor Risiken für die
+          Wallet zu warnen und, wenn Sie Ankündigungen einschalten, weitere Produktnotizen zu laden). Die
+          lokale Speicherung der Hinweise fällt unter die oben genannte OPFS-Speicherung.
+        </li>
+        <li>
           <strong>E-Mail-Korrespondenz mit dem Verantwortlichen</strong> (z. B. Datenschutzanfragen):{' '}
           <strong>Art. 6 Abs. 1 lit. f DSGVO</strong> (berechtigtes Interesse an der Bearbeitung des
           Anliegens).
         </li>
       </ul>
 
-      <h2>12. Empfänger und Empfängerkategorien</h2>
+      <h2>13. Empfänger und Empfängerkategorien</h2>
       <p>
         Über Bitcoin Codex als Verantwortlichen hinaus können personenbezogene Daten — abhängig von Ihrer
         Nutzung der Website und der App — von folgenden Kategorien von Empfängern verarbeitet werden:
@@ -596,6 +631,12 @@ export function PrivacyPolicyDe() {
           verbundenen Lightning-Infrastruktur, im Zusammenhang mit NWC-Zahlungen und -Benachrichtigungen.
         </li>
         <li>
+          <strong>Nostr-Relays für Produktmitteilungen:</strong> die Betreiber von{' '}
+          <strong>wss://relay.damus.io</strong>, <strong>wss://nos.lol</strong> und{' '}
+          <strong>wss://relay.primal.net</strong>, die die App beim Start direkt kontaktiert, um
+          Sicherheitshinweise und — nur wenn Sie Ankündigungen einschalten — Ankündigungen zu laden.
+        </li>
+        <li>
           <strong>E-Mail-Anbieter</strong> des Verantwortlichen (derzeit{' '}
           <strong>Proton AG</strong>, Schweiz), im Zusammenhang mit der von Ihnen initiierten
           E-Mail-Korrespondenz.
@@ -606,7 +647,7 @@ export function PrivacyPolicyDe() {
         erfolgt nicht über das hinaus, was zur Erfüllung der oben genannten Zwecke erforderlich ist.
       </p>
 
-      <h2>13. Datenkategorien und Speicherdauer</h2>
+      <h2>14. Datenkategorien und Speicherdauer</h2>
       <p>
         <strong>Kategorien:</strong> können insbesondere umfassen: technische Verbindungs- und
         Zugriffsdaten beim Hosting (Vercel); Sprachpräferenz (lokal im Browser); Wallet-Daten lokal
@@ -622,7 +663,9 @@ export function PrivacyPolicyDe() {
         positiv gelistete öffentliche Fiat-Spot-Ticker-APIs, sofern Sie Fiat-Nennung auf dem Mainnet nutzen,
         öffentliche Test-Faucets, Arkade-Betreiber und optionale VTXO-Delegatoren, die Bark-Dienste von
         Second (einschließlich Ihrer IP-Adresse und der Bitcoin Codex-App-Kennung) sowie
-        NWC-/Lightning-Dritte sichtbar oder verarbeitet werden; HTTP-Metadaten, die Vercel bei Nutzung der
+        NWC-/Lightning-Dritte sichtbar oder verarbeitet werden; Verbindungsdaten, die die oben genannten
+        Produktmitteilungs-Relays bei der Abfrage des Ankündigungsschlüssels sehen (einschließlich Ihrer
+        IP-Adresse); lokal gespeicherte Produktmitteilungen in der Wallet-SQLite-Datenbank; HTTP-Metadaten, die Vercel bei Nutzung der
         Proxy-Pfade <code>/api/esplora</code>, <code>/api/fiat-rates</code>, <code>/api/faucet</code> oder{' '}
         <code>/api/arkade/operator</code> der gehosteten App verarbeitet; sowie Kontaktdaten in einer
         E-Mail-Korrespondenz mit dem Verantwortlichen.
@@ -648,7 +691,7 @@ export function PrivacyPolicyDe() {
         erforderlich sind, vorbehaltlich gesetzlicher Aufbewahrungspflichten.
       </p>
 
-      <h2>14. Drittlandübermittlung (insbesondere USA / Vercel)</h2>
+      <h2>15. Drittlandübermittlung (insbesondere USA / Vercel)</h2>
       <p>
         Die Nutzung von Vercel kann eine <strong>Übermittlung personenbezogener Daten in die USA</strong>{' '}
         beinhalten. Vercel ist nach eigenen Angaben unter dem{' '}
@@ -667,15 +710,21 @@ export function PrivacyPolicyDe() {
         </a>{' '}
         und den Vertragsunterlagen von Vercel.
       </p>
+      <p>
+        Die Relays für Produktmitteilungen können ebenfalls außerhalb des EWR liegen, auch in den USA.
+        Für diese direkten Browser-Verbindungen besteht kein Angemessenheitsbeschluss, den Bitcoin Codex
+        für den einzelnen Relay-Betreiber abgeschlossen hat, und kein Vertrag über Standardvertragsklauseln.
+        Die Übermittlung folgt daraus, dass Ihr Browser die in Abschnitt 9 genannten Relays selbst aufruft.
+      </p>
 
-      <h2>15. Keine automatisierte Entscheidungsfindung</h2>
+      <h2>16. Keine automatisierte Entscheidungsfindung</h2>
       <p>
         Eine <strong>automatisierte Entscheidungsfindung</strong> einschließlich Profiling mit
         rechtlicher Wirkung oder ähnlich erheblicher Beeinträchtigung im Sinne von{' '}
         <strong>Art. 22 DSGVO</strong> findet nicht statt.
       </p>
 
-      <h2>16. Beschwerderecht</h2>
+      <h2>17. Beschwerderecht</h2>
       <p>
         Sie haben das Recht, sich bei einer <strong>Aufsichtsbehörde</strong> über die Verarbeitung
         personenbezogener Daten zu beschweren, insbesondere in dem Mitgliedstaat Ihres gewöhnlichen
@@ -683,7 +732,7 @@ export function PrivacyPolicyDe() {
         ist hierfür beispielsweise die für Ihr Bundesland zuständige Datenschutzaufsicht zuständig.
       </p>
 
-      <h2>17. Ihre Rechte</h2>
+      <h2>18. Ihre Rechte</h2>
       <p>
         Soweit personenbezogene Daten verarbeitet werden, stehen Ihnen die in der DSGVO vorgesehenen
         Rechte grundsätzlich zu, insbesondere:
@@ -730,7 +779,7 @@ export function PrivacyPolicyDe() {
         App-Daten oder der gesamten Website-Daten im Browser möglich.
       </p>
 
-      <h2>18. Stand und Änderungen dieser Datenschutzerklärung</h2>
+      <h2>19. Stand und Änderungen dieser Datenschutzerklärung</h2>
       <p>
         <strong>Stand:</strong> Dezember 2026.
       </p>
@@ -740,7 +789,8 @@ export function PrivacyPolicyDe() {
         URL dieser Seite (z. B. <strong>/privacy</strong> in der App bzw. unter der öffentlich
         erreichbaren Entsprechung auf der Landing Page). Über <strong>wesentliche Änderungen</strong>{' '}
         informiert der Betreiber nach Möglichkeit, z. B. über diese Website oder das öffentliche
-        Projekt-Repository (z. B. GitHub).
+        Projekt-Repository (z. B. GitHub). In der App zeigt ein Hinweis die jeweils aktuelle Fassung,
+        bis Sie ihn schließen oder die Zusammenfassung der Änderungen öffnen.
       </p>
       <p>
         Da <strong>Schlüssel und die zentrale Wallet-Logik</strong> <strong>nur auf Ihrem Gerät</strong>{' '}

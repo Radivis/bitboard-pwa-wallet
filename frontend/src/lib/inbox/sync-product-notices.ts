@@ -1,0 +1,221 @@
+import type { Kysely } from 'kysely'
+import type { Event } from 'nostr-tools'
+import { classifyProductNotice, deletionTargetIds } from '@/lib/inbox/classify-product-notice'
+import { parseNostrTags, type NostrTag } from '@/lib/inbox/nostr-tag'
+import {
+  KIND1_MAX_PAGES,
+  KIND1_PAGE_LIMIT,
+  announcementPubkeyHex,
+  productNoticeTagNames,
+  productNoticeTagsForSync,
+} from '@/lib/inbox/product-notice-constants'
+import type { ProductNoticeFilter, ProductNoticeQuery } from '@/lib/inbox/product-notice-query'
+import { stripNoteInvisibleCharacters } from '@/lib/inbox/strip-note-invisible-characters'
+import type { Database } from '@/db/schema'
+import {
+  flagInboxNotesRetracted,
+  insertInboxDeletionRequest,
+  insertInboxNote,
+  listInboxDeletionRequests,
+  deleteInboxRowsFromRetiredAuthors,
+} from '@/db/inbox-notes'
+
+export type SyncProductNoticesResult = 'synced' | 'kind5-fetch-failed'
+
+export async function syncProductNotices(params: {
+  walletDb: Kysely<Database>
+  announcementsEnabled: boolean
+  isDevBuild: boolean
+  query: ProductNoticeQuery
+  verifyEvent: (event: Event) => boolean
+  receivedAt: string
+}): Promise<SyncProductNoticesResult> {
+  const allowedPubkey = announcementPubkeyHex(params.isDevBuild)
+  await deleteInboxRowsFromRetiredAuthors(params.walletDb, allowedPubkey)
+
+  const kind5Result = await params.query({
+    kinds: [5],
+    authors: [allowedPubkey],
+  })
+  if (kind5Result.status === 'failed') {
+    await flagRetractedNotes(params.walletDb)
+    return 'kind5-fetch-failed'
+  }
+
+  for (const event of kind5Result.events) {
+    if (!isTrustedKind5(event, allowedPubkey, params.verifyEvent)) continue
+    await insertInboxDeletionRequest(params.walletDb, {
+      eventId: event.id,
+      pubkey: event.pubkey,
+      eventJson: JSON.stringify(canonicalEvent(event)),
+      receivedAt: params.receivedAt,
+    })
+  }
+
+  const excludeIds = await flagRetractedNotes(params.walletDb)
+  await insertKind1Notes({
+    walletDb: params.walletDb,
+    query: params.query,
+    verifyEvent: params.verifyEvent,
+    allowedPubkey,
+    announcementsEnabled: params.announcementsEnabled,
+    isDevBuild: params.isDevBuild,
+    excludeIds,
+    receivedAt: params.receivedAt,
+  })
+  return 'synced'
+}
+
+function isTrustedKind5(
+  event: Event,
+  allowedPubkey: string,
+  verifyEvent: (event: Event) => boolean,
+): boolean {
+  if (event.kind !== 5) return false
+  if (event.pubkey !== allowedPubkey) return false
+  return verifyEvent(event)
+}
+
+async function flagRetractedNotes(walletDb: Kysely<Database>): Promise<Set<string>> {
+  const deletionRequests = await listInboxDeletionRequests(walletDb)
+  const excludeIds = new Set<string>()
+  for (const deletionRequest of deletionRequests) {
+    const tags = tagsFromDeletionJson(deletionRequest.event_json)
+    for (const eventId of deletionTargetIds(tags)) {
+      excludeIds.add(eventId)
+    }
+  }
+  await flagInboxNotesRetracted(walletDb, [...excludeIds])
+  return excludeIds
+}
+
+function tagsFromDeletionJson(eventJson: string): NostrTag[] {
+  try {
+    const parsed: unknown = JSON.parse(eventJson)
+    if (parsed == null || typeof parsed !== 'object' || !('tags' in parsed)) return []
+    const tags = parsed.tags
+    if (!Array.isArray(tags)) return []
+    const tagLists = tags.filter((tag): tag is string[] => Array.isArray(tag))
+    return parseNostrTags(tagLists)
+  } catch {
+    return []
+  }
+}
+
+async function insertKind1Notes(params: {
+  walletDb: Kysely<Database>
+  query: ProductNoticeQuery
+  verifyEvent: (event: Event) => boolean
+  allowedPubkey: string
+  announcementsEnabled: boolean
+  isDevBuild: boolean
+  excludeIds: Set<string>
+  receivedAt: string
+}): Promise<void> {
+  const activeTags = productNoticeTagNames(params.isDevBuild)
+  const tagFilter = productNoticeTagsForSync({
+    isDevBuild: params.isDevBuild,
+    announcementsEnabled: params.announcementsEnabled,
+  })
+  const events = await fetchKind1Pages({
+    query: params.query,
+    allowedPubkey: params.allowedPubkey,
+    tagFilter,
+    excludeIds: params.excludeIds,
+  })
+  if (events == null) return
+
+  for (const event of events) {
+    if (params.excludeIds.has(event.id)) continue
+    if (event.kind !== 1) continue
+    if (event.pubkey !== params.allowedPubkey) continue
+    if (!params.verifyEvent(event)) continue
+    const category = classifyProductNotice(parseNostrTags(event.tags), activeTags)
+    if (category == null) continue
+    if (category === 'announcement' && !params.announcementsEnabled) continue
+    await insertInboxNote(params.walletDb, {
+      eventId: event.id,
+      pubkey: event.pubkey,
+      createdAt: isoTimestampFromUnixSeconds(event.created_at),
+      content: stripNoteInvisibleCharacters(event.content),
+      category,
+      receivedAt: params.receivedAt,
+    })
+  }
+}
+
+async function fetchKind1Pages(params: {
+  query: ProductNoticeQuery
+  allowedPubkey: string
+  tagFilter: string[]
+  excludeIds: Set<string>
+}): Promise<Event[] | null> {
+  const collected: Event[] = []
+  const seenIds = new Set<string>()
+  let until: number | undefined
+
+  for (let pageIndex = 0; pageIndex < KIND1_MAX_PAGES; pageIndex += 1) {
+    const filter: ProductNoticeFilter = {
+      kinds: [1],
+      authors: [params.allowedPubkey],
+      '#t': params.tagFilter,
+      limit: KIND1_PAGE_LIMIT,
+    }
+    if (until != null) filter.until = until
+
+    const page = await params.query(filter)
+    if (page.status === 'failed') return null
+
+    let excludedOnPage = 0
+    let oldestCreatedAt = Number.POSITIVE_INFINITY
+    for (const event of page.events) {
+      if (event.created_at < oldestCreatedAt) oldestCreatedAt = event.created_at
+      if (params.excludeIds.has(event.id)) excludedOnPage += 1
+      if (seenIds.has(event.id)) continue
+      seenIds.add(event.id)
+      collected.push(event)
+    }
+
+    // A short page has no older events behind it.
+    if (page.events.length < KIND1_PAGE_LIMIT) break
+    // Relays cannot drop ids in the filter. When at least half of this full page
+    // was already named by a kind-5, ask for an older page so those retracted
+    // ids do not crowd out notices further back. KIND1_MAX_PAGES bounds that walk.
+    const mostlyExcluded = excludedOnPage * 2 >= page.events.length
+    if (!mostlyExcluded) break
+    // `until` is inclusive, so the next page starts one second before the oldest
+    // event on this page. Stop when that cursor would not move backward.
+    if (!Number.isFinite(oldestCreatedAt)) break
+    const nextUntil = oldestCreatedAt - 1
+    if (until != null && nextUntil >= until) break
+    until = nextUntil
+  }
+
+  return collected
+}
+
+function isoTimestampFromUnixSeconds(unixSeconds: number): string {
+  return new Date(unixSeconds * 1000).toISOString()
+}
+
+function canonicalEvent(event: Event): {
+  id: string
+  pubkey: string
+  created_at: number
+  kind: number
+  tags: string[][]
+  content: string
+  sig: string
+} {
+  return {
+    id: event.id,
+    pubkey: event.pubkey,
+    // Nostr event JSON uses this field name.
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- protocol field
+    created_at: event.created_at,
+    kind: event.kind,
+    tags: event.tags,
+    content: event.content,
+    sig: event.sig,
+  }
+}

@@ -33,6 +33,14 @@ vi.mock('@/lib/wallet/prepare-active-wallet-switch', () => ({
   prepareActiveWalletSwitch: vi.fn(),
 }))
 
+vi.mock('@/components/privacy/PrivacyPolicyChangeBanner', () => ({
+  PrivacyPolicyChangeBanner: () => null,
+}))
+
+vi.mock('@/components/PwaUpdateBanner', () => ({
+  PwaUpdateBanner: () => null,
+}))
+
 function renderWalletLayout(initialPath = '/') {
   const queryClient = createTestQueryClient()
   const rootRoute = createRootRoute({

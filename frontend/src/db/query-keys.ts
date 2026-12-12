@@ -22,3 +22,7 @@ export const libraryKeys = {
   historyRoot: ['library', 'history'] as const,
   history: (limit: number) => [...libraryKeys.historyRoot, limit] as const,
 }
+
+export const inboxKeys = {
+  notes: ['inbox', 'notes'] as const,
+}

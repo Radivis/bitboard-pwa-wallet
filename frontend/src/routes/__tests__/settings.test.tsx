@@ -7,6 +7,7 @@ import {
   featureStoreState,
   mockWalletsState,
   nearZeroSecurityState,
+  requestProductNoticeSync,
   resetSettingsPageTestState,
   walletStoreState,
 } from '@/test-utils/settings-page-test-harness'
@@ -251,6 +252,7 @@ describe('Settings routes', () => {
       const general = featureCard('General Features')
       expect(within(general).getByText('Not specific to layer 1 or layer 2')).toBeInTheDocument()
       expect(within(general).getByText('Periodic sync')).toBeInTheDocument()
+      expect(within(general).getByText('Announcements')).toBeInTheDocument()
 
       const developers = featureCard('Only for developers')
       expect(developers.querySelector('[data-slot="design-card-description"]')).toBeNull()
@@ -318,6 +320,22 @@ describe('Settings routes', () => {
       await user.click(featureOnButton('Enable periodic sync'))
 
       expect(featureStoreState.setIsPeriodicSyncEnabled).toHaveBeenCalledWith(true)
+    })
+
+    it('keeps announcements off until the switch is turned on', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<SettingsFeaturesPage />)
+
+      const announcements = screen.getByRole('group', { name: 'Enable announcements' })
+      expect(within(announcements).getByRole('button', { name: 'Off' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+
+      await user.click(within(announcements).getByRole('button', { name: 'On' }))
+
+      expect(featureStoreState.setIsAnnouncementsEnabled).toHaveBeenCalledWith(true)
+      expect(requestProductNoticeSync).toHaveBeenCalled()
     })
 
     it('opens Bark confirmation modal when enabling the toggle', async () => {

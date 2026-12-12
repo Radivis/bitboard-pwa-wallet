@@ -19,6 +19,7 @@ import {
   syncLockLifecycleFromWalletStore,
   syncLockLifecycleWithActiveWallet,
 } from '@/lib/wallet/lifecycle/lock-lifecycle-orchestrator'
+import { requestProductNoticeSync } from '@/lib/inbox/request-product-notice-sync'
 
 interface AppInitializerProps {
   children: ReactNode
@@ -45,6 +46,7 @@ export function AppInitializer({ children }: AppInitializerProps) {
     runMainnetStrictMigrationAfterHydration()
     runRegtestStrictMigrationAfterHydration()
     runSegwitAddressesStrictMigrationAfterHydration()
+    void requestProductNoticeSync()
   }, [])
 
   useEffect(() => {
@@ -63,9 +65,10 @@ export function AppInitializer({ children }: AppInitializerProps) {
     const isSetupRoute = pathnameIsWalletSetupRoute(location.pathname)
     const isWalletsRoute = location.pathname === '/wallet/wallets'
     const isSettingsRoute = location.pathname.startsWith('/settings')
+    const isInboxRoute = location.pathname.startsWith('/inbox')
     const isLibraryRoute = location.pathname.startsWith('/library')
     const isLabRoute = location.pathname.startsWith('/lab')
-    const isPrivacyRoute = location.pathname === '/privacy'
+    const isPrivacyRoute = location.pathname.startsWith('/privacy')
     const isStartRoute = location.pathname === '/'
     const isGuidesRoute = location.pathname.startsWith('/guides')
 
@@ -79,6 +82,7 @@ export function AppInitializer({ children }: AppInitializerProps) {
       if (
         !isSetupRoute &&
         !isSettingsRoute &&
+        !isInboxRoute &&
         !isLibraryRoute &&
         !isLabRoute &&
         !isPrivacyRoute &&

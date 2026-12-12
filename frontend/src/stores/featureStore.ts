@@ -29,6 +29,9 @@ interface FeatureState {
   /** When true, rails may poll providers on a configurable interval (Settings → Main). */
   isPeriodicSyncEnabled: boolean
   setIsPeriodicSyncEnabled: (enabled: boolean) => void
+  /** When true, startup also downloads announcement notes. Security notices stay on either way. */
+  isAnnouncementsEnabled: boolean
+  setIsAnnouncementsEnabled: (enabled: boolean) => void
 }
 
 type LegacyFeaturePersistedState = {
@@ -77,6 +80,9 @@ export function migrateFeaturePersistedState(persistedState: unknown, version: n
     if (version < 5) {
       merged.isBarkEnabled = merged.isBarkEnabled ?? false
     }
+    if (version < 6) {
+      merged.isAnnouncementsEnabled = merged.isAnnouncementsEnabled ?? false
+    }
     return merged
   }
   return base
@@ -101,11 +107,13 @@ export const useFeatureStore = create<FeatureState>()(
       setIsBarkEnabled: (enabled) => set({ isBarkEnabled: enabled }),
       isPeriodicSyncEnabled: false,
       setIsPeriodicSyncEnabled: (enabled) => set({ isPeriodicSyncEnabled: enabled }),
+      isAnnouncementsEnabled: false,
+      setIsAnnouncementsEnabled: (enabled) => set({ isAnnouncementsEnabled: enabled }),
     }),
     {
       name: 'feature-storage',
       storage: createJSONStorage(() => sqliteStorage),
-      version: 5,
+      version: 6,
       migrate: migrateFeaturePersistedState,
       partialize: (state) => ({
         isLightningEnabled: state.isLightningEnabled,
@@ -116,6 +124,7 @@ export const useFeatureStore = create<FeatureState>()(
         isArkadeEnabled: state.isArkadeEnabled,
         isBarkEnabled: state.isBarkEnabled,
         isPeriodicSyncEnabled: state.isPeriodicSyncEnabled,
+        isAnnouncementsEnabled: state.isAnnouncementsEnabled,
       }),
     },
   ),
