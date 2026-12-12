@@ -10,14 +10,21 @@ import {
 } from '@tanstack/react-router'
 import { GuidesIndexPage } from '@/pages/guides/GuidesIndexPage'
 
-function renderGuidesIndex() {
+function renderGuidesIndex(pageHostname?: string) {
   const rootRoute = createRootRoute({ component: Outlet })
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/guides',
-    component: GuidesIndexPage,
+    component:
+      pageHostname === undefined
+        ? GuidesIndexPage
+        : () => <GuidesIndexPage pageHostname={pageHostname} />,
   })
-  const destinations = ['/guides/how-to-get-bitcoin', '/guides/introduction'].map((path) =>
+  const destinations = [
+    '/guides/how-to-get-bitcoin',
+    '/guides/introduction',
+    '/guides/move-to-bitcoin-codex-com',
+  ].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
       path,
@@ -37,6 +44,12 @@ describe('GuidesIndexPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Guides' })).toBeInTheDocument()
     expect(screen.getByText('Practical step by step instructions')).toBeInTheDocument()
+    const moveGuideLink = screen.getByRole('link', { name: /Move to\s+bitcoin-codex\.com/ })
+    expect(moveGuideLink).toHaveAttribute('href', '/guides/move-to-bitcoin-codex-com')
+    expect(moveGuideLink.className).toContain('justify-center')
+    expect(moveGuideLink.className).toContain('gap-2')
+    expect(moveGuideLink.querySelector('span')?.className).toContain('text-center')
+    expect(moveGuideLink.querySelector('.lucide-house-arrow-right')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'How to get Bitcoin' })).toHaveAttribute(
       'href',
       '/guides/how-to-get-bitcoin',
@@ -45,6 +58,21 @@ describe('GuidesIndexPage', () => {
       'href',
       '/guides/introduction',
     )
+    const guideLinks = screen.getAllByRole('link')
+    expect(guideLinks[guideLinks.length - 1]).toHaveAccessibleName(/Move to\s+bitcoin-codex\.com/)
     expect(screen.getByRole('navigation', { name: 'Guides' }).className).toContain('max-w-[648px]')
+  })
+
+  it('shows the move guide on the landing host and hides it on the new app host', async () => {
+    const { unmount } = renderGuidesIndex('bitcoin-codex.com')
+    expect(await screen.findByRole('link', { name: /Move to\s+bitcoin-codex\.com/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'How to get Bitcoin' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Introduction' })).toBeInTheDocument()
+    unmount()
+
+    renderGuidesIndex('app.bitcoin-codex.com')
+    expect(await screen.findByRole('link', { name: 'How to get Bitcoin' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Introduction' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Move to\s+bitcoin-codex\.com/ })).not.toBeInTheDocument()
   })
 })
