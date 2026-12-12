@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
@@ -14,16 +15,18 @@ type DesignCardButtonDestination =
   | '/guides'
   | '/guides/how-to-get-bitcoin'
   | '/guides/introduction'
+  | '/guides/move-to-bitcoin-codex-com'
   | '/settings'
 
 interface DesignCardButtonProps {
   to: DesignCardButtonDestination
   icon: LucideIcon
-  children: string
+  children: ReactNode
+  className?: string
 }
 
 /** Full-width Card-Button: elevation fill, per-state inner and outer shadows, and a leading icon. */
-export function DesignCardButton({ to, icon: Icon, children }: DesignCardButtonProps) {
+export function DesignCardButton({ to, icon: Icon, children, className }: DesignCardButtonProps) {
   return (
     <Link
       to={to}
@@ -33,10 +36,11 @@ export function DesignCardButton({ to, icon: Icon, children }: DesignCardButtonP
         designButtonMaxWidthClassName,
         designTypeClassName.largeButton,
         designFocusClassName,
+        className,
       )}
     >
       <Icon className="size-6 shrink-0" aria-hidden />
-      {children}
+      <span className="min-w-0 text-center">{children}</span>
     </Link>
   )
 }
