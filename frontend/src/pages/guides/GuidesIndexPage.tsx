@@ -36,7 +36,8 @@ export function GuidesIndexPage({
             icon={HouseArrowRight}
             className="gap-2"
           >
-            {'Move to\nbitcoin-codex.com'}
+            {/* Keep the host intact so the label wraps on the space after "Move to". */}
+            Move to <span className="whitespace-nowrap">bitcoin-codex.com</span>
           </DesignCardButton>
         ) : null}
       </nav>

@@ -49,6 +49,8 @@ describe('GuidesIndexPage', () => {
     expect(moveGuideLink.className).toContain('justify-center')
     expect(moveGuideLink.className).toContain('gap-2')
     expect(moveGuideLink.querySelector('span')?.className).toContain('text-center')
+    expect(moveGuideLink.querySelector('span')?.className).not.toContain('whitespace-pre-line')
+    expect(moveGuideLink.querySelector('.whitespace-nowrap')).toHaveTextContent('bitcoin-codex.com')
     expect(moveGuideLink.querySelector('.lucide-house-arrow-right')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'How to get Bitcoin' })).toHaveAttribute(
       'href',

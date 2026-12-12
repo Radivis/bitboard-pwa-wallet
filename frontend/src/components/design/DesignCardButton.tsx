@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
@@ -20,7 +21,7 @@ type DesignCardButtonDestination =
 interface DesignCardButtonProps {
   to: DesignCardButtonDestination
   icon: LucideIcon
-  children: string
+  children: ReactNode
   className?: string
 }
 
@@ -39,7 +40,7 @@ export function DesignCardButton({ to, icon: Icon, children, className }: Design
       )}
     >
       <Icon className="size-6 shrink-0" aria-hidden />
-      <span className="min-w-0 text-center whitespace-pre-line">{children}</span>
+      <span className="min-w-0 text-center">{children}</span>
     </Link>
   )
 }
