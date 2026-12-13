@@ -9,6 +9,7 @@ feature:
     - As a user, I want announcements off until I turn them on under Settings → Features
     - As a user, I want an inbox of the current notes as plain text
     - As a user, I want that inbox in the hamburger menu, and not as a card on the start page
+    - As a user, I want to choose which notices are read, and see how many are still unread on the menu and the Inbox row
     - As a user, I want a banner when the privacy policy revision changes, with a link to the changes summary and a dismiss control
   requirements:
     - Author allowlist is compiled into the app. Production builds trust one pubkey. Dev builds trust a separate list of pubkeys, and production builds reject every one of them. Inserts store only an allowlisted pubkey. Startup deletes notes and deletion requests from any other pubkey, which is how a later release retires a previously allowed author
@@ -20,6 +21,9 @@ feature:
     - Note text is plain text. Bidi overrides and zero-width characters are stripped. Backticks are kept
     - The announcements toggle defaults to off. Turning it off hides announcement rows and stops requesting that tag. Turning it on runs a sync
     - The inbox is a top-level area at /inbox in the hamburger menu. It is not a start-page card and not a settings section tab. It stays reachable when no wallet exists
+    - A note is unread while read_at is null. Opening the inbox does not mark notes read. Each note has an Unread/Read switch. Read stores the current ISO time and leaves an existing time in place. Unread clears read_at
+    - The inbox list has an All, Unread, and Read filter. Unread is the default
+    - The unread count is shown on the top-bar menu button and on the Inbox row in the navigation drawer. Zero hides it. Counts above 99 display as 99+
     - The visible author label is Bitcoin Codex
     - The privacy banner is rendered below the top bar. It stores the current revision id when either action is used and stays hidden for that revision. The security-notice fetch does not wait for the banner
   pages:
@@ -29,10 +33,13 @@ feature:
       - file: frontend/src/pages/inbox/InboxPage.tsx
       - visible_elements:
         - screen heading Inbox
+        - All, Unread, and Read filter, with Unread selected by default
         - note title with the category and the created time
-        - author label Bitcoin Codex in metadata type at the bottom of each note
+        - author label Bitcoin Codex in metadata type on the bottom line of each note
+        - Unread and Read switch on that same bottom line, aligned to the right
         - note body as plain text, newest first
         - empty state when the active categories have no current notes
+        - empty state when the selected filter hides every current note
     - AnnouncementsToggle:
       - description: Opt-in on the features page
       - path: /settings/features

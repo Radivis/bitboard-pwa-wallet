@@ -26,6 +26,7 @@ const dbState = vi.hoisted(() => ({
 }))
 
 const orchestrateLockMock = vi.hoisted(() => vi.fn())
+const unreadCountState = vi.hoisted(() => ({ count: 0 }))
 
 vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: dbState.wallets }),
@@ -37,6 +38,15 @@ vi.mock('@/db/hooks', () => ({
 
 vi.mock('@/lib/wallet/lifecycle/lock-lifecycle-orchestrator', () => ({
   orchestrateLock: orchestrateLockMock,
+}))
+
+vi.mock('@/db/database', () => ({
+  ensureSchemaAndDataMigrated: async () => undefined,
+  getDatabase: () => ({}),
+}))
+
+vi.mock('@/db/inbox-notes', () => ({
+  countUnreadInboxNotes: async () => unreadCountState.count,
 }))
 
 vi.mock('@/components/WalletUnlock', () => ({
@@ -144,6 +154,7 @@ describe('WalletTopBar', () => {
     usePostLockPrivacyRedirectStore.getState().dismissPrivacyRedirectBanner()
     useNearZeroSecurityStore.setState({ active: false })
     document.title = ''
+    unreadCountState.count = 0
   })
 
   afterEach(() => {
@@ -291,5 +302,25 @@ describe('WalletTopBar', () => {
     expect(screen.queryByRole('button', { name: 'Unlock wallet' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Network, Testnet 4' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Bitcoin Codex', level: 1 })).toBeInTheDocument()
+  })
+
+  it('shows the unread count on the menu button and hides a zero count', async () => {
+    unreadCountState.count = 3
+    const { unmount } = await renderTopBar()
+    const three = await screen.findByRole('button', { name: 'Menu, 3 unread' })
+    expect(three).toHaveTextContent('3')
+    expect(three.querySelector('[data-slot="design-count"]')).toHaveClass('absolute', 'top-0', 'right-0')
+    unmount()
+
+    unreadCountState.count = 100
+    const { unmount: unmountCapped } = await renderTopBar()
+    const capped = await screen.findByRole('button', { name: 'Menu, 100 unread' })
+    expect(capped).toHaveTextContent('99+')
+    unmountCapped()
+
+    unreadCountState.count = 0
+    await renderTopBar()
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="design-count"]')).toBeNull()
   })
 })

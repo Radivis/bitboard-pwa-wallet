@@ -24,5 +24,7 @@ export const libraryKeys = {
 }
 
 export const inboxKeys = {
+  all: ['inbox'] as const,
   notes: ['inbox', 'notes'] as const,
+  unreadCount: ['inbox', 'unread-count'] as const,
 }

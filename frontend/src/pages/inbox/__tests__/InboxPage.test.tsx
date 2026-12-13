@@ -1,10 +1,37 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { InboxPage } from '@/pages/inbox/InboxPage'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { useFeatureStore } from '@/stores/featureStore'
 
 const CREATED_AT = '2026-12-12T12:00:00.000Z'
+const UNREAD_ID = 'a'.repeat(64)
+const READ_ID = 'c'.repeat(64)
+
+type NoteFixture = {
+  event_id: string
+  pubkey: string
+  created_at: string
+  content: string
+  category: 'security'
+  retracted: number
+  received_at: string
+  read_at: string | null
+}
+
+const inboxState = vi.hoisted(() => ({
+  notes: [] as NoteFixture[],
+}))
+
+const setInboxNoteReadAt = vi.hoisted(() =>
+  vi.fn(async (_walletDb: unknown, eventId: string, readAt: string | null) => {
+    const note = inboxState.notes.find((entry) => entry.event_id === eventId)
+    if (note == null) return
+    if (readAt != null && note.read_at != null) return
+    note.read_at = readAt
+  }),
+)
 
 vi.mock('@/db/storage-adapter', () => ({
   sqliteStorage: {
@@ -20,23 +47,27 @@ vi.mock('@/db/database', () => ({
 }))
 
 vi.mock('@/db/inbox-notes', () => ({
-  listInboxNotes: async () => [
-    {
-      event_id: 'a'.repeat(64),
-      pubkey: 'b'.repeat(64),
-      created_at: CREATED_AT,
-      content: 'rotate keys',
-      category: 'security',
-      retracted: 0,
-      received_at: CREATED_AT,
-      read_at: CREATED_AT,
-    },
-  ],
-  markInboxNotesRead: async () => undefined,
+  listInboxNotes: async () => inboxState.notes.map((note) => ({ ...note })),
+  setInboxNoteReadAt,
 }))
+
+function noteFixture(eventId: string, content: string, readAt: string | null): NoteFixture {
+  return {
+    event_id: eventId,
+    pubkey: 'b'.repeat(64),
+    created_at: CREATED_AT,
+    content,
+    category: 'security',
+    retracted: 0,
+    received_at: CREATED_AT,
+    read_at: readAt,
+  }
+}
 
 describe('InboxPage', () => {
   beforeEach(() => {
+    setInboxNoteReadAt.mockClear()
+    inboxState.notes = [noteFixture(UNREAD_ID, 'rotate keys', null)]
     useFeatureStore.setState({ isAnnouncementsEnabled: false })
   })
 
@@ -50,7 +81,65 @@ describe('InboxPage', () => {
     expect(document.querySelector('time')).toHaveAttribute('datetime', CREATED_AT)
 
     const author = screen.getByText('Bitcoin Codex')
+    const footer = author.closest('[data-slot="design-card-footer"]')
     expect(author.className).toContain('design-type-metadata')
     expect(title).not.toContainElement(author)
+    expect(footer).toContainElement(author)
+    expect(footer).toHaveClass('justify-between')
+    expect(footer).toContainElement(screen.getByRole('group', { name: /Read state for Security/ }))
+    expect(setInboxNoteReadAt).not.toHaveBeenCalled()
+  })
+
+  it('defaults to unread and shows a read note only from All or Read', async () => {
+    const user = userEvent.setup()
+    inboxState.notes = [
+      noteFixture(UNREAD_ID, 'rotate keys', null),
+      noteFixture(READ_ID, 'already read', '2026-12-12T13:00:00.000Z'),
+    ]
+    renderWithProviders(<InboxPage />)
+
+    expect(await screen.findByText('rotate keys')).toBeInTheDocument()
+    expect(screen.queryByText('already read')).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Notice filter' })).toBeInTheDocument()
+
+    const filter = screen.getByRole('group', { name: 'Notice filter' })
+    await user.click(within(filter).getByRole('button', { name: 'All' }))
+    expect(screen.getByText('already read')).toBeInTheDocument()
+
+    await user.click(within(filter).getByRole('button', { name: 'Read' }))
+    expect(screen.queryByText('rotate keys')).not.toBeInTheDocument()
+    expect(screen.getByText('already read')).toBeInTheDocument()
+  })
+
+  it('says when the selected filter has no notes', async () => {
+    const user = userEvent.setup()
+    inboxState.notes = [noteFixture(READ_ID, 'already read', '2026-12-12T13:00:00.000Z')]
+    renderWithProviders(<InboxPage />)
+
+    expect(await screen.findByText('No unread notices.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Read' }))
+    expect(screen.queryByText('No unread notices.')).not.toBeInTheDocument()
+    expect(screen.getByText('already read')).toBeInTheDocument()
+  })
+
+  it('writes a read timestamp and clears it from the note switch', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<InboxPage />)
+
+    const card = (await screen.findByText('rotate keys')).closest('[data-slot="design-card"]')
+    if (!(card instanceof HTMLElement)) throw new Error('notice card missing')
+    await user.click(within(card).getByRole('button', { name: 'Read' }))
+
+    expect(setInboxNoteReadAt).toHaveBeenCalledWith({}, UNREAD_ID, expect.stringMatching(/^\d{4}-/))
+    expect(await screen.findByText('No unread notices.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'All' }))
+    const readCard = screen.getByText('rotate keys').closest('[data-slot="design-card"]')
+    if (!(readCard instanceof HTMLElement)) throw new Error('notice card missing')
+    await user.click(within(readCard).getByRole('button', { name: 'Unread' }))
+
+    expect(setInboxNoteReadAt).toHaveBeenLastCalledWith({}, UNREAD_ID, null)
+    expect(await screen.findByRole('button', { name: 'Unread', pressed: true })).toBeInTheDocument()
   })
 })

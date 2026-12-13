@@ -87,6 +87,21 @@ export async function insertInboxNote(
     .execute()
 }
 
+export async function countUnreadInboxNotes(
+  walletDb: Kysely<Database>,
+  categories: ProductNoticeCategory[],
+): Promise<number> {
+  if (categories.length === 0) return 0
+  const countRow = await walletDb
+    .selectFrom('inbox_notes')
+    .select((expressionBuilder) => expressionBuilder.fn.countAll<number>().as('unread_count'))
+    .where('category', 'in', categories)
+    .where('retracted', '=', 0)
+    .where('read_at', 'is', null)
+    .executeTakeFirst()
+  return Number(countRow?.unread_count ?? 0)
+}
+
 export async function listInboxNotes(
   walletDb: Kysely<Database>,
   categories: ProductNoticeCategory[],
@@ -100,6 +115,26 @@ export async function listInboxNotes(
     .orderBy('created_at', 'desc')
     .orderBy('event_id', 'desc')
     .execute()
+}
+
+/**
+ * Stores `readAt` only while the note is still unread, so a later Read click
+ * keeps the first timestamp. `null` marks the note unread again.
+ */
+export async function setInboxNoteReadAt(
+  walletDb: Kysely<Database>,
+  eventId: string,
+  readAt: string | null,
+): Promise<void> {
+  if (readAt == null) {
+    await walletDb
+      .updateTable('inbox_notes')
+      .set({ read_at: null })
+      .where('event_id', '=', eventId)
+      .execute()
+    return
+  }
+  await markInboxNotesRead(walletDb, [eventId], readAt)
 }
 
 export async function markInboxNotesRead(

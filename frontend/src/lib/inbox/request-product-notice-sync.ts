@@ -31,7 +31,7 @@ async function runProductNoticeSync(): Promise<void> {
     if (result === 'kind5-fetch-failed') {
       console.error('Product notice sync stopped before downloading notes: deletion fetch failed')
     }
-    await appQueryClient.invalidateQueries({ queryKey: inboxKeys.notes })
+    await appQueryClient.invalidateQueries({ queryKey: inboxKeys.all })
   } catch (syncError) {
     console.error('Product notice sync failed:', syncError)
   }

@@ -32,6 +32,7 @@ const walletListState = vi.hoisted(() => ({
 }))
 
 const prepareActiveWalletSwitchMock = vi.hoisted(() => vi.fn())
+const unreadCountState = vi.hoisted(() => ({ count: 0 }))
 
 vi.mock('@/db/hooks', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/db/hooks')>()),
@@ -44,6 +45,15 @@ vi.mock('@/db/hooks', async (importOriginal) => ({
 
 vi.mock('@/lib/wallet/prepare-active-wallet-switch', () => ({
   prepareActiveWalletSwitch: prepareActiveWalletSwitchMock,
+}))
+
+vi.mock('@/db/database', () => ({
+  ensureSchemaAndDataMigrated: async () => undefined,
+  getDatabase: () => ({}),
+}))
+
+vi.mock('@/db/inbox-notes', () => ({
+  countUnreadInboxNotes: async () => unreadCountState.count,
 }))
 
 vi.mock('@/components/privacy/PrivacyPolicyChangeBanner', () => ({
@@ -97,6 +107,7 @@ describe('WalletLayout side drawer', () => {
     walletListState.wallets = []
     prepareActiveWalletSwitchMock.mockReset()
     prepareActiveWalletSwitchMock.mockResolvedValue(undefined)
+    unreadCountState.count = 0
   })
 
   afterEach(() => {
@@ -269,5 +280,20 @@ describe('WalletLayout side drawer', () => {
     })
     expect(screen.getByText('setup')).toBeInTheDocument()
     expect(prepareActiveWalletSwitchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the unread count on the menu button and the inbox row', async () => {
+    const user = userEvent.setup()
+    unreadCountState.count = 4
+    renderSetupLayout()
+
+    const menuButton = await screen.findByRole('button', { name: 'Menu, 4 unread' })
+    expect(menuButton).toHaveTextContent('4')
+    await user.click(menuButton)
+
+    const drawer = screen.getByRole('dialog', { name: 'Menu' })
+    const inboxLink = within(drawer).getByRole('link', { name: 'Inbox, 4 unread' })
+    expect(inboxLink).toHaveTextContent('4')
+    expect(within(drawer).getByRole('link', { name: 'Wallet' })).not.toHaveTextContent('4')
   })
 })

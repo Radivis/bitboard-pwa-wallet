@@ -34,6 +34,7 @@ import { DesignNetworkDrawer } from '@/components/design/DesignNetworkDrawer'
 import { DesignWalletDrawer } from '@/components/design/DesignWalletDrawer'
 import { WalletTopBar } from '@/components/WalletTopBar'
 import { useWallets } from '@/db/hooks'
+import { useUnreadInboxCount } from '@/lib/inbox/use-unread-inbox-count'
 import { prepareActiveWalletSwitch } from '@/lib/wallet/prepare-active-wallet-switch'
 import { BarkExitSeizureBanner } from '@/components/bark/BarkExitSeizureBanner'
 import { PwaUpdateBanner } from '@/components/PwaUpdateBanner'
@@ -280,6 +281,7 @@ function isPrimaryNavItemActive(
 function buildDrawerNavItems(
   pathname: string,
   matchRoute: ReturnType<typeof useMatchRoute>,
+  unreadCount: number,
 ): DesignDrawerNavItem[] {
   return PRIMARY_NAV_ITEMS.map((item) => ({
     to: item.to,
@@ -287,6 +289,7 @@ function buildDrawerNavItems(
     icon: item.icon,
     selected: isPrimaryNavItemActive(item, pathname, matchRoute),
     linkPreload: item.linkPreload,
+    unreadCount: item.to === '/inbox' ? unreadCount : undefined,
   }))
 }
 
@@ -428,6 +431,7 @@ export function WalletLayout({ children }: WalletLayoutProps) {
   useBottomNavSwipe(bottomNavRef, setBottomNavHidden)
   const committedNetwork = useWalletStore(selectCommittedNetworkMode)
   const { data: wallets } = useWallets()
+  const unreadCount = useUnreadInboxCount()
   const rememberNetwork = useNetworkConnectivityStore((state) => state.rememberNetwork)
   const { selectNetwork, isSwitching, statusLine, unlockDialog } = useNetworkModeSelection()
   const isSetupRoute = pathnameIsWalletSetupRoute(location.pathname)
@@ -498,7 +502,7 @@ export function WalletLayout({ children }: WalletLayoutProps) {
           setSideDrawerOpen(true)
         }}
         onClose={() => setSideDrawerOpen(false)}
-        navItems={buildDrawerNavItems(location.pathname, matchRoute)}
+        navItems={buildDrawerNavItems(location.pathname, matchRoute, unreadCount)}
       />
       <DesignNetworkDrawer
         open={networkDrawerOpen}
