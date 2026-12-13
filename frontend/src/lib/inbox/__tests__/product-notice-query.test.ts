@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { queryProductNoticeRelays } from '@/lib/inbox/product-notice-query'
 
 const WEBSOCKET_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
-/** Long enough that a combined query records the forged id before the genuine event arrives. */
+/** Lets the forged copy arrive before the genuine notice. */
 const HONEST_RELAY_DELAY_MS = 300
 
 type LocalRelay = {
