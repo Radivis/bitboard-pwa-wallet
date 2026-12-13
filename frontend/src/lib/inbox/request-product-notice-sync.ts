@@ -2,10 +2,10 @@ import { verifyEvent } from 'nostr-tools'
 import { appQueryClient } from '@/lib/shared/app-query-client'
 import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
 import { inboxKeys } from '@/db/query-keys'
-import { queryProductNoticeRelays } from '@/lib/inbox/product-notice-query'
 import { syncProductNotices } from '@/lib/inbox/sync-product-notices'
 import { waitForPersistedStoreHydration } from '@/lib/settings/persisted-store-hydration'
 import { useFeatureStore } from '@/stores/featureStore'
+import { withNostrNoticeQuery } from '@/workers/nostr-notice-worker-client'
 
 let productNoticeSyncInFlight: Promise<void> | null = null
 
@@ -25,14 +25,16 @@ async function runProductNoticeSync(): Promise<void> {
     await waitForPersistedStoreHydration(useFeatureStore)
     await ensureSchemaAndDataMigrated()
     const announcementsEnabled = useFeatureStore.getState().isAnnouncementsEnabled
-    const result = await syncProductNotices({
-      walletDb: getDatabase(),
-      announcementsEnabled,
-      isDevBuild: import.meta.env.DEV,
-      query: queryProductNoticeRelays,
-      verifyEvent,
-      receivedAt: new Date().toISOString(),
-    })
+    const result = await withNostrNoticeQuery((query) =>
+      syncProductNotices({
+        walletDb: getDatabase(),
+        announcementsEnabled,
+        isDevBuild: import.meta.env.DEV,
+        query,
+        verifyEvent,
+        receivedAt: new Date().toISOString(),
+      }),
+    )
     if (result === 'kind5-fetch-failed') {
       console.error(
         'Product notice deletion fetch failed; downloaded notes using stored deletion requests',

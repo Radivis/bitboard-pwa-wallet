@@ -1,6 +1,6 @@
-import type { Event } from 'nostr-tools'
+import { verifyEvent, type Event } from 'nostr-tools'
 import { SimplePool } from 'nostr-tools/pool'
-import { PRODUCT_NOTICE_RELAY_URLS } from '@/lib/inbox/product-notice-constants'
+import { KIND1_PAGE_LIMIT, PRODUCT_NOTICE_RELAY_URLS } from '@/lib/inbox/product-notice-constants'
 
 export type ProductNoticeFilter = {
   kinds: number[]
@@ -18,6 +18,10 @@ export type ProductNoticeQuery = (
   filter: ProductNoticeFilter,
 ) => Promise<ProductNoticeQueryResult>
 
+export type NostrNoticeWorkerApi = {
+  queryProductNoticeRelays: ProductNoticeQuery
+}
+
 /** How long the product-notice query waits, for kind-5 and for kind-1 pages. */
 const PRODUCT_NOTICE_QUERY_MAX_WAIT_MS = 8_000
 
@@ -34,6 +38,9 @@ export async function queryProductNoticeRelays(
 
   let connectionFailures = 0
   const pool = new SimplePool()
+  // One relay must not spend the signature budget of the others. nostr-tools
+  // calls this only for events that already match the filter, and passes the relay URL.
+  pool.verifyEvent = verifyEventWithinRelayCap()
   pool.onRelayConnectionFailure = () => {
     connectionFailures += 1
   }
@@ -50,5 +57,16 @@ export async function queryProductNoticeRelays(
     return { status: 'failed' }
   } finally {
     pool.close(queriedRelayUrls)
+  }
+}
+
+/** Schnorr-checks at most one page of matching events per relay. Further matches are dropped. */
+function verifyEventWithinRelayCap(): (event: Event, relayUrl: string) => boolean {
+  const attemptsByRelay = new Map<string, number>()
+  return (event, relayUrl) => {
+    const attempts = (attemptsByRelay.get(relayUrl) ?? 0) + 1
+    attemptsByRelay.set(relayUrl, attempts)
+    if (attempts > KIND1_PAGE_LIMIT) return false
+    return verifyEvent(event)
   }
 }

@@ -26,6 +26,11 @@ vi.mock('@/lib/inbox/sync-product-notices', () => ({
     hydrationGate.syncProductNotices(params),
 }))
 
+vi.mock('@/workers/nostr-notice-worker-client', () => ({
+  withNostrNoticeQuery: (run: (query: () => Promise<unknown>) => Promise<unknown>) =>
+    run(async () => ({ status: 'ok', events: [] })),
+}))
+
 vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: vi.fn(async () => undefined),
   getDatabase: () => ({}),

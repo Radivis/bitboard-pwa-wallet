@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { createServer, type Server, type Socket } from 'node:http'
 import { finalizeEvent, generateSecretKey, type Event } from 'nostr-tools'
 import { afterEach, describe, expect, it } from 'vitest'
+import { KIND1_PAGE_LIMIT } from '@/lib/inbox/product-notice-constants'
 import { queryProductNoticeRelays } from '@/lib/inbox/product-notice-query'
 
 const WEBSOCKET_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
@@ -79,6 +80,28 @@ describe('queryProductNoticeRelays', () => {
     ])
   })
 
+  it('a relay past the signature cap does not hide the genuine notice from another relay', async () => {
+    const genuineNotice = signedSecurityNotice('Still delivered after a flood.')
+    const junkEvents = Array.from({ length: KIND1_PAGE_LIMIT + 1 }, (_, index) =>
+      junkSecurityNotice(genuineNotice.pubkey, index),
+    )
+    const floodingRelay = await startScriptedRelay({ events: junkEvents, delayMs: 0 })
+    const honestRelay = await startScriptedRelay({
+      events: [genuineNotice],
+      delayMs: HONEST_RELAY_DELAY_MS,
+    })
+
+    const result = await queryProductNoticeRelays(securityFilter(genuineNotice.pubkey), [
+      floodingRelay.url,
+      honestRelay.url,
+    ])
+
+    expect(result.status).toBe('ok')
+    expect(result.status === 'ok' ? result.events.map((event) => event.sig) : []).toEqual([
+      genuineNotice.sig,
+    ])
+  })
+
   it('fails the query when every relay refuses the connection', async () => {
     const firstRelay = await startRefusingRelay()
     const secondRelay = await startRefusingRelay()
@@ -91,6 +114,18 @@ describe('queryProductNoticeRelays', () => {
     expect(result).toEqual({ status: 'failed' })
   })
 })
+
+function junkSecurityNotice(pubkey: string, index: number): Event {
+  return {
+    id: index.toString(16).padStart(64, '0'),
+    pubkey,
+    created_at: 1_700_000_000,
+    kind: 1,
+    tags: [['t', 'bitcoin-codex-security']],
+    content: `junk ${index}`,
+    sig: '00'.repeat(64),
+  }
+}
 
 function signedSecurityNotice(content: string): Event {
   return finalizeEvent(
