@@ -47,7 +47,7 @@ feature:
       - path: /settings/features
       - file: frontend/src/components/settings/FeatureToggles.tsx
       - visible_elements:
-        - Security notices row inside General Features
+        - Security notices row inside Inbox Features, below General Features
         - switch defaults to On
         - confirmation modal when turning the switch off, with the confirm control disabled until the risk acknowledgement is checked
     - AnnouncementsToggle:
@@ -55,7 +55,7 @@ feature:
       - path: /settings/features
       - file: frontend/src/components/settings/FeatureToggles.tsx
       - visible_elements:
-        - Announcements row inside General Features
+        - Announcements row inside Inbox Features, below General Features
         - switch defaults to Off
         - infomode text that this switch adds announcements
     - PrivacyPolicyChangeBanner:

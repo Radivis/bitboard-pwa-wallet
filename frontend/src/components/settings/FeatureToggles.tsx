@@ -327,7 +327,12 @@ export function FeatureToggles() {
             />
           </div>
         </InfomodeWrapper>
+      </FeatureGroupCard>
 
+      <FeatureGroupCard
+        title="Inbox Features"
+        description="What types of notifications land in your inbox"
+      >
         <InfomodeWrapper
           infoId="settings-feature-security-notices"
           infoTitle="Security notices"

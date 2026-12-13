@@ -252,14 +252,24 @@ describe('Settings routes', () => {
       const general = featureCard('General Features')
       expect(within(general).getByText('Not specific to layer 1 or layer 2')).toBeInTheDocument()
       expect(within(general).getByText('Periodic sync')).toBeInTheDocument()
-      expect(within(general).getByText('Security notices')).toBeInTheDocument()
-      expect(within(general).getByText('Announcements')).toBeInTheDocument()
+      expect(within(general).queryByText('Security notices')).not.toBeInTheDocument()
+      expect(within(general).queryByText('Announcements')).not.toBeInTheDocument()
+
+      const inbox = featureCard('Inbox Features')
+      expect(
+        within(inbox).getByText('What types of notifications land in your inbox'),
+      ).toBeInTheDocument()
+      expect(within(inbox).getByText('Security notices')).toBeInTheDocument()
+      expect(within(inbox).getByText('Announcements')).toBeInTheDocument()
 
       const developers = featureCard('Only for developers')
       expect(developers.querySelector('[data-slot="design-card-description"]')).toBeNull()
       expect(within(developers).getByText('Regtest mode')).toBeInTheDocument()
       expect(
-        general.compareDocumentPosition(developers) & Node.DOCUMENT_POSITION_FOLLOWING,
+        general.compareDocumentPosition(inbox) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(
+        inbox.compareDocumentPosition(developers) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy()
     })
 
