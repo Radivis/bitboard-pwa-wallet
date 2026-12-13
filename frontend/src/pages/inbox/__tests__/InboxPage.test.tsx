@@ -22,6 +22,7 @@ type NoteFixture = {
 
 const inboxState = vi.hoisted(() => ({
   notes: [] as NoteFixture[],
+  failList: false,
 }))
 
 const setInboxNoteReadAt = vi.hoisted(() =>
@@ -47,7 +48,10 @@ vi.mock('@/db/database', () => ({
 }))
 
 vi.mock('@/db/inbox-notes', () => ({
-  listInboxNotes: async () => inboxState.notes.map((note) => ({ ...note })),
+  listInboxNotes: async () => {
+    if (inboxState.failList) throw new Error('database unavailable')
+    return inboxState.notes.map((note) => ({ ...note }))
+  },
   setInboxNoteReadAt,
 }))
 
@@ -73,6 +77,7 @@ describe('InboxPage', () => {
   beforeEach(() => {
     setInboxNoteReadAt.mockClear()
     inboxState.notes = [noteFixture(UNREAD_ID, 'rotate keys', null)]
+    inboxState.failList = false
     useFeatureStore.setState({ isAnnouncementsEnabled: false })
   })
 
@@ -147,6 +152,15 @@ describe('InboxPage', () => {
 
     expect(setInboxNoteReadAt).toHaveBeenLastCalledWith({}, UNREAD_ID, null)
     expect(await screen.findByRole('button', { name: 'Unread', pressed: true })).toBeInTheDocument()
+  })
+
+  it('says notices could not be loaded when the query fails', async () => {
+    inboxState.notes = []
+    inboxState.failList = true
+    renderWithProviders(<InboxPage />)
+
+    expect(await screen.findByText('Notices could not be loaded.')).toBeInTheDocument()
+    expect(screen.queryByText('No notices yet.')).not.toBeInTheDocument()
   })
 
   it('filters by announcement or security when announcements are on', async () => {

@@ -97,7 +97,12 @@ export function InboxPage() {
       {inboxQuery.isPending ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">Loading notices…</p>
       ) : null}
-      {!inboxQuery.isPending && notes.length === 0 ? (
+      {inboxQuery.isError ? (
+        <p className="design-type-regular text-[var(--design-text-card-description)]">
+          Notices could not be loaded.
+        </p>
+      ) : null}
+      {!inboxQuery.isPending && !inboxQuery.isError && notes.length === 0 ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">No notices yet.</p>
       ) : null}
       {!inboxQuery.isPending && notes.length > 0 && visibleNotes.length === 0 ? (

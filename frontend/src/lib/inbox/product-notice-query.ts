@@ -18,7 +18,8 @@ export type ProductNoticeQuery = (
   filter: ProductNoticeFilter,
 ) => Promise<ProductNoticeQueryResult>
 
-const KIND5_MAX_WAIT_MS = 8_000
+/** How long each product-notice relay query waits, for kind-5 and for kind-1 pages. */
+const PRODUCT_NOTICE_QUERY_MAX_WAIT_MS = 8_000
 
 export async function queryProductNoticeRelays(
   filter: ProductNoticeFilter,
@@ -30,7 +31,7 @@ export async function queryProductNoticeRelays(
     connectionFailures += 1
   }
   try {
-    const events = await pool.querySync(relayUrls, filter, { maxWait: KIND5_MAX_WAIT_MS })
+    const events = await pool.querySync(relayUrls, filter, { maxWait: PRODUCT_NOTICE_QUERY_MAX_WAIT_MS })
     if (connectionFailures >= relayUrls.length && events.length === 0) {
       return { status: 'failed' }
     }

@@ -143,14 +143,20 @@ async function storeFetchedKind1Notes(
     const category = classifyProductNotice(parseNostrTags(event.tags), activeTags)
     if (category == null) continue
     if (category === 'announcement' && !params.announcementsEnabled) continue
-    await insertInboxNote(params.walletDb, {
-      eventId: event.id,
-      pubkey: event.pubkey,
-      createdAt: isoTimestampFromUnixSeconds(event.created_at),
-      content: stripNoteInvisibleCharacters(event.content),
-      category,
-      receivedAt: params.receivedAt,
-    })
+    const createdAt = isoTimestampFromUnixSeconds(event.created_at)
+    if (createdAt == null) continue
+    await insertInboxNote(
+      params.walletDb,
+      {
+        eventId: event.id,
+        pubkey: event.pubkey,
+        createdAt,
+        content: stripNoteInvisibleCharacters(event.content),
+        category,
+        receivedAt: params.receivedAt,
+      },
+      params.isDevBuild,
+    )
   }
 }
 
@@ -204,8 +210,14 @@ async function fetchKind1Pages(params: {
   return collected
 }
 
-function isoTimestampFromUnixSeconds(unixSeconds: number): string {
-  return new Date(unixSeconds * 1000).toISOString()
+/** `null` when `created_at` is outside the range `Date` can store, so one bad note does not abort the batch. */
+function isoTimestampFromUnixSeconds(unixSeconds: number): string | null {
+  if (!Number.isFinite(unixSeconds)) return null
+  const millis = unixSeconds * 1000
+  if (!Number.isFinite(millis)) return null
+  const createdAt = new Date(millis)
+  if (Number.isNaN(createdAt.getTime())) return null
+  return createdAt.toISOString()
 }
 
 function canonicalEvent(event: Event): {

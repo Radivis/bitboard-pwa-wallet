@@ -1,6 +1,7 @@
 import type { Kysely } from 'kysely'
 import type { Database } from '@/db/schema'
 import type { ProductNoticeCategory } from '@/lib/inbox/classify-product-notice'
+import { isAllowedAnnouncementPubkey } from '@/lib/inbox/product-notice-constants'
 
 /**
  * Event ids per `IN (...)` update. SQLite’s default host-parameter limit is
@@ -60,6 +61,7 @@ export async function flagInboxNotesRetracted(
   }
 }
 
+/** Stores a note only when `pubkey` is on the allowlist for this build. */
 export async function insertInboxNote(
   walletDb: Kysely<Database>,
   row: {
@@ -70,7 +72,9 @@ export async function insertInboxNote(
     category: ProductNoticeCategory
     receivedAt: string
   },
+  isDevBuild: boolean,
 ): Promise<void> {
+  if (!isAllowedAnnouncementPubkey(row.pubkey, isDevBuild)) return
   await walletDb
     .insertInto('inbox_notes')
     .values({

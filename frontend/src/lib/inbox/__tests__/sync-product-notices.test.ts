@@ -29,6 +29,26 @@ function nostrEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'kind'>): Eve
   }
 }
 
+/** A row that sync should already find, including authors the allowlist now rejects. */
+async function seedStoredNote(
+  walletDb: Kysely<Database>,
+  row: { eventId: string; pubkey: string; content: string },
+): Promise<void> {
+  await walletDb
+    .insertInto('inbox_notes')
+    .values({
+      event_id: row.eventId,
+      pubkey: row.pubkey,
+      created_at: RECEIVED_AT,
+      content: row.content,
+      category: 'security',
+      retracted: 0,
+      received_at: RECEIVED_AT,
+      read_at: null,
+    })
+    .execute()
+}
+
 function queryFrom(
   handler: (filter: ProductNoticeFilter) => Promise<
     { status: 'ok'; events: Event[] } | { status: 'failed' }
@@ -98,21 +118,22 @@ describe('syncProductNotices', () => {
     const retiredNoteId = eventId('b')
     const currentDeletionId = eventId('c')
     const retiredDeletionId = eventId('d')
-    await insertInboxNote(walletDb, {
-      eventId: currentNoteId,
-      pubkey: AUTHOR,
-      createdAt: RECEIVED_AT,
-      content: 'still trusted',
-      category: 'security',
-      receivedAt: RECEIVED_AT,
-    })
-    await insertInboxNote(walletDb, {
+    await insertInboxNote(
+      walletDb,
+      {
+        eventId: currentNoteId,
+        pubkey: AUTHOR,
+        createdAt: RECEIVED_AT,
+        content: 'still trusted',
+        category: 'security',
+        receivedAt: RECEIVED_AT,
+      },
+      false,
+    )
+    await seedStoredNote(walletDb, {
       eventId: retiredNoteId,
       pubkey: retiredPubkey,
-      createdAt: RECEIVED_AT,
       content: 'retired author',
-      category: 'security',
-      receivedAt: RECEIVED_AT,
     })
     await insertInboxDeletionRequest(walletDb, {
       eventId: currentDeletionId,
@@ -156,22 +177,23 @@ describe('syncProductNotices', () => {
     for (const [index, pubkey] of pubkeys.entries()) {
       const eventIdForAuthor = keptIds[index]
       if (pubkey == null || eventIdForAuthor == null) throw new Error('dev pubkey missing')
-      await insertInboxNote(walletDb, {
-        eventId: eventIdForAuthor,
-        pubkey,
-        createdAt: RECEIVED_AT,
-        content: 'dev author',
-        category: 'security',
-        receivedAt: RECEIVED_AT,
-      })
+      await insertInboxNote(
+        walletDb,
+        {
+          eventId: eventIdForAuthor,
+          pubkey,
+          createdAt: RECEIVED_AT,
+          content: 'dev author',
+          category: 'security',
+          receivedAt: RECEIVED_AT,
+        },
+        true,
+      )
     }
-    await insertInboxNote(walletDb, {
+    await seedStoredNote(walletDb, {
       eventId: eventId('4'),
       pubkey: AUTHOR,
-      createdAt: RECEIVED_AT,
       content: 'production author',
-      category: 'security',
-      receivedAt: RECEIVED_AT,
     })
 
     const queriedAuthors: string[][] = []
@@ -351,14 +373,18 @@ describe('syncProductNotices', () => {
     const deletionId = eventId('d')
     const retractedId = eventId('1')
     const freshId = eventId('2')
-    await insertInboxNote(walletDb, {
-      eventId: retractedId,
-      pubkey: AUTHOR,
-      createdAt: RECEIVED_AT,
-      content: 'already here',
-      category: 'security',
-      receivedAt: RECEIVED_AT,
-    })
+    await insertInboxNote(
+      walletDb,
+      {
+        eventId: retractedId,
+        pubkey: AUTHOR,
+        createdAt: RECEIVED_AT,
+        content: 'already here',
+        category: 'security',
+        receivedAt: RECEIVED_AT,
+      },
+      false,
+    )
     await insertInboxDeletionRequest(walletDb, {
       eventId: deletionId,
       pubkey: AUTHOR,
@@ -568,5 +594,43 @@ describe('syncProductNotices', () => {
 
     const notes = await walletDb.selectFrom('inbox_notes').select(['event_id', 'category']).execute()
     expect(notes).toEqual([{ event_id: announcementId, category: 'announcement' }])
+  })
+
+  it('skips a note with an out-of-range created_at and stores the note after it', async () => {
+    walletDb = await createTestDatabase()
+    const badId = eventId('1')
+    const goodId = eventId('2')
+
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: false,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: queryFrom(async (filter) => {
+        if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
+        return {
+          status: 'ok',
+          events: [
+            nostrEvent({
+              id: badId,
+              kind: 1,
+              created_at: 1e20,
+              tags: [['t', 'bitcoin-codex-security']],
+              content: 'bad clock',
+            }),
+            nostrEvent({
+              id: goodId,
+              kind: 1,
+              tags: [['t', 'bitcoin-codex-security']],
+              content: 'fine',
+            }),
+          ],
+        }
+      }),
+    })
+
+    const notes = await walletDb.selectFrom('inbox_notes').select(['event_id', 'content']).execute()
+    expect(notes).toEqual([{ event_id: goodId, content: 'fine' }])
   })
 })
