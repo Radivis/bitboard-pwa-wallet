@@ -14,7 +14,7 @@ type NoteFixture = {
   pubkey: string
   created_at: string
   content: string
-  category: 'security'
+  category: 'security' | 'announcement'
   retracted: number
   received_at: string
   read_at: string | null
@@ -51,13 +51,18 @@ vi.mock('@/db/inbox-notes', () => ({
   setInboxNoteReadAt,
 }))
 
-function noteFixture(eventId: string, content: string, readAt: string | null): NoteFixture {
+function noteFixture(
+  eventId: string,
+  content: string,
+  readAt: string | null,
+  category: 'security' | 'announcement' = 'security',
+): NoteFixture {
   return {
     event_id: eventId,
     pubkey: 'b'.repeat(64),
     created_at: CREATED_AT,
     content,
-    category: 'security',
+    category,
     retracted: 0,
     received_at: CREATED_AT,
     read_at: readAt,
@@ -101,6 +106,7 @@ describe('InboxPage', () => {
     expect(await screen.findByText('rotate keys')).toBeInTheDocument()
     expect(screen.queryByText('already read')).not.toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Notice filter' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Notice type' })).not.toBeInTheDocument()
 
     const filter = screen.getByRole('group', { name: 'Notice filter' })
     await user.click(within(filter).getByRole('button', { name: 'All' }))
@@ -141,5 +147,28 @@ describe('InboxPage', () => {
 
     expect(setInboxNoteReadAt).toHaveBeenLastCalledWith({}, UNREAD_ID, null)
     expect(await screen.findByRole('button', { name: 'Unread', pressed: true })).toBeInTheDocument()
+  })
+
+  it('filters by announcement or security when announcements are on', async () => {
+    const user = userEvent.setup()
+    useFeatureStore.setState({ isAnnouncementsEnabled: true })
+    inboxState.notes = [
+      noteFixture(UNREAD_ID, 'rotate keys', null, 'security'),
+      noteFixture(READ_ID, 'conference', null, 'announcement'),
+    ]
+    renderWithProviders(<InboxPage />)
+
+    expect(await screen.findByText('rotate keys')).toBeInTheDocument()
+    expect(screen.getByText('conference')).toBeInTheDocument()
+    const typeFilter = screen.getByRole('group', { name: 'Notice type' })
+    expect(within(typeFilter).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(within(typeFilter).getByRole('button', { name: 'Security' }))
+    expect(screen.getByText('rotate keys')).toBeInTheDocument()
+    expect(screen.queryByText('conference')).not.toBeInTheDocument()
+
+    await user.click(within(typeFilter).getByRole('button', { name: 'Announcement' }))
+    expect(screen.queryByText('rotate keys')).not.toBeInTheDocument()
+    expect(screen.getByText('conference')).toBeInTheDocument()
   })
 })

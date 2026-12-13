@@ -22,7 +22,7 @@ feature:
     - The announcements toggle defaults to off. Turning it off hides announcement rows and stops requesting that tag. Turning it on runs a sync
     - The inbox is a top-level area at /inbox in the hamburger menu. It is not a start-page card and not a settings section tab. It stays reachable when no wallet exists
     - A note is unread while read_at is null. Opening the inbox does not mark notes read. Each note has an Unread/Read switch. Read stores the current ISO time and leaves an existing time in place. Unread clears read_at
-    - The inbox list has an All, Unread, and Read filter. Unread is the default
+    - The inbox list has an All, Unread, and Read filter. Unread is the default. When announcements are on, a second filter offers All, Announcement, and Security, and All is the default
     - The unread count is shown on the top-bar menu button and on the Inbox row in the navigation drawer. Zero hides it. Counts above 99 display as 99+
     - The visible author label is Bitcoin Codex
     - The privacy banner is rendered below the top bar. It stores the current revision id when either action is used and stays hidden for that revision. The security-notice fetch does not wait for the banner
@@ -34,6 +34,7 @@ feature:
       - visible_elements:
         - screen heading Inbox
         - All, Unread, and Read filter, with Unread selected by default
+        - All, Announcement, and Security filter beside it when announcements are on, with All selected by default
         - note title with the category and the created time
         - author label Bitcoin Codex in metadata type on the bottom line of each note
         - Unread and Read switch on that same bottom line, aligned to the right

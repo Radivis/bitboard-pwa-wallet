@@ -19,12 +19,19 @@ const noteBodyClassName =
   'whitespace-pre-wrap break-words design-type-regular text-[var(--design-text-card-description)]'
 
 type InboxReadFilter = 'all' | 'unread' | 'read'
+type InboxCategoryFilter = 'all' | 'announcement' | 'security'
 type NoteReadState = 'unread' | 'read'
 
 const NOTICE_FILTER_OPTIONS: readonly DesignSwitchOption<InboxReadFilter>[] = [
   { value: 'all', label: 'All' },
   { value: 'unread', label: 'Unread' },
   { value: 'read', label: 'Read' },
+]
+
+const NOTICE_TYPE_OPTIONS: readonly DesignSwitchOption<InboxCategoryFilter>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'announcement', label: 'Announcement' },
+  { value: 'security', label: 'Security' },
 ]
 
 const NOTE_READ_OPTIONS: readonly DesignSwitchOption<NoteReadState>[] = [
@@ -37,6 +44,8 @@ export function InboxPage() {
   const announcementsEnabled = useFeatureStore((featureState) => featureState.isAnnouncementsEnabled)
   const categories = visibleInboxCategories(announcementsEnabled)
   const [readFilter, setReadFilter] = useState<InboxReadFilter>('unread')
+  const [categoryFilter, setCategoryFilter] = useState<InboxCategoryFilter>('all')
+  const activeCategoryFilter = announcementsEnabled ? categoryFilter : 'all'
 
   const inboxQuery = useQuery({
     queryKey: [...inboxKeys.notes, categories],
@@ -48,7 +57,10 @@ export function InboxPage() {
   })
 
   const notes = inboxQuery.data ?? []
-  const visibleNotes = notes.filter((note) => noteMatchesReadFilter(note, readFilter))
+  const visibleNotes = notes.filter(
+    (note) =>
+      noteMatchesReadFilter(note, readFilter) && noteMatchesCategoryFilter(note, activeCategoryFilter),
+  )
 
   async function persistNoteReadState(note: InboxNoteRow, nextState: NoteReadState) {
     const alreadyRead = note.read_at != null
@@ -66,12 +78,22 @@ export function InboxPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Inbox" icon={Inbox} />
-      <DesignSwitch
-        aria-label="Notice filter"
-        value={readFilter}
-        onValueChange={setReadFilter}
-        options={NOTICE_FILTER_OPTIONS}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <DesignSwitch
+          aria-label="Notice filter"
+          value={readFilter}
+          onValueChange={setReadFilter}
+          options={NOTICE_FILTER_OPTIONS}
+        />
+        {announcementsEnabled ? (
+          <DesignSwitch
+            aria-label="Notice type"
+            value={categoryFilter}
+            onValueChange={setCategoryFilter}
+            options={NOTICE_TYPE_OPTIONS}
+          />
+        ) : null}
+      </div>
       {inboxQuery.isPending ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">Loading notices…</p>
       ) : null}
@@ -80,7 +102,7 @@ export function InboxPage() {
       ) : null}
       {!inboxQuery.isPending && notes.length > 0 && visibleNotes.length === 0 ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">
-          {readFilter === 'read' ? 'No read notices.' : 'No unread notices.'}
+          {hiddenNotesMessage(readFilter, activeCategoryFilter)}
         </p>
       ) : null}
       {visibleNotes.map((note) => (
@@ -136,6 +158,20 @@ function noteMatchesReadFilter(note: InboxNoteRow, readFilter: InboxReadFilter):
   if (readFilter === 'unread') return note.read_at == null
   if (readFilter === 'read') return note.read_at != null
   return true
+}
+
+function noteMatchesCategoryFilter(note: InboxNoteRow, categoryFilter: InboxCategoryFilter): boolean {
+  if (categoryFilter === 'all') return true
+  return note.category === categoryFilter
+}
+
+function hiddenNotesMessage(readFilter: InboxReadFilter, categoryFilter: InboxCategoryFilter): string {
+  if (categoryFilter === 'all' && readFilter === 'unread') return 'No unread notices.'
+  if (categoryFilter === 'all' && readFilter === 'read') return 'No read notices.'
+  const kind = categoryFilter === 'security' ? 'security' : 'announcement'
+  if (readFilter === 'unread') return `No unread ${kind} notices.`
+  if (readFilter === 'read') return `No read ${kind} notices.`
+  return `No ${kind} notices.`
 }
 
 function noticeCategoryLabel(category: string): string {
