@@ -5,6 +5,10 @@
  *   npm run generate:privacy-diff -- --baseline <ref>
  *   npm run generate:privacy-diff -- --check
  *
+ * The old side is the file at that commit, including renames (for example
+ * frontend/common/privacy → frontend/shared/privacy). A missing path with no
+ * rename is a new file.
+ *
  * `--check` rebuilds from the commit SHA stored in the snapshot and exits non-zero
  * when the working tree would produce a different file. Do not run this from
  * `npm run build`: after the revision is on main, a live diff against main is empty.
@@ -85,6 +89,39 @@ function readGitPath(rev, relativePath) {
     encoding: 'utf8',
     maxBuffer: 20 * 1024 * 1024,
   })
+}
+
+/**
+ * Path of a working-tree file at the baseline commit.
+ * Follows renames (common/privacy → shared/privacy) so a moved policy is not an empty old side.
+ */
+function pathAtBaseline(baselineSha, currentRelativePath) {
+  if (gitPathExists(baselineSha, currentRelativePath)) return currentRelativePath
+  const history = execFileSync(
+    'git',
+    [
+      'log',
+      '--follow',
+      '--name-status',
+      '--pretty=format:',
+      `${baselineSha}..HEAD`,
+      '--',
+      currentRelativePath,
+    ],
+    { cwd: repoRoot, encoding: 'utf8' },
+  )
+  let baselinePath = currentRelativePath
+  for (const line of history.split('\n')) {
+    const rename = line.match(/^R\d+\t(.+)\t(.+)$/)
+    if (rename && rename[2] === baselinePath) {
+      baselinePath = rename[1]
+      continue
+    }
+    const addition = line.match(/^A\t(.+)$/)
+    if (addition && addition[1] === baselinePath) return null
+  }
+  if (gitPathExists(baselineSha, baselinePath)) return baselinePath
+  return null
 }
 
 function readLegalEntity(jsonText, description) {
@@ -185,14 +222,18 @@ function buildSnapshot(baselineRef) {
     readFileSync(join(repoRoot, ENTITY_RELATIVE_PATH), 'utf8'),
     ENTITY_RELATIVE_PATH,
   )
-  const baselineEntityText = readGitPath(baselineSha, ENTITY_RELATIVE_PATH)
+  const baselineEntityPath = pathAtBaseline(baselineSha, ENTITY_RELATIVE_PATH)
+  const baselineEntityText = baselineEntityPath == null ? null : readGitPath(baselineSha, baselineEntityPath)
   const baselineEntity =
-    baselineEntityText == null ? null : readLegalEntity(baselineEntityText, `${baselineSha}:${ENTITY_RELATIVE_PATH}`)
+    baselineEntityText == null
+      ? null
+      : readLegalEntity(baselineEntityText, `${baselineSha}:${baselineEntityPath}`)
 
   const diffsByLocale = {}
   for (const locale of LOCALES) {
     const currentSource = readFileSync(join(repoRoot, locale.sourceRelativePath), 'utf8')
-    const baselineSource = readGitPath(baselineSha, locale.sourceRelativePath) ?? ''
+    const baselineSourcePath = pathAtBaseline(baselineSha, locale.sourceRelativePath)
+    const baselineSource = baselineSourcePath == null ? '' : (readGitPath(baselineSha, baselineSourcePath) ?? '')
     const oldProse = proseForSource(baselineSource, baselineEntity)
     const newProse = proseForSource(currentSource, currentEntity)
     diffsByLocale[locale.id] = unifiedDiff(oldProse, newProse, locale.diffLabel)

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { LEGAL_LOCALE_STORAGE_KEY } from '@shared/legal-locale'
+import { privacyPolicyProseDiffByLocale } from '@/pages/privacy/generated/privacy-policy-prose-diff'
 import { PrivacyPolicyChangesPage } from '@/pages/privacy/PrivacyPolicyChangesPage'
 import { PrivacyPolicyProseDiff } from '@/pages/privacy/PrivacyPolicyProseDiff'
 import { useThemeStore } from '@/stores/themeStore'
@@ -12,6 +13,10 @@ vi.mock('@/db/storage-adapter', () => ({
     removeItem: async () => undefined,
   },
 }))
+
+function changedProseLines(unifiedDiff: string, marker: '+' | '-'): string[] {
+  return unifiedDiff.split('\n').filter((line) => line.startsWith(marker) && !line.startsWith(`${marker}${marker}${marker}`))
+}
 
 describe('PrivacyPolicyChangesPage', () => {
   beforeEach(() => {
@@ -25,6 +30,14 @@ describe('PrivacyPolicyChangesPage', () => {
         removeEventListener: () => undefined,
       }),
     })
+  })
+
+  it('diffs the wording against the policy that already existed on main', () => {
+    for (const unifiedDiff of Object.values(privacyPolicyProseDiffByLocale)) {
+      expect(unifiedDiff).not.toContain('@@ -0,0 ')
+      expect(changedProseLines(unifiedDiff, '-').length).toBeGreaterThan(0)
+      expect(changedProseLines(unifiedDiff, '+').length).toBeGreaterThan(0)
+    }
   })
 
   it('shows the English summary and a diff2html view of the wording', () => {
