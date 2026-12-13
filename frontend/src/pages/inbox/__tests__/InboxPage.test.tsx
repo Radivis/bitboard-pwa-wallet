@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { InboxPage } from '@/pages/inbox/InboxPage'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { useFeatureStore } from '@/stores/featureStore'
+import { useInboxStore } from '@/stores/inboxStore'
 
 const CREATED_AT = '2026-12-12T12:00:00.000Z'
 const UNREAD_ID = 'a'.repeat(64)
@@ -23,10 +24,12 @@ type NoteFixture = {
 const inboxState = vi.hoisted(() => ({
   notes: [] as NoteFixture[],
   failList: false,
+  readWriteGate: null as Promise<void> | null,
 }))
 
 const setInboxNoteReadAt = vi.hoisted(() =>
   vi.fn(async (_walletDb: unknown, eventId: string, readAt: string | null) => {
+    if (inboxState.readWriteGate) await inboxState.readWriteGate
     const note = inboxState.notes.find((entry) => entry.event_id === eventId)
     if (note == null) return
     if (readAt != null && note.read_at != null) return
@@ -78,6 +81,8 @@ describe('InboxPage', () => {
     setInboxNoteReadAt.mockClear()
     inboxState.notes = [noteFixture(UNREAD_ID, 'rotate keys', null)]
     inboxState.failList = false
+    inboxState.readWriteGate = null
+    useInboxStore.setState({ downloadStatus: 'idle' })
     useFeatureStore.setState({
       isAnnouncementsEnabled: false,
       isSecurityNoticesEnabled: true,
@@ -155,6 +160,57 @@ describe('InboxPage', () => {
 
     expect(setInboxNoteReadAt).toHaveBeenLastCalledWith({}, UNREAD_ID, null)
     expect(await screen.findByRole('button', { name: 'Unread', pressed: true })).toBeInTheDocument()
+  })
+
+  it('applies a second read toggle that happens before the first write finishes', async () => {
+    const user = userEvent.setup()
+    let releaseReadWrite: () => void = () => undefined
+    inboxState.readWriteGate = new Promise((resolve) => {
+      releaseReadWrite = resolve
+    })
+    renderWithProviders(<InboxPage />)
+
+    const card = (await screen.findByText('rotate keys')).closest('[data-slot="design-card"]')
+    if (!(card instanceof HTMLElement)) throw new Error('notice card missing')
+    await user.click(screen.getByRole('button', { name: 'All' }))
+    await user.click(within(card).getByRole('button', { name: 'Read' }))
+    expect(within(card).getByRole('button', { name: 'Read', pressed: true })).toBeInTheDocument()
+
+    await user.click(within(card).getByRole('button', { name: 'Unread' }))
+    expect(within(card).getByRole('button', { name: 'Unread', pressed: true })).toBeInTheDocument()
+    expect(setInboxNoteReadAt).toHaveBeenCalledTimes(1)
+
+    releaseReadWrite()
+    await waitFor(() => {
+      expect(setInboxNoteReadAt).toHaveBeenCalledTimes(2)
+    })
+    expect(setInboxNoteReadAt).toHaveBeenLastCalledWith({}, UNREAD_ID, null)
+  })
+
+  it('says there are no notices after a finished download', async () => {
+    inboxState.notes = []
+    useInboxStore.getState().reportDownloadFinished(false)
+    renderWithProviders(<InboxPage />)
+
+    expect(await screen.findByText('No notices yet.')).toBeInTheDocument()
+  })
+
+  it('says it is checking while a download is still running and the list is empty', async () => {
+    inboxState.notes = []
+    useInboxStore.getState().reportDownloadChecking()
+    renderWithProviders(<InboxPage />)
+
+    expect(await screen.findByText('Checking for notices…')).toBeInTheDocument()
+    expect(screen.queryByText('No notices yet.')).not.toBeInTheDocument()
+  })
+
+  it('says the download failed instead of claiming there are no notices', async () => {
+    inboxState.notes = []
+    useInboxStore.getState().reportDownloadFinished(true)
+    renderWithProviders(<InboxPage />)
+
+    expect(await screen.findByText('Notices could not be downloaded.')).toBeInTheDocument()
+    expect(screen.queryByText('No notices yet.')).not.toBeInTheDocument()
   })
 
   it('says notices could not be loaded when the query fails', async () => {

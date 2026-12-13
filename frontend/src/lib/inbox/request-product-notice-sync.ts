@@ -5,6 +5,7 @@ import { inboxKeys } from '@/db/query-keys'
 import { syncProductNotices } from '@/lib/inbox/sync-product-notices'
 import { waitForPersistedStoreHydration } from '@/lib/settings/persisted-store-hydration'
 import { useFeatureStore } from '@/stores/featureStore'
+import { useInboxStore } from '@/stores/inboxStore'
 import { withNostrNoticeQuery } from '@/workers/nostr-notice-worker-client'
 
 let productNoticeSyncInFlight: Promise<void> | null = null
@@ -26,6 +27,7 @@ async function runProductNoticeSync(): Promise<void> {
     await ensureSchemaAndDataMigrated()
     const { isAnnouncementsEnabled, isSecurityNoticesEnabled } = useFeatureStore.getState()
     if (!isSecurityNoticesEnabled && !isAnnouncementsEnabled) return
+    useInboxStore.getState().reportDownloadChecking()
     const result = await withNostrNoticeQuery((query) =>
       syncProductNotices({
         walletDb: getDatabase(),
@@ -42,8 +44,13 @@ async function runProductNoticeSync(): Promise<void> {
         'Product notice deletion fetch failed; downloaded notes using stored deletion requests',
       )
     }
+    if (result === 'download-failed') {
+      console.error('Product notice download failed')
+    }
+    useInboxStore.getState().reportDownloadFinished(result === 'download-failed')
     await appQueryClient.invalidateQueries({ queryKey: inboxKeys.all })
   } catch (syncError) {
+    useInboxStore.getState().reportDownloadFinished(true)
     console.error('Product notice sync failed:', syncError)
   }
 }

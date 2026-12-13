@@ -447,7 +447,8 @@ export function PrivacyPolicyDe() {
         <strong>Ankündigungen</strong> (geplante Änderungen dieser Erklärung, Infrastruktur, künftige
         Funktionen und Ähnliches) lädt die App nur, wenn Sie unter{' '}
         <strong>Einstellungen → Features</strong> die Option <strong>Ankündigungen</strong> einschalten.
-        Ohne diese Option speichert die App solche Notizen nicht.
+        Wenn Sie <strong>Ankündigungen</strong> ausschalten, blendet die App bereits geladene
+        Ankündigungen aus und fragt keine neuen ab.
       </p>
       <p>
         Geladene Hinweise und Löschanfragen liegen in der Wallet-SQLite-Datenbank auf Ihrem Gerät, im

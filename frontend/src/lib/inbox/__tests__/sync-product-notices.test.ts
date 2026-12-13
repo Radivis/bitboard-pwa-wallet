@@ -717,7 +717,7 @@ describe('syncProductNotices', () => {
     walletDb = await createTestDatabase()
     const securityId = eventId('a')
 
-    await syncProductNotices({
+    const result = await syncProductNotices({
       walletDb,
       announcementsEnabled: true,
       isDevBuild: false,
@@ -745,13 +745,32 @@ describe('syncProductNotices', () => {
 
     const notes = await walletDb.selectFrom('inbox_notes').select(['event_id']).execute()
     expect(notes.map((note) => note.event_id)).toEqual([securityId])
+    expect(result).toBe('download-failed')
+  })
+
+  it('reports download-failed when the only requested tag cannot be fetched', async () => {
+    walletDb = await createTestDatabase()
+    const result = await syncProductNotices({
+      walletDb,
+      announcementsEnabled: false,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: queryFrom(async (filter) => {
+        if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
+        return { status: 'failed' }
+      }),
+    })
+
+    expect(result).toBe('download-failed')
+    expect(await listInboxNotes(walletDb, ['security', 'announcement'])).toEqual([])
   })
 
   it('stores announcements when the security query fails', async () => {
     walletDb = await createTestDatabase()
     const announcementId = eventId('b')
 
-    await syncProductNotices({
+    const result = await syncProductNotices({
       walletDb,
       announcementsEnabled: true,
       isDevBuild: false,
@@ -779,6 +798,7 @@ describe('syncProductNotices', () => {
 
     const notes = await walletDb.selectFrom('inbox_notes').select(['event_id', 'category']).execute()
     expect(notes).toEqual([{ event_id: announcementId, category: 'announcement' }])
+    expect(result).toBe('download-failed')
   })
 
   it('skips a note with an out-of-range created_at and stores the note after it', async () => {

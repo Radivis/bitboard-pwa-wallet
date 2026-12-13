@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Inbox } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
@@ -14,6 +14,7 @@ import { INBOX_AUTHOR_LABEL } from '@/lib/inbox/product-notice-constants'
 import { stripNoteInvisibleCharacters } from '@/lib/inbox/strip-note-invisible-characters'
 import { visibleInboxCategories } from '@/lib/inbox/visible-inbox-categories'
 import { useFeatureStore } from '@/stores/featureStore'
+import { useInboxStore, type InboxDownloadStatus } from '@/stores/inboxStore'
 
 const noteBodyClassName =
   'whitespace-pre-wrap break-words design-type-regular text-[var(--design-text-card-description)]'
@@ -51,6 +52,12 @@ export function InboxPage() {
   const [readFilter, setReadFilter] = useState<InboxReadFilter>('unread')
   const [categoryFilter, setCategoryFilter] = useState<InboxCategoryFilter>('all')
   const activeCategoryFilter = showNoticeTypeFilter ? categoryFilter : 'all'
+  const downloadStatus = useInboxStore((inboxState) => inboxState.downloadStatus)
+  const readOverridesRef = useRef(new Map<string, string | null>())
+  const readWriteTailRef = useRef(new Map<string, Promise<void>>())
+  const [readOverrides, setReadOverrides] = useState<ReadonlyMap<string, string | null>>(
+    () => new Map(),
+  )
 
   const inboxQuery = useQuery({
     queryKey: [...inboxKeys.notes, categories],
@@ -62,22 +69,45 @@ export function InboxPage() {
   })
 
   const notes = categories.length === 0 ? [] : (inboxQuery.data ?? [])
-  const visibleNotes = notes.filter(
+  const notesWithReadState = notes.map((note) => noteWithReadOverride(note, readOverrides))
+  const visibleNotes = notesWithReadState.filter(
     (note) =>
       noteMatchesReadFilter(note, readFilter) && noteMatchesCategoryFilter(note, activeCategoryFilter),
   )
 
-  async function persistNoteReadState(note: InboxNoteRow, nextState: NoteReadState) {
-    const alreadyRead = note.read_at != null
+  useEffect(() => {
+    if (inboxQuery.data == null) return
+    let changed = false
+    for (const note of inboxQuery.data) {
+      if (!readOverridesRef.current.has(note.event_id)) continue
+      const override = readOverridesRef.current.get(note.event_id) ?? null
+      if (override !== note.read_at) continue
+      readOverridesRef.current.delete(note.event_id)
+      changed = true
+    }
+    if (changed) setReadOverrides(new Map(readOverridesRef.current))
+  }, [inboxQuery.data])
+
+  function requestNoteReadState(eventId: string, nextState: NoteReadState) {
+    const currentReadAt = currentNoteReadAt(eventId, notes, readOverridesRef.current)
+    const alreadyRead = currentReadAt != null
     if (nextState === 'read' && alreadyRead) return
     if (nextState === 'unread' && !alreadyRead) return
-    await ensureSchemaAndDataMigrated()
-    await setInboxNoteReadAt(
-      getDatabase(),
-      note.event_id,
-      nextState === 'read' ? new Date().toISOString() : null,
-    )
-    await queryClient.invalidateQueries({ queryKey: inboxKeys.all })
+    const readAt = nextState === 'read' ? new Date().toISOString() : null
+    readOverridesRef.current.set(eventId, readAt)
+    setReadOverrides(new Map(readOverridesRef.current))
+    enqueueNoteReadWrite(readWriteTailRef.current, eventId, async () => {
+      try {
+        await ensureSchemaAndDataMigrated()
+        await setInboxNoteReadAt(getDatabase(), eventId, readAt)
+        await queryClient.invalidateQueries({ queryKey: inboxKeys.all })
+      } catch (writeError) {
+        console.error('Could not update notice read state:', writeError)
+        if (readOverridesRef.current.get(eventId) !== readAt) return
+        readOverridesRef.current.delete(eventId)
+        setReadOverrides(new Map(readOverridesRef.current))
+      }
+    })
   }
 
   return (
@@ -114,7 +144,9 @@ export function InboxPage() {
         </p>
       ) : null}
       {categories.length > 0 && !inboxQuery.isPending && !inboxQuery.isError && notes.length === 0 ? (
-        <p className="design-type-regular text-[var(--design-text-card-description)]">No notices yet.</p>
+        <p className="design-type-regular text-[var(--design-text-card-description)]">
+          {emptyInboxMessage(downloadStatus)}
+        </p>
       ) : null}
       {categories.length > 0 && !inboxQuery.isPending && notes.length > 0 && visibleNotes.length === 0 ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">
@@ -126,7 +158,7 @@ export function InboxPage() {
           key={note.event_id}
           note={note}
           onReadStateChange={(nextState) => {
-            void persistNoteReadState(note, nextState)
+            requestNoteReadState(note.event_id, nextState)
           }}
         />
       ))}
@@ -168,6 +200,43 @@ function NoticeCard({
       </DesignCardFooter>
     </DesignCard>
   )
+}
+
+function emptyInboxMessage(downloadStatus: InboxDownloadStatus): string {
+  if (downloadStatus === 'failed') return 'Notices could not be downloaded.'
+  if (downloadStatus === 'checking') return 'Checking for notices…'
+  return 'No notices yet.'
+}
+
+function noteWithReadOverride(
+  note: InboxNoteRow,
+  overrides: ReadonlyMap<string, string | null>,
+): InboxNoteRow {
+  if (!overrides.has(note.event_id)) return note
+  const readAt = overrides.get(note.event_id) ?? null
+  if (readAt === note.read_at) return note
+  const displayed = { ...note }
+  displayed.read_at = readAt
+  return displayed
+}
+
+function currentNoteReadAt(
+  eventId: string,
+  notes: readonly InboxNoteRow[],
+  overrides: ReadonlyMap<string, string | null>,
+): string | null {
+  if (overrides.has(eventId)) return overrides.get(eventId) ?? null
+  return notes.find((note) => note.event_id === eventId)?.read_at ?? null
+}
+
+function enqueueNoteReadWrite(
+  tails: Map<string, Promise<void>>,
+  eventId: string,
+  write: () => Promise<void>,
+) {
+  const previous = tails.get(eventId) ?? Promise.resolve()
+  const next = previous.catch(() => undefined).then(write)
+  tails.set(eventId, next)
 }
 
 function noteMatchesReadFilter(note: InboxNoteRow, readFilter: InboxReadFilter): boolean {

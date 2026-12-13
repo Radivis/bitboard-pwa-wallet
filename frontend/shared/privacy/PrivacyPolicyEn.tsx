@@ -409,7 +409,8 @@ export function PrivacyPolicyEn() {
       <p>
         <strong>Announcements</strong> (planned edits to this policy, infrastructure, future features, and
         similar notes) are downloaded only if you turn <strong>Announcements</strong> on under{' '}
-        <strong>Settings → Features</strong>. Without that option the app does not store those notes.
+        <strong>Settings → Features</strong>. Turning <strong>Announcements</strong> off hides
+        announcements already downloaded and stops requesting new ones.
       </p>
       <p>
         Downloaded notices and deletion requests are stored in plaintext in the wallet SQLite database on

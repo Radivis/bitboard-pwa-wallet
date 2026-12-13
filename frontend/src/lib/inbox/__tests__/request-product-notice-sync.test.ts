@@ -14,7 +14,9 @@ const hydrationGate = vi.hoisted(() => {
     finish() {
       resolveHydration()
     },
-    syncProductNotices: vi.fn(async () => 'synced' as const),
+    syncProductNotices: vi.fn(
+      async () => 'synced' as 'synced' | 'kind5-fetch-failed' | 'download-failed',
+    ),
     withNostrNoticeQuery: vi.fn(
       (run: (query: () => Promise<unknown>) => Promise<unknown>) =>
         run(async () => ({ status: 'ok', events: [] })),
@@ -51,14 +53,17 @@ vi.mock('@/stores/featureStore', () => ({
 }))
 
 import { requestProductNoticeSync } from '@/lib/inbox/request-product-notice-sync'
+import { useInboxStore } from '@/stores/inboxStore'
 
 describe('requestProductNoticeSync', () => {
   beforeEach(() => {
     hydrationGate.announcementsEnabled = false
     hydrationGate.securityNoticesEnabled = true
-    hydrationGate.syncProductNotices.mockClear()
+    hydrationGate.syncProductNotices.mockReset()
+    hydrationGate.syncProductNotices.mockResolvedValue('synced')
     hydrationGate.withNostrNoticeQuery.mockClear()
     hydrationGate.arm()
+    useInboxStore.setState({ downloadStatus: 'idle' })
   })
 
   it('reads the announcements switch after feature-store hydration', async () => {
@@ -85,5 +90,32 @@ describe('requestProductNoticeSync', () => {
 
     expect(hydrationGate.withNostrNoticeQuery).not.toHaveBeenCalled()
     expect(hydrationGate.syncProductNotices).not.toHaveBeenCalled()
+    expect(useInboxStore.getState().downloadStatus).toBe('idle')
+  })
+
+  it('records a failed download when kind-1 notes cannot be fetched', async () => {
+    hydrationGate.syncProductNotices.mockResolvedValue('download-failed')
+    const syncPromise = requestProductNoticeSync()
+    hydrationGate.finish()
+    await syncPromise
+
+    expect(useInboxStore.getState().downloadStatus).toBe('failed')
+  })
+
+  it('records a failed download when the sync throws', async () => {
+    hydrationGate.syncProductNotices.mockRejectedValue(new Error('relay down'))
+    const syncPromise = requestProductNoticeSync()
+    hydrationGate.finish()
+    await syncPromise
+
+    expect(useInboxStore.getState().downloadStatus).toBe('failed')
+  })
+
+  it('records a finished download when notes are fetched', async () => {
+    const syncPromise = requestProductNoticeSync()
+    hydrationGate.finish()
+    await syncPromise
+
+    expect(useInboxStore.getState().downloadStatus).toBe('downloaded')
   })
 })

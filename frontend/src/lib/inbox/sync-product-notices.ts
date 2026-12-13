@@ -28,7 +28,7 @@ import {
   storedKind5RequestIsVerified,
 } from '@/lib/inbox/stored-inbox-event'
 
-export type SyncProductNoticesResult = 'synced' | 'kind5-fetch-failed'
+export type SyncProductNoticesResult = 'synced' | 'kind5-fetch-failed' | 'download-failed'
 
 export async function syncProductNotices(params: {
   walletDb: Kysely<Database>
@@ -64,7 +64,7 @@ export async function syncProductNotices(params: {
   }
 
   const excludeIds = await flagRetractedNotes(params.walletDb)
-  await insertKind1Notes({
+  const kind1FetchFailed = await insertKind1Notes({
     walletDb: params.walletDb,
     query: params.query,
     verifyEvent: params.verifyEvent,
@@ -75,6 +75,7 @@ export async function syncProductNotices(params: {
     excludeIds,
     receivedAt: params.receivedAt,
   })
+  if (kind1FetchFailed) return 'download-failed'
   return kind5Result.status === 'failed' ? 'kind5-fetch-failed' : 'synced'
 }
 
@@ -123,7 +124,8 @@ type Kind1SyncParams = {
   receivedAt: string
 }
 
-async function insertKind1Notes(params: Kind1SyncParams): Promise<void> {
+/** `true` when a requested tag's kind-1 query failed. Notes already stored stay in place. */
+async function insertKind1Notes(params: Kind1SyncParams): Promise<boolean> {
   const activeTags = productNoticeTagNames(params.isDevBuild)
   // A combined `#t` filter is OR. Announcements would fill the single 50-event
   // page and a security notice behind them would never be stored.
@@ -132,6 +134,7 @@ async function insertKind1Notes(params: Kind1SyncParams): Promise<void> {
     announcementsEnabled: params.announcementsEnabled,
     securityNoticesEnabled: params.securityNoticesEnabled,
   })
+  let kind1FetchFailed = false
   for (const tag of tagsToQuery) {
     const events = await fetchKind1Pages({
       query: params.query,
@@ -139,9 +142,13 @@ async function insertKind1Notes(params: Kind1SyncParams): Promise<void> {
       tagFilter: [tag],
       excludeIds: params.excludeIds,
     })
-    if (events == null) continue
+    if (events == null) {
+      kind1FetchFailed = true
+      continue
+    }
     await storeFetchedKind1Notes(params, activeTags, events)
   }
+  return kind1FetchFailed
 }
 
 async function storeFetchedKind1Notes(
