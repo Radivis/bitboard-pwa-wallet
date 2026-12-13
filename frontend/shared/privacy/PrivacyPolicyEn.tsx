@@ -392,12 +392,19 @@ export function PrivacyPolicyEn() {
 
       <h2>9. Product notices</h2>
       <p>
-        The app checks <strong>security notices</strong> from Bitcoin Codex on every startup. Your browser
-        connects directly to <strong>wss://relay.damus.io</strong>, <strong>wss://nos.lol</strong>, and{' '}
-        <strong>wss://relay.primal.net</strong> and requests notes from the compiled announcement key.
+        The app checks <strong>security notices</strong> from Bitcoin Codex on startup, unless you turn{' '}
+        <strong>Security notices</strong> off under <strong>Settings → Features</strong>. While that
+        option is on, your browser connects directly to <strong>wss://relay.damus.io</strong>,{' '}
+        <strong>wss://nos.lol</strong>, and <strong>wss://relay.primal.net</strong> and requests notes
+        from the compiled announcement key.
         The app chooses these relays. They are <strong>independent</strong> of the relays you or a
         connected Lightning wallet choose for Nostr Wallet Connect. Bitcoin Codex does not operate these
         relays.
+      </p>
+      <p>
+        Turning <strong>Security notices</strong> off hides notices already downloaded and stops
+        requesting new ones. You may then miss warnings about risks to this wallet. If security
+        notices and announcements are both off, the app does not contact these relays.
       </p>
       <p>
         <strong>Announcements</strong> (planned edits to this policy, infrastructure, future features, and
@@ -515,8 +522,9 @@ export function PrivacyPolicyEn() {
           Lightning features you use).
         </li>
         <li>
-          <strong>Product notices</strong> (security notices on every startup; announcements only when
-          you turn them on under Settings → Features): <strong>Art. 6(1)(f) GDPR</strong> (legitimate
+          <strong>Product notices</strong> (security notices on startup unless you turn them off under
+          Settings → Features; announcements only when you turn them on there):{' '}
+          <strong>Art. 6(1)(f) GDPR</strong> (legitimate
           interests in warning you about risks to the wallet and, when you enable announcements, loading
           further product notes). Local storage of the notes falls under the OPFS storage described above.
         </li>
@@ -582,8 +590,9 @@ export function PrivacyPolicyEn() {
         <li>
           <strong>Nostr relays for product notices:</strong> the operators of{' '}
           <strong>wss://relay.damus.io</strong>, <strong>wss://nos.lol</strong>, and{' '}
-          <strong>wss://relay.primal.net</strong>, which the app contacts directly on startup to download
-          security notices and, only if you turn announcements on, announcements.
+          <strong>wss://relay.primal.net</strong>, which the app contacts directly to download security
+          notices, unless you turn Security notices off under Settings → Features, and announcements
+          only if you turn them on.
         </li>
         <li>
           <strong>Email service provider</strong> of the controller (currently{' '}

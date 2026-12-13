@@ -7,7 +7,10 @@ import { useFeatureStore } from '@/stores/featureStore'
 
 export function useUnreadInboxCount(): number {
   const announcementsEnabled = useFeatureStore((featureState) => featureState.isAnnouncementsEnabled)
-  const categories = visibleInboxCategories(announcementsEnabled)
+  const securityNoticesEnabled = useFeatureStore(
+    (featureState) => featureState.isSecurityNoticesEnabled,
+  )
+  const categories = visibleInboxCategories({ announcementsEnabled, securityNoticesEnabled })
   const unreadQuery = useQuery({
     queryKey: [...inboxKeys.unreadCount, categories],
     queryFn: async () => {

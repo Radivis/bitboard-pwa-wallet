@@ -252,6 +252,7 @@ describe('Settings routes', () => {
       const general = featureCard('General Features')
       expect(within(general).getByText('Not specific to layer 1 or layer 2')).toBeInTheDocument()
       expect(within(general).getByText('Periodic sync')).toBeInTheDocument()
+      expect(within(general).getByText('Security notices')).toBeInTheDocument()
       expect(within(general).getByText('Announcements')).toBeInTheDocument()
 
       const developers = featureCard('Only for developers')
@@ -335,6 +336,47 @@ describe('Settings routes', () => {
       await user.click(within(announcements).getByRole('button', { name: 'On' }))
 
       expect(featureStoreState.setIsAnnouncementsEnabled).toHaveBeenCalledWith(true)
+      expect(requestProductNoticeSync).toHaveBeenCalled()
+    })
+
+    it('keeps security notices on until the risk is acknowledged', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<SettingsFeaturesPage />)
+
+      const securityNotices = screen.getByRole('group', { name: 'Enable security notices' })
+      expect(within(securityNotices).getByRole('button', { name: 'On' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+
+      await user.click(within(securityNotices).getByRole('button', { name: 'Off' }))
+
+      expect(featureStoreState.setIsSecurityNoticesEnabled).not.toHaveBeenCalled()
+      const turnOff = screen.getByRole('button', { name: 'Turn off security notices' })
+      expect(turnOff).toBeDisabled()
+
+      await user.click(
+        screen.getByRole('checkbox', {
+          name: 'I understand that missing security notices is risky',
+        }),
+      )
+
+      expect(turnOff).toBeEnabled()
+      await user.click(turnOff)
+
+      expect(featureStoreState.setIsSecurityNoticesEnabled).toHaveBeenCalledWith(false)
+      expect(requestProductNoticeSync).not.toHaveBeenCalled()
+    })
+
+    it('downloads security notices again when the switch is turned back on', async () => {
+      const user = userEvent.setup()
+      featureStoreState.isSecurityNoticesEnabled = false
+      renderWithProviders(<SettingsFeaturesPage />)
+
+      const securityNotices = screen.getByRole('group', { name: 'Enable security notices' })
+      await user.click(within(securityNotices).getByRole('button', { name: 'On' }))
+
+      expect(featureStoreState.setIsSecurityNoticesEnabled).toHaveBeenCalledWith(true)
       expect(requestProductNoticeSync).toHaveBeenCalled()
     })
 

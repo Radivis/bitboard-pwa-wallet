@@ -125,6 +125,20 @@ describe('DesignSideDrawer', () => {
     expect(inboxLink.querySelector('[data-slot="design-count"]')).toBeNull()
   })
 
+  it('renders a disabled inbox row as a button', async () => {
+    renderDrawer({
+      navItems: [
+        ...drawerNavItems,
+        { to: '/inbox', label: 'Inbox', icon: Inbox, selected: false, disabled: true, unreadCount: 4 },
+      ],
+    })
+
+    const inboxButton = await screen.findByRole('button', { name: 'Inbox' })
+    expect(inboxButton).toBeDisabled()
+    expect(inboxButton.querySelector('[data-slot="design-count"]')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Inbox' })).not.toBeInTheDocument()
+  })
+
   it('closes when a navigation link is chosen', async () => {
     const user = userEvent.setup()
     const { onClose } = renderDrawer()

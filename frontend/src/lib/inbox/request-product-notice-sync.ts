@@ -20,15 +20,17 @@ export function requestProductNoticeSync(): Promise<void> {
 
 async function runProductNoticeSync(): Promise<void> {
   try {
-    // The announcements switch lives in SQLite. Reading it before hydration
-    // still sees the default off, so a startup sync would skip announcements.
+    // Both switches live in SQLite. Reading them before hydration still sees
+    // the defaults, so a startup sync would skip announcements.
     await waitForPersistedStoreHydration(useFeatureStore)
     await ensureSchemaAndDataMigrated()
-    const announcementsEnabled = useFeatureStore.getState().isAnnouncementsEnabled
+    const { isAnnouncementsEnabled, isSecurityNoticesEnabled } = useFeatureStore.getState()
+    if (!isSecurityNoticesEnabled && !isAnnouncementsEnabled) return
     const result = await withNostrNoticeQuery((query) =>
       syncProductNotices({
         walletDb: getDatabase(),
-        announcementsEnabled,
+        announcementsEnabled: isAnnouncementsEnabled,
+        securityNoticesEnabled: isSecurityNoticesEnabled,
         isDevBuild: import.meta.env.DEV,
         query,
         verifyEvent,

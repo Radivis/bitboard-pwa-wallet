@@ -47,4 +47,28 @@ describe('migrateFeaturePersistedState', () => {
       }),
     )
   })
+
+  it('defaults isSecurityNoticesEnabled on when migrating to version 7', () => {
+    const migrated = migrateFeaturePersistedState(
+      {
+        isLightningEnabled: false,
+        isMainnetAccessEnabled: false,
+        isRegtestModeEnabled: false,
+        isSegwitAddressesEnabled: false,
+        isUtxoSelectionEnabled: false,
+        isArkadeEnabled: false,
+        isBarkEnabled: false,
+        isPeriodicSyncEnabled: false,
+        isAnnouncementsEnabled: true,
+      },
+      6,
+    )
+
+    expect(migrated).toEqual(
+      expect.objectContaining({
+        isSecurityNoticesEnabled: true,
+        isAnnouncementsEnabled: true,
+      }),
+    )
+  })
 })

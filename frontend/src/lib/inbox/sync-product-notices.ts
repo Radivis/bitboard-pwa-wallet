@@ -33,11 +33,16 @@ export type SyncProductNoticesResult = 'synced' | 'kind5-fetch-failed'
 export async function syncProductNotices(params: {
   walletDb: Kysely<Database>
   announcementsEnabled: boolean
+  /** Omitted means on, matching the settings default. */
+  securityNoticesEnabled?: boolean
   isDevBuild: boolean
   query: ProductNoticeQuery
   verifyEvent: (event: Event) => boolean
   receivedAt: string
 }): Promise<SyncProductNoticesResult> {
+  const securityNoticesEnabled = params.securityNoticesEnabled !== false
+  if (!securityNoticesEnabled && !params.announcementsEnabled) return 'synced'
+
   const allowedPubkeys = announcementPubkeyHexes(params.isDevBuild)
   await deleteInboxRowsFromRetiredAuthors(params.walletDb, allowedPubkeys)
   await deleteUnverifiedInboxRows(params.walletDb, params.isDevBuild, params.verifyEvent)
@@ -65,6 +70,7 @@ export async function syncProductNotices(params: {
     verifyEvent: params.verifyEvent,
     allowedPubkeys,
     announcementsEnabled: params.announcementsEnabled,
+    securityNoticesEnabled,
     isDevBuild: params.isDevBuild,
     excludeIds,
     receivedAt: params.receivedAt,
@@ -111,6 +117,7 @@ type Kind1SyncParams = {
   verifyEvent: (event: Event) => boolean
   allowedPubkeys: readonly string[]
   announcementsEnabled: boolean
+  securityNoticesEnabled: boolean
   isDevBuild: boolean
   excludeIds: Set<string>
   receivedAt: string
@@ -123,6 +130,7 @@ async function insertKind1Notes(params: Kind1SyncParams): Promise<void> {
   const tagsToQuery = productNoticeTagsForSync({
     isDevBuild: params.isDevBuild,
     announcementsEnabled: params.announcementsEnabled,
+    securityNoticesEnabled: params.securityNoticesEnabled,
   })
   for (const tag of tagsToQuery) {
     const events = await fetchKind1Pages({
@@ -148,6 +156,7 @@ async function storeFetchedKind1Notes(
     if (!params.verifyEvent(event)) continue
     const category = classifyProductNotice(parseNostrTags(event.tags), activeTags)
     if (category == null) continue
+    if (category === 'security' && !params.securityNoticesEnabled) continue
     if (category === 'announcement' && !params.announcementsEnabled) continue
     const createdAt = isoTimestampFromUnixSeconds(event.created_at)
     if (createdAt == null) continue

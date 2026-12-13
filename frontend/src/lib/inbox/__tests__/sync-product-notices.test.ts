@@ -674,6 +674,45 @@ describe('syncProductNotices', () => {
     ])
   })
 
+  it('does not query relays when security notices and announcements are both off', async () => {
+    walletDb = await createTestDatabase()
+    let queries = 0
+    const result = await syncProductNotices({
+      walletDb,
+      announcementsEnabled: false,
+      securityNoticesEnabled: false,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: async () => {
+        queries += 1
+        return { status: 'ok', events: [] }
+      },
+    })
+
+    expect(result).toBe('synced')
+    expect(queries).toBe(0)
+  })
+
+  it('requests only the announcement tag when security notices are off', async () => {
+    walletDb = await createTestDatabase()
+    const queriedTags: string[][] = []
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: true,
+      securityNoticesEnabled: false,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: async (filter) => {
+        if (filter.kinds.includes(1)) queriedTags.push(filter['#t'] ?? [])
+        return { status: 'ok', events: [] }
+      },
+    })
+
+    expect(queriedTags).toEqual([['bitcoin-codex-announcement']])
+  })
+
   it('stores the security page when the announcement query fails', async () => {
     walletDb = await createTestDatabase()
     const securityId = eventId('a')

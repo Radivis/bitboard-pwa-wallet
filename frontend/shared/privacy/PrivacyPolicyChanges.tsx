@@ -11,7 +11,8 @@ export function PrivacyPolicyChanges() {
         <h2 className="design-type-emphasis">Dezember 2026 — Produktmitteilungen</h2>
         <p className="design-type-regular">
           Die App kontaktiert beim Start die Relays {relayList}, um Sicherheitshinweise vom
-          Ankündigungsschlüssel von Bitcoin Codex zu laden. Diese Relays wählt die App. Sie sind
+          Ankündigungsschlüssel von Bitcoin Codex zu laden, außer Sie schalten unter Einstellungen →
+          Features die Option Sicherheitshinweise aus. Diese Relays wählt die App. Sie sind
           unabhängig von den Relays, die Sie oder eine angebundene Lightning-Wallet für Nostr Wallet
           Connect vorgeben. Ankündigungen werden nur geladen, wenn Sie unter Einstellungen → Features
           die Option Ankündigungen einschalten. Hinweise bleiben in der lokalen Wallet-Datenbank,
@@ -26,7 +27,8 @@ export function PrivacyPolicyChanges() {
       <h2 className="design-type-emphasis">December 2026 — Product notices</h2>
       <p className="design-type-regular">
         On startup the app contacts {relayList} to download security notices from the Bitcoin Codex
-        announcement key. The app chooses these relays. They are independent of any Nostr Wallet
+        announcement key, unless you turn Security notices off under Settings → Features. The app
+        chooses these relays. They are independent of any Nostr Wallet
         Connect relays you or a connected Lightning wallet choose. Announcements are downloaded only
         if you turn Announcements on under Settings → Features. Notes stay in the local wallet
         database until you delete app data. The relay operators may be outside the EEA. Bitcoin Codex

@@ -1,7 +1,12 @@
 import type { ProductNoticeCategory } from '@/lib/inbox/classify-product-notice'
 
 /** Categories the inbox lists and the unread badge counts. */
-export function visibleInboxCategories(announcementsEnabled: boolean): ProductNoticeCategory[] {
-  if (announcementsEnabled) return ['security', 'announcement']
-  return ['security']
+export function visibleInboxCategories(params: {
+  announcementsEnabled: boolean
+  securityNoticesEnabled: boolean
+}): ProductNoticeCategory[] {
+  const categories: ProductNoticeCategory[] = []
+  if (params.securityNoticesEnabled) categories.push('security')
+  if (params.announcementsEnabled) categories.push('announcement')
+  return categories
 }

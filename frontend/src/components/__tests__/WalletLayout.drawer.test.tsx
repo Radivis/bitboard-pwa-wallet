@@ -17,6 +17,7 @@ import { DESIGN_WALLET_DRAWER_ID } from '@/components/design/DesignWalletDrawer'
 import { InfomodeProvider } from '@/components/infomode/InfomodeProvider'
 import { createTestQueryClient } from '@/test-utils/test-utils'
 import { usePostLockPrivacyRedirectStore } from '@/stores/postLockPrivacyRedirectStore'
+import { useFeatureStore } from '@/stores/featureStore'
 import { useWalletStore } from '@/stores/walletStore'
 
 vi.mock('@/db/storage-adapter', () => ({
@@ -108,6 +109,10 @@ describe('WalletLayout side drawer', () => {
     prepareActiveWalletSwitchMock.mockReset()
     prepareActiveWalletSwitchMock.mockResolvedValue(undefined)
     unreadCountState.count = 0
+    useFeatureStore.setState({
+      isSecurityNoticesEnabled: true,
+      isAnnouncementsEnabled: false,
+    })
   })
 
   afterEach(() => {
@@ -175,6 +180,22 @@ describe('WalletLayout side drawer', () => {
       expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
     })
     expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('disables the inbox row when security notices and announcements are both off', async () => {
+    const user = userEvent.setup()
+    useFeatureStore.setState({
+      isSecurityNoticesEnabled: false,
+      isAnnouncementsEnabled: false,
+    })
+    renderSetupLayout()
+
+    await user.click(await screen.findByRole('button', { name: 'Menu' }))
+
+    const drawer = screen.getByRole('dialog', { name: 'Menu' })
+    const inboxButton = within(drawer).getByRole('button', { name: 'Inbox' })
+    expect(inboxButton).toBeDisabled()
+    expect(within(drawer).queryByRole('link', { name: 'Inbox' })).not.toBeInTheDocument()
   })
 
   it('network badge opens the network drawer and closes the menu', async () => {

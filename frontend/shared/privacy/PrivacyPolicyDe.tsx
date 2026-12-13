@@ -428,12 +428,20 @@ export function PrivacyPolicyDe() {
 
       <h2>9. Produktmitteilungen</h2>
       <p>
-        Die App prüft bei jedem Start <strong>Sicherheitshinweise</strong> von Bitcoin Codex. Dafür
-        verbindet sich Ihr Browser direkt mit den Relays <strong>wss://relay.damus.io</strong>,{' '}
+        Die App prüft beim Start <strong>Sicherheitshinweise</strong> von Bitcoin Codex, außer Sie
+        schalten unter <strong>Einstellungen → Features</strong> die Option{' '}
+        <strong>Sicherheitshinweise</strong> aus. Solange diese Option eingeschaltet ist, verbindet
+        sich Ihr Browser direkt mit den Relays <strong>wss://relay.damus.io</strong>,{' '}
         <strong>wss://nos.lol</strong> und <strong>wss://relay.primal.net</strong> und fragt Notizen
         des fest eingebauten Ankündigungsschlüssels ab. Diese Relays wählt die App. Sie sind{' '}
         <strong>unabhängig</strong> von den Relays, die Sie oder eine angebundene Lightning-Wallet für
         Nostr Wallet Connect vorgeben. Bitcoin Codex betreibt diese Relays nicht.
+      </p>
+      <p>
+        Wenn Sie <strong>Sicherheitshinweise</strong> ausschalten, blendet die App bereits geladene
+        Hinweise aus und fragt keine neuen ab. Ihnen können dann Warnungen zu Risiken für diese Wallet
+        entgehen. Sind Sicherheitshinweise und Ankündigungen beide aus, kontaktiert die App diese
+        Relays nicht.
       </p>
       <p>
         <strong>Ankündigungen</strong> (geplante Änderungen dieser Erklärung, Infrastruktur, künftige
@@ -562,8 +570,8 @@ export function PrivacyPolicyDe() {
           Lightning-Funktionen).
         </li>
         <li>
-          <strong>Produktmitteilungen</strong> (Sicherheitshinweise bei jedem Start; Ankündigungen nur,
-          wenn Sie sie unter Einstellungen → Features einschalten):{' '}
+          <strong>Produktmitteilungen</strong> (Sicherheitshinweise beim Start, außer Sie schalten sie
+          unter Einstellungen → Features aus; Ankündigungen nur, wenn Sie sie dort einschalten):{' '}
           <strong>Art. 6 Abs. 1 lit. f DSGVO</strong> (berechtigtes Interesse, Sie vor Risiken für die
           Wallet zu warnen und, wenn Sie Ankündigungen einschalten, weitere Produktnotizen zu laden). Die
           lokale Speicherung der Hinweise fällt unter die oben genannte OPFS-Speicherung.
@@ -633,8 +641,9 @@ export function PrivacyPolicyDe() {
         <li>
           <strong>Nostr-Relays für Produktmitteilungen:</strong> die Betreiber von{' '}
           <strong>wss://relay.damus.io</strong>, <strong>wss://nos.lol</strong> und{' '}
-          <strong>wss://relay.primal.net</strong>, die die App beim Start direkt kontaktiert, um
-          Sicherheitshinweise und — nur wenn Sie Ankündigungen einschalten — Ankündigungen zu laden.
+          <strong>wss://relay.primal.net</strong>, die die App direkt kontaktiert, um Sicherheitshinweise
+          zu laden, außer Sie schalten Sicherheitshinweise unter Einstellungen → Features aus, und
+          Ankündigungen nur, wenn Sie diese einschalten.
         </li>
         <li>
           <strong>E-Mail-Anbieter</strong> des Verantwortlichen (derzeit{' '}

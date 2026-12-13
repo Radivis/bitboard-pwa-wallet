@@ -45,6 +45,23 @@ describe('product notice constants', () => {
       productNoticeTagsForSync({ isDevBuild: true, announcementsEnabled: true }),
     ).toEqual(['bitcoin-codex-security-test', 'bitcoin-codex-announcement-test'])
   })
+
+  it('omits the security tag when security notices are off', () => {
+    expect(
+      productNoticeTagsForSync({
+        isDevBuild: false,
+        announcementsEnabled: true,
+        securityNoticesEnabled: false,
+      }),
+    ).toEqual(['bitcoin-codex-announcement'])
+    expect(
+      productNoticeTagsForSync({
+        isDevBuild: false,
+        announcementsEnabled: false,
+        securityNoticesEnabled: false,
+      }),
+    ).toEqual([])
+  })
 })
 
 describe('classifyProductNotice', () => {

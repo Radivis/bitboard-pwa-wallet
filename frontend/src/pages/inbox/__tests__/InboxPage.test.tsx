@@ -78,7 +78,10 @@ describe('InboxPage', () => {
     setInboxNoteReadAt.mockClear()
     inboxState.notes = [noteFixture(UNREAD_ID, 'rotate keys', null)]
     inboxState.failList = false
-    useFeatureStore.setState({ isAnnouncementsEnabled: false })
+    useFeatureStore.setState({
+      isAnnouncementsEnabled: false,
+      isSecurityNoticesEnabled: true,
+    })
   })
 
   it('titles each note with its category and time, and puts the author in metadata', async () => {
@@ -161,6 +164,22 @@ describe('InboxPage', () => {
 
     expect(await screen.findByText('Notices could not be loaded.')).toBeInTheDocument()
     expect(screen.queryByText('No notices yet.')).not.toBeInTheDocument()
+  })
+
+  it('says both notice features are off and hides the list', async () => {
+    useFeatureStore.setState({
+      isSecurityNoticesEnabled: false,
+      isAnnouncementsEnabled: false,
+    })
+    renderWithProviders(<InboxPage />)
+
+    expect(
+      await screen.findByText(
+        'Security notices and announcements are turned off under Settings → Features.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('rotate keys')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Notice filter' })).not.toBeInTheDocument()
   })
 
   it('filters by announcement or security when announcements are on', async () => {

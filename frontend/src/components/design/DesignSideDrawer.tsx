@@ -38,6 +38,7 @@ export type DesignDrawerNavItem = {
   selected: boolean
   linkPreload?: false
   unreadCount?: number
+  disabled?: boolean
 }
 
 type DesignSideDrawerProps = {
@@ -97,6 +98,18 @@ export function DesignSideDrawer({ open, onOpen, onClose, navItems }: DesignSide
 
 function DrawerNavLink({ item, onClose }: { item: DesignDrawerNavItem; onClose: () => void }) {
   const Icon = item.icon
+  if (item.disabled) {
+    return (
+      <DesignNavButton
+        disabled
+        status={item.selected ? 'selected' : 'default'}
+        className="w-full justify-start disabled:opacity-50"
+      >
+        <Icon aria-hidden />
+        {item.label}
+      </DesignNavButton>
+    )
+  }
   return (
     <DesignNavButton
       asChild

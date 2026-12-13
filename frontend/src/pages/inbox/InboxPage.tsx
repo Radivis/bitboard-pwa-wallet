@@ -42,10 +42,15 @@ const NOTE_READ_OPTIONS: readonly DesignSwitchOption<NoteReadState>[] = [
 export function InboxPage() {
   const queryClient = useQueryClient()
   const announcementsEnabled = useFeatureStore((featureState) => featureState.isAnnouncementsEnabled)
-  const categories = visibleInboxCategories(announcementsEnabled)
+  const securityNoticesEnabled = useFeatureStore(
+    (featureState) => featureState.isSecurityNoticesEnabled,
+  )
+  const categories = visibleInboxCategories({ announcementsEnabled, securityNoticesEnabled })
+  const showNoticeTypeFilter =
+    categories.includes('security') && categories.includes('announcement')
   const [readFilter, setReadFilter] = useState<InboxReadFilter>('unread')
   const [categoryFilter, setCategoryFilter] = useState<InboxCategoryFilter>('all')
-  const activeCategoryFilter = announcementsEnabled ? categoryFilter : 'all'
+  const activeCategoryFilter = showNoticeTypeFilter ? categoryFilter : 'all'
 
   const inboxQuery = useQuery({
     queryKey: [...inboxKeys.notes, categories],
@@ -56,7 +61,7 @@ export function InboxPage() {
     },
   })
 
-  const notes = inboxQuery.data ?? []
+  const notes = categories.length === 0 ? [] : (inboxQuery.data ?? [])
   const visibleNotes = notes.filter(
     (note) =>
       noteMatchesReadFilter(note, readFilter) && noteMatchesCategoryFilter(note, activeCategoryFilter),
@@ -78,34 +83,40 @@ export function InboxPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Inbox" icon={Inbox} />
-      <div className="flex flex-wrap items-center gap-2">
-        <DesignSwitch
-          aria-label="Notice filter"
-          value={readFilter}
-          onValueChange={setReadFilter}
-          options={NOTICE_FILTER_OPTIONS}
-        />
-        {announcementsEnabled ? (
+      {categories.length === 0 ? (
+        <p className="design-type-regular text-[var(--design-text-card-description)]">
+          Security notices and announcements are turned off under Settings → Features.
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
           <DesignSwitch
-            aria-label="Notice type"
-            value={categoryFilter}
-            onValueChange={setCategoryFilter}
-            options={NOTICE_TYPE_OPTIONS}
+            aria-label="Notice filter"
+            value={readFilter}
+            onValueChange={setReadFilter}
+            options={NOTICE_FILTER_OPTIONS}
           />
-        ) : null}
-      </div>
-      {inboxQuery.isPending ? (
+          {showNoticeTypeFilter ? (
+            <DesignSwitch
+              aria-label="Notice type"
+              value={categoryFilter}
+              onValueChange={setCategoryFilter}
+              options={NOTICE_TYPE_OPTIONS}
+            />
+          ) : null}
+        </div>
+      )}
+      {categories.length > 0 && inboxQuery.isPending ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">Loading notices…</p>
       ) : null}
-      {inboxQuery.isError ? (
+      {categories.length > 0 && inboxQuery.isError ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">
           Notices could not be loaded.
         </p>
       ) : null}
-      {!inboxQuery.isPending && !inboxQuery.isError && notes.length === 0 ? (
+      {categories.length > 0 && !inboxQuery.isPending && !inboxQuery.isError && notes.length === 0 ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">No notices yet.</p>
       ) : null}
-      {!inboxQuery.isPending && notes.length > 0 && visibleNotes.length === 0 ? (
+      {categories.length > 0 && !inboxQuery.isPending && notes.length > 0 && visibleNotes.length === 0 ? (
         <p className="design-type-regular text-[var(--design-text-card-description)]">
           {hiddenNotesMessage(readFilter, activeCategoryFilter)}
         </p>

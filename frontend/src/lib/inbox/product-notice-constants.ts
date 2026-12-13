@@ -51,12 +51,20 @@ export function productNoticeTagNames(isDevBuild: boolean): {
   }
 }
 
-/** Security first, then the announcement tag when that switch is on. Each entry is its own query. */
+/**
+ * One tag per query, security first. An omitted security flag means on, matching
+ * the settings default, so a caller that only knows about announcements still
+ * fetches security notices.
+ */
 export function productNoticeTagsForSync(params: {
   isDevBuild: boolean
   announcementsEnabled: boolean
+  securityNoticesEnabled?: boolean
 }): string[] {
   const tagNames = productNoticeTagNames(params.isDevBuild)
-  if (!params.announcementsEnabled) return [tagNames.security]
-  return [tagNames.security, tagNames.announcement]
+  const securityNoticesEnabled = params.securityNoticesEnabled !== false
+  const tags: string[] = []
+  if (securityNoticesEnabled) tags.push(tagNames.security)
+  if (params.announcementsEnabled) tags.push(tagNames.announcement)
+  return tags
 }
