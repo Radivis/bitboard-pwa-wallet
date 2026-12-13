@@ -1,7 +1,7 @@
 import type { Kysely } from 'kysely'
 import type { Event } from 'nostr-tools'
 import { classifyProductNotice, deletionTargetIds } from '@/lib/inbox/classify-product-notice'
-import { parseNostrTags, type NostrTag } from '@/lib/inbox/nostr-tag'
+import { nostrTagsFromUnknown, parseNostrTags, type NostrTag } from '@/lib/inbox/nostr-tag'
 import {
   KIND1_MAX_PAGES,
   KIND1_PAGE_LIMIT,
@@ -99,10 +99,7 @@ function tagsFromDeletionJson(eventJson: string): NostrTag[] {
   try {
     const parsed: unknown = JSON.parse(eventJson)
     if (parsed == null || typeof parsed !== 'object' || !('tags' in parsed)) return []
-    const tags = parsed.tags
-    if (!Array.isArray(tags)) return []
-    const tagLists = tags.filter((tag): tag is string[] => Array.isArray(tag))
-    return parseNostrTags(tagLists)
+    return nostrTagsFromUnknown(parsed.tags) ?? []
   } catch {
     return []
   }

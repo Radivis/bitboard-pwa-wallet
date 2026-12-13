@@ -15,6 +15,33 @@ export function parseNostrTags(tags: readonly (readonly string[])[]): NostrTag[]
   return parsedTags
 }
 
+/**
+ * Tags from event JSON. `null` when `value` is not a list of string lists,
+ * or when a tag has no name. A shorter list would not be the signed event.
+ */
+export function nostrTagsFromUnknown(value: unknown): NostrTag[] | null {
+  if (!Array.isArray(value)) return null
+  const tags: NostrTag[] = []
+  for (const tag of value) {
+    const parsedTag = nostrTagFromUnknown(tag)
+    if (parsedTag == null) return null
+    tags.push(parsedTag)
+  }
+  return tags
+}
+
+function nostrTagFromUnknown(value: unknown): NostrTag | null {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const [name, ...entries] = value
+  if (typeof name !== 'string' || name === '') return null
+  const tagValues: string[] = []
+  for (const entry of entries) {
+    if (typeof entry !== 'string') return null
+    tagValues.push(entry)
+  }
+  return [name, ...tagValues]
+}
+
 /** First value of each tag with this name. Later values, such as an `e` tag relay hint, are left out. */
 export function collectTagValues(tags: readonly NostrTag[], tagName: string): string[] {
   const values: string[] = []

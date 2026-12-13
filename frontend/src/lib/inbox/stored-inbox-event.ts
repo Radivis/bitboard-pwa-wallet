@@ -1,6 +1,6 @@
 import type { Event } from 'nostr-tools'
 import { classifyProductNotice } from '@/lib/inbox/classify-product-notice'
-import { parseNostrTags } from '@/lib/inbox/nostr-tag'
+import { nostrTagsFromUnknown, parseNostrTags, type NostrTag } from '@/lib/inbox/nostr-tag'
 import {
   isAllowedAnnouncementPubkey,
   productNoticeTagNames,
@@ -17,15 +17,17 @@ export function isoTimestampFromUnixSeconds(unixSeconds: number): string | null 
   return createdAt.toISOString()
 }
 
-export function canonicalStoredEvent(event: Event): {
+type StoredNostrEvent = {
   id: string
   pubkey: string
   created_at: number
   kind: number
-  tags: string[][]
+  tags: NostrTag[]
   content: string
   sig: string
-} {
+}
+
+export function canonicalStoredEvent(event: Event): StoredNostrEvent {
   return {
     id: event.id,
     pubkey: event.pubkey,
@@ -33,7 +35,7 @@ export function canonicalStoredEvent(event: Event): {
     // eslint-disable-next-line @typescript-eslint/naming-convention -- protocol field
     created_at: event.created_at,
     kind: event.kind,
-    tags: event.tags,
+    tags: nostrTagsFromUnknown(event.tags) ?? parseNostrTags(event.tags),
     content: event.content,
     sig: event.sig,
   }
@@ -61,7 +63,7 @@ export function storedKind1NoteIsVerified(
   const createdAt = isoTimestampFromUnixSeconds(event.created_at)
   if (createdAt == null || createdAt !== row.created_at) return false
   if (stripNoteInvisibleCharacters(event.content) !== row.content) return false
-  const category = classifyProductNotice(parseNostrTags(event.tags), productNoticeTagNames(isDevBuild))
+  const category = classifyProductNotice(event.tags, productNoticeTagNames(isDevBuild))
   return category != null && category === row.category
 }
 
@@ -77,7 +79,7 @@ export function storedKind5RequestIsVerified(
 }
 
 function signedEventMatchesRow(
-  event: Event,
+  event: StoredNostrEvent,
   row: StoredEventIdentity,
   expectedKind: number,
   isDevBuild: boolean,
@@ -87,10 +89,24 @@ function signedEventMatchesRow(
   if (event.pubkey !== row.pubkey) return false
   if (event.kind !== expectedKind) return false
   if (!isAllowedAnnouncementPubkey(event.pubkey, isDevBuild)) return false
-  return verifyEvent(event)
+  return verifyEvent(nostrToolsEvent(event))
 }
 
-function parseStoredNostrEvent(eventJson: string | null): Event | null {
+function nostrToolsEvent(event: StoredNostrEvent): Event {
+  return {
+    id: event.id,
+    pubkey: event.pubkey,
+    // Nostr event JSON uses this field name.
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- protocol field
+    created_at: event.created_at,
+    kind: event.kind,
+    tags: event.tags.map((tag) => [...tag]),
+    content: event.content,
+    sig: event.sig,
+  }
+}
+
+function parseStoredNostrEvent(eventJson: string | null): StoredNostrEvent | null {
   if (eventJson == null) return null
   try {
     const parsed: unknown = JSON.parse(eventJson)
@@ -103,7 +119,7 @@ function parseStoredNostrEvent(eventJson: string | null): Event | null {
     if (typeof record.kind !== 'number') return null
     if (typeof record.content !== 'string') return null
     if (typeof record.sig !== 'string') return null
-    const tags = stringTags(record.tags)
+    const tags = nostrTagsFromUnknown(record.tags)
     if (tags == null) return null
     return {
       id: record.id,
@@ -119,19 +135,4 @@ function parseStoredNostrEvent(eventJson: string | null): Event | null {
   } catch {
     return null
   }
-}
-
-function stringTags(value: unknown): string[][] | null {
-  if (!Array.isArray(value)) return null
-  const tags: string[][] = []
-  for (const tag of value) {
-    if (!Array.isArray(tag)) return null
-    const values: string[] = []
-    for (const entry of tag) {
-      if (typeof entry !== 'string') return null
-      values.push(entry)
-    }
-    tags.push(values)
-  }
-  return tags
 }
