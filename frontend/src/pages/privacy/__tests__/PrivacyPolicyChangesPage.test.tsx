@@ -1,0 +1,65 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { LEGAL_LOCALE_STORAGE_KEY } from '@shared/legal-locale'
+import { PrivacyPolicyChangesPage } from '@/pages/privacy/PrivacyPolicyChangesPage'
+import { PrivacyPolicyProseDiff } from '@/pages/privacy/PrivacyPolicyProseDiff'
+import { useThemeStore } from '@/stores/themeStore'
+
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+describe('PrivacyPolicyChangesPage', () => {
+  beforeEach(() => {
+    useThemeStore.setState({ themeMode: 'light' })
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    })
+  })
+
+  it('shows the English summary and a diff2html view of the wording', () => {
+    localStorage.setItem(LEGAL_LOCALE_STORAGE_KEY, 'en')
+    render(<PrivacyPolicyChangesPage />)
+
+    expect(screen.getByRole('heading', { name: 'December 2026 — Product notices' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Wording changes' })).toBeInTheDocument()
+    expect(document.querySelector('.d2h-wrapper')).not.toBeNull()
+    expect(document.querySelector('.d2h-file-diff.d2h-wrap-lines')).not.toBeNull()
+    expect(document.querySelector('.d2h-file-name')?.textContent).toContain('Privacy policy (English).txt')
+  })
+
+  it('shows the German summary and a diff2html view of the wording', () => {
+    localStorage.setItem(LEGAL_LOCALE_STORAGE_KEY, 'de')
+    render(<PrivacyPolicyChangesPage />)
+
+    expect(screen.getByRole('heading', { name: 'Dezember 2026 — Produktmitteilungen' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Änderungen im Wortlaut' })).toBeInTheDocument()
+    expect(document.querySelector('.d2h-wrapper')).not.toBeNull()
+    expect(document.querySelector('.d2h-file-name')?.textContent).toContain('Datenschutzerklärung.txt')
+  })
+
+  it('shows a sentence when that language has no wording diff', () => {
+    const { unmount } = render(
+      <PrivacyPolicyProseDiff locale="en" unifiedDiff="" colorScheme="light" />,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Wording changes' })).toBeInTheDocument()
+    expect(screen.getByText('No wording changes in this language.')).toBeInTheDocument()
+    expect(document.querySelector('.d2h-wrapper')).toBeNull()
+    unmount()
+
+    render(<PrivacyPolicyProseDiff locale="de" unifiedDiff="  " colorScheme="dark" />)
+    expect(screen.getByRole('heading', { name: 'Änderungen im Wortlaut' })).toBeInTheDocument()
+    expect(screen.getByText('Keine Änderungen im Wortlaut in dieser Sprache.')).toBeInTheDocument()
+  })
+})
