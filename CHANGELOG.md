@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Almost always visible back button on the top bar
 - New "Guides" area that can be visited via the hamburger menu
 - There is a dedicated start page for the app that is shown when opening the app (instead of wallet setup or dashboard)
+- In-app inbox accessible via the hamburger menu displaying security notes or announcements delivered via Nostr
 - The receive page shows the number of receives for the current address
 - The receive page shows the current address gap, if it is 2 or higher
 - Confirmation modal for "Generate New Address" when the unused gap is 1–19 after a sync, and an opt-in once the gap reaches 20, including before the first sync
