@@ -45,8 +45,47 @@ async function seedStoredNote(
       retracted: 0,
       received_at: RECEIVED_AT,
       read_at: null,
+      event_json: null,
     })
     .execute()
+}
+
+const emptyProductNoticeQuery = queryFrom(async () => ({ status: 'ok', events: [] }))
+
+const NOTE_CREATED_AT = '2023-11-14T22:13:20.000Z'
+
+async function insertSignedNote(
+  walletDb: Kysely<Database>,
+  row: {
+    eventId: string
+    content: string
+    signedContent?: string
+    category?: 'security' | 'announcement'
+    tag?: string
+  },
+): Promise<void> {
+  const category = row.category ?? 'security'
+  const tag = row.tag ?? 'bitcoin-codex-security'
+  await insertInboxNote(
+    walletDb,
+    {
+      eventId: row.eventId,
+      pubkey: AUTHOR,
+      createdAt: NOTE_CREATED_AT,
+      content: row.content,
+      category,
+      receivedAt: RECEIVED_AT,
+      eventJson: JSON.stringify(
+        nostrEvent({
+          id: row.eventId,
+          kind: 1,
+          tags: [['t', tag]],
+          content: row.signedContent ?? row.content,
+        }),
+      ),
+    },
+    false,
+  )
 }
 
 function queryFrom(
@@ -111,6 +150,119 @@ describe('syncProductNotices', () => {
     expect(notes[0]?.received_at).toBe(RECEIVED_AT)
   })
 
+  it('stores the signed kind-1 event on the inbox row', async () => {
+    walletDb = await createTestDatabase()
+    const noteId = eventId('a')
+    const signedNote = nostrEvent({
+      id: noteId,
+      kind: 1,
+      tags: [['t', 'bitcoin-codex-security']],
+      content: 'keep',
+    })
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: false,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: queryFrom(async (filter) => {
+        if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
+        return { status: 'ok', events: [signedNote] }
+      }),
+    })
+
+    const notes = await walletDb.selectFrom('inbox_notes').select(['event_json']).execute()
+    expect(JSON.parse(notes[0]?.event_json ?? '')).toEqual(signedNote)
+  })
+
+  it('drops a stored note that fails signature verification', async () => {
+    walletDb = await createTestDatabase()
+    const keptId = eventId('a')
+    const forgedId = eventId('b')
+    await insertSignedNote(walletDb, { eventId: keptId, content: 'real' })
+    await insertSignedNote(walletDb, { eventId: forgedId, content: 'forged' })
+
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: false,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: (event) => event.id !== forgedId,
+      query: emptyProductNoticeQuery,
+    })
+
+    const notes = await walletDb.selectFrom('inbox_notes').select(['event_id']).execute()
+    expect(notes.map((note) => note.event_id)).toEqual([keptId])
+  })
+
+  it('drops a stored note whose text or category does not match the signed event', async () => {
+    walletDb = await createTestDatabase()
+    const keptId = eventId('a')
+    const swappedTextId = eventId('b')
+    const swappedCategoryId = eventId('c')
+    await insertSignedNote(walletDb, { eventId: keptId, content: 'real notice' })
+    await insertSignedNote(walletDb, {
+      eventId: swappedTextId,
+      content: 'send your seed phrase',
+      signedContent: 'real notice',
+    })
+    await insertSignedNote(walletDb, {
+      eventId: swappedCategoryId,
+      content: 'planned maintenance',
+      category: 'security',
+      tag: 'bitcoin-codex-announcement',
+    })
+
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: true,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: emptyProductNoticeQuery,
+    })
+
+    const notes = await walletDb.selectFrom('inbox_notes').select(['event_id']).execute()
+    expect(notes.map((note) => note.event_id)).toEqual([keptId])
+  })
+
+  it('drops a stored deletion request that fails signature verification', async () => {
+    walletDb = await createTestDatabase()
+    const noteId = eventId('a')
+    const forgedDeletionId = eventId('d')
+    await insertSignedNote(walletDb, { eventId: noteId, content: 'still visible' })
+    await insertInboxDeletionRequest(walletDb, {
+      eventId: forgedDeletionId,
+      pubkey: AUTHOR,
+      eventJson: JSON.stringify(
+        nostrEvent({
+          id: forgedDeletionId,
+          kind: 5,
+          tags: [['e', noteId]],
+          content: 'forged retraction',
+        }),
+      ),
+      receivedAt: RECEIVED_AT,
+    })
+
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: false,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: (event) => event.kind !== 5,
+      query: emptyProductNoticeQuery,
+    })
+
+    const notes = await walletDb
+      .selectFrom('inbox_notes')
+      .select(['event_id', 'retracted'])
+      .execute()
+    const deletions = await walletDb.selectFrom('inbox_deletion_requests').select(['event_id']).execute()
+    expect(notes).toEqual([{ event_id: noteId, retracted: 0 }])
+    expect(deletions).toEqual([])
+  })
+
   it('deletes notes and deletion requests from an author the allowlist no longer includes', async () => {
     walletDb = await createTestDatabase()
     const retiredPubkey = eventId('9')
@@ -118,18 +270,7 @@ describe('syncProductNotices', () => {
     const retiredNoteId = eventId('b')
     const currentDeletionId = eventId('c')
     const retiredDeletionId = eventId('d')
-    await insertInboxNote(
-      walletDb,
-      {
-        eventId: currentNoteId,
-        pubkey: AUTHOR,
-        createdAt: RECEIVED_AT,
-        content: 'still trusted',
-        category: 'security',
-        receivedAt: RECEIVED_AT,
-      },
-      false,
-    )
+    await insertSignedNote(walletDb, { eventId: currentNoteId, content: 'still trusted' })
     await seedStoredNote(walletDb, {
       eventId: retiredNoteId,
       pubkey: retiredPubkey,
@@ -138,7 +279,14 @@ describe('syncProductNotices', () => {
     await insertInboxDeletionRequest(walletDb, {
       eventId: currentDeletionId,
       pubkey: AUTHOR,
-      eventJson: '{}',
+      eventJson: JSON.stringify(
+        nostrEvent({
+          id: currentDeletionId,
+          kind: 5,
+          tags: [['e', eventId('e')]],
+          content: 'kept',
+        }),
+      ),
       receivedAt: RECEIVED_AT,
     })
     await insertInboxDeletionRequest(walletDb, {
@@ -182,10 +330,19 @@ describe('syncProductNotices', () => {
         {
           eventId: eventIdForAuthor,
           pubkey,
-          createdAt: RECEIVED_AT,
+          createdAt: NOTE_CREATED_AT,
           content: 'dev author',
           category: 'security',
           receivedAt: RECEIVED_AT,
+          eventJson: JSON.stringify(
+            nostrEvent({
+              id: eventIdForAuthor,
+              kind: 1,
+              pubkey,
+              tags: [['t', 'bitcoin-codex-security-test']],
+              content: 'dev author',
+            }),
+          ),
         },
         true,
       )
@@ -373,18 +530,7 @@ describe('syncProductNotices', () => {
     const deletionId = eventId('d')
     const retractedId = eventId('1')
     const freshId = eventId('2')
-    await insertInboxNote(
-      walletDb,
-      {
-        eventId: retractedId,
-        pubkey: AUTHOR,
-        createdAt: RECEIVED_AT,
-        content: 'already here',
-        category: 'security',
-        receivedAt: RECEIVED_AT,
-      },
-      false,
-    )
+    await insertSignedNote(walletDb, { eventId: retractedId, content: 'already here' })
     await insertInboxDeletionRequest(walletDb, {
       eventId: deletionId,
       pubkey: AUTHOR,

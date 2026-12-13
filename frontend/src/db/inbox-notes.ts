@@ -47,6 +47,29 @@ export async function insertInboxDeletionRequest(
     .execute()
 }
 
+export async function deleteInboxNotesByEventId(
+  walletDb: Kysely<Database>,
+  eventIds: string[],
+): Promise<void> {
+  for (const eventIdChunk of chunk(eventIds, SQLITE_PARAMETER_CHUNK)) {
+    if (eventIdChunk.length === 0) continue
+    await walletDb.deleteFrom('inbox_notes').where('event_id', 'in', eventIdChunk).execute()
+  }
+}
+
+export async function deleteInboxDeletionRequestsByEventId(
+  walletDb: Kysely<Database>,
+  eventIds: string[],
+): Promise<void> {
+  for (const eventIdChunk of chunk(eventIds, SQLITE_PARAMETER_CHUNK)) {
+    if (eventIdChunk.length === 0) continue
+    await walletDb
+      .deleteFrom('inbox_deletion_requests')
+      .where('event_id', 'in', eventIdChunk)
+      .execute()
+  }
+}
+
 export async function flagInboxNotesRetracted(
   walletDb: Kysely<Database>,
   eventIds: string[],
@@ -71,6 +94,7 @@ export async function insertInboxNote(
     content: string
     category: ProductNoticeCategory
     receivedAt: string
+    eventJson: string
   },
   isDevBuild: boolean,
 ): Promise<void> {
@@ -86,6 +110,7 @@ export async function insertInboxNote(
       retracted: 0,
       received_at: row.receivedAt,
       read_at: null,
+      event_json: row.eventJson,
     })
     .onConflict((conflict) => conflict.column('event_id').doNothing())
     .execute()

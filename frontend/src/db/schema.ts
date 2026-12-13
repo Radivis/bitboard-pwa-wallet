@@ -121,6 +121,11 @@ interface InboxNotesTable {
   retracted: number
   received_at: string
   read_at: string | null
+  /**
+   * Canonical kind-1 event JSON. Null on rows written before the column existed.
+   * Sync drops a row whose event is missing or fails verification.
+   */
+  event_json: string | null
 }
 
 export type InboxNoteRow = Selectable<InboxNotesTable>

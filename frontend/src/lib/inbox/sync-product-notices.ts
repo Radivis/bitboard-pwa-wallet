@@ -13,12 +13,20 @@ import type { ProductNoticeFilter, ProductNoticeQuery } from '@/lib/inbox/produc
 import { stripNoteInvisibleCharacters } from '@/lib/inbox/strip-note-invisible-characters'
 import type { Database } from '@/db/schema'
 import {
+  deleteInboxDeletionRequestsByEventId,
+  deleteInboxNotesByEventId,
+  deleteInboxRowsFromRetiredAuthors,
   flagInboxNotesRetracted,
   insertInboxDeletionRequest,
   insertInboxNote,
   listInboxDeletionRequests,
-  deleteInboxRowsFromRetiredAuthors,
 } from '@/db/inbox-notes'
+import {
+  canonicalStoredEvent,
+  isoTimestampFromUnixSeconds,
+  storedKind1NoteIsVerified,
+  storedKind5RequestIsVerified,
+} from '@/lib/inbox/stored-inbox-event'
 
 export type SyncProductNoticesResult = 'synced' | 'kind5-fetch-failed'
 
@@ -32,6 +40,7 @@ export async function syncProductNotices(params: {
 }): Promise<SyncProductNoticesResult> {
   const allowedPubkeys = announcementPubkeyHexes(params.isDevBuild)
   await deleteInboxRowsFromRetiredAuthors(params.walletDb, allowedPubkeys)
+  await deleteUnverifiedInboxRows(params.walletDb, params.isDevBuild, params.verifyEvent)
 
   const kind5Result = await params.query({
     kinds: [5],
@@ -43,7 +52,7 @@ export async function syncProductNotices(params: {
       await insertInboxDeletionRequest(params.walletDb, {
         eventId: event.id,
         pubkey: event.pubkey,
-        eventJson: JSON.stringify(canonicalEvent(event)),
+        eventJson: JSON.stringify(canonicalStoredEvent(event)),
         receivedAt: params.receivedAt,
       })
     }
@@ -154,6 +163,7 @@ async function storeFetchedKind1Notes(
         content: stripNoteInvisibleCharacters(event.content),
         category,
         receivedAt: params.receivedAt,
+        eventJson: JSON.stringify(canonicalStoredEvent(event)),
       },
       params.isDevBuild,
     )
@@ -210,34 +220,20 @@ async function fetchKind1Pages(params: {
   return collected
 }
 
-/** `null` when `created_at` is outside the range `Date` can store, so one bad note does not abort the batch. */
-function isoTimestampFromUnixSeconds(unixSeconds: number): string | null {
-  if (!Number.isFinite(unixSeconds)) return null
-  const millis = unixSeconds * 1000
-  if (!Number.isFinite(millis)) return null
-  const createdAt = new Date(millis)
-  if (Number.isNaN(createdAt.getTime())) return null
-  return createdAt.toISOString()
-}
+async function deleteUnverifiedInboxRows(
+  walletDb: Kysely<Database>,
+  isDevBuild: boolean,
+  verifyEvent: (event: Event) => boolean,
+): Promise<void> {
+  const notes = await walletDb.selectFrom('inbox_notes').selectAll().execute()
+  const invalidNoteIds = notes
+    .filter((note) => !storedKind1NoteIsVerified(note, isDevBuild, verifyEvent))
+    .map((note) => note.event_id)
+  await deleteInboxNotesByEventId(walletDb, invalidNoteIds)
 
-function canonicalEvent(event: Event): {
-  id: string
-  pubkey: string
-  created_at: number
-  kind: number
-  tags: string[][]
-  content: string
-  sig: string
-} {
-  return {
-    id: event.id,
-    pubkey: event.pubkey,
-    // Nostr event JSON uses this field name.
-    // eslint-disable-next-line @typescript-eslint/naming-convention -- protocol field
-    created_at: event.created_at,
-    kind: event.kind,
-    tags: event.tags,
-    content: event.content,
-    sig: event.sig,
-  }
+  const deletionRequests = await listInboxDeletionRequests(walletDb)
+  const invalidDeletionIds = deletionRequests
+    .filter((deletionRequest) => !storedKind5RequestIsVerified(deletionRequest, isDevBuild, verifyEvent))
+    .map((deletionRequest) => deletionRequest.event_id)
+  await deleteInboxDeletionRequestsByEventId(walletDb, invalidDeletionIds)
 }

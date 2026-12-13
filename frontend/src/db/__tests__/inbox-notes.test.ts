@@ -63,6 +63,7 @@ describe('inbox note read state', () => {
         content: 'stranger',
         category: 'security',
         receivedAt: RECEIVED_AT,
+        eventJson: '{}',
       },
       false,
     )
@@ -82,6 +83,7 @@ describe('inbox note read state', () => {
         content: seed,
         category,
         receivedAt: RECEIVED_AT,
+        eventJson: '{}',
       },
       false,
     )
