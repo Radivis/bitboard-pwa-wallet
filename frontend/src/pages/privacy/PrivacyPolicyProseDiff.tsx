@@ -34,7 +34,7 @@ export function PrivacyPolicyProseDiff({
   const heading = wordingChangesHeading[locale]
   return (
     <section className="space-y-4">
-      <h2 className="design-type-emphasis">{heading}</h2>
+      <h2 className="text-[24px] leading-8 font-semibold">{heading}</h2>
       {unifiedDiff.trim() === '' ? (
         <p className="design-type-regular">{noWordingChangesMessage[locale]}</p>
       ) : (

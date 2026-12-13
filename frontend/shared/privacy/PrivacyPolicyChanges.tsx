@@ -7,7 +7,7 @@ export function PrivacyPolicyChanges({ locale }: { locale: LegalLocale }) {
   if (locale === 'de') {
     return (
       <article className="space-y-4">
-        <h2 className="design-type-emphasis">Dezember 2026 — Produktmitteilungen</h2>
+        <h2 className="text-[24px] leading-8 font-semibold">Dezember 2026 — Produktmitteilungen</h2>
         <p className="design-type-regular">
           Die App kontaktiert beim Start die Relays {relayList}, um Sicherheitshinweise vom
           Ankündigungsschlüssel von Bitcoin Codex zu laden, außer Sie schalten unter Einstellungen →
@@ -23,7 +23,7 @@ export function PrivacyPolicyChanges({ locale }: { locale: LegalLocale }) {
   }
   return (
     <article className="space-y-4">
-      <h2 className="design-type-emphasis">December 2026 — Product notices</h2>
+      <h2 className="text-[24px] leading-8 font-semibold">December 2026 — Product notices</h2>
       <p className="design-type-regular">
         On startup the app contacts {relayList} to download security notices from the Bitcoin Codex
         announcement key, unless you turn Security notices off under Settings → Features. The app
