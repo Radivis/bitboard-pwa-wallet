@@ -4,7 +4,10 @@ import type { Kysely } from 'kysely'
 import { createTestDatabase } from '@/db/test-helpers'
 import type { Database } from '@/db/schema'
 import { insertInboxDeletionRequest, insertInboxNote, listInboxNotes } from '@/db/inbox-notes'
-import { PRODUCTION_ANNOUNCEMENT_PUBKEY_HEX } from '@/lib/inbox/product-notice-constants'
+import {
+  DEV_ANNOUNCEMENT_PUBKEY_HEXES,
+  PRODUCTION_ANNOUNCEMENT_PUBKEY_HEX,
+} from '@/lib/inbox/product-notice-constants'
 import type { ProductNoticeFilter, ProductNoticeQuery } from '@/lib/inbox/product-notice-query'
 import { syncProductNotices } from '@/lib/inbox/sync-product-notices'
 
@@ -143,6 +146,70 @@ describe('syncProductNotices', () => {
       .execute()
     expect(notes.map((note) => note.event_id)).toEqual([currentNoteId])
     expect(deletions.map((deletion) => deletion.event_id)).toEqual([currentDeletionId])
+  })
+
+  it('keeps notes from every dev pubkey and drops the production pubkey in a dev build', async () => {
+    walletDb = await createTestDatabase()
+    const [humanPubkey, agentOnePubkey, agentTwoPubkey] = DEV_ANNOUNCEMENT_PUBKEY_HEXES
+    const keptIds = [eventId('1'), eventId('2'), eventId('3')]
+    const pubkeys = [humanPubkey, agentOnePubkey, agentTwoPubkey]
+    for (const [index, pubkey] of pubkeys.entries()) {
+      const eventIdForAuthor = keptIds[index]
+      if (pubkey == null || eventIdForAuthor == null) throw new Error('dev pubkey missing')
+      await insertInboxNote(walletDb, {
+        eventId: eventIdForAuthor,
+        pubkey,
+        createdAt: RECEIVED_AT,
+        content: 'dev author',
+        category: 'security',
+        receivedAt: RECEIVED_AT,
+      })
+    }
+    await insertInboxNote(walletDb, {
+      eventId: eventId('4'),
+      pubkey: AUTHOR,
+      createdAt: RECEIVED_AT,
+      content: 'production author',
+      category: 'security',
+      receivedAt: RECEIVED_AT,
+    })
+
+    const queriedAuthors: string[][] = []
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: true,
+      isDevBuild: true,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: queryFrom(async (filter) => {
+        queriedAuthors.push(filter.authors ?? [])
+        if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
+        return {
+          status: 'ok',
+          events: [
+            nostrEvent({
+              id: eventId('5'),
+              kind: 1,
+              pubkey: agentTwoPubkey,
+              tags: [['t', 'bitcoin-codex-security-test']],
+              content: 'from the second agent',
+            }),
+          ],
+        }
+      }),
+    })
+
+    const notes = await walletDb
+      .selectFrom('inbox_notes')
+      .select(['event_id', 'pubkey'])
+      .orderBy('event_id')
+      .execute()
+    expect(notes.map((note) => note.event_id)).toEqual([...keptIds, eventId('5')])
+    expect(notes.map((note) => note.pubkey)).toEqual([...pubkeys, agentTwoPubkey])
+    expect(queriedAuthors).toEqual([
+      [...DEV_ANNOUNCEMENT_PUBKEY_HEXES],
+      [...DEV_ANNOUNCEMENT_PUBKEY_HEXES],
+    ])
   })
 
   it('flags an already stored note and does not insert an excluded id', async () => {

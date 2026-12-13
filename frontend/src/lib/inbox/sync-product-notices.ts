@@ -5,7 +5,7 @@ import { parseNostrTags, type NostrTag } from '@/lib/inbox/nostr-tag'
 import {
   KIND1_MAX_PAGES,
   KIND1_PAGE_LIMIT,
-  announcementPubkeyHex,
+  announcementPubkeyHexes,
   productNoticeTagNames,
   productNoticeTagsForSync,
 } from '@/lib/inbox/product-notice-constants'
@@ -30,12 +30,12 @@ export async function syncProductNotices(params: {
   verifyEvent: (event: Event) => boolean
   receivedAt: string
 }): Promise<SyncProductNoticesResult> {
-  const allowedPubkey = announcementPubkeyHex(params.isDevBuild)
-  await deleteInboxRowsFromRetiredAuthors(params.walletDb, allowedPubkey)
+  const allowedPubkeys = announcementPubkeyHexes(params.isDevBuild)
+  await deleteInboxRowsFromRetiredAuthors(params.walletDb, allowedPubkeys)
 
   const kind5Result = await params.query({
     kinds: [5],
-    authors: [allowedPubkey],
+    authors: [...allowedPubkeys],
   })
   if (kind5Result.status === 'failed') {
     await flagRetractedNotes(params.walletDb)
@@ -43,7 +43,7 @@ export async function syncProductNotices(params: {
   }
 
   for (const event of kind5Result.events) {
-    if (!isTrustedKind5(event, allowedPubkey, params.verifyEvent)) continue
+    if (!isTrustedKind5(event, allowedPubkeys, params.verifyEvent)) continue
     await insertInboxDeletionRequest(params.walletDb, {
       eventId: event.id,
       pubkey: event.pubkey,
@@ -57,7 +57,7 @@ export async function syncProductNotices(params: {
     walletDb: params.walletDb,
     query: params.query,
     verifyEvent: params.verifyEvent,
-    allowedPubkey,
+    allowedPubkeys,
     announcementsEnabled: params.announcementsEnabled,
     isDevBuild: params.isDevBuild,
     excludeIds,
@@ -68,11 +68,11 @@ export async function syncProductNotices(params: {
 
 function isTrustedKind5(
   event: Event,
-  allowedPubkey: string,
+  allowedPubkeys: readonly string[],
   verifyEvent: (event: Event) => boolean,
 ): boolean {
   if (event.kind !== 5) return false
-  if (event.pubkey !== allowedPubkey) return false
+  if (!allowedPubkeys.includes(event.pubkey)) return false
   return verifyEvent(event)
 }
 
@@ -106,7 +106,7 @@ async function insertKind1Notes(params: {
   walletDb: Kysely<Database>
   query: ProductNoticeQuery
   verifyEvent: (event: Event) => boolean
-  allowedPubkey: string
+  allowedPubkeys: readonly string[]
   announcementsEnabled: boolean
   isDevBuild: boolean
   excludeIds: Set<string>
@@ -119,7 +119,7 @@ async function insertKind1Notes(params: {
   })
   const events = await fetchKind1Pages({
     query: params.query,
-    allowedPubkey: params.allowedPubkey,
+    allowedPubkeys: params.allowedPubkeys,
     tagFilter,
     excludeIds: params.excludeIds,
   })
@@ -128,7 +128,7 @@ async function insertKind1Notes(params: {
   for (const event of events) {
     if (params.excludeIds.has(event.id)) continue
     if (event.kind !== 1) continue
-    if (event.pubkey !== params.allowedPubkey) continue
+    if (!params.allowedPubkeys.includes(event.pubkey)) continue
     if (!params.verifyEvent(event)) continue
     const category = classifyProductNotice(parseNostrTags(event.tags), activeTags)
     if (category == null) continue
@@ -146,7 +146,7 @@ async function insertKind1Notes(params: {
 
 async function fetchKind1Pages(params: {
   query: ProductNoticeQuery
-  allowedPubkey: string
+  allowedPubkeys: readonly string[]
   tagFilter: string[]
   excludeIds: Set<string>
 }): Promise<Event[] | null> {
@@ -157,7 +157,7 @@ async function fetchKind1Pages(params: {
   for (let pageIndex = 0; pageIndex < KIND1_MAX_PAGES; pageIndex += 1) {
     const filter: ProductNoticeFilter = {
       kinds: [1],
-      authors: [params.allowedPubkey],
+      authors: [...params.allowedPubkeys],
       '#t': params.tagFilter,
       limit: KIND1_PAGE_LIMIT,
     }

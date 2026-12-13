@@ -10,17 +10,19 @@ import type { ProductNoticeCategory } from '@/lib/inbox/classify-product-notice'
 const SQLITE_PARAMETER_CHUNK = 256
 
 /**
- * Inserts store only the compiled allowlist key. When a later release retires
- * that key, this deletes the notes and kind-5 rows it left behind.
+ * Inserts store only a pubkey from the compiled allowlist. When a later release
+ * drops a key from that list, this deletes the notes and kind-5 rows it left behind.
  */
 export async function deleteInboxRowsFromRetiredAuthors(
   walletDb: Kysely<Database>,
-  allowedPubkey: string,
+  allowedPubkeys: readonly string[],
 ): Promise<void> {
-  await walletDb.deleteFrom('inbox_notes').where('pubkey', '!=', allowedPubkey).execute()
+  if (allowedPubkeys.length === 0) return
+  const stillAllowed = [...allowedPubkeys]
+  await walletDb.deleteFrom('inbox_notes').where('pubkey', 'not in', stillAllowed).execute()
   await walletDb
     .deleteFrom('inbox_deletion_requests')
-    .where('pubkey', '!=', allowedPubkey)
+    .where('pubkey', 'not in', stillAllowed)
     .execute()
 }
 

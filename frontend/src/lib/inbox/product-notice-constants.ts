@@ -1,16 +1,19 @@
 /**
  * Production author is the Nostr pubkey already linked from Settings → About
- * (`npub1fc3s4…kkpx6`). Dev builds use a different allowlist id so a test note
- * cannot be accepted by a production build. Replace the dev id with a pubkey
- * you can sign for before posting `bitcoin-codex-*-test` notes.
+ * (`npub1fc3s4…kkpx6`). Dev builds trust a separate list so a test note cannot
+ * be accepted by a production build. Matching nsecs live outside the repo in
+ * `~/.config/bitcoin-codex/dev-announcement-keys/` (`human`, `agent-1`, `agent-2`),
+ * so a person and agents can each sign `bitcoin-codex-*-test` notes.
  */
 
 export const PRODUCTION_ANNOUNCEMENT_PUBKEY_HEX =
   '4e230ab30db3024fb6d8b379de15c3ab66748505afa83c3187a15b25c45c7249'
 
-/** sha256("bitcoin-codex-dev-announcement-author"). Not a signing key. */
-export const DEV_ANNOUNCEMENT_PUBKEY_HEX =
-  '69bd1719cc033fe3695e101e945ac59ae96484de6ff77f3c24d33e90fd4cec5b'
+export const DEV_ANNOUNCEMENT_PUBKEY_HEXES = [
+  'eba423faf373afddccb3363f6a5068a969afce7cab60df692a2f14802573d90c', // human.nsec
+  'b7d72a42ae61f491e6cd5b510a6dc991e7e36caabf246995ebb41c15857ce2e6', // agent-1.nsec
+  'dd0365560a9326ffa648ae18a9cf8debac7902e9e0a015fe1ec9c8009992b403', // agent-2.nsec
+] as const
 
 export { PRODUCT_NOTICE_RELAY_URLS } from '@shared/privacy/product-notice-relays'
 
@@ -27,12 +30,12 @@ export const PRIVACY_POLICY_REVISION_SETTING_KEY = 'privacy_policy_revision_dism
 export const KIND1_PAGE_LIMIT = 50
 export const KIND1_MAX_PAGES = 3
 
-export function announcementPubkeyHex(isDevBuild: boolean): string {
-  return isDevBuild ? DEV_ANNOUNCEMENT_PUBKEY_HEX : PRODUCTION_ANNOUNCEMENT_PUBKEY_HEX
+export function announcementPubkeyHexes(isDevBuild: boolean): readonly string[] {
+  return isDevBuild ? DEV_ANNOUNCEMENT_PUBKEY_HEXES : [PRODUCTION_ANNOUNCEMENT_PUBKEY_HEX]
 }
 
 export function isAllowedAnnouncementPubkey(pubkey: string, isDevBuild: boolean): boolean {
-  return pubkey === announcementPubkeyHex(isDevBuild)
+  return announcementPubkeyHexes(isDevBuild).includes(pubkey)
 }
 
 export function productNoticeTagNames(isDevBuild: boolean): {
