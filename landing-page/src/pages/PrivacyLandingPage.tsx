@@ -32,7 +32,7 @@ export function PrivacyLandingPage() {
           {locale === 'de' ? <PrivacyPolicyDe /> : <PrivacyPolicyEn />}
         </PrivacyPolicyLayout>
         <div className="mt-10">
-          <PrivacyPolicyChanges />
+          <PrivacyPolicyChanges locale={locale} />
         </div>
       </div>
     </div>

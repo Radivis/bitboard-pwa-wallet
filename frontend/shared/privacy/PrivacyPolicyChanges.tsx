@@ -1,10 +1,9 @@
 import { PRODUCT_NOTICE_RELAY_URLS } from './product-notice-relays'
-import { useLegalLocale } from '@shared/legal-locale'
+import type { LegalLocale } from '@shared/legal-locale'
 
 const relayList = PRODUCT_NOTICE_RELAY_URLS.join(', ')
 
-export function PrivacyPolicyChanges() {
-  const { locale } = useLegalLocale()
+export function PrivacyPolicyChanges({ locale }: { locale: LegalLocale }) {
   if (locale === 'de') {
     return (
       <article className="space-y-4">
