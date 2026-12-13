@@ -85,8 +85,6 @@ export function migrateFeaturePersistedState(persistedState: unknown, version: n
     }
     if (version < 6) {
       merged.isAnnouncementsEnabled = merged.isAnnouncementsEnabled ?? false
-    }
-    if (version < 7) {
       merged.isSecurityNoticesEnabled = merged.isSecurityNoticesEnabled ?? true
     }
     return merged
@@ -121,7 +119,7 @@ export const useFeatureStore = create<FeatureState>()(
     {
       name: 'feature-storage',
       storage: createJSONStorage(() => sqliteStorage),
-      version: 7,
+      version: 6,
       migrate: migrateFeaturePersistedState,
       partialize: (state) => ({
         isLightningEnabled: state.isLightningEnabled,
