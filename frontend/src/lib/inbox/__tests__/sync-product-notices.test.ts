@@ -209,6 +209,7 @@ describe('syncProductNotices', () => {
     expect(queriedAuthors).toEqual([
       [...DEV_ANNOUNCEMENT_PUBKEY_HEXES],
       [...DEV_ANNOUNCEMENT_PUBKEY_HEXES],
+      [...DEV_ANNOUNCEMENT_PUBKEY_HEXES],
     ])
   })
 
@@ -345,9 +346,19 @@ describe('syncProductNotices', () => {
     )
   })
 
-  it('does not insert kind-1 notes or clear deletions when the kind-5 fetch fails', async () => {
+  it('keeps stored deletions and still inserts kind-1 notes when the kind-5 fetch fails', async () => {
     walletDb = await createTestDatabase()
     const deletionId = eventId('d')
+    const retractedId = eventId('1')
+    const freshId = eventId('2')
+    await insertInboxNote(walletDb, {
+      eventId: retractedId,
+      pubkey: AUTHOR,
+      createdAt: RECEIVED_AT,
+      content: 'already here',
+      category: 'security',
+      receivedAt: RECEIVED_AT,
+    })
     await insertInboxDeletionRequest(walletDb, {
       eventId: deletionId,
       pubkey: AUTHOR,
@@ -355,7 +366,7 @@ describe('syncProductNotices', () => {
         id: deletionId,
         pubkey: AUTHOR,
         kind: 5,
-        tags: [['e', eventId('1')]],
+        tags: [['e', retractedId]],
         content: 'keep me',
         sig: 'ab',
         created_at: 1,
@@ -365,21 +376,44 @@ describe('syncProductNotices', () => {
 
     const result = await syncProductNotices({
       walletDb,
-      announcementsEnabled: true,
+      announcementsEnabled: false,
       isDevBuild: false,
       receivedAt: RECEIVED_AT,
       verifyEvent: () => true,
       query: queryFrom(async (filter) => {
         if (filter.kinds.includes(5)) return { status: 'failed' }
-        throw new Error('kind-1 query must not run')
+        return {
+          status: 'ok',
+          events: [
+            nostrEvent({
+              id: retractedId,
+              kind: 1,
+              tags: [['t', 'bitcoin-codex-security']],
+              content: 'already here',
+            }),
+            nostrEvent({
+              id: freshId,
+              kind: 1,
+              tags: [['t', 'bitcoin-codex-security']],
+              content: 'still valid',
+            }),
+          ],
+        }
       }),
     })
 
     expect(result).toBe('kind5-fetch-failed')
     const deletions = await walletDb.selectFrom('inbox_deletion_requests').selectAll().execute()
     expect(deletions).toHaveLength(1)
-    const notes = await walletDb.selectFrom('inbox_notes').selectAll().execute()
-    expect(notes).toEqual([])
+    const notes = await walletDb
+      .selectFrom('inbox_notes')
+      .select(['event_id', 'retracted'])
+      .orderBy('event_id')
+      .execute()
+    expect(notes).toEqual([
+      { event_id: retractedId, retracted: 1 },
+      { event_id: freshId, retracted: 0 },
+    ])
   })
 
   it('stores a double-tagged note as a security notice when announcements are off', async () => {
@@ -408,5 +442,131 @@ describe('syncProductNotices', () => {
     })
     const notes = await walletDb.selectFrom('inbox_notes').select(['category']).execute()
     expect(notes).toEqual([{ category: 'security' }])
+  })
+
+  it('queries the security tag and the announcement tag as separate filters', async () => {
+    walletDb = await createTestDatabase()
+    const securityId = eventId('a')
+    const announcementId = eventId('b')
+    const kind1Tags: string[][] = []
+
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: true,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: queryFrom(async (filter) => {
+        if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
+        const tags = filter['#t'] ?? []
+        kind1Tags.push(tags)
+        if (tags.length === 1 && tags[0] === 'bitcoin-codex-security') {
+          return {
+            status: 'ok',
+            events: [
+              nostrEvent({
+                id: securityId,
+                kind: 1,
+                tags: [['t', 'bitcoin-codex-security']],
+                content: 'patch now',
+              }),
+            ],
+          }
+        }
+        if (tags.length === 1 && tags[0] === 'bitcoin-codex-announcement') {
+          return {
+            status: 'ok',
+            events: [
+              nostrEvent({
+                id: announcementId,
+                kind: 1,
+                tags: [['t', 'bitcoin-codex-announcement']],
+                content: 'new feature',
+              }),
+            ],
+          }
+        }
+        return { status: 'failed' }
+      }),
+    })
+
+    expect(kind1Tags).toEqual([['bitcoin-codex-security'], ['bitcoin-codex-announcement']])
+    const notes = await walletDb
+      .selectFrom('inbox_notes')
+      .select(['event_id', 'category'])
+      .orderBy('event_id')
+      .execute()
+    expect(notes).toEqual([
+      { event_id: securityId, category: 'security' },
+      { event_id: announcementId, category: 'announcement' },
+    ])
+  })
+
+  it('stores the security page when the announcement query fails', async () => {
+    walletDb = await createTestDatabase()
+    const securityId = eventId('a')
+
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: true,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: queryFrom(async (filter) => {
+        if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
+        const tags = filter['#t'] ?? []
+        if (tags.length === 1 && tags[0] === 'bitcoin-codex-security') {
+          return {
+            status: 'ok',
+            events: [
+              nostrEvent({
+                id: securityId,
+                kind: 1,
+                tags: [['t', 'bitcoin-codex-security']],
+                content: 'patch now',
+              }),
+            ],
+          }
+        }
+        return { status: 'failed' }
+      }),
+    })
+
+    const notes = await walletDb.selectFrom('inbox_notes').select(['event_id']).execute()
+    expect(notes.map((note) => note.event_id)).toEqual([securityId])
+  })
+
+  it('stores announcements when the security query fails', async () => {
+    walletDb = await createTestDatabase()
+    const announcementId = eventId('b')
+
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: true,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: queryFrom(async (filter) => {
+        if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
+        const tags = filter['#t'] ?? []
+        if (tags.length === 1 && tags[0] === 'bitcoin-codex-announcement') {
+          return {
+            status: 'ok',
+            events: [
+              nostrEvent({
+                id: announcementId,
+                kind: 1,
+                tags: [['t', 'bitcoin-codex-announcement']],
+                content: 'new feature',
+              }),
+            ],
+          }
+        }
+        return { status: 'failed' }
+      }),
+    })
+
+    const notes = await walletDb.selectFrom('inbox_notes').select(['event_id', 'category']).execute()
+    expect(notes).toEqual([{ event_id: announcementId, category: 'announcement' }])
   })
 })

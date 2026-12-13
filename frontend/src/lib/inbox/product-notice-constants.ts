@@ -51,6 +51,7 @@ export function productNoticeTagNames(isDevBuild: boolean): {
   }
 }
 
+/** Security first, then the announcement tag when that switch is on. Each entry is its own query. */
 export function productNoticeTagsForSync(params: {
   isDevBuild: boolean
   announcementsEnabled: boolean

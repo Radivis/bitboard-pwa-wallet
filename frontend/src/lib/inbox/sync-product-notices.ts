@@ -37,19 +37,16 @@ export async function syncProductNotices(params: {
     kinds: [5],
     authors: [...allowedPubkeys],
   })
-  if (kind5Result.status === 'failed') {
-    await flagRetractedNotes(params.walletDb)
-    return 'kind5-fetch-failed'
-  }
-
-  for (const event of kind5Result.events) {
-    if (!isTrustedKind5(event, allowedPubkeys, params.verifyEvent)) continue
-    await insertInboxDeletionRequest(params.walletDb, {
-      eventId: event.id,
-      pubkey: event.pubkey,
-      eventJson: JSON.stringify(canonicalEvent(event)),
-      receivedAt: params.receivedAt,
-    })
+  if (kind5Result.status === 'ok') {
+    for (const event of kind5Result.events) {
+      if (!isTrustedKind5(event, allowedPubkeys, params.verifyEvent)) continue
+      await insertInboxDeletionRequest(params.walletDb, {
+        eventId: event.id,
+        pubkey: event.pubkey,
+        eventJson: JSON.stringify(canonicalEvent(event)),
+        receivedAt: params.receivedAt,
+      })
+    }
   }
 
   const excludeIds = await flagRetractedNotes(params.walletDb)
@@ -63,7 +60,7 @@ export async function syncProductNotices(params: {
     excludeIds,
     receivedAt: params.receivedAt,
   })
-  return 'synced'
+  return kind5Result.status === 'failed' ? 'kind5-fetch-failed' : 'synced'
 }
 
 function isTrustedKind5(
@@ -102,7 +99,7 @@ function tagsFromDeletionJson(eventJson: string): NostrTag[] {
   }
 }
 
-async function insertKind1Notes(params: {
+type Kind1SyncParams = {
   walletDb: Kysely<Database>
   query: ProductNoticeQuery
   verifyEvent: (event: Event) => boolean
@@ -111,20 +108,33 @@ async function insertKind1Notes(params: {
   isDevBuild: boolean
   excludeIds: Set<string>
   receivedAt: string
-}): Promise<void> {
+}
+
+async function insertKind1Notes(params: Kind1SyncParams): Promise<void> {
   const activeTags = productNoticeTagNames(params.isDevBuild)
-  const tagFilter = productNoticeTagsForSync({
+  // A combined `#t` filter is OR. Announcements would fill the single 50-event
+  // page and a security notice behind them would never be stored.
+  const tagsToQuery = productNoticeTagsForSync({
     isDevBuild: params.isDevBuild,
     announcementsEnabled: params.announcementsEnabled,
   })
-  const events = await fetchKind1Pages({
-    query: params.query,
-    allowedPubkeys: params.allowedPubkeys,
-    tagFilter,
-    excludeIds: params.excludeIds,
-  })
-  if (events == null) return
+  for (const tag of tagsToQuery) {
+    const events = await fetchKind1Pages({
+      query: params.query,
+      allowedPubkeys: params.allowedPubkeys,
+      tagFilter: [tag],
+      excludeIds: params.excludeIds,
+    })
+    if (events == null) continue
+    await storeFetchedKind1Notes(params, activeTags, events)
+  }
+}
 
+async function storeFetchedKind1Notes(
+  params: Kind1SyncParams,
+  activeTags: { security: string; announcement: string },
+  events: Event[],
+): Promise<void> {
   for (const event of events) {
     if (params.excludeIds.has(event.id)) continue
     if (event.kind !== 1) continue

@@ -4,6 +4,7 @@ import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
 import { inboxKeys } from '@/db/query-keys'
 import { queryProductNoticeRelays } from '@/lib/inbox/product-notice-query'
 import { syncProductNotices } from '@/lib/inbox/sync-product-notices'
+import { waitForPersistedStoreHydration } from '@/lib/settings/persisted-store-hydration'
 import { useFeatureStore } from '@/stores/featureStore'
 
 let productNoticeSyncInFlight: Promise<void> | null = null
@@ -19,17 +20,23 @@ export function requestProductNoticeSync(): Promise<void> {
 
 async function runProductNoticeSync(): Promise<void> {
   try {
+    // The announcements switch lives in SQLite. Reading it before hydration
+    // still sees the default off, so a startup sync would skip announcements.
+    await waitForPersistedStoreHydration(useFeatureStore)
     await ensureSchemaAndDataMigrated()
+    const announcementsEnabled = useFeatureStore.getState().isAnnouncementsEnabled
     const result = await syncProductNotices({
       walletDb: getDatabase(),
-      announcementsEnabled: useFeatureStore.getState().isAnnouncementsEnabled,
+      announcementsEnabled,
       isDevBuild: import.meta.env.DEV,
       query: queryProductNoticeRelays,
       verifyEvent,
       receivedAt: new Date().toISOString(),
     })
     if (result === 'kind5-fetch-failed') {
-      console.error('Product notice sync stopped before downloading notes: deletion fetch failed')
+      console.error(
+        'Product notice deletion fetch failed; downloaded notes using stored deletion requests',
+      )
     }
     await appQueryClient.invalidateQueries({ queryKey: inboxKeys.all })
   } catch (syncError) {

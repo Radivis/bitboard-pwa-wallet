@@ -16,7 +16,7 @@ feature:
     - Production tags are bitcoin-codex-security and bitcoin-codex-announcement. Dev builds use the same names with a -test suffix
     - A note with the active security tag is a security notice, including when it also has the announcement tag. A note with only the announcement tag is an announcement. Other notes are dropped
     - Kind-5 deletion requests from an allowlisted pubkey are stored whole. Their e tags exclude kind-1 notes from insert and flag already stored kind-1 notes as retracted. Retracted notes stay stored and are left out of the inbox. A kind-5 does not remove another kind-5
-    - A failed kind-5 fetch does not insert kind-1 notes and does not clear stored deletion requests. An empty successful kind-5 response leaves stored deletion requests in place and still fetches kind-1 notes
+    - A failed kind-5 fetch does not clear stored deletion requests. Those stored requests still exclude kind-1 notes, and the kind-1 fetch still runs. An empty successful kind-5 response leaves stored deletion requests in place and still fetches kind-1 notes
     - Events that fail signature verification or whose pubkey is not on the allowlist are dropped
     - Note text is plain text. Bidi overrides and zero-width characters are stripped. Backticks are kept
     - The announcements toggle defaults to off. Turning it off hides announcement rows and stops requesting that tag. Turning it on runs a sync
