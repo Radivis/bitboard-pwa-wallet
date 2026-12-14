@@ -12,6 +12,8 @@ import {
 } from '@/components/design/DesignNetworkDrawer'
 import { DESIGN_WALLET_DRAWER_ID } from '@/components/design/DesignWalletDrawer'
 import { DESIGN_SIDE_DRAWER_ID } from '@/components/design/DesignSideDrawer'
+import { DesignCount } from '@/components/design/DesignCount'
+import { useUnreadInboxCount } from '@/lib/inbox/use-unread-inbox-count'
 import { DRAWER_NETWORK_LABELS } from '@/components/design/network-drawer-labels'
 import { WalletUnlock } from '@/components/WalletUnlock'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
@@ -70,6 +72,7 @@ export function WalletTopBar({
   const showNetwork = walletIsOpen
   const showLock = activeWalletId !== null
   const showWalletCapsule = showNetwork || hasMultipleWallets || showLock
+  const unreadCount = useUnreadInboxCount()
 
   useEffect(() => {
     document.title =
@@ -176,13 +179,14 @@ export function WalletTopBar({
           <DesignInfomodeToggle />
           <button
             type="button"
-            aria-label="Menu"
+            aria-label={menuButtonLabel(unreadCount)}
             aria-expanded={sideDrawerOpen}
             aria-controls={DESIGN_SIDE_DRAWER_ID}
             onClick={onToggleSideDrawer}
-            className={topBarHitTargetClassName}
+            className={cn(topBarHitTargetClassName, 'relative')}
           >
             <Menu className="size-6" aria-hidden />
+            <DesignCount unreadCount={unreadCount} className="absolute top-0 right-0" />
           </button>
         </div>
       </div>
@@ -198,6 +202,11 @@ export function WalletTopBar({
       )}
     </header>
   )
+}
+
+function menuButtonLabel(unreadCount: number): string {
+  if (unreadCount < 1) return 'Menu'
+  return `Menu, ${unreadCount} unread`
 }
 
 function NetworkBadgeButton({

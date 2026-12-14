@@ -29,6 +29,12 @@ interface FeatureState {
   /** When true, rails may poll providers on a configurable interval (Settings → Main). */
   isPeriodicSyncEnabled: boolean
   setIsPeriodicSyncEnabled: (enabled: boolean) => void
+  /** When true, startup downloads security notices. Defaults to on. */
+  isSecurityNoticesEnabled: boolean
+  setIsSecurityNoticesEnabled: (enabled: boolean) => void
+  /** When true, startup also downloads announcement notes. */
+  isAnnouncementsEnabled: boolean
+  setIsAnnouncementsEnabled: (enabled: boolean) => void
 }
 
 type LegacyFeaturePersistedState = {
@@ -77,6 +83,10 @@ export function migrateFeaturePersistedState(persistedState: unknown, version: n
     if (version < 5) {
       merged.isBarkEnabled = merged.isBarkEnabled ?? false
     }
+    if (version < 6) {
+      merged.isAnnouncementsEnabled = merged.isAnnouncementsEnabled ?? false
+      merged.isSecurityNoticesEnabled = merged.isSecurityNoticesEnabled ?? true
+    }
     return merged
   }
   return base
@@ -101,11 +111,15 @@ export const useFeatureStore = create<FeatureState>()(
       setIsBarkEnabled: (enabled) => set({ isBarkEnabled: enabled }),
       isPeriodicSyncEnabled: false,
       setIsPeriodicSyncEnabled: (enabled) => set({ isPeriodicSyncEnabled: enabled }),
+      isSecurityNoticesEnabled: true,
+      setIsSecurityNoticesEnabled: (enabled) => set({ isSecurityNoticesEnabled: enabled }),
+      isAnnouncementsEnabled: false,
+      setIsAnnouncementsEnabled: (enabled) => set({ isAnnouncementsEnabled: enabled }),
     }),
     {
       name: 'feature-storage',
       storage: createJSONStorage(() => sqliteStorage),
-      version: 5,
+      version: 6,
       migrate: migrateFeaturePersistedState,
       partialize: (state) => ({
         isLightningEnabled: state.isLightningEnabled,
@@ -116,6 +130,8 @@ export const useFeatureStore = create<FeatureState>()(
         isArkadeEnabled: state.isArkadeEnabled,
         isBarkEnabled: state.isBarkEnabled,
         isPeriodicSyncEnabled: state.isPeriodicSyncEnabled,
+        isSecurityNoticesEnabled: state.isSecurityNoticesEnabled,
+        isAnnouncementsEnabled: state.isAnnouncementsEnabled,
       }),
     },
   ),

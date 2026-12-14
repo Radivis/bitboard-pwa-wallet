@@ -20,6 +20,7 @@ import {
   getWalletOwnerKey,
   getUtxoSumByOwner,
   waitForLabMempoolLength,
+  readLabWalletReceiveAddress,
 } from './helpers/lab'
 import { goToWalletTab } from './helpers/wallet-nav'
 import { enableUtxoSelectionFeature } from './helpers/utxo-selection-feature'
@@ -51,10 +52,7 @@ test.describe('Manual UTXO selection (lab)', { tag: '@lab @lab-manual-utxo' }, (
     await expect(
       page.getByRole('heading', { name: LAB_WALLET_RECEIVE_PAGE_TITLE }),
     ).toBeVisible({ timeout: 15_000 })
-    const addressEl = page.getByRole('main').locator('.design-type-addresses:not(input):not(textarea):not(select)').first()
-    await expect(addressEl).toBeVisible({ timeout: 10_000 })
-    const walletAddress = (await addressEl.textContent())?.trim()
-    expect(walletAddress).toMatch(/^bcrt1/)
+    const walletAddress = await readLabWalletReceiveAddress(page)
 
     await createTransactionInLab(page, aliceAddress!, walletAddress!, 60_000, 1)
     await waitForLabMempoolLength(page, 1)

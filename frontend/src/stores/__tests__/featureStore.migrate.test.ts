@@ -24,4 +24,28 @@ describe('migrateFeaturePersistedState', () => {
       }),
     )
   })
+
+  it('defaults announcements off and security notices on when migrating to version 6', () => {
+    const migrated = migrateFeaturePersistedState(
+      {
+        isLightningEnabled: false,
+        isMainnetAccessEnabled: false,
+        isRegtestModeEnabled: false,
+        isSegwitAddressesEnabled: false,
+        isUtxoSelectionEnabled: false,
+        isArkadeEnabled: false,
+        isBarkEnabled: false,
+        isPeriodicSyncEnabled: false,
+      },
+      5,
+    )
+
+    expect(migrated).toEqual(
+      expect.objectContaining({
+        isAnnouncementsEnabled: false,
+        isSecurityNoticesEnabled: true,
+        isBarkEnabled: false,
+      }),
+    )
+  })
 })

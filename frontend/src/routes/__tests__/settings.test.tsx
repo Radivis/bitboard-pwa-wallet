@@ -7,6 +7,7 @@ import {
   featureStoreState,
   mockWalletsState,
   nearZeroSecurityState,
+  requestProductNoticeSync,
   resetSettingsPageTestState,
   walletStoreState,
 } from '@/test-utils/settings-page-test-harness'
@@ -251,12 +252,24 @@ describe('Settings routes', () => {
       const general = featureCard('General Features')
       expect(within(general).getByText('Not specific to layer 1 or layer 2')).toBeInTheDocument()
       expect(within(general).getByText('Periodic sync')).toBeInTheDocument()
+      expect(within(general).queryByText('Security notices')).not.toBeInTheDocument()
+      expect(within(general).queryByText('Announcements')).not.toBeInTheDocument()
+
+      const inbox = featureCard('Inbox Features')
+      expect(
+        within(inbox).getByText('What types of notifications land in your inbox'),
+      ).toBeInTheDocument()
+      expect(within(inbox).getByText('Security notices')).toBeInTheDocument()
+      expect(within(inbox).getByText('Announcements')).toBeInTheDocument()
 
       const developers = featureCard('Only for developers')
       expect(developers.querySelector('[data-slot="design-card-description"]')).toBeNull()
       expect(within(developers).getByText('Regtest mode')).toBeInTheDocument()
       expect(
-        general.compareDocumentPosition(developers) & Node.DOCUMENT_POSITION_FOLLOWING,
+        general.compareDocumentPosition(inbox) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(
+        inbox.compareDocumentPosition(developers) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy()
     })
 
@@ -318,6 +331,63 @@ describe('Settings routes', () => {
       await user.click(featureOnButton('Enable periodic sync'))
 
       expect(featureStoreState.setIsPeriodicSyncEnabled).toHaveBeenCalledWith(true)
+    })
+
+    it('keeps announcements off until the switch is turned on', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<SettingsFeaturesPage />)
+
+      const announcements = screen.getByRole('group', { name: 'Enable announcements' })
+      expect(within(announcements).getByRole('button', { name: 'Off' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+
+      await user.click(within(announcements).getByRole('button', { name: 'On' }))
+
+      expect(featureStoreState.setIsAnnouncementsEnabled).toHaveBeenCalledWith(true)
+      expect(requestProductNoticeSync).toHaveBeenCalled()
+    })
+
+    it('keeps security notices on until the risk is acknowledged', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<SettingsFeaturesPage />)
+
+      const securityNotices = screen.getByRole('group', { name: 'Enable security notices' })
+      expect(within(securityNotices).getByRole('button', { name: 'On' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+
+      await user.click(within(securityNotices).getByRole('button', { name: 'Off' }))
+
+      expect(featureStoreState.setIsSecurityNoticesEnabled).not.toHaveBeenCalled()
+      const turnOff = screen.getByRole('button', { name: 'Turn off security notices' })
+      expect(turnOff).toBeDisabled()
+
+      await user.click(
+        screen.getByRole('checkbox', {
+          name: 'I understand that missing security notices is risky',
+        }),
+      )
+
+      expect(turnOff).toBeEnabled()
+      await user.click(turnOff)
+
+      expect(featureStoreState.setIsSecurityNoticesEnabled).toHaveBeenCalledWith(false)
+      expect(requestProductNoticeSync).not.toHaveBeenCalled()
+    })
+
+    it('downloads security notices again when the switch is turned back on', async () => {
+      const user = userEvent.setup()
+      featureStoreState.isSecurityNoticesEnabled = false
+      renderWithProviders(<SettingsFeaturesPage />)
+
+      const securityNotices = screen.getByRole('group', { name: 'Enable security notices' })
+      await user.click(within(securityNotices).getByRole('button', { name: 'On' }))
+
+      expect(featureStoreState.setIsSecurityNoticesEnabled).toHaveBeenCalledWith(true)
+      expect(requestProductNoticeSync).toHaveBeenCalled()
     })
 
     it('opens Bark confirmation modal when enabling the toggle', async () => {

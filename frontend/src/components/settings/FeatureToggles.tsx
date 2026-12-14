@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { AlertTriangle, Coins, FlaskConical, Layers, RefreshCw, Zap } from 'lucide-react'
+import { AlertTriangle, Coins, FlaskConical, Layers, Megaphone, RefreshCw, Shield, Zap } from 'lucide-react'
 import { ArkadeIcon } from '@/components/icons/ArkadeIcon'
 import { BarkIcon } from '@/components/icons/BarkIcon'
 import { useFeatureStore } from '@/stores/featureStore'
@@ -11,11 +11,13 @@ import {
 import { executeNetworkSwitch } from '@/lib/settings/network-mode-switch'
 import { executeSettingsAddressTypeSwitch } from '@/lib/settings/execute-settings-address-type-switch'
 import { runFeatureToggleOffWork } from '@/lib/settings/feature-toggle-async'
+import { requestProductNoticeSync } from '@/lib/inbox/request-product-notice-sync'
 import { ArkadeFeatureInfomodeContent } from '@/components/arkade/infomode/ArkadeFeatureInfomodeContent'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { ARKADE_INFOMODE_IDS } from '@/lib/arkade/arkade-infomode'
 import { ArkadeEnableConfirmModal } from '@/components/settings/ArkadeEnableConfirmModal'
 import { BarkEnableConfirmModal } from '@/components/settings/BarkEnableConfirmModal'
+import { SecurityNoticesDisableConfirmModal } from '@/components/settings/SecurityNoticesDisableConfirmModal'
 import { MainnetAccessConfirmModal } from '@/components/settings/MainnetAccessConfirmModal'
 import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
 import {
@@ -100,10 +102,19 @@ export function FeatureToggles() {
   const setIsBarkEnabled = useFeatureStore((featureState) => featureState.setIsBarkEnabled)
   const isPeriodicSyncEnabled = useFeatureStore((featureState) => featureState.isPeriodicSyncEnabled)
   const setIsPeriodicSyncEnabled = useFeatureStore((featureState) => featureState.setIsPeriodicSyncEnabled)
+  const isAnnouncementsEnabled = useFeatureStore((featureState) => featureState.isAnnouncementsEnabled)
+  const setIsAnnouncementsEnabled = useFeatureStore((featureState) => featureState.setIsAnnouncementsEnabled)
+  const isSecurityNoticesEnabled = useFeatureStore(
+    (featureState) => featureState.isSecurityNoticesEnabled,
+  )
+  const setIsSecurityNoticesEnabled = useFeatureStore(
+    (featureState) => featureState.setIsSecurityNoticesEnabled,
+  )
 
   const [mainnetConfirmOpen, setMainnetConfirmOpen] = useState(false)
   const [arkadeConfirmOpen, setArkadeConfirmOpen] = useState(false)
   const [barkConfirmOpen, setBarkConfirmOpen] = useState(false)
+  const [securityNoticesConfirmOpen, setSecurityNoticesConfirmOpen] = useState(false)
   const [mainnetAccessSwitchBusy, setMainnetAccessSwitchBusy] = useState(false)
   const [regtestModeSwitchBusy, setRegtestModeSwitchBusy] = useState(false)
   const [segwitAddressesSwitchBusy, setSegwitAddressesSwitchBusy] = useState(false)
@@ -318,6 +329,57 @@ export function FeatureToggles() {
         </InfomodeWrapper>
       </FeatureGroupCard>
 
+      <FeatureGroupCard
+        title="Inbox Features"
+        description="What types of notifications land in your inbox"
+      >
+        <InfomodeWrapper
+          infoId="settings-feature-security-notices"
+          infoTitle="Security notices"
+          infoText="On by default. The app downloads security notices from Bitcoin Codex on startup. Turn this off only if you accept not seeing those warnings. Turning it off hides notices already downloaded and stops requesting new ones. Turning it on downloads them again."
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4" />
+              <span className="design-type-emphasis">Security notices</span>
+            </div>
+            <FeatureOnOffSwitch
+              label="Enable security notices"
+              enabled={isSecurityNoticesEnabled}
+              onEnabledChange={(enabled) => {
+                if (enabled) {
+                  setIsSecurityNoticesEnabled(true)
+                  void requestProductNoticeSync()
+                  return
+                }
+                setSecurityNoticesConfirmOpen(true)
+              }}
+            />
+          </div>
+        </InfomodeWrapper>
+
+        <InfomodeWrapper
+          infoId="settings-feature-announcements"
+          infoTitle="Announcements"
+          infoText="Turn this on to also download announcements: planned privacy-policy edits, infrastructure changes, future features, and similar notes from Bitcoin Codex. Turning it off hides announcements you already downloaded and stops requesting new ones."
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Megaphone className="h-4 w-4" />
+              <span className="design-type-emphasis">Announcements</span>
+            </div>
+            <FeatureOnOffSwitch
+              label="Enable announcements"
+              enabled={isAnnouncementsEnabled}
+              onEnabledChange={(enabled) => {
+                setIsAnnouncementsEnabled(enabled)
+                if (enabled) void requestProductNoticeSync()
+              }}
+            />
+          </div>
+        </InfomodeWrapper>
+      </FeatureGroupCard>
+
       <FeatureGroupCard title="Only for developers">
         <InfomodeWrapper
           infoId="settings-feature-regtest-mode"
@@ -362,6 +424,12 @@ export function FeatureToggles() {
         open={barkConfirmOpen}
         onOpenChange={setBarkConfirmOpen}
         onConfirm={() => setIsBarkEnabled(true)}
+      />
+
+      <SecurityNoticesDisableConfirmModal
+        open={securityNoticesConfirmOpen}
+        onOpenChange={setSecurityNoticesConfirmOpen}
+        onConfirm={() => setIsSecurityNoticesEnabled(false)}
       />
     </>
   )

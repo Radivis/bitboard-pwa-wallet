@@ -390,7 +390,41 @@ export function PrivacyPolicyEn() {
         the encryption rules in this policy.
       </p>
 
-      <h2>9. Encryption of sensitive app data</h2>
+      <h2>9. Product notices</h2>
+      <p>
+        The app checks <strong>security notices</strong> from Bitcoin Codex on startup, unless you turn{' '}
+        <strong>Security notices</strong> off under <strong>Settings → Features</strong>. While that
+        option is on, your browser connects directly to <strong>wss://relay.damus.io</strong>,{' '}
+        <strong>wss://nos.lol</strong>, and <strong>wss://relay.primal.net</strong> and requests notes
+        from the compiled announcement key.
+        The app chooses these relays. They are <strong>independent</strong> of the relays you or a
+        connected Lightning wallet choose for Nostr Wallet Connect. Bitcoin Codex does not operate these
+        relays.
+      </p>
+      <p>
+        Turning <strong>Security notices</strong> off hides notices already downloaded and stops
+        requesting new ones. You may then miss warnings about risks to this wallet. If security
+        notices and announcements are both off, the app does not contact these relays.
+      </p>
+      <p>
+        <strong>Announcements</strong> (planned edits to this policy, infrastructure, future features, and
+        similar notes) are downloaded only if you turn <strong>Announcements</strong> on under{' '}
+        <strong>Settings → Features</strong>. Turning <strong>Announcements</strong> off hides
+        announcements already downloaded and stops requesting new ones.
+      </p>
+      <p>
+        Downloaded notices and deletion requests are stored in plaintext in the wallet SQLite database on
+        your device, because the notes are public. They remain until you delete app data, for example with{' '}
+        <strong>Delete all app data</strong> under <strong>Settings → Security</strong>.
+      </p>
+      <p>
+        The relay operators may sit outside the EEA. Bitcoin Codex has{' '}
+        <strong>no data-processing contract</strong> with them. They can see your IP address, the time, and
+        that this app asked for the announcement key. Bitcoin Codex does not receive those connection
+        details, because the browser contacts the relays directly.
+      </p>
+
+      <h2>10. Encryption of sensitive app data</h2>
       <p>
         In short: unless you set an <strong>app password</strong>, sensitive material (recovery
         phrase, public on-chain descriptors, Lightning connection details, Arkade SDK persistence,
@@ -425,7 +459,7 @@ export function PrivacyPolicyEn() {
         path from near-zero mode to a proper app password.
       </p>
 
-      <h2>10. Backups (exports)</h2>
+      <h2>11. Backups (exports)</h2>
       <p>
         You can download data from the app (export). <strong>Wallet exports</strong> are{' '}
         <strong>digitally signed</strong> to help ensure the export has not been tampered with by
@@ -452,7 +486,7 @@ export function PrivacyPolicyEn() {
         report are not affected by this restriction.
       </p>
 
-      <h2>11. Legal bases (Art. 6 GDPR)</h2>
+      <h2>12. Legal bases (Art. 6 GDPR)</h2>
       <p>
         Where the operator processes personal data, the operator relies on the following legal bases:
       </p>
@@ -489,12 +523,19 @@ export function PrivacyPolicyEn() {
           Lightning features you use).
         </li>
         <li>
+          <strong>Product notices</strong> (security notices on startup unless you turn them off under
+          Settings → Features; announcements only when you turn them on there):{' '}
+          <strong>Art. 6(1)(f) GDPR</strong> (legitimate
+          interests in warning you about risks to the wallet and, when you enable announcements, loading
+          further product notes). Local storage of the notes falls under the OPFS storage described above.
+        </li>
+        <li>
           <strong>Email correspondence with the controller</strong> (for example privacy requests):{' '}
           <strong>Art. 6(1)(f) GDPR</strong> (legitimate interests in handling your request).
         </li>
       </ul>
 
-      <h2>12. Recipients and categories of recipients</h2>
+      <h2>13. Recipients and categories of recipients</h2>
       <p>
         Beyond Bitcoin Codex itself as controller, personal data may — depending on how you use the
         website and the app — be processed by the following categories of recipients:
@@ -548,6 +589,13 @@ export function PrivacyPolicyEn() {
           Lightning infrastructure, in connection with NWC payments and notifications.
         </li>
         <li>
+          <strong>Nostr relays for product notices:</strong> the operators of{' '}
+          <strong>wss://relay.damus.io</strong>, <strong>wss://nos.lol</strong>, and{' '}
+          <strong>wss://relay.primal.net</strong>, which the app contacts directly to download security
+          notices, unless you turn Security notices off under Settings → Features, and announcements
+          only if you turn them on.
+        </li>
+        <li>
           <strong>Email service provider</strong> of the controller (currently{' '}
           <strong>Proton AG</strong>, Switzerland), in connection with email correspondence you
           initiate.
@@ -558,7 +606,7 @@ export function PrivacyPolicyEn() {
         necessary for the purposes described above.
       </p>
 
-      <h2>13. Categories of data and storage periods</h2>
+      <h2>14. Categories of data and storage periods</h2>
       <p>
         <strong>Categories</strong> may include in particular: technical connection/access data from
         hosting (Vercel); language preference (locally in the browser); on-device wallet data (e.g. the
@@ -573,7 +621,9 @@ export function PrivacyPolicyEn() {
         spot-ticker APIs when you use fiat denomination on mainnet, public test faucets, Arkade
         operators and optional VTXO delegators, Second&apos;s Bark services (including your IP address
         and the Bitcoin Codex app identifier) in connection with requests you initiate, and
-        NWC/Lightning third parties in connection with requests you initiate; HTTP metadata processed
+        NWC/Lightning third parties in connection with requests you initiate; connection data that the
+        product-notice relays see when the app asks for the announcement key (including your IP address);
+        product notices stored locally in the wallet SQLite database; HTTP metadata processed
         by Vercel when you use the hosted app’s <code>/api/esplora</code>, <code>/api/fiat-rates</code>,{' '}
         <code>/api/faucet</code>, or <code>/api/arkade/operator</code> proxies; and contact data
         contained in any email correspondence with the controller.
@@ -597,7 +647,7 @@ export function PrivacyPolicyEn() {
         any statutory retention obligations.
       </p>
 
-      <h2>14. International transfers (in particular USA / Vercel)</h2>
+      <h2>15. International transfers (in particular USA / Vercel)</h2>
       <p>
         Use of Vercel may involve <strong>transferring personal data to the United States</strong>.
         According to its own information, <strong>Vercel is certified under the EU-US Data Privacy
@@ -614,15 +664,21 @@ export function PrivacyPolicyEn() {
         </a>{' '}
         and contractual documents for details.
       </p>
+      <p>
+        The product-notice relays may also be outside the EEA, including in the United States. Bitcoin Codex
+        has not concluded an adequacy arrangement or Standard Contractual Clauses with each relay operator
+        for these direct browser connections. The transfer happens because your browser itself contacts the
+        relays named in section 9.
+      </p>
 
-      <h2>15. No automated decision-making</h2>
+      <h2>16. No automated decision-making</h2>
       <p>
         The operator does not carry out <strong>automated decision-making</strong>, including profiling, with
         legal effect or similarly significant effect on you within the meaning of{' '}
         <strong>Art. 22 GDPR</strong>.
       </p>
 
-      <h2>16. Right to lodge a complaint</h2>
+      <h2>17. Right to lodge a complaint</h2>
       <p>
         You have the right to lodge a complaint with a <strong>supervisory authority</strong>,
         in particular in the Member State of your habitual residence, place of work, or the place of
@@ -630,7 +686,7 @@ export function PrivacyPolicyEn() {
         your federal state is one example.
       </p>
 
-      <h2>17. Your rights</h2>
+      <h2>18. Your rights</h2>
       <p>
         Where personal data is processed, you generally have the following rights under the GDPR,
         including:
@@ -675,7 +731,7 @@ export function PrivacyPolicyEn() {
         settings.
       </p>
 
-      <h2>18. Version and changes to this privacy policy</h2>
+      <h2>19. Version and changes to this privacy policy</h2>
       <p>
         <strong>Version:</strong> December 2026.
       </p>
@@ -684,7 +740,8 @@ export function PrivacyPolicyEn() {
         version is always available at the URL of this page (e.g. <strong>/privacy</strong> in the
         app, or the publicly reachable equivalent on the landing page). Where changes are{' '}
         <strong>material</strong>, the operator will try to let you know, for example via this website or the
-        public project repository (e.g. GitHub).
+        public project repository (e.g. GitHub). In the app, a notice stays up for the current version of
+        this policy until you dismiss it or open the summary of changes.
       </p>
       <p>
         Because wallet <strong>keys and core wallet logic</strong> run <strong>only on your device</strong>{' '}

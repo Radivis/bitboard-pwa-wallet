@@ -28,3 +28,6 @@ dist-ssr
 *.sw?
 .vercel
 .env*.local
+
+# Dev Nostr nsecs for product-notice test authors. Pubkeys live in source.
+.nak/

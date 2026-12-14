@@ -15,6 +15,7 @@ import {
   waitForLabMempoolLength,
   getUtxoSumByOwner,
   findAddressForOwner,
+  readLabWalletReceiveAddress,
 } from './helpers/lab'
 import {
   SOFT_GAP_CONFIRM_TITLE,
@@ -319,10 +320,7 @@ test.describe('Lab', { tag: '@lab' }, () => {
     ).toBeVisible({
       timeout: 15000,
     })
-    const addressEl = page.getByRole('main').locator('.design-type-addresses:not(input):not(textarea):not(select)').first()
-    await expect(addressEl).toBeVisible({ timeout: 10000 })
-    const walletAddress = (await addressEl.textContent())?.trim()
-    expect(walletAddress).toMatch(/^bcrt1/)
+    const walletAddress = await readLabWalletReceiveAddress(page)
 
     await createTransactionInLab(page, aliceAddress!, walletAddress!, 20_000, 1)
 
@@ -375,16 +373,13 @@ test.describe('Lab', { tag: '@lab' }, () => {
     ).toBeVisible({
       timeout: 15000,
     })
-    const addressEl = page.getByRole('main').locator('.design-type-addresses:not(input):not(textarea):not(select)').first()
-    await expect(addressEl).toBeVisible({ timeout: 10000 })
-    const firstAddress = (await addressEl.textContent())?.trim()
+    const firstAddress = await readLabWalletReceiveAddress(page)
     await page.getByRole('button', { name: 'Generate New Address' }).click()
     const gapConfirm = page.getByRole('dialog', { name: SOFT_GAP_CONFIRM_TITLE })
     await expect(gapConfirm).toBeVisible({ timeout: 5000 })
     await gapConfirm.getByRole('button', { name: SOFT_GAP_GENERATE_LABEL, exact: true }).click()
     await expect(page.getByText('New address generated')).toBeVisible({ timeout: 5000 })
-    const secondAddressEl = page.getByRole('main').locator('.design-type-addresses:not(input):not(textarea):not(select)').first()
-    const secondAddress = (await secondAddressEl.textContent())?.trim()
+    const secondAddress = await readLabWalletReceiveAddress(page)
     expect(firstAddress).not.toBe(secondAddress)
 
     await sendFromWallet(page, secondAddress!, 25_000, 1)
@@ -455,7 +450,8 @@ test.describe('Lab', { tag: '@lab' }, () => {
 
     const highlighted = page.getByTestId(`lab-tx-vout-${vout}`)
     await expect(highlighted).toBeVisible({ timeout: 10000 })
-    await expect(highlighted).toHaveClass(/ring-2/)
+    await expect(highlighted).toHaveAttribute('data-slot', 'design-card')
+    await expect(highlighted).toHaveAttribute('data-elevation', '2')
   })
 
   test('block details routes and mempool card behavior', async ({ page }) => {

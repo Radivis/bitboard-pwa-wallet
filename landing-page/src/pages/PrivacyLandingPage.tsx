@@ -4,6 +4,7 @@ import { useLegalLocale } from '@shared/legal-locale';
 import { PrivacyPolicyLayout } from '@shared/privacy/PrivacyPolicyLayout';
 import { PrivacyPolicyDe } from '@shared/privacy/PrivacyPolicyDe';
 import { PrivacyPolicyEn } from '@shared/privacy/PrivacyPolicyEn';
+import { PrivacyPolicyChanges } from '@shared/privacy/PrivacyPolicyChanges';
 
 export function PrivacyLandingPage() {
   const { locale, setLocale } = useLegalLocale();
@@ -30,6 +31,9 @@ export function PrivacyLandingPage() {
         <PrivacyPolicyLayout surface="landing">
           {locale === 'de' ? <PrivacyPolicyDe /> : <PrivacyPolicyEn />}
         </PrivacyPolicyLayout>
+        <div className="mt-10">
+          <PrivacyPolicyChanges locale={locale} />
+        </div>
       </div>
     </div>
   );
