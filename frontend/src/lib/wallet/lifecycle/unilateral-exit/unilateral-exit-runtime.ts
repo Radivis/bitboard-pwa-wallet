@@ -543,6 +543,7 @@ export async function waitForUnilateralExitActorSettled(
             UNILATERAL_EXIT_MACHINE_STATE.loadingProgress,
           ]),
           proceedRequested: actorSnapshot.context.proceedRequested,
+          automationEnabled: actorSnapshot.context.automationEnabled,
           progress: actorSnapshot.context.progress,
         })
       },

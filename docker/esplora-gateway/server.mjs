@@ -11,6 +11,10 @@
  * - GET /api/tx/:txid — when bitcoind has the tx, status is overwritten from that view
  *   so a stale Fulcrum confirmation cannot survive a reorg, and Bark sees block_height
  * - GET /api/blocks/tip/height — bitcoind getblockcount
+ * - GET /api/blocks/tip/hash, /api/block-height/:height, /api/blocks — bitcoind
+ *   headers, so BDK's chain matches confirmation anchors after a reorg
+ * - GET /api/scripthash/:hash/txs — upstream history with bitcoind `status`
+ *   overlaid (electrum lists mined txs as unconfirmed, so bumper balance stays 0)
  * - GET /api/address/:address/utxo — bitcoind UTXO set + mempool (Fulcrum's
  *   address index lags a mined block past arkd's boarding window)
  *
@@ -22,6 +26,11 @@ import http from 'node:http';
 import { URL, pathToFileURL } from 'node:url';
 
 import { esploraUtxosForAddress } from './address-utxos.mjs';
+import {
+  applyAuthoritativeStatuses,
+  blockHeightsForEsploraPage,
+  esploraBlockInfoFromBitcoindBlock,
+} from './chain-view.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const BITCOIN_RPC_HOST = process.env.BITCOIN_RPC_HOST || 'bitcoin';
@@ -36,6 +45,11 @@ const TXID_OUTSPEND_PATH = /^\/api\/tx\/([0-9a-f]{64})\/outspend\/(\d+)$/i;
 const TXID_STATUS_PATH = /^\/api\/tx\/([0-9a-f]{64})\/status$/i;
 const TXID_MERKLE_PROOF_PATH = /^\/api\/tx\/([0-9a-f]{64})\/merkle-proof$/i;
 const TIP_HEIGHT_PATH = '/api/blocks/tip/height';
+const TIP_HASH_PATH = '/api/blocks/tip/hash';
+const BLOCK_HEIGHT_PATH = /^\/api\/block-height\/(\d+)$/;
+const BLOCKS_PAGE_PATH = /^\/api\/blocks(?:\/(\d+))?$/;
+const SCRIPTHASH_TXS_PATH =
+  /^\/api\/scripthash\/[0-9a-f]{64}\/txs(?:\/chain\/[0-9a-f]{64}|\/mempool)?$/i;
 const ADDRESS_UTXO_PATH = /^\/api\/address\/([A-Za-z0-9]{14,120})\/utxo$/;
 const TXS_PACKAGE_PATH = '/api/txs/package';
 const TX_BROADCAST_PATH = '/api/tx';
@@ -558,6 +572,22 @@ function readRequestBody(req) {
   });
 }
 
+function sendPlain(res, statusCode, text, method = 'GET') {
+  const body = String(text);
+  res.writeHead(
+    statusCode,
+    withCorsHeaders({
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Content-Length': String(Buffer.byteLength(body)),
+    }),
+  );
+  if (method === 'HEAD') {
+    res.end();
+    return;
+  }
+  res.end(body);
+}
+
 function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload);
   res.writeHead(
@@ -740,6 +770,156 @@ async function handleTipHeight(req, res) {
   }
 }
 
+function rejectUnlessRead(req, res) {
+  if (req.method === 'OPTIONS') {
+    sendOptionsPreflight(res);
+    return 'options';
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, withCorsHeaders({ 'Content-Type': 'text/plain; charset=utf-8' }));
+    res.end('Method Not Allowed');
+    return 'rejected';
+  }
+  return 'read';
+}
+
+async function handleTipHash(req, res) {
+  if (rejectUnlessRead(req, res) !== 'read') {
+    return;
+  }
+  try {
+    const hash = await bitcoinRpc('getbestblockhash');
+    sendPlain(res, 200, hash, req.method);
+  } catch (error) {
+    console.error('GET /api/blocks/tip/hash bitcoind error:', error.message);
+    sendPlain(res, 500, 'Failed to get best block hash');
+  }
+}
+
+async function handleBlockHeight(req, res, height) {
+  if (rejectUnlessRead(req, res) !== 'read') {
+    return;
+  }
+  try {
+    const hash = await bitcoinRpc('getblockhash', [height]);
+    sendPlain(res, 200, hash, req.method);
+  } catch (error) {
+    if (isBitcoinRpcNotFound(error)) {
+      sendPlain(res, 404, 'Block height out of range', req.method);
+      return;
+    }
+    console.error(`GET /api/block-height/${height} bitcoind error:`, error.message);
+    sendPlain(res, 500, 'Failed to get block hash');
+  }
+}
+
+async function handleBlocksPage(req, res, startHeight) {
+  if (rejectUnlessRead(req, res) !== 'read') {
+    return;
+  }
+  try {
+    const tipHeight = await bitcoinRpc('getblockcount');
+    const heights = blockHeightsForEsploraPage(tipHeight, startHeight);
+    const blocks = [];
+    for (const height of heights) {
+      const hash = await bitcoinRpc('getblockhash', [height]);
+      const block = await bitcoinRpc('getblock', [hash, 1]);
+      blocks.push(esploraBlockInfoFromBitcoindBlock(block));
+    }
+    if (req.method === 'HEAD') {
+      const body = JSON.stringify(blocks);
+      res.writeHead(
+        200,
+        withCorsHeaders({
+          'Content-Type': 'application/json',
+          'Content-Length': String(Buffer.byteLength(body)),
+        }),
+      );
+      res.end();
+      return;
+    }
+    sendJson(res, 200, blocks);
+  } catch (error) {
+    console.error('GET /api/blocks bitcoind error:', error.message);
+    sendPlain(res, 500, 'Failed to list blocks');
+  }
+}
+
+async function overlayScripthashStatuses(txs) {
+  if (!Array.isArray(txs)) {
+    return txs;
+  }
+  const statusByTxid = new Map();
+  for (const tx of txs) {
+    if (tx == null || typeof tx.txid !== 'string') {
+      continue;
+    }
+    try {
+      const status = await bitcoinAuthoritativeStatus(tx.txid);
+      if (status != null) {
+        statusByTxid.set(tx.txid, status);
+      }
+    } catch (error) {
+      console.error(`scripthash status overlay failed for ${tx.txid}:`, error.message);
+    }
+  }
+  return applyAuthoritativeStatuses(txs, statusByTxid);
+}
+
+async function handleScripthashTxs(req, res) {
+  if (rejectUnlessRead(req, res) !== 'read') {
+    return;
+  }
+  const upstreamBase = new URL(UPSTREAM_ESPLORA);
+  const requestUrl = new URL(req.url || '/', upstreamBase);
+  let upstream;
+  try {
+    upstream = await fetch(requestUrl);
+  } catch (error) {
+    console.error('scripthash upstream failed:', error.message);
+    sendPlain(res, 502, 'Bad Gateway');
+    return;
+  }
+  const body = Buffer.from(await upstream.arrayBuffer());
+  if (!upstream.ok) {
+    res.writeHead(
+      upstream.status,
+      withCorsHeaders({
+        'Content-Type': upstream.headers.get('content-type') || 'application/json',
+        'Content-Length': String(body.length),
+      }),
+    );
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    res.end(body);
+    return;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(body.toString('utf8'));
+  } catch (error) {
+    console.error('scripthash upstream was not JSON:', error.message);
+    sendPlain(res, 502, 'Upstream scripthash response was not JSON');
+    return;
+  }
+  const overlaid = await overlayScripthashStatuses(parsed);
+  if (req.method === 'HEAD') {
+    const encoded = JSON.stringify(overlaid);
+    res.writeHead(
+      200,
+      withCorsHeaders({
+        'Content-Type': 'application/json',
+        'Content-Length': String(Buffer.byteLength(encoded)),
+      }),
+    );
+    res.end();
+    return;
+  }
+  sendJson(res, 200, overlaid);
+}
+
 const ADDRESS_UTXO_CACHE_MS = 500;
 const MEMPOOL_DECODE_LIMIT = 40;
 const addressUtxoCache = new Map();
@@ -865,6 +1045,29 @@ const server = http.createServer((req, res) => {
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
   if (pathname === TIP_HEIGHT_PATH) {
     void handleTipHeight(req, res);
+    return;
+  }
+
+  if (pathname === TIP_HASH_PATH) {
+    void handleTipHash(req, res);
+    return;
+  }
+
+  const blockHeightMatch = BLOCK_HEIGHT_PATH.exec(pathname);
+  if (blockHeightMatch) {
+    void handleBlockHeight(req, res, Number(blockHeightMatch[1]));
+    return;
+  }
+
+  const blocksPageMatch = BLOCKS_PAGE_PATH.exec(pathname);
+  if (blocksPageMatch) {
+    const startHeight = blocksPageMatch[1] == null ? null : Number(blocksPageMatch[1]);
+    void handleBlocksPage(req, res, startHeight);
+    return;
+  }
+
+  if (SCRIPTHASH_TXS_PATH.test(pathname)) {
+    void handleScripthashTxs(req, res);
     return;
   }
 

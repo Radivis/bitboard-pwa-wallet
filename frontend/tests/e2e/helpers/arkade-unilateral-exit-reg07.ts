@@ -82,15 +82,10 @@ async function isWaitingForStepConfirmation(page: Page): Promise<boolean> {
   if (!(await progress.isVisible())) {
     return false
   }
-  const progressPhase = await progress.getAttribute('data-progress-phase')
-  if (progressPhase === 'waiting') {
-    return true
-  }
-  if (await progress.getByText(/waiting for confirmation/i).isVisible()) {
-    return true
-  }
-  const stepRelayed = await progress.getAttribute('data-step-relayed')
-  return stepRelayed === 'true'
+  // The duration label says "waiting for confirmation" during a progress refresh
+  // too. Mining then races the in-flight broadcast. Only the machine wait phase
+  // means the step tx is already relayed and needs a block.
+  return (await progress.getAttribute('data-progress-phase')) === 'waiting'
 }
 
 /** Ignore ticking wait-duration labels so stuck detection cannot be reset every second. */
@@ -478,7 +473,7 @@ async function confirmThenOrphanFirstStepPair(page: Page): Promise<void> {
       const progress = page.getByTestId('unilateral-exit-step-progress')
       const phase = await progress.getAttribute('data-progress-phase')
       const relayed = await progress.getAttribute('data-step-relayed')
-      const waitingAgain = phase === 'waiting' || relayed === 'true'
+      const waitingAgain = phase === 'waiting'
       const proceedButton = page.getByTestId('unilateral-exit-proceed')
       const manualProceedEnabled =
         (await proceedButton.isVisible()) && (await proceedButton.isEnabled())
@@ -637,9 +632,15 @@ export async function runAutomaticUnilateralUnrollUntilBranchComplete(page: Page
           advancingStuckCycles = 0
           continue
         }
-        // Last step can show "advancing" while the relayed tx waits for confirmations (step-relayed
-        // may lag). Mine only on the terminal step so we do not race an in-flight broadcast.
-        if (await isOnLastUnilateralExitStep(page)) {
+        // A stuck progress refresh of an already relayed step needs blocks.
+        // `ensuringBroadcast` stays excluded so mining does not race submit.
+        const stepRelayed = await page
+          .getByTestId('unilateral-exit-step-progress')
+          .getAttribute('data-step-relayed')
+        if (
+          progressPhase === 'advancing' &&
+          ((await isOnLastUnilateralExitStep(page)) || stepRelayed === 'true')
+        ) {
           await mineRegtestBlocks(2)
           advancingStuckCycles = 0
           continue
@@ -662,7 +663,6 @@ export async function runAutomaticUnilateralUnrollUntilBranchComplete(page: Page
       }
     }
 
-    // Mine only while waiting for confirmations — mining during broadcast races step inputs.
     await page.waitForTimeout(500)
   }
 
