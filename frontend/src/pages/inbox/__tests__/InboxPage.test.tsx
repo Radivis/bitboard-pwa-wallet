@@ -82,7 +82,7 @@ describe('InboxPage', () => {
     inboxState.notes = [noteFixture(UNREAD_ID, 'rotate keys', null)]
     inboxState.failList = false
     inboxState.readWriteGate = null
-    useInboxStore.setState({ downloadStatus: 'idle' })
+    useInboxStore.setState({ downloadStatus: 'idle', readOverrides: new Map() })
     useFeatureStore.setState({
       isAnnouncementsEnabled: false,
       isSecurityNoticesEnabled: true,
