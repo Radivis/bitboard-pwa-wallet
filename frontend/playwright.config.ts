@@ -12,6 +12,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // Playwright always uses a dedicated port — never 3000 (reserved for manual `npm run dev`).
 process.env.E2E_DEV_SERVER_PORT = String(E2E_DEV_SERVER_PORT)
+// Fresh E2E profiles start with security notices off, so startup does not
+// open the Nostr notice worker. import.meta.env is fixed when Vite starts.
+process.env.VITE_E2E_SECURITY_NOTICES = 'false'
 
 /**
  * Cursor's agent shell may set PLAYWRIGHT_BROWSERS_PATH to an empty sandbox cache.
@@ -53,6 +56,7 @@ function buildE2eDevServerCommand(): string {
     `E2E_DEV_SERVER_PORT=${E2E_DEV_SERVER_PORT}`,
     // The devtools panel sits on the bottom bar and steals pointer events.
     'VITE_HIDE_ROUTER_DEVTOOLS=1',
+    'VITE_E2E_SECURITY_NOTICES=false',
   ]
   if (process.env.VITE_E2E_NWC_MOCK === 'true') {
     envFlags.push('VITE_E2E_NWC_MOCK=true')
