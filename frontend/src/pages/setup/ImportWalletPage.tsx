@@ -26,6 +26,7 @@ import {
   StoredMnemonicUndecryptableError,
 } from '@/lib/wallet/mnemonic-already-used'
 import { newWalletPersistFieldsFromEncryptResult } from '@/lib/wallet/new-wallet'
+import { normalizeMnemonic } from '@/lib/wallet/normalize-mnemonic'
 import { isWalletSecretsSessionActive } from '@/lib/wallet/wallet-secrets-session'
 import {
   completeNewWalletSetup,
@@ -50,15 +51,7 @@ export function ImportWalletPage() {
   const prepareNewWalletEncryptionCall = usePrepareNewWalletEncryption()
   const persistNewWallet = usePersistAndActivateNewWallet()
 
-  const mnemonic = useMemo(
-    () =>
-      mnemonicInput
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean)
-        .join(' '),
-    [mnemonicInput],
-  )
+  const mnemonic = useMemo(() => normalizeMnemonic(mnemonicInput), [mnemonicInput])
 
   const wordCount = useMemo(() => mnemonic.split(' ').filter(Boolean).length, [mnemonic])
 

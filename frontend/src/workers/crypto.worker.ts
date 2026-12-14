@@ -47,6 +47,7 @@ import {
   BUMPER_ACCOUNT_ID,
   BUMPER_ADDRESS_TYPE,
 } from '@/lib/wallet/bumper-segwit0-policy';
+import { normalizeMnemonic } from '@/lib/wallet/normalize-mnemonic';
 import {
   applyDescriptorWalletChangesetFields,
   findOrCreateDescriptorWalletRowEncrypted,
@@ -979,7 +980,8 @@ const cryptoService = {
     addressType: AddressType;
     accountId: number;
   }) {
-    const { mnemonic, network, addressType, accountId } = params;
+    const { network, addressType, accountId } = params;
+    const mnemonic = normalizeMnemonic(params.mnemonic);
     const walletResultWire = await invokeWasmCrypto((wasmModule) =>
       wasmModule.create_wallet(mnemonic, network, addressType, accountId),
     );

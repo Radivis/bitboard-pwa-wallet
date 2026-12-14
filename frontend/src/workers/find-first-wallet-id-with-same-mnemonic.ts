@@ -3,14 +3,10 @@ import type {
   SameMnemonicSearchResult,
 } from '@/workers/encryption-api'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
+import { normalizeMnemonic } from '@/lib/wallet/normalize-mnemonic'
 
 /** Returns the plaintext, or null when this ciphertext cannot be decrypted. */
 export type DecryptStoredMnemonic = (encrypted: EncryptedBlob) => Promise<string | null>
-
-/** Same identity the import field uses, plus case folding, so pasted phrases match stored ones. */
-function normalizeMnemonicForComparison(mnemonic: string): string {
-  return mnemonic.trim().split(/\s+/).filter(Boolean).join(' ').toLowerCase()
-}
 
 /**
  * Decrypts mnemonic ciphertext in the given order and stops at the first match or the first
@@ -22,13 +18,13 @@ export async function findFirstWalletIdWithSameMnemonic(
   encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
   decryptMnemonic: DecryptStoredMnemonic,
 ): Promise<SameMnemonicSearchResult> {
-  const normalizedCandidate = normalizeMnemonicForComparison(candidateMnemonic)
+  const normalizedCandidate = normalizeMnemonic(candidateMnemonic)
   for (const encryptedMnemonic of encryptedMnemonics) {
     const storedMnemonic = await decryptMnemonic(encryptedMnemonic.mnemonic)
     if (storedMnemonic == null) {
       return { outcome: 'undecryptable', walletId: encryptedMnemonic.walletId }
     }
-    if (normalizeMnemonicForComparison(storedMnemonic) === normalizedCandidate) {
+    if (normalizeMnemonic(storedMnemonic) === normalizedCandidate) {
       return { outcome: 'found', walletId: encryptedMnemonic.walletId }
     }
   }
