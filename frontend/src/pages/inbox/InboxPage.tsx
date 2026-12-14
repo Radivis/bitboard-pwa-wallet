@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Inbox } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
@@ -118,20 +118,24 @@ export function InboxPage() {
           Security notices and announcements are turned off under Settings → Features.
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <DesignSwitch
-            aria-label="Notice filter"
-            value={readFilter}
-            onValueChange={setReadFilter}
-            options={NOTICE_FILTER_OPTIONS}
-          />
-          {showNoticeTypeFilter ? (
+        <div className="flex flex-col gap-3">
+          <NoticeFilterRow label="Status">
             <DesignSwitch
-              aria-label="Notice type"
-              value={categoryFilter}
-              onValueChange={setCategoryFilter}
-              options={NOTICE_TYPE_OPTIONS}
+              aria-label="Status"
+              value={readFilter}
+              onValueChange={setReadFilter}
+              options={NOTICE_FILTER_OPTIONS}
             />
+          </NoticeFilterRow>
+          {showNoticeTypeFilter ? (
+            <NoticeFilterRow label="Category">
+              <DesignSwitch
+                aria-label="Category"
+                value={categoryFilter}
+                onValueChange={setCategoryFilter}
+                options={NOTICE_TYPE_OPTIONS}
+              />
+            </NoticeFilterRow>
           ) : null}
         </div>
       )}
@@ -162,6 +166,15 @@ export function InboxPage() {
           }}
         />
       ))}
+    </div>
+  )
+}
+
+function NoticeFilterRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <span className={cn(designTypeClassName.regular, 'text-[var(--design-text-regular)]')}>{label}</span>
+      {children}
     </div>
   )
 }

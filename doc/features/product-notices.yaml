@@ -23,7 +23,7 @@ feature:
     - Security notices default to on. Turning them off opens a confirmation that the user may miss warnings about risks to the wallet. The confirm control stays disabled until that acknowledgement is checked. Turning them off hides security rows and stops requesting that tag. Turning them on runs a sync. When both switches are off, startup does not contact the notice relays
     - The inbox is a top-level area at /inbox in the hamburger menu. It is not a start-page card and not a settings section tab. It stays reachable when no wallet exists. The Inbox row is disabled when security notices and announcements are both off
     - A note is unread while read_at is null. Opening the inbox does not mark notes read. Each note has an Unread/Read switch. Read stores the current ISO time and leaves an existing time in place. Unread clears read_at
-    - The inbox list has an All, Unread, and Read filter. Unread is the default. When security notices and announcements are both on, a second filter offers All, Announcement, and Security, and All is the default. When both switches are off, the page says so and hides the list
+    - The inbox list has a Status filter with All, Unread, and Read. Unread is the default. When security notices and announcements are both on, a Category filter on its own row offers All, Announcement, and Security, and All is the default. When both switches are off, the page says so and hides the list
     - A failed note download is not shown as an empty inbox. While the list is empty the page says notices could not be downloaded. A finished download with no notes says there are no notices yet. While a download is still running and the list is empty, the page says it is checking for notices
     - Each Unread/Read switch applies the latest choice, including a second click that happens before the list reloads
     - The unread count is shown on the top-bar menu button and on the Inbox row in the navigation drawer. Zero hides it. Counts above 99 display as 99+
@@ -36,8 +36,8 @@ feature:
       - file: frontend/src/pages/inbox/InboxPage.tsx
       - visible_elements:
         - screen heading Inbox
-        - All, Unread, and Read filter, with Unread selected by default
-        - All, Announcement, and Security filter beside it when security notices and announcements are both on, with All selected by default
+        - Status row with an All, Unread, and Read filter, with Unread selected by default
+        - Category row with an All, Announcement, and Security filter when security notices and announcements are both on, with All selected by default
         - note title with the category and the created time
         - author label Bitcoin Codex in metadata type on the bottom line of each note
         - Unread and Read switch on that same bottom line, aligned to the right

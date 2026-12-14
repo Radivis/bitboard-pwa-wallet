@@ -118,10 +118,11 @@ describe('InboxPage', () => {
 
     expect(await screen.findByText('rotate keys')).toBeInTheDocument()
     expect(screen.queryByText('already read')).not.toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Notice filter' })).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Notice type' })).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Status' })).toBeInTheDocument()
+    expect(screen.getByText('Status')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Category' })).not.toBeInTheDocument()
 
-    const filter = screen.getByRole('group', { name: 'Notice filter' })
+    const filter = screen.getByRole('group', { name: 'Status' })
     await user.click(within(filter).getByRole('button', { name: 'All' }))
     expect(screen.getByText('already read')).toBeInTheDocument()
 
@@ -235,7 +236,7 @@ describe('InboxPage', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText('rotate keys')).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Notice filter' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Status' })).not.toBeInTheDocument()
   })
 
   it('filters by announcement or security when announcements are on', async () => {
@@ -249,7 +250,12 @@ describe('InboxPage', () => {
 
     expect(await screen.findByText('rotate keys')).toBeInTheDocument()
     expect(screen.getByText('conference')).toBeInTheDocument()
-    const typeFilter = screen.getByRole('group', { name: 'Notice type' })
+    const typeFilter = screen.getByRole('group', { name: 'Category' })
+    const statusLabel = screen.getByText('Status')
+    const categoryLabel = screen.getByText('Category')
+    expect(statusLabel.parentElement).not.toBe(categoryLabel.parentElement)
+    expect(statusLabel.parentElement).toContainElement(screen.getByRole('group', { name: 'Status' }))
+    expect(categoryLabel.parentElement).toContainElement(typeFilter)
     expect(within(typeFilter).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
 
     await user.click(within(typeFilter).getByRole('button', { name: 'Security' }))
