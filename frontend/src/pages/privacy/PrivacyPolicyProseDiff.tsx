@@ -40,6 +40,8 @@ export function PrivacyPolicyProseDiff({
       ) : (
         <div
           className="privacy-policy-diff"
+          // `unifiedDiff` is the committed privacy-policy prose diff, not user or network input.
+          // diff2html escapes that text and only adds its own tags for the table and word highlights.
           dangerouslySetInnerHTML={{
             // eslint-disable-next-line @typescript-eslint/naming-convention -- React markup slot
             __html: html(unifiedDiff, {
