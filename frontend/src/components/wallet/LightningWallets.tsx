@@ -161,6 +161,7 @@ function WalletRow({
 
   return (
     <DesignCard
+      cornerSize="small"
       className="bg-[var(--design-elevation-2)]"
       data-testid={`connected-lightning-wallet-${wallet.id}`}
     >

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -53,6 +56,9 @@ function renderTagsPage(initialEntry: string) {
 function tagSection(tagId: string) {
   return document.getElementById(`library-tag-${tagId}`)
 }
+
+const designTokensPath = resolve(dirname(fileURLToPath(import.meta.url)), '../../../design-tokens.css')
+const designTokens = readFileSync(designTokensPath, 'utf8')
 
 describe('TagsPage', () => {
   beforeEach(() => {
@@ -134,5 +140,32 @@ describe('TagsPage', () => {
       articleSlug: 'what-is-a-wallet',
       isBookmarked: true,
     })
+  })
+
+  it('gives the tag summary the card radius so the focus ring follows the card', async () => {
+    renderTagsPage('/library/tags')
+
+    const details = await waitFor(() => {
+      const section = tagSection('bitcoin')
+      expect(section).not.toBeNull()
+      return section
+    })
+    const summary = details?.querySelector('summary')
+    const card = details?.parentElement
+    expect(summary).toBeInstanceOf(HTMLElement)
+    expect(card).toHaveAttribute('data-slot', 'design-card')
+    expect(card).toHaveAttribute('data-corner-size', 'regular')
+    expect(card?.className).toContain('rounded-[32px]')
+
+    const disclosureRulesStart = designTokens.indexOf('[data-slot="design-card"][data-corner-size="small"]')
+    const disclosureRules = designTokens.slice(disclosureRulesStart, disclosureRulesStart + 900)
+    expect(disclosureRules).toContain('--design-card-corner-radius: 20px')
+    expect(disclosureRules).toContain('--design-card-corner-radius: 32px')
+    expect(disclosureRules).toContain('--design-card-corner-radius: 44px')
+    expect(disclosureRules).toContain('[data-slot="design-card"] > details > summary')
+    expect(disclosureRules).toContain('border-radius: var(--design-card-corner-radius)')
+    expect(disclosureRules).toContain('[data-slot="design-card"] > details[open] > summary')
+    expect(disclosureRules).toContain('border-bottom-left-radius: 0')
+    expect(disclosureRules).toContain('border-bottom-right-radius: 0')
   })
 })

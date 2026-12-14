@@ -778,6 +778,35 @@ a:focus-visible+[data-slot="design-lab-block-square"] {
   background: var(--design-elevation-2);
 }
 
+/*
+ * Disclosure summary inside a card. Keyboard focus rings the summary, and
+ * that ring is a box-shadow, so it follows the summary's radius. Chromium
+ * computes border-radius: inherit on summary as 0, so the summary reads the
+ * card's corner size instead. These lengths match designCardCornerSizeClassName.
+ * An open section only rounds the top: the summary's bottom edge is straight,
+ * and the card's bottom corners belong to the body below it.
+ */
+[data-slot="design-card"][data-corner-size="small"] {
+  --design-card-corner-radius: 20px;
+}
+
+[data-slot="design-card"][data-corner-size="regular"] {
+  --design-card-corner-radius: 32px;
+}
+
+[data-slot="design-card"][data-corner-size="large"] {
+  --design-card-corner-radius: 44px;
+}
+
+[data-slot="design-card"] > details > summary {
+  border-radius: var(--design-card-corner-radius);
+}
+
+[data-slot="design-card"] > details[open] > summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 /* Set on the element, not through a Tailwind shadow utility. DialogContent also
    applies shadow-lg, and that utility wins over shadow-[var(--design-modal-shadow)]. */
 [data-slot="design-modal"] {

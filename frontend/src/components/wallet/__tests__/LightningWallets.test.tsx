@@ -64,6 +64,8 @@ describe('LightningWallets remove confirmation', () => {
     const walletCard = screen.getByTestId('connected-lightning-wallet-nwc-alby')
     expect(walletCard).toHaveAttribute('data-slot', 'design-card')
     expect(walletCard).toHaveAttribute('data-elevation', '1')
+    expect(walletCard).toHaveAttribute('data-corner-size', 'small')
+    expect(walletCard.className).toContain('rounded-[20px]')
     expect(walletCard.className).toContain('bg-[var(--design-elevation-2)]')
     expect(walletCard.className).not.toContain('--design-surface-card')
     expect(walletCard.className).toContain('shadow-[var(--design-card-shadow)]')
