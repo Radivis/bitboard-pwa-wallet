@@ -93,3 +93,24 @@ describe('LightningWallets remove confirmation', () => {
     expect(removeConnection).toHaveBeenCalledWith(CONNECTION_ID)
   })
 })
+
+describe('LightningWallets connect form', () => {
+  afterEach(() => {
+    useWalletStore.setState({ activeWalletId: null })
+  })
+
+  it('labels the planned connection as Lightning via Bark', async () => {
+    const user = userEvent.setup()
+    useWalletStore.setState({ activeWalletId: 7 })
+    renderWithProviders(<LightningWallets />)
+
+    await user.click(screen.getByRole('button', { name: 'Connect Lightning Wallet' }))
+
+    expect(screen.getByText('Lightning via Bark (coming soon)')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Lightning via Bark (turn on Infomode in the header for details)',
+      }),
+    ).toBeDisabled()
+  })
+})
