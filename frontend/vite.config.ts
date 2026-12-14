@@ -348,6 +348,9 @@ export default defineConfig({
   },
   optimizeDeps: {
     exclude: ['kysely-wasqlite-worker'],
+    // Only the Lightning worker imports this. Vite's HTML crawl never sees that
+    // worker, so the prebundle is missing and the worker's import 504s.
+    include: ['@getalby/sdk'],
   },
   worker: {
     format: 'es',
