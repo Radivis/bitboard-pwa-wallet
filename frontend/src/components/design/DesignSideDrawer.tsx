@@ -84,7 +84,6 @@ export function DesignSideDrawer({ open, onOpen, onClose, navItems }: DesignSide
           <DrawerSectionLabel>Theme</DrawerSectionLabel>
           <DesignThemeSwitcher />
         </div>
-        <div className="h-px bg-[var(--design-drawer-divider)]" />
         <DrawerSectionLabel>Navigation</DrawerSectionLabel>
         <div className="flex flex-col gap-2">
           {navItems.map((item) => (

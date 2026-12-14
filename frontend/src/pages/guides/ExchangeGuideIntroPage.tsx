@@ -1,4 +1,4 @@
-import { ExternalLink, Play } from 'lucide-react'
+import { ArrowLeftRight, Play } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { DesignButton } from '@/components/design/DesignButton'
 import { designTypeClassName } from '@/components/design/design-type'
@@ -9,7 +9,7 @@ export function ExchangeGuideIntroPage() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-8">
       <h2 className={cn(designTypeClassName.screenHeading, 'flex items-center gap-3 text-center')}>
-        <ExternalLink className="size-6 shrink-0" aria-hidden />
+        <ArrowLeftRight className="size-6 shrink-0" aria-hidden />
         Exchanges
       </h2>
       <div

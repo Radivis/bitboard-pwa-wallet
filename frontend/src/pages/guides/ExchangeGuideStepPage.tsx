@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react'
+import { ArrowLeftRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { DesignNavStepper } from '@/components/design/DesignNavStepper'
@@ -23,7 +23,7 @@ export function ExchangeGuideStepPage({ step }: { step: number }) {
       <div className={cn('mx-auto flex w-full flex-col items-center gap-8', mainPaddingClassName)}>
         <header className="flex w-full max-w-xl flex-col items-center gap-3">
           <h2 className={cn(designTypeClassName.screenHeading, 'flex items-center gap-3 text-center')}>
-            <ExternalLink className="size-6 shrink-0" aria-hidden />
+            <ArrowLeftRight className="size-6 shrink-0" aria-hidden />
             Exchanges Step By Step
           </h2>
           <DesignStepIndicator
