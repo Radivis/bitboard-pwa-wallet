@@ -82,21 +82,14 @@ export async function goToArkadeBoardPage(page: Page): Promise<void> {
 
 export async function readBoardingAddress(page: Page): Promise<string> {
   await goToArkadeBoardPage(page)
-  const addressLocator = page.locator('.design-type-addresses:not(input):not(textarea):not(select)').first()
+  const addressField = page.getByRole('textbox', { name: 'Boarding address' })
   await expect
-    .poll(
-      async () => {
-        const address = (await addressLocator.textContent())?.trim() ?? ''
-        return address.startsWith('bcrt1') ? address : null
-      },
-      { timeout: 60_000, intervals: [500, 1000, 2000] },
-    )
-    .not.toBeNull()
-  const address = (await addressLocator.textContent())?.trim() ?? ''
-  if (!address.startsWith('bcrt1')) {
-    throw new Error(`Expected regtest boarding address, got: ${address}`)
-  }
-  return address
+    .poll(async () => (await addressField.inputValue()).trim(), {
+      timeout: 60_000,
+      intervals: [500, 1000, 2000],
+    })
+    .toMatch(/^bcrt1/)
+  return (await addressField.inputValue()).trim()
 }
 
 /**
