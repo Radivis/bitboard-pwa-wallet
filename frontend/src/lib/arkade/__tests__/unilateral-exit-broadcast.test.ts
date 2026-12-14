@@ -111,6 +111,15 @@ describe('unilateral-exit-broadcast', () => {
     expect(
       unilateralExitActorWorkHasSettled({
         machineIsProceeding: true,
+        confirmationRefreshInFlight: true,
+        proceedRequested: true,
+        automationEnabled: true,
+        progress: progress({ phase: 'idle', currentStepTxRelayed: false }),
+      }),
+    ).toBe(true)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
         confirmationRefreshInFlight: false,
         proceedRequested: false,
         progress: waiting,

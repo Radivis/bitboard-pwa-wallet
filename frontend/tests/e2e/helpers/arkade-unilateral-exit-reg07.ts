@@ -42,7 +42,8 @@ function isRecoverableAutomationPause(message: string): boolean {
       message,
     ) ||
     /bad-txns-inputs-missingorspent/i.test(message) ||
-    /insufficient fee, rejecting replacement/i.test(message)
+    /insufficient fee, rejecting replacement/i.test(message) ||
+    /did not settle in time/i.test(message)
   )
 }
 
@@ -224,6 +225,17 @@ async function topUpBumperAndRefreshBatchEstimate(page: Page): Promise<void> {
   await refreshBatchEstimate(page)
 }
 
+async function dismissUnilateralExitErrorToasts(page: Page): Promise<void> {
+  const toasts = page.locator('[data-sonner-toast][data-type="error"]')
+  const toastCount = await toasts.count()
+  for (let index = 0; index < toastCount; index += 1) {
+    const closeButton = toasts.nth(index).getByRole('button', { name: 'Close' })
+    if (await closeButton.isVisible()) {
+      await closeButton.click()
+    }
+  }
+}
+
 async function readExitErrorToastText(page: Page): Promise<string | null> {
   const errorToast = page
     .locator('[data-sonner-toast][data-type="error"]')
@@ -297,6 +309,11 @@ async function recoverFromRetryableAutomationFailure(
     if ((await readBumperBalanceSatsWithRefresh(page) ?? 0) < MIN_BUMPER_BALANCE_SATS) {
       await topUpBumperAndRefreshBatchEstimate(page)
     }
+  } else if (/did not settle in time/i.test(failureText)) {
+    // The start click gave up while a confirmation refresh was still in flight.
+    // The job is still running; confirm the relayed mempool step and keep polling.
+    await dismissUnilateralExitErrorToasts(page)
+    await mineRegtestBlocks(2)
   } else {
     await mineRegtestBlocks(5)
   }
