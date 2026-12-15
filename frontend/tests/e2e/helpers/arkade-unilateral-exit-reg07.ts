@@ -230,10 +230,37 @@ async function topUpBumperIfDepleted(page: Page, bumperTopUps: { count: number }
   return true
 }
 
+async function waitForBumperTopUpOrBranchComplete(
+  page: Page,
+  minSats: number,
+  timeout = 180_000,
+): Promise<void> {
+  await expect(async () => {
+    if (await isBranchComplete(page)) {
+      return
+    }
+    const balanceSats = await readBumperBalanceSatsWithRefresh(page)
+    if (balanceSats == null || balanceSats < minSats) {
+      throw new Error(
+        `Bumper balance ${balanceSats ?? 'unavailable'} below ${minSats} sats`,
+      )
+    }
+  }).toPass({ timeout })
+}
+
 async function topUpBumperAndRefreshBatchEstimate(page: Page): Promise<void> {
+  if (await isBranchComplete(page)) {
+    return
+  }
   await mineRegtestBlocks(2)
+  if (await isBranchComplete(page)) {
+    return
+  }
   await ensureOnChainBumperFunds(page, REG07_BUMPER_FUNDING_SATS)
-  await waitForBumperBalanceAtLeast(page, MIN_BUMPER_BALANCE_SATS)
+  await waitForBumperTopUpOrBranchComplete(page, MIN_BUMPER_BALANCE_SATS)
+  if (await isBranchComplete(page)) {
+    return
+  }
   await refreshBatchEstimate(page)
 }
 
@@ -554,6 +581,9 @@ export async function runAutomaticUnilateralUnrollUntilBranchComplete(page: Page
   let advancingStuckCycles = 0
 
   while (Date.now() < deadlineMs) {
+    if (await isBranchComplete(page)) {
+      return
+    }
     const recoveredFromFailure = await recoverFromRetryableAutomationFailure(
       page,
       recoveryAttempts,
