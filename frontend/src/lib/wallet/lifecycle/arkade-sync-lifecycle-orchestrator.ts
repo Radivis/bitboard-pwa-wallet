@@ -20,6 +20,10 @@ import {
 import { shouldSkipRailLifecycleResetForLockPhase } from '@/lib/wallet/lifecycle/rail-lifecycle-lock-phase'
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
 import {
+  abortAndReplaceController,
+  awaitUnlessAborted,
+} from '@/lib/shared/await-unless-aborted'
+import {
   ARKADE_BACKGROUND_OPERATOR_SYNC_DEBOUNCE_MS,
   ARKADE_BACKGROUND_OPERATOR_SYNC_MIN_INTERVAL_MS,
 } from '@/lib/arkade/arkade-sync-timings'
@@ -51,6 +55,45 @@ import {
   LIFECYCLE_SYNC_ERROR_FALLBACK,
   userFacingLifecycleErrorMessage,
 } from '@/lib/shared/utils'
+
+/**
+ * Thrown when session teardown abandons an operator sync that is still inside
+ * the wallet writer lock. The RPC may never settle after the worker is
+ * terminated, so the lock callback has to return on its own.
+ */
+class ArkadeSyncTornDownError extends Error {
+  constructor() {
+    super('Arkade sync stopped because the session was torn down')
+    this.name = 'ArkadeSyncTornDownError'
+  }
+}
+
+let arkadeSyncTeardownController = new AbortController()
+
+function isArkadeSyncTornDownError(error: unknown): error is ArkadeSyncTornDownError {
+  return error instanceof ArkadeSyncTornDownError
+}
+
+function abandonArkadeSyncAwaitOnTeardown(): void {
+  arkadeSyncTeardownController = abortAndReplaceController(
+    arkadeSyncTeardownController,
+    new ArkadeSyncTornDownError(),
+  )
+}
+
+function arkadeSyncTornDownErrorFromSignal(teardownSignal: AbortSignal): ArkadeSyncTornDownError {
+  if (isArkadeSyncTornDownError(teardownSignal.reason)) {
+    return teardownSignal.reason
+  }
+  return new ArkadeSyncTornDownError()
+}
+
+function awaitUnlessArkadeSyncIsTornDown<T>(
+  work: Promise<T>,
+  teardownSignal: AbortSignal,
+): Promise<T> {
+  return awaitUnlessAborted(work, teardownSignal, arkadeSyncTornDownErrorFromSignal)
+}
 
 export type {
   ArkadeSyncKind,
@@ -131,10 +174,14 @@ function toSaveParams(params: ArkadeSyncParams): ArkadeSaveParams {
 }
 
 async function runArkadeSignerMigrationBody(
+  teardownSignal: AbortSignal,
   onIntentRegistered?: (intent: ArkadePendingBatchIntent) => void,
 ): Promise<ArkadeSignerMigrationResult> {
   const worker = getArkadeWorker()
-  return worker.migrateDeprecatedSignerVtxos(onIntentRegistered)
+  return awaitUnlessArkadeSyncIsTornDown(
+    worker.migrateDeprecatedSignerVtxos(onIntentRegistered),
+    teardownSignal,
+  )
 }
 
 type ArkadeSyncWarningSlots = {
@@ -332,13 +379,20 @@ async function runArkadeOperatorSyncBody(
   scope: ArkadeRailScope,
   scheduleBackgroundFull: boolean,
   syncKind: ArkadeSyncKind,
+  teardownSignal: AbortSignal,
 ): Promise<ArkadeOperatorSyncResult> {
   ensureBackgroundFullReconcileFollowUp()
   const worker = getArkadeWorker()
   let syncResult: ArkadeOperatorSyncResult
   try {
-    syncResult = await worker.syncWithOperator(scheduleBackgroundFull)
+    syncResult = await awaitUnlessArkadeSyncIsTornDown(
+      worker.syncWithOperator(scheduleBackgroundFull),
+      teardownSignal,
+    )
   } catch (operatorError) {
+    if (isArkadeSyncTornDownError(operatorError)) {
+      throw operatorError
+    }
     try {
       await refreshLiveDashboardAfterOperatorAttempt(scope)
     } catch (refreshError) {
@@ -384,6 +438,7 @@ export async function awaitArkadeSyncQuiescence(): Promise<void> {
 
 /** Clears sync lifecycle after session teardown (see {@link closeArkadeSession}). */
 export function forceResetArkadeSyncLifecycleForTeardown(): void {
+  abandonArkadeSyncAwaitOnTeardown()
   warningSlots = emptyWarningSlots()
   backgroundKeyDiscoveryScheduledThisSession = false
   clearDashboardPollSchedule()
@@ -488,19 +543,26 @@ export async function orchestrateArkadeSyncThenSave(
   }
 
   const workPromise = inFlightSyncTracker.begin(key, async () => {
-    if (isArkadeSupportedNetworkMode(params.networkMode)) {
-      const sessionMatchesWallet = await getArkadeWorker().hasOpenSession({
-        walletId: params.walletId,
-        networkMode: params.networkMode,
-        arkadeAccountId: params.arkadeAccountId,
-      })
-      if (!sessionMatchesWallet) {
-        return
-      }
-    }
-
+    const teardownSignal = arkadeSyncTeardownController.signal
     try {
+      if (isArkadeSupportedNetworkMode(params.networkMode)) {
+        const sessionMatchesWallet = await awaitUnlessArkadeSyncIsTornDown(
+          getArkadeWorker().hasOpenSession({
+            walletId: params.walletId,
+            networkMode: params.networkMode,
+            arkadeAccountId: params.arkadeAccountId,
+          }),
+          teardownSignal,
+        )
+        if (!sessionMatchesWallet) {
+          return
+        }
+      }
+
       await withWalletWriterLock(async () => {
+        if (teardownSignal.aborted) {
+          return
+        }
         assertCanStartArkadeSync(params)
         const scope = railScopeFromParams(params)
         configureArkadeSyncForLoadedRail(scope)
@@ -515,20 +577,28 @@ export async function orchestrateArkadeSyncThenSave(
         try {
           if (params.syncKind === 'signerMigration') {
             const migrationResult = await runArkadeSignerMigrationBody(
+              teardownSignal,
               params.onIntentRegistered,
             )
             signerMigrationResultByInFlightPromise.set(workPromise, migrationResult)
             if (migrationResult.migrationComplete) {
-              await orchestrateArkadeSave(toSaveParams(params))
+              await awaitUnlessArkadeSyncIsTornDown(
+                orchestrateArkadeSave(toSaveParams(params)),
+                teardownSignal,
+              )
             }
             try {
               const syncResult = await runArkadeOperatorSyncBody(
                 scope,
                 operatorSyncSchedulesBackgroundFull('signerMigration'),
                 'signerMigration',
+                teardownSignal,
               )
               applySuccessfulArkadeSyncSnapshot(scope, syncResult)
             } catch (syncError) {
+              if (isArkadeSyncTornDownError(syncError)) {
+                return
+              }
               setSnapshot({
                 syncPhase: 'sync-error',
                 railScope: scope,
@@ -547,6 +617,7 @@ export async function orchestrateArkadeSyncThenSave(
             scope,
             operatorSyncSchedulesBackgroundFull(params.syncKind),
             params.syncKind,
+            teardownSignal,
           )
           if (!arkadeSyncTargetsActiveWallet(params.walletId)) {
             clearArkadeSyncSnapshotIfItBelongsToWallet(params.walletId)
@@ -554,13 +625,22 @@ export async function orchestrateArkadeSyncThenSave(
           }
           applySuccessfulArkadeSyncSnapshot(scope, syncResult)
           try {
-            await orchestrateArkadeSave(toSaveParams(params))
+            await awaitUnlessArkadeSyncIsTornDown(
+              orchestrateArkadeSave(toSaveParams(params)),
+              teardownSignal,
+            )
           } catch (saveError) {
+            if (isArkadeSyncTornDownError(saveError)) {
+              throw saveError
+            }
             if (throwOnError) {
               throw saveError
             }
           }
         } catch (error) {
+          if (isArkadeSyncTornDownError(error)) {
+            return
+          }
           if (!arkadeSyncTargetsActiveWallet(params.walletId)) {
             clearArkadeSyncSnapshotIfItBelongsToWallet(params.walletId)
             return
@@ -577,6 +657,11 @@ export async function orchestrateArkadeSyncThenSave(
           }
         }
       })
+    } catch (error) {
+      if (isArkadeSyncTornDownError(error)) {
+        return
+      }
+      throw error
     } finally {
       startQueuedDashboardPollAfterSync()
     }
@@ -673,6 +758,7 @@ export function scheduleBackgroundArkadeOperatorSync(): void {
 
 /** @internal Test-only reset */
 export function resetArkadeSyncLifecycleStateForTests(): void {
+  abandonArkadeSyncAwaitOnTeardown()
   snapshot = {
     syncPhase: 'not-configured',
     railScope: null,

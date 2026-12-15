@@ -85,13 +85,14 @@ export function useUpdateWallet() {
  * Dynamic imports avoid a module cycle: this module is re-exported from `@/db`,
  * which the session services import.
  * `abandonInFlightOnchainSync` detaches a stalled Esplora scan instead of waiting for it.
+ * `abortOnchainSyncAwaitsForTeardown` also releases a save that is holding the writer lock.
  */
 export async function deleteActiveWalletRecord(walletId: number): Promise<void> {
   const activeWalletId = useWalletStore.getState().activeWalletId
   if (walletId !== activeWalletId) {
     throw new Error('Only the active wallet can be deleted')
   }
-  const { abandonInFlightOnchainSync } = await import(
+  const { abandonInFlightOnchainSync, abortOnchainSyncAwaitsForTeardown } = await import(
     '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
   )
   const { abortBarkSessionForWalletDeletion } = await import(
@@ -100,6 +101,7 @@ export async function deleteActiveWalletRecord(walletId: number): Promise<void> 
   const { discardArkadeSessionForWalletDeletion } = await import(
     '@/lib/arkade/arkade-session-service'
   )
+  abortOnchainSyncAwaitsForTeardown()
   await abandonInFlightOnchainSync()
   abortBarkSessionForWalletDeletion()
   await discardArkadeSessionForWalletDeletion()

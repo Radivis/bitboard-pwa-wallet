@@ -31,6 +31,7 @@ vi.mock('@/lib/bark/bark-session-service', () => ({
 vi.mock('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator', () => ({
   abandonInFlightOnchainSync: (...args: unknown[]) =>
     abandonInFlightOnchainSyncMock(...args),
+  abortOnchainSyncAwaitsForTeardown: () => undefined,
 }))
 
 import { useWalletStore } from '@/stores/walletStore'

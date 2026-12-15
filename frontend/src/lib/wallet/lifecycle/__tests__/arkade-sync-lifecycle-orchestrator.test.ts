@@ -64,11 +64,13 @@ vi.mock('@/lib/wallet/lifecycle/arkade-save-lifecycle-orchestrator', async (impo
 import {
   awaitArkadeSyncQuiescence,
   configureArkadeSyncForLoadedRail,
+  forceResetArkadeSyncLifecycleForTeardown,
   getArkadeSyncLifecycleSnapshot,
   orchestrateArkadeSyncThenSave,
   resetArkadeSyncLifecycleStateForTests,
   scheduleBackgroundArkadeOperatorSync,
 } from '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
+import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
 import { ARKADE_BACKGROUND_OPERATOR_SYNC_MIN_INTERVAL_MS } from '@/lib/arkade/arkade-sync-timings'
 import { useWalletStore } from '@/stores/walletStore'
 import type { ArkadeSignerMigrationResult } from '@/workers/arkade-api'
@@ -131,6 +133,39 @@ describe('arkade-sync-lifecycle-orchestrator', () => {
     hasOpenSession.mockResolvedValue(true)
     useWalletStore.setState({ activeWalletId: 1 })
     useUnilateralExitLifecyclePersistenceStore.setState({ jobsByKey: {} })
+  })
+
+  it('releases the wallet writer lock when teardown abandons a hung operator sync', async () => {
+    let rejectOperatorSync: (error: Error) => void = () => {}
+    syncWithOperator.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        rejectOperatorSync = reject
+      }),
+    )
+
+    const syncPromise = orchestrateArkadeSyncThenSave({
+      ...syncParams,
+      awaitCompletion: false,
+      throwOnError: false,
+    })
+
+    await vi.waitFor(() => {
+      expect(syncWithOperator).toHaveBeenCalled()
+    })
+
+    forceResetArkadeSyncLifecycleForTeardown()
+
+    let writerLockAcquiredAfterTeardown = false
+    await withWalletWriterLock(async () => {
+      writerLockAcquiredAfterTeardown = true
+    })
+
+    expect(writerLockAcquiredAfterTeardown).toBe(true)
+    expect(orchestrateArkadeSave).not.toHaveBeenCalled()
+    expect(getArkadeSyncLifecycleSnapshot().syncPhase).toBe('not-configured')
+
+    rejectOperatorSync(new Error('operator sync abandoned'))
+    await syncPromise
   })
 
   it('skips sync and save when the open session belongs to another wallet', async () => {

@@ -12,6 +12,44 @@ import type { LockLifecyclePhase } from '@/lib/wallet/lifecycle/lock-lifecycle-t
 import type { SyncLifecyclePhase } from '@/lib/wallet/lifecycle/rail-lifecycle-types'
 import { shouldSkipRailLifecycleResetForLockPhase } from '@/lib/wallet/lifecycle/rail-lifecycle-lock-phase'
 import { createInFlightLifecycleTracker } from '@/lib/wallet/lifecycle/lifecycle-in-flight-tracker'
+import {
+  abortAndReplaceController,
+  awaitUnlessAborted,
+} from '@/lib/shared/await-unless-aborted'
+
+class BarkSyncTornDownError extends Error {
+  constructor() {
+    super('Bark sync stopped because the session was torn down')
+    this.name = 'BarkSyncTornDownError'
+  }
+}
+
+let barkSyncTeardownController = new AbortController()
+
+function isBarkSyncTornDownError(error: unknown): error is BarkSyncTornDownError {
+  return error instanceof BarkSyncTornDownError
+}
+
+function barkSyncTornDownReason(signal: AbortSignal): BarkSyncTornDownError {
+  if (isBarkSyncTornDownError(signal.reason)) {
+    return signal.reason
+  }
+  return new BarkSyncTornDownError()
+}
+
+function abandonBarkSyncAwaitOnTeardown(): void {
+  barkSyncTeardownController = abortAndReplaceController(
+    barkSyncTeardownController,
+    new BarkSyncTornDownError(),
+  )
+}
+
+function awaitUnlessBarkSyncIsTornDown<T>(
+  work: Promise<T>,
+  teardownSignal: AbortSignal,
+): Promise<T> {
+  return awaitUnlessAborted(work, teardownSignal, barkSyncTornDownReason)
+}
 
 export type BarkSyncLifecycleSnapshot = {
   syncPhase: SyncLifecyclePhase
@@ -80,6 +118,7 @@ function setSnapshot(next: BarkSyncLifecycleSnapshot): void {
 
 function bumpSessionGeneration(): void {
   sessionGeneration += 1
+  abandonBarkSyncAwaitOnTeardown()
 }
 
 export function getBarkSyncLifecycleSnapshot(): BarkSyncLifecycleSnapshot {
@@ -191,8 +230,9 @@ export async function orchestrateBarkSync(params: BarkSyncParams): Promise<void>
   }
 
   const generation = sessionGeneration
+  const teardownSignal = barkSyncTeardownController.signal
   await inFlightSyncTracker.begin(key, async () => {
-    if (generation !== sessionGeneration) {
+    if (generation !== sessionGeneration || teardownSignal.aborted) {
       return
     }
     const previous = getBarkSyncLifecycleSnapshot()
@@ -209,15 +249,18 @@ export async function orchestrateBarkSync(params: BarkSyncParams): Promise<void>
     })
     try {
       const worker = getBarkWorker()
-      const synced = await worker.sync()
-      if (generation !== sessionGeneration) {
+      const synced = await awaitUnlessBarkSyncIsTornDown(worker.sync(), teardownSignal)
+      if (generation !== sessionGeneration || teardownSignal.aborted) {
         return
       }
       useBarkExitChainNoticeStore
         .getState()
         .showNotice(params.walletId, params.networkMode, synced.exitNodeSweepVtxoItems ?? [])
-      const balance = await worker.readSpendableBalance()
-      if (generation !== sessionGeneration) {
+      const balance = await awaitUnlessBarkSyncIsTornDown(
+        worker.readSpendableBalance(),
+        teardownSignal,
+      )
+      if (generation !== sessionGeneration || teardownSignal.aborted) {
         return
       }
       setSnapshot({
@@ -231,16 +274,22 @@ export async function orchestrateBarkSync(params: BarkSyncParams): Promise<void>
         refreshStatus: synced.refreshStatus ?? 'idle',
         nextRefresh: observeNextRefresh(synced),
       })
-      if (generation !== sessionGeneration || params.settleExits === false) {
+      if (generation !== sessionGeneration || teardownSignal.aborted || params.settleExits === false) {
         return
       }
       try {
-        await settleBarkEmergencyExitAfterSync(params.networkMode)
-      } catch {
+        await awaitUnlessBarkSyncIsTornDown(
+          settleBarkEmergencyExitAfterSync(params.networkMode),
+          teardownSignal,
+        )
+      } catch (settleError) {
+        if (isBarkSyncTornDownError(settleError)) {
+          return
+        }
         // The stamp stays. The next sync tries exit progress again.
       }
     } catch (error) {
-      if (generation !== sessionGeneration) {
+      if (isBarkSyncTornDownError(error) || generation !== sessionGeneration) {
         return
       }
       const kept = getBarkSyncLifecycleSnapshot()
@@ -311,6 +360,7 @@ export async function commitBarkArkoorSend<T extends {
 
 /** @internal Test-only reset */
 export function resetBarkSyncLifecycleStateForTests(): void {
+  abandonBarkSyncAwaitOnTeardown()
   snapshot = idleBarkSyncSnapshot()
   sessionGeneration = 0
   inFlightSyncTracker.clearCurrent()

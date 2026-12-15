@@ -32,4 +32,9 @@ export type OnchainSaveParams = {
    * WASM wallet under the descriptor it was scanning.
    */
   shouldSkipPersist?: () => boolean
+  /**
+   * Captured when this sync started. Teardown aborts it so a stuck persist
+   * leaves the writer lock without writing the changeset.
+   */
+  teardownSignal?: AbortSignal
 }
