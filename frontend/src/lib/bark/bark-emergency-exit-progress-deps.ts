@@ -1,30 +1,50 @@
 import type { BarkEmergencyExitScope } from '@/lib/bark/bark-emergency-exit-funding-status'
 import {
+  BarkSessionGoneError,
   isBarkCpfpUnfundableError,
   progressBarkEmergencyExits,
   type BarkEmergencyExitProgressOutcome,
   type ProgressBarkEmergencyExitDeps,
 } from '@/lib/bark/perform-bark-emergency-exit'
 import { useBarkEmergencyExitFundingStore } from '@/stores/barkEmergencyExitFundingStore'
-import { getBarkWorker } from '@/workers/bark-factory'
+import { getBarkWorkerIfExists } from '@/workers/bark-factory'
 import { getCryptoWorker } from '@/workers/crypto-factory'
+
+function requireExistingBarkWorker() {
+  const worker = getBarkWorkerIfExists()
+  if (worker == null) {
+    throw new BarkSessionGoneError()
+  }
+  return worker
+}
 
 export function barkEmergencyExitProgressDeps(): ProgressBarkEmergencyExitDeps {
   return {
-    progress: () => getBarkWorker().progressEmergencyExits(),
-    signChild: (request, feeRateSatPerVb) =>
-      getCryptoWorker().signP2aCpfpChild({
+    progress: async () => {
+      const worker = getBarkWorkerIfExists()
+      if (worker == null) return { requests: [] }
+      return worker.progressEmergencyExits()
+    },
+    signChild: (request, feeRateSatPerVb) => {
+      requireExistingBarkWorker()
+      return getCryptoWorker().signP2aCpfpChild({
         parentTxHex: request.parentTxHex,
         effectiveFeeRateSatPerVb: feeRateSatPerVb,
-      }),
+      })
+    },
     provideChild: (parentTxid, childTxHex) =>
-      getBarkWorker().provideEmergencyExitCpfp(parentTxid, childTxHex),
-    rememberUnconfirmedChild: (childTxHex) =>
-      getCryptoWorker().applyUnconfirmedFundingTx(
+      requireExistingBarkWorker().provideEmergencyExitCpfp(parentTxid, childTxHex),
+    rememberUnconfirmedChild: (childTxHex) => {
+      requireExistingBarkWorker()
+      return getCryptoWorker().applyUnconfirmedFundingTx(
         childTxHex,
         Math.floor(Date.now() / 1000),
-      ),
-    onchainTotalSats: async () => (await getCryptoWorker().getBalance()).totalSats,
+      )
+    },
+    onchainTotalSats: async () => {
+      requireExistingBarkWorker()
+      return (await getCryptoWorker().getBalance()).totalSats
+    },
   }
 }
 

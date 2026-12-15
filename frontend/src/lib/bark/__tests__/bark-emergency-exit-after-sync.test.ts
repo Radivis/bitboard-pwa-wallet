@@ -14,6 +14,7 @@ const barkWorkerMock = vi.hoisted(() => ({
 }))
 
 const barkWorkerIsAlive = vi.hoisted(() => ({ current: true }))
+const getBarkWorker = vi.hoisted(() => vi.fn())
 
 const claimTransactionVisibilityMock = vi.hoisted(() => vi.fn())
 const runBarkEmergencyExitProgress = vi.hoisted(() => vi.fn())
@@ -21,7 +22,7 @@ const presetRatesForNetwork = vi.hoisted(() => vi.fn())
 const catchUpOnchainWalletForBarkExit = vi.hoisted(() => vi.fn(async () => undefined))
 
 vi.mock('@/workers/bark-factory', () => ({
-  getBarkWorker: () => barkWorkerMock,
+  getBarkWorker: () => getBarkWorker(),
   getBarkWorkerIfExists: () => (barkWorkerIsAlive.current ? barkWorkerMock : null),
 }))
 
@@ -66,6 +67,8 @@ const presets = { Low: 0.5, Medium: 2, High: 8 }
 describe('settleBarkEmergencyExitAfterSync', () => {
   beforeEach(() => {
     barkWorkerIsAlive.current = true
+    getBarkWorker.mockReset()
+    getBarkWorker.mockReturnValue(barkWorkerMock)
     customEsploraUrlState.current = null
     barkWorkerMock.readPendingEmergencyClaim.mockResolvedValue(PENDING_CLAIM)
     barkWorkerMock.listEmergencyExits.mockResolvedValue([])
@@ -81,7 +84,8 @@ describe('settleBarkEmergencyExitAfterSync', () => {
       requestedChildren: 0,
       providedChildren: 0,
     })
-    catchUpOnchainWalletForBarkExit.mockClear()
+    catchUpOnchainWalletForBarkExit.mockReset()
+    catchUpOnchainWalletForBarkExit.mockResolvedValue(undefined)
     useBarkEmergencyExitAutomationStore.setState(IDLE_BARK_EMERGENCY_EXIT_AUTOMATION_ACTIVITY)
   })
 
@@ -93,6 +97,37 @@ describe('settleBarkEmergencyExitAfterSync', () => {
     expect(barkWorkerMock.listEmergencyExits).not.toHaveBeenCalled()
     expect(barkWorkerMock.readPendingEmergencyClaim).not.toHaveBeenCalled()
     expect(runBarkEmergencyExitProgress).not.toHaveBeenCalled()
+    expect(getBarkWorker).not.toHaveBeenCalled()
+  })
+
+  it('does not progress an exit when the worker disappears during the fee fetch', async () => {
+    barkWorkerMock.listEmergencyExits.mockResolvedValue([{ vtxoId: 'vtxo-1' }])
+    presetRatesForNetwork.mockImplementation(async () => {
+      barkWorkerIsAlive.current = false
+      return presets
+    })
+
+    await settleBarkEmergencyExitAfterSync('signet')
+
+    expect(runBarkEmergencyExitProgress).not.toHaveBeenCalled()
+    expect(getBarkWorker).not.toHaveBeenCalled()
+  })
+
+  it('does not progress an exit when the worker disappears during the on-chain catch-up', async () => {
+    barkWorkerMock.listEmergencyExits.mockResolvedValue([{ vtxoId: 'vtxo-1' }])
+    barkWorkerMock.readProceedAutomatically.mockResolvedValue(true)
+    barkWorkerMock.readEmergencyExitFeePrefs.mockResolvedValue({
+      feePresetLabel: 'Low',
+      maxFeeRateSatPerVb: 10,
+    })
+    catchUpOnchainWalletForBarkExit.mockImplementation(async () => {
+      barkWorkerIsAlive.current = false
+    })
+
+    await settleBarkEmergencyExitAfterSync('signet')
+
+    expect(runBarkEmergencyExitProgress).not.toHaveBeenCalled()
+    expect(getBarkWorker).not.toHaveBeenCalled()
   })
 
   it('BARK-EMG-25 checks pending claim visibility against the custom Esplora URL when one is set', async () => {

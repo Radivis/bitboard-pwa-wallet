@@ -33,8 +33,9 @@ export type OnchainSaveParams = {
    */
   shouldSkipPersist?: () => boolean
   /**
-   * Captured when this sync started. Teardown aborts it so a stuck persist
-   * leaves the writer lock without writing the changeset.
+   * Captured when this sync started. Teardown aborts the changeset export so a
+   * stuck export leaves the writer lock. A descriptor write that has started
+   * is not aborted; the save keeps the lock until that write settles.
    */
   teardownSignal?: AbortSignal
 }

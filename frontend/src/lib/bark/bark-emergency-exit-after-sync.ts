@@ -52,5 +52,6 @@ export async function settleBarkEmergencyExitAfterSync(networkMode: NetworkMode)
     return
   }
   const feeRates = await presetRatesForNetwork(networkMode)
+  if (getBarkWorkerIfExists() == null) return
   await runBarkEmergencyExitProgress(scope, feeRates.High)
 }

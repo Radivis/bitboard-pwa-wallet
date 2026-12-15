@@ -8,6 +8,9 @@ import {
 import { useBarkEmergencyExitFundingStore } from '@/stores/barkEmergencyExitFundingStore'
 import type { BarkEmergencyCpfpRequest } from '@/workers/bark-api'
 
+const barkWorkerIsAlive = vi.hoisted(() => ({ current: true }))
+const getBarkWorker = vi.hoisted(() => vi.fn())
+
 const barkWorker = vi.hoisted(() => ({
   progressEmergencyExits: vi.fn(),
   provideEmergencyExitCpfp: vi.fn(),
@@ -30,7 +33,8 @@ function balanceWithTotal(totalSats: number) {
 }
 
 vi.mock('@/workers/bark-factory', () => ({
-  getBarkWorker: () => barkWorker,
+  getBarkWorker: () => getBarkWorker(),
+  getBarkWorkerIfExists: () => (barkWorkerIsAlive.current ? barkWorker : null),
 }))
 
 vi.mock('@/workers/crypto-factory', () => ({
@@ -62,6 +66,9 @@ function progressReturns(parentTxids: string[]) {
 
 describe('runBarkEmergencyExitProgress', () => {
   beforeEach(() => {
+    barkWorkerIsAlive.current = true
+    getBarkWorker.mockReset()
+    getBarkWorker.mockReturnValue(barkWorker)
     useBarkEmergencyExitFundingStore.getState().clearFundingStatus()
     useBarkEmergencyExitFundingStore.getState().clearUnfundedParents()
     barkWorker.progressEmergencyExits.mockReset()
@@ -118,6 +125,35 @@ describe('runBarkEmergencyExitProgress', () => {
     )
     expect(fundingStatus()).toBeNull()
     expect(unfundedParentTxids()).toEqual(['parent-1'])
+  })
+
+  it('does not sign or hand off a child after the Bark worker is gone', async () => {
+    barkWorker.progressEmergencyExits.mockImplementation(async () => {
+      barkWorkerIsAlive.current = false
+      return { requests: [cpfpRequest('parent-1')] }
+    })
+
+    await runBarkEmergencyExitProgress(SIGNET_WALLET, 1)
+
+    expect(cryptoWorker.signP2aCpfpChild).not.toHaveBeenCalled()
+    expect(barkWorker.provideEmergencyExitCpfp).not.toHaveBeenCalled()
+    expect(getBarkWorker).not.toHaveBeenCalled()
+    expect(fundingStatus()).toBeNull()
+  })
+
+  it('does not hand a signed child to a Bark worker that closed during signing', async () => {
+    progressReturns(['parent-1'])
+    cryptoWorker.signP2aCpfpChild.mockImplementation(async () => {
+      barkWorkerIsAlive.current = false
+      return 'child-hex'
+    })
+
+    await runBarkEmergencyExitProgress(SIGNET_WALLET, 1)
+
+    expect(cryptoWorker.signP2aCpfpChild).toHaveBeenCalledTimes(1)
+    expect(barkWorker.provideEmergencyExitCpfp).not.toHaveBeenCalled()
+    expect(getBarkWorker).not.toHaveBeenCalled()
+    expect(fundingStatus()).toBeNull()
   })
 
   it('BARK-EMG-21 clears the funding status after a run with no requests', async () => {
