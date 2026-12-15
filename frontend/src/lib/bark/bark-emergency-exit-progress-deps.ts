@@ -1,30 +1,17 @@
+import { requireExistingBarkWorker } from '@/lib/bark/bark-existing-worker'
 import type { BarkEmergencyExitScope } from '@/lib/bark/bark-emergency-exit-funding-status'
 import {
-  BarkSessionGoneError,
   isBarkCpfpUnfundableError,
   progressBarkEmergencyExits,
   type BarkEmergencyExitProgressOutcome,
   type ProgressBarkEmergencyExitDeps,
 } from '@/lib/bark/perform-bark-emergency-exit'
 import { useBarkEmergencyExitFundingStore } from '@/stores/barkEmergencyExitFundingStore'
-import { getBarkWorkerIfExists } from '@/workers/bark-factory'
 import { getCryptoWorker } from '@/workers/crypto-factory'
-
-function requireExistingBarkWorker() {
-  const worker = getBarkWorkerIfExists()
-  if (worker == null) {
-    throw new BarkSessionGoneError()
-  }
-  return worker
-}
 
 export function barkEmergencyExitProgressDeps(): ProgressBarkEmergencyExitDeps {
   return {
-    progress: async () => {
-      const worker = getBarkWorkerIfExists()
-      if (worker == null) return { requests: [] }
-      return worker.progressEmergencyExits()
-    },
+    progress: () => requireExistingBarkWorker().progressEmergencyExits(),
     signChild: (request, feeRateSatPerVb) => {
       requireExistingBarkWorker()
       return getCryptoWorker().signP2aCpfpChild({

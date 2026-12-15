@@ -1,18 +1,18 @@
 import { claimTransactionVisibility } from '@/lib/bark/bark-claim-transaction-visibility'
 import { progressBarkEmergencyExitAutomatically } from '@/lib/bark/bark-emergency-exit-automation'
 import { barkEmergencyExitScopeFor } from '@/lib/bark/bark-emergency-exit-funding-status'
+import { requireExistingBarkWorker } from '@/lib/bark/bark-existing-worker'
 import { runBarkEmergencyExitProgress } from '@/lib/bark/bark-emergency-exit-progress-deps'
+import { isBarkSessionGoneError } from '@/lib/bark/perform-bark-emergency-exit'
 import { pendingClaimDecision } from '@/lib/bark/bark-emergency-claim'
 import { presetRatesForNetwork } from '@/hooks/useEsploraFeePresets'
 import { getEsploraUrl } from '@/lib/wallet/bitcoin-utils'
 import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
 import { useBarkEmergencyExitFundingStore } from '@/stores/barkEmergencyExitFundingStore'
 import { useWalletStore, type NetworkMode } from '@/stores/walletStore'
-import { getBarkWorkerIfExists } from '@/workers/bark-factory'
 
 async function reconcilePendingEmergencyClaim(networkMode: NetworkMode): Promise<void> {
-  const worker = getBarkWorkerIfExists()
-  if (worker == null) return
+  const worker = requireExistingBarkWorker()
   const pending = await worker.readPendingEmergencyClaim()
   if (pending == null) return
   const rows = await worker.listEmergencyExits()
@@ -34,9 +34,17 @@ async function reconcilePendingEmergencyClaim(networkMode: NetworkMode): Promise
  * exits that are already started. An empty exit list skips progress.
  */
 export async function settleBarkEmergencyExitAfterSync(networkMode: NetworkMode): Promise<void> {
+  try {
+    await settleBarkEmergencyExitWhileSessionExists(networkMode)
+  } catch (error) {
+    if (isBarkSessionGoneError(error)) return
+    throw error
+  }
+}
+
+async function settleBarkEmergencyExitWhileSessionExists(networkMode: NetworkMode): Promise<void> {
   await reconcilePendingEmergencyClaim(networkMode)
-  const worker = getBarkWorkerIfExists()
-  if (worker == null) return
+  const worker = requireExistingBarkWorker()
   const rows = await worker.listEmergencyExits()
   if (rows.length === 0) {
     const fundingStore = useBarkEmergencyExitFundingStore.getState()
@@ -52,6 +60,6 @@ export async function settleBarkEmergencyExitAfterSync(networkMode: NetworkMode)
     return
   }
   const feeRates = await presetRatesForNetwork(networkMode)
-  if (getBarkWorkerIfExists() == null) return
+  requireExistingBarkWorker()
   await runBarkEmergencyExitProgress(scope, feeRates.High)
 }

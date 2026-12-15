@@ -168,11 +168,21 @@ export function progressBarkEmergencyExits(
   return run
 }
 
+function emptyBarkEmergencyExitProgress(): BarkEmergencyExitProgressOutcome {
+  return { requestedChildren: 0, providedChildren: 0, unfundedParentTxids: [] }
+}
+
 async function progressBarkEmergencyExitsOnce(
   deps: ProgressBarkEmergencyExitDeps,
   feeRateSatPerVb: number,
 ): Promise<BarkEmergencyExitProgressOutcome> {
-  const { requests } = await deps.progress()
+  let requests: BarkEmergencyCpfpRequest[]
+  try {
+    requests = (await deps.progress()).requests
+  } catch (error) {
+    if (isBarkSessionGoneError(error)) return emptyBarkEmergencyExitProgress()
+    throw error
+  }
   let providedChildren = 0
   let waitingNeededSats = 0
   const unfundedParentTxids: string[] = []

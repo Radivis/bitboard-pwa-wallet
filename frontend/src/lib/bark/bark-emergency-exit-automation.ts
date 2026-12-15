@@ -4,8 +4,9 @@ import {
   fetchBarkExitChainTip,
 } from '@/lib/bark/bark-emergency-exit-onchain-catch-up-live'
 import type { BarkEmergencyExitScope } from '@/lib/bark/bark-emergency-exit-funding-status'
+import { requireExistingBarkWorker } from '@/lib/bark/bark-existing-worker'
 import { runBarkEmergencyExitProgress } from '@/lib/bark/bark-emergency-exit-progress-deps'
-import { isBarkCpfpUnfundableError } from '@/lib/bark/perform-bark-emergency-exit'
+import { isBarkCpfpUnfundableError, isBarkSessionGoneError } from '@/lib/bark/perform-bark-emergency-exit'
 import { isBarkActiveForNetworkMode } from '@/lib/bark/bark-utils'
 import { presetRatesForNetwork } from '@/hooks/useEsploraFeePresets'
 import { appQueryClient } from '@/lib/shared/app-query-client'
@@ -20,7 +21,6 @@ import {
   type BarkEmergencyExitAutomationActivity,
 } from '@/stores/barkEmergencyExitAutomationStore'
 import { selectCommittedNetworkMode, useWalletStore, type NetworkMode } from '@/stores/walletStore'
-import { getBarkWorkerIfExists } from '@/workers/bark-factory'
 import { toast } from 'sonner'
 
 /** Production poll. Signet and mainnet blocks are minutes apart. */
@@ -276,13 +276,11 @@ export async function syncBarkEmergencyExitAutomation(
   if (!session.walletUnlocked || !session.sameWallet || !session.sameNetwork || !session.sessionLoaded) {
     return
   }
-  const worker = getBarkWorkerIfExists()
-  if (worker == null) return
   let proceedAutomatically: boolean
   try {
-    proceedAutomatically = await worker.readProceedAutomatically()
+    proceedAutomatically = await requireExistingBarkWorker().readProceedAutomatically()
   } catch (error) {
-    if (token !== automationGeneration) return
+    if (isBarkSessionGoneError(error) || token !== automationGeneration) return
     publishAutomationActivity({
       inFlight: false,
       errorMessage: automationActivityError(error, 'Could not read automatic proceeding'),
@@ -319,9 +317,12 @@ export async function syncBarkEmergencyExitAutomation(
       readGate: () => readPersistedSessionGate(scope),
       fetchTip: () => fetchBarkExitChainTip(scope.networkMode),
       listExitCount: async () => {
-        const worker = getBarkWorkerIfExists()
-        if (worker == null) return 0
-        return (await worker.listEmergencyExits()).length
+        try {
+          return (await requireExistingBarkWorker().listEmergencyExits()).length
+        } catch (error) {
+          if (isBarkSessionGoneError(error)) return 0
+          throw error
+        }
       },
       progress: (observedTip) =>
         progressBarkEmergencyExitAutomatically({
@@ -396,12 +397,15 @@ function readLiveSessionGate(
 async function readPersistedSessionGate(
   scope: BarkEmergencyExitAutomationScope,
 ): Promise<BarkEmergencyExitAutomationSessionGate> {
-  const worker = getBarkWorkerIfExists()
-  if (worker == null) {
-    return { ...readLiveSessionGate(scope), proceedAutomatically: false }
+  try {
+    const proceedAutomatically = await requireExistingBarkWorker().readProceedAutomatically()
+    return { ...readLiveSessionGate(scope), proceedAutomatically }
+  } catch (error) {
+    if (isBarkSessionGoneError(error)) {
+      return { ...readLiveSessionGate(scope), proceedAutomatically: false }
+    }
+    throw error
   }
-  const proceedAutomatically = await worker.readProceedAutomatically()
-  return { ...readLiveSessionGate(scope), proceedAutomatically }
 }
 
 /**
@@ -415,13 +419,28 @@ export async function progressBarkEmergencyExitAutomatically(params: {
   observedTipHeight?: number
 }): Promise<void> {
   if (useBarkEmergencyExitAutomationStore.getState().pausedReason != null) return
-  const worker = getBarkWorkerIfExists()
-  if (worker == null) return
+  try {
+    await progressBarkEmergencyExitWhileSessionExists(params)
+  } catch (error) {
+    if (isBarkSessionGoneError(error)) return
+    if (isBarkCpfpUnfundableError(error)) {
+      pauseBarkEmergencyExitAutomation('fundsInsufficient')
+      return
+    }
+    throw error
+  }
+}
 
+async function progressBarkEmergencyExitWhileSessionExists(params: {
+  scope: BarkEmergencyExitScope | null
+  networkMode: NetworkMode
+  observedTipHeight?: number
+}): Promise<void> {
+  const worker = requireExistingBarkWorker()
   const prefs = await worker.readEmergencyExitFeePrefs()
-  if (getBarkWorkerIfExists() == null) return
+  requireExistingBarkWorker()
   const presetSatPerVbByLabel = await presetRatesForNetwork(params.networkMode)
-  if (getBarkWorkerIfExists() == null) return
+  requireExistingBarkWorker()
   const decision = decideBarkEmergencyExitAutomatedFee({
     pausedReason: null,
     feePresetLabel: prefs.feePresetLabel,
@@ -434,16 +453,8 @@ export async function progressBarkEmergencyExitAutomatically(params: {
   }
 
   await catchUpOnchainWalletForBarkExit(params.networkMode, params.observedTipHeight)
-  if (getBarkWorkerIfExists() == null) return
-  try {
-    await runBarkEmergencyExitProgress(params.scope, decision.feeRateSatPerVb)
-  } catch (error) {
-    if (isBarkCpfpUnfundableError(error)) {
-      pauseBarkEmergencyExitAutomation('fundsInsufficient')
-      return
-    }
-    throw error
-  }
+  requireExistingBarkWorker()
+  await runBarkEmergencyExitProgress(params.scope, decision.feeRateSatPerVb)
 }
 
 async function invalidateBarkEmergencyExitQueries(
