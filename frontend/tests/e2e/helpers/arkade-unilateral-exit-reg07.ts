@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { settleTimeoutNeedsConfirmationMine } from '@/lib/e2e/unilateral-exit-settle-timeout-mine'
 import { ensureOnChainBumperFunds } from './arkade-management'
 import {
   designOnOffButton,
@@ -87,6 +88,17 @@ async function isWaitingForStepConfirmation(page: Page): Promise<boolean> {
   // too. Mining then races the in-flight broadcast. Only the machine wait phase
   // means the step tx is already relayed and needs a block.
   return (await progress.getAttribute('data-progress-phase')) === 'waiting'
+}
+
+/** Mine after a settle timeout only when that cannot race an in-flight submit. */
+async function pageNeedsConfirmationMineAfterSettleTimeout(page: Page): Promise<boolean> {
+  const progress = page.getByTestId('unilateral-exit-step-progress')
+  if (!(await progress.isVisible())) {
+    return false
+  }
+  const progressPhase = await progress.getAttribute('data-progress-phase')
+  const stepRelayed = (await progress.getAttribute('data-step-relayed')) === 'true'
+  return settleTimeoutNeedsConfirmationMine(progressPhase, stepRelayed)
 }
 
 /** Ignore ticking wait-duration labels so stuck detection cannot be reset every second. */
@@ -310,10 +322,12 @@ async function recoverFromRetryableAutomationFailure(
       await topUpBumperAndRefreshBatchEstimate(page)
     }
   } else if (/did not settle in time/i.test(failureText)) {
-    // The start click gave up while a confirmation refresh was still in flight.
-    // The job is still running; confirm the relayed mempool step and keep polling.
+    // The click gave up while work was still in flight. Mine only when the
+    // step is waiting on a block, or it is relayed and not in ensuringBroadcast.
     await dismissUnilateralExitErrorToasts(page)
-    await mineRegtestBlocks(2)
+    if (await pageNeedsConfirmationMineAfterSettleTimeout(page)) {
+      await mineRegtestBlocks(2)
+    }
   } else {
     await mineRegtestBlocks(5)
   }

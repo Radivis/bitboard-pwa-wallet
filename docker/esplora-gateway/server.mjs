@@ -14,7 +14,8 @@
  * - GET /api/blocks/tip/hash, /api/block-height/:height, /api/blocks — bitcoind
  *   headers, so BDK's chain matches confirmation anchors after a reorg
  * - GET /api/scripthash/:hash/txs — upstream history with bitcoind `status`
- *   overlaid (electrum lists mined txs as unconfirmed, so bumper balance stays 0)
+ *   overlaid (electrum lists mined txs as unconfirmed, so bumper balance stays 0).
+ *   A bitcoind RPC error is 502. A tx the node does not have keeps the upstream status.
  * - GET /api/address/:address/utxo — bitcoind UTXO set + mempool (Fulcrum's
  *   address index lags a mined block past arkd's boarding window)
  *
@@ -28,6 +29,7 @@ import { URL, pathToFileURL } from 'node:url';
 import { esploraUtxosForAddress } from './address-utxos.mjs';
 import {
   applyAuthoritativeStatuses,
+  authoritativeStatusesForHistory,
   blockHeightsForEsploraPage,
   esploraBlockInfoFromBitcoindBlock,
 } from './chain-view.mjs';
@@ -846,23 +848,7 @@ async function handleBlocksPage(req, res, startHeight) {
 }
 
 async function overlayScripthashStatuses(txs) {
-  if (!Array.isArray(txs)) {
-    return txs;
-  }
-  const statusByTxid = new Map();
-  for (const tx of txs) {
-    if (tx == null || typeof tx.txid !== 'string') {
-      continue;
-    }
-    try {
-      const status = await bitcoinAuthoritativeStatus(tx.txid);
-      if (status != null) {
-        statusByTxid.set(tx.txid, status);
-      }
-    } catch (error) {
-      console.error(`scripthash status overlay failed for ${tx.txid}:`, error.message);
-    }
-  }
+  const statusByTxid = await authoritativeStatusesForHistory(txs, bitcoinAuthoritativeStatus);
   return applyAuthoritativeStatuses(txs, statusByTxid);
 }
 
@@ -904,7 +890,14 @@ async function handleScripthashTxs(req, res) {
     sendPlain(res, 502, 'Upstream scripthash response was not JSON');
     return;
   }
-  const overlaid = await overlayScripthashStatuses(parsed);
+  let overlaid;
+  try {
+    overlaid = await overlayScripthashStatuses(parsed);
+  } catch (error) {
+    console.error(error.message);
+    sendPlain(res, 502, 'Bad Gateway');
+    return;
+  }
   if (req.method === 'HEAD') {
     const encoded = JSON.stringify(overlaid);
     res.writeHead(

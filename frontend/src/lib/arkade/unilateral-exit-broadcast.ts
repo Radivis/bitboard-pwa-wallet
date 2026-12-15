@@ -44,9 +44,11 @@ export function isWaitingForRelayedStepConfirmation(
 
 /**
  * Start and proceed waits end when this click is no longer responsible for a broadcast.
- * An automatic confirmation refetch settles even while `proceedRequested` is set and
- * before the fetched progress is a relayed wait. The poll keeps running; holding the
- * click until that fetch returns toasts a false failure when the fetch is slow.
+ * An automatic confirmation refetch settles while `proceedRequested` is set only when
+ * the step is already relayed and waiting. The poll keeps running; holding the click
+ * for that fetch toasts a false failure when the fetch is slow.
+ * Start's first progress check is not that refetch: progress is empty, so the click
+ * waits through the broadcast and can toast success or the error.
  * A manual proceed still waits through the refetch so a rebroadcast error returns
  * to the click. Broadcast states stay unsettled.
  */
@@ -61,7 +63,11 @@ export function unilateralExitActorWorkHasSettled(params: {
   if (!params.machineIsProceeding) {
     return true
   }
-  if (params.automationEnabled === true && params.confirmationRefreshInFlight) {
+  const automaticRefetchOfRelayedStep =
+    params.automationEnabled === true &&
+    params.confirmationRefreshInFlight &&
+    isWaitingForRelayedStepConfirmation(params.progress)
+  if (automaticRefetchOfRelayedStep) {
     return true
   }
   if (!params.confirmationRefreshInFlight || params.proceedRequested) {

@@ -58,3 +58,34 @@ export function applyAuthoritativeStatuses(txs, statusByTxid) {
     return { ...tx, status }
   })
 }
+
+/**
+ * Statuses bitcoind can assert for one history page.
+ * `lookupStatus` returns null when the node has no such tx. A thrown lookup
+ * fails the page so Electrum's unconfirmed status is not a successful sync.
+ */
+export async function authoritativeStatusesForHistory(txs, lookupStatus) {
+  if (!Array.isArray(txs)) {
+    return new Map()
+  }
+  const statusByTxid = new Map()
+  for (const tx of txs) {
+    if (tx == null || typeof tx.txid !== 'string') {
+      continue
+    }
+    const status = await lookupStatusOrFailPage(tx.txid, lookupStatus)
+    if (status != null) {
+      statusByTxid.set(tx.txid, status)
+    }
+  }
+  return statusByTxid
+}
+
+async function lookupStatusOrFailPage(txid, lookupStatus) {
+  try {
+    return await lookupStatus(txid)
+  } catch (error) {
+    const message = error?.message || String(error)
+    throw new Error(`scripthash status overlay failed for ${txid}: ${message}`, { cause: error })
+  }
+}

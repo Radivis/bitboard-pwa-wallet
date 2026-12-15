@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 
 import {
   applyAuthoritativeStatuses,
+  authoritativeStatusesForHistory,
   blockHeightsForEsploraPage,
   esploraBlockInfoFromBitcoindBlock,
 } from './chain-view.mjs'
@@ -92,5 +93,32 @@ describe('applyAuthoritativeStatuses', () => {
   it('returns a non-array body unchanged', () => {
     const body = { error: 'nope' }
     assert.equal(applyAuthoritativeStatuses(body, new Map()), body)
+  })
+})
+
+describe('authoritativeStatusesForHistory', () => {
+  it('skips txs bitcoind does not have', async () => {
+    const statuses = await authoritativeStatusesForHistory(
+      [{ txid: 'aa' }, { txid: 'bb' }, { txid: 1 }, null],
+      async (txid) => (txid === 'aa' ? { confirmed: false } : null),
+    )
+    assert.equal(statuses.get('aa').confirmed, false)
+    assert.equal(statuses.has('bb'), false)
+  })
+
+  it('fails the page when a bitcoind lookup throws', async () => {
+    await assert.rejects(
+      () =>
+        authoritativeStatusesForHistory(
+          [{ txid: 'aa' }, { txid: 'bb' }],
+          async (txid) => {
+            if (txid === 'bb') {
+              throw new Error('rpc down')
+            }
+            return { confirmed: true, block_height: 171 }
+          },
+        ),
+      /scripthash status overlay failed for bb: rpc down/,
+    )
   })
 })
