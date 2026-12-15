@@ -6,7 +6,7 @@ High-level client library for interacting with Arkade servers.
 
 ## Bitcoin Codex fork
 
-This directory is a **vendored fork** of [ark-client 0.12.0](https://github.com/arkade-os/rust-sdk/tree/v0.12.0/ark-client). The workspace root `Cargo.toml` applies it with `[patch.crates-io]`.
+This directory is a **vendored fork** of [ark-client 0.12.1](https://github.com/arkade-os/rust-sdk/tree/v0.12.1/ark-client). The workspace root `Cargo.toml` applies it with `[patch.crates-io]`.
 
 When pulling a newer upstream release, re-apply the patches below and run the listed regressions. Several divergences are also documented inline (`Bitcoin Codex vendor patch` in source).
 
@@ -35,13 +35,13 @@ Upstream contribution target for portable client fixes: [arkade-os/rust-sdk](htt
 
 ```toml
 [dependencies]
-ark-client = "0.12.0"
+ark-client = "0.12.1"
 ```
 
 Enable optional SQLite storage support with:
 
 ```toml
-ark-client = { version = "0.12.0", features = ["sqlite"] }
+ark-client = { version = "0.12.1", features = ["sqlite"] }
 ```
 
 Bitcoin Codex does **not** use crates.io for this crate; depend on the path patch above.

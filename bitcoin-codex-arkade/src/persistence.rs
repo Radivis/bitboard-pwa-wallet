@@ -57,7 +57,7 @@ fn unix_timestamp_now() -> i64 {
     }
 }
 pub const ARK_RS_ENGINE: &str = "ark-rs";
-pub const ARK_RS_SDK_VERSION: &str = "0.12.0";
+pub const ARK_RS_SDK_VERSION: &str = "0.12.1";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct OperatorIdentity {

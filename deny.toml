@@ -7,4 +7,4 @@ version = 2
 # dependencies. `paste` (RUSTSEC-2024-0436) and `chrono` (RUSTSEC-2026-0543)
 # still arrive through ark-fees → cel 0.12, and an ignore for either is unused.
 ignore = []
-# Vendored ark crates are 0.12.0 and use secp256k1 0.33 (the yanked 0.32.0-beta.2 pin is gone).
+# Vendored ark crates are 0.12.1 and use secp256k1 0.33 (the yanked 0.32.0-beta.2 pin is gone).
