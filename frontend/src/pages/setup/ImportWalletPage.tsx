@@ -15,6 +15,7 @@ import {
 
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { EnterAppPasswordModal } from '@/components/EnterAppPasswordModal'
+import { SetupCardActions } from '@/components/setup/SetupCardActions'
 import { SetupFlowHeading } from '@/components/setup/SetupFlowHeading'
 import { SetupNewWalletGate } from '@/components/setup/SetupNewWalletGate'
 import { getDatabase } from '@/db/database'
@@ -189,9 +190,11 @@ export function ImportWalletPage() {
               {restoreMutation.isPending ? (
                 <LoadingSpinner text="Restoring wallet..." />
               ) : (
-                <DesignButton type="submit" className="w-full" disabled={!canRestore}>
-                  Restore Wallet
-                </DesignButton>
+                <SetupCardActions>
+                  <DesignButton type="submit" className="w-full" disabled={!canRestore}>
+                    Restore Wallet
+                  </DesignButton>
+                </SetupCardActions>
               )}
             </form>
           </DesignCardContent>

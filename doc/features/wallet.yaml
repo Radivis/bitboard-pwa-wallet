@@ -50,6 +50,7 @@ feature:
         - description stays hidden until the wallet list has loaded
         - Create New Wallet card and button
         - Import Existing Wallet card and button
+        - the button at the bottom of each card is centered
     - CreateWallet:
       - description: "Multi-step flow to create a new wallet"
       - path: /wallet/setup/create
@@ -58,6 +59,7 @@ feature:
         - If at least one wallet exists and session is locked: Unlock to continue dialog (WalletUnlock variant setup) before the form
         - If no wallets and no session password: SetAppPasswordModal only until Continue
         - step indicator showing Step n/3 and a progress bar labeled Step n of 3
+        - the buttons at the bottom of each step's card are centered
         - bottom step navigation (First, Previous, Next, Last), including the hide/show toggle. The chevrons are buttons and stay in component state
         - Step 1 - Generate:
           - word count switch with the options 12 Words and 24 Words. The selected option is pressed
@@ -89,7 +91,7 @@ feature:
         - If no wallets and no session password: SetAppPasswordModal only until Continue
         - mnemonic input (textarea or individual word inputs)
         - validation indicator showing whether mnemonic is valid (letter case is ignored)
-        - restore wallet button (disabled until mnemonic is valid; encryption uses session app password)
+        - restore wallet button, centered at the bottom of the card (disabled until mnemonic is valid; encryption uses session app password)
           - click_event:
             - after the secrets session is ready, the encryption worker decrypts each existing wallet mnemonic and rejects the import when the same seed phrase is already stored. The main thread sends ciphertext and wallet ids and receives only the matching wallet id (comparison ignores letter case and extra spaces; the seed itself is the identity, independent of network, address type, or account)
             - on a duplicate: show an error toast naming the existing wallet, leave the seed phrase in the field, and do not encrypt or insert a wallet

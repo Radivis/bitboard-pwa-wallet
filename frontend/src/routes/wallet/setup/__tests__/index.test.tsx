@@ -10,7 +10,19 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
     ...actual,
-    Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+    Link: ({
+      children,
+      to,
+      className,
+    }: {
+      children: ReactNode
+      to: string
+      className?: string
+    }) => (
+      <a href={to} className={className}>
+        {children}
+      </a>
+    ),
   }
 })
 
@@ -43,6 +55,11 @@ describe('SetupWelcomePage', () => {
     expect(cards).toHaveLength(2)
     for (const card of cards) {
       expect(card).toHaveClass('max-w-[368px]')
+    }
+    for (const name of ['Create New Wallet', 'Import Wallet']) {
+      const button = screen.getByRole('button', { name })
+      expect(button.closest('[data-slot="setup-card-actions"]')).toHaveClass('items-center')
+      expect(button.parentElement).toHaveClass('max-w-[320px]', 'justify-center')
     }
   })
 

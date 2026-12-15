@@ -173,6 +173,9 @@ describe('ImportWalletPage', () => {
     expect(screen.getByLabelText('Seed Phrase')).toBeInTheDocument()
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Confirm Password')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Restore Wallet' }).closest('[data-slot="setup-card-actions"]'),
+    ).toHaveClass('items-center')
   })
 
   it('word count display updates as words are typed', async () => {
