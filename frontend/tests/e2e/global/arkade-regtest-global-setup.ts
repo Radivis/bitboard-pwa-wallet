@@ -16,8 +16,8 @@ async function assertDevServerWasStartedWithRequiredFlags(): Promise<void> {
 
   throw new Error(
     `Dev server at ${E2E_DEV_SERVER_ORIGIN} was not started with ${missing.join(', ')}. ` +
-      'Playwright reused that process, so the page never installs the regtest helpers ' +
-      '(including __e2eGetOperatorTrustStatus). Stop the process on that port and run the test again.',
+      'Playwright reused that process, and import.meta.env was fixed when it started. ' +
+      'Stop the process on that port and run the test again.',
   )
 }
 

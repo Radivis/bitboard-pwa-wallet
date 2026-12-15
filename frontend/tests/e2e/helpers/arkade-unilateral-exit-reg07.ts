@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { settleTimeoutNeedsConfirmationMine } from '@/lib/e2e/unilateral-exit-settle-timeout-mine'
 import { ensureOnChainBumperFunds } from './arkade-management'
 import {
   designOnOffButton,
@@ -42,7 +43,8 @@ function isRecoverableAutomationPause(message: string): boolean {
       message,
     ) ||
     /bad-txns-inputs-missingorspent/i.test(message) ||
-    /insufficient fee, rejecting replacement/i.test(message)
+    /insufficient fee, rejecting replacement/i.test(message) ||
+    /did not settle in time/i.test(message)
   )
 }
 
@@ -82,15 +84,21 @@ async function isWaitingForStepConfirmation(page: Page): Promise<boolean> {
   if (!(await progress.isVisible())) {
     return false
   }
+  // The duration label says "waiting for confirmation" during a progress refresh
+  // too. Mining then races the in-flight broadcast. Only the machine wait phase
+  // means the step tx is already relayed and needs a block.
+  return (await progress.getAttribute('data-progress-phase')) === 'waiting'
+}
+
+/** Mine after a settle timeout only when that cannot race an in-flight submit. */
+async function pageNeedsConfirmationMineAfterSettleTimeout(page: Page): Promise<boolean> {
+  const progress = page.getByTestId('unilateral-exit-step-progress')
+  if (!(await progress.isVisible())) {
+    return false
+  }
   const progressPhase = await progress.getAttribute('data-progress-phase')
-  if (progressPhase === 'waiting') {
-    return true
-  }
-  if (await progress.getByText(/waiting for confirmation/i).isVisible()) {
-    return true
-  }
-  const stepRelayed = await progress.getAttribute('data-step-relayed')
-  return stepRelayed === 'true'
+  const stepRelayed = (await progress.getAttribute('data-step-relayed')) === 'true'
+  return settleTimeoutNeedsConfirmationMine(progressPhase, stepRelayed)
 }
 
 /** Ignore ticking wait-duration labels so stuck detection cannot be reset every second. */
@@ -222,11 +230,49 @@ async function topUpBumperIfDepleted(page: Page, bumperTopUps: { count: number }
   return true
 }
 
+async function waitForBumperTopUpOrBranchComplete(
+  page: Page,
+  minSats: number,
+  timeout = 180_000,
+): Promise<void> {
+  await expect(async () => {
+    if (await isBranchComplete(page)) {
+      return
+    }
+    const balanceSats = await readBumperBalanceSatsWithRefresh(page)
+    if (balanceSats == null || balanceSats < minSats) {
+      throw new Error(
+        `Bumper balance ${balanceSats ?? 'unavailable'} below ${minSats} sats`,
+      )
+    }
+  }).toPass({ timeout })
+}
+
 async function topUpBumperAndRefreshBatchEstimate(page: Page): Promise<void> {
+  if (await isBranchComplete(page)) {
+    return
+  }
   await mineRegtestBlocks(2)
+  if (await isBranchComplete(page)) {
+    return
+  }
   await ensureOnChainBumperFunds(page, REG07_BUMPER_FUNDING_SATS)
-  await waitForBumperBalanceAtLeast(page, MIN_BUMPER_BALANCE_SATS)
+  await waitForBumperTopUpOrBranchComplete(page, MIN_BUMPER_BALANCE_SATS)
+  if (await isBranchComplete(page)) {
+    return
+  }
   await refreshBatchEstimate(page)
+}
+
+async function dismissUnilateralExitErrorToasts(page: Page): Promise<void> {
+  const toasts = page.locator('[data-sonner-toast][data-type="error"]')
+  const toastCount = await toasts.count()
+  for (let index = 0; index < toastCount; index += 1) {
+    const closeButton = toasts.nth(index).getByRole('button', { name: 'Close' })
+    if (await closeButton.isVisible()) {
+      await closeButton.click()
+    }
+  }
 }
 
 async function readExitErrorToastText(page: Page): Promise<string | null> {
@@ -301,6 +347,13 @@ async function recoverFromRetryableAutomationFailure(
     await mineRegtestBlocks(5)
     if ((await readBumperBalanceSatsWithRefresh(page) ?? 0) < MIN_BUMPER_BALANCE_SATS) {
       await topUpBumperAndRefreshBatchEstimate(page)
+    }
+  } else if (/did not settle in time/i.test(failureText)) {
+    // The click gave up while work was still in flight. Mine only when the
+    // step is waiting on a block, or it is relayed and not in ensuringBroadcast.
+    await dismissUnilateralExitErrorToasts(page)
+    if (await pageNeedsConfirmationMineAfterSettleTimeout(page)) {
+      await mineRegtestBlocks(2)
     }
   } else {
     await mineRegtestBlocks(5)
@@ -478,7 +531,7 @@ async function confirmThenOrphanFirstStepPair(page: Page): Promise<void> {
       const progress = page.getByTestId('unilateral-exit-step-progress')
       const phase = await progress.getAttribute('data-progress-phase')
       const relayed = await progress.getAttribute('data-step-relayed')
-      const waitingAgain = phase === 'waiting' || relayed === 'true'
+      const waitingAgain = phase === 'waiting'
       const proceedButton = page.getByTestId('unilateral-exit-proceed')
       const manualProceedEnabled =
         (await proceedButton.isVisible()) && (await proceedButton.isEnabled())
@@ -528,6 +581,9 @@ export async function runAutomaticUnilateralUnrollUntilBranchComplete(page: Page
   let advancingStuckCycles = 0
 
   while (Date.now() < deadlineMs) {
+    if (await isBranchComplete(page)) {
+      return
+    }
     const recoveredFromFailure = await recoverFromRetryableAutomationFailure(
       page,
       recoveryAttempts,
@@ -637,9 +693,15 @@ export async function runAutomaticUnilateralUnrollUntilBranchComplete(page: Page
           advancingStuckCycles = 0
           continue
         }
-        // Last step can show "advancing" while the relayed tx waits for confirmations (step-relayed
-        // may lag). Mine only on the terminal step so we do not race an in-flight broadcast.
-        if (await isOnLastUnilateralExitStep(page)) {
+        // A stuck progress refresh of an already relayed step needs blocks.
+        // `ensuringBroadcast` stays excluded so mining does not race submit.
+        const stepRelayed = await page
+          .getByTestId('unilateral-exit-step-progress')
+          .getAttribute('data-step-relayed')
+        if (
+          progressPhase === 'advancing' &&
+          ((await isOnLastUnilateralExitStep(page)) || stepRelayed === 'true')
+        ) {
           await mineRegtestBlocks(2)
           advancingStuckCycles = 0
           continue
@@ -662,7 +724,6 @@ export async function runAutomaticUnilateralUnrollUntilBranchComplete(page: Page
       }
     }
 
-    // Mine only while waiting for confirmations — mining during broadcast races step inputs.
     await page.waitForTimeout(500)
   }
 

@@ -7,6 +7,11 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL: string
   /** Set by Vite define when CI env var is present (e.g. GitHub Actions). Used to disable dev overlays in E2E. */
   readonly CI?: boolean
+  /**
+   * Playwright sets this to `false` on the E2E dev server so security notices
+   * start off and tests do not contact the notice relays. Ignored outside dev.
+   */
+  readonly VITE_E2E_SECURITY_NOTICES?: string
   /** E2E-only switch to use in-memory Lightning NWC mock backend. */
   readonly VITE_E2E_NWC_MOCK?: string
   /** E2E-only switch to serve mocked Ark operator responses via Vite middleware. */
