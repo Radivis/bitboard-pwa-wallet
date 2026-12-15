@@ -245,6 +245,12 @@ feature:
           - lock wallet button
             - click_event:
               - clear decrypted wallet data from memory, return to locked state
+          - Delete wallet button (file: frontend/src/components/wallet/DeleteWalletSection.tsx on /wallet/management)
+            - click_event:
+              - after confirmation, abort in-flight on-chain, Bark, and Arkade syncs without waiting for them, then remove this wallet from the device
+              - while deletion runs, the button shows a spinner and "Deleting…". That state lives in walletDeletionStore (frontend/src/stores/walletDeletionStore.ts), so leaving Management and coming back still shows it until deletion finishes
+              - the management page stays open after the wallet is removed
+              - the success toast names the deleted wallet, for example "Deleted Main Wallet"
         - Security section (above About):
           - When near-zero security mode is active: Set a real password button (file: frontend/src/components/UpgradeFromNearZeroPasswordModal.tsx); new password plus confirm only; re-encrypt all `wallet_secrets` if any, update session, clear near-zero settings
           - Otherwise: Change app password button (disabled when no wallets exist)

@@ -55,7 +55,7 @@ const managementDbMocks = vi.hoisted(() => ({
   noMnemonicBackupFlag: false,
 }))
 
-const mockDeleteWalletMutate = vi.hoisted(() =>
+const mockDeleteActiveWallet = vi.hoisted(() =>
   vi.fn().mockResolvedValue(undefined),
 )
 
@@ -67,8 +67,19 @@ vi.mock('@/lib/esplora/mainnet-onchain-balance-probe', () => ({
   sumMainnetOnChainSatsForWallet: sumMainnetOnChainSatsMock,
 }))
 
-vi.mock('@/lib/wallet/wallet-delete-finalize', () => ({
-  finalizeWalletDeletion: vi.fn().mockResolvedValue(undefined),
+vi.mock('@/stores/walletDeletionStore', () => ({
+  useWalletDeletionStore: (
+    selector: (state: {
+      phase: 'idle'
+      deletingWalletId: null
+      deleteActiveWallet: typeof mockDeleteActiveWallet
+    }) => unknown,
+  ) =>
+    selector({
+      phase: 'idle',
+      deletingWalletId: null,
+      deleteActiveWallet: mockDeleteActiveWallet,
+    }),
 }))
 
 vi.mock('@/db/database', () => ({
@@ -84,10 +95,6 @@ vi.mock('@/db/hooks', () => ({
   }),
   useUpdateWallet: () => ({
     mutateAsync: vi.fn().mockResolvedValue(undefined),
-    isPending: false,
-  }),
-  useDeleteWallet: () => ({
-    mutateAsync: mockDeleteWalletMutate,
     isPending: false,
   }),
   useWalletNoMnemonicBackupFlag: () => ({
@@ -111,7 +118,7 @@ describe('ManagementPage', () => {
     vi.clearAllMocks()
     resetLockLifecycleStateForTests()
     managementDbMocks.noMnemonicBackupFlag = false
-    mockDeleteWalletMutate.mockResolvedValue(undefined)
+    mockDeleteActiveWallet.mockResolvedValue(undefined)
     sumMainnetOnChainSatsMock.mockResolvedValue(0)
     walletStoreState = {
       activeWalletId: 1,
@@ -179,7 +186,7 @@ describe('ManagementPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
     await waitFor(() => {
-      expect(mockDeleteWalletMutate).toHaveBeenCalledWith(1)
+      expect(mockDeleteActiveWallet).toHaveBeenCalled()
     })
   })
 
@@ -199,7 +206,7 @@ describe('ManagementPage', () => {
     await user.click(screen.getByRole('button', { name: /I have a backup/i }))
 
     await waitFor(() => {
-      expect(mockDeleteWalletMutate).toHaveBeenCalledWith(1)
+      expect(mockDeleteActiveWallet).toHaveBeenCalled()
     })
   })
 
@@ -222,6 +229,6 @@ describe('ManagementPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Understood' }))
 
-    expect(mockDeleteWalletMutate).not.toHaveBeenCalled()
+    expect(mockDeleteActiveWallet).not.toHaveBeenCalled()
   })
 })

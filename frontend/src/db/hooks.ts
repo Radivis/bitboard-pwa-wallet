@@ -80,22 +80,57 @@ export function useUpdateWallet() {
   })
 }
 
+/**
+ * Abort the on-chain scan, Bark, and Arkade, then remove the active wallet row and its secrets.
+ * Dynamic imports avoid a module cycle: this module is re-exported from `@/db`,
+ * which the session services import.
+ * `abandonInFlightOnchainSync` detaches a stalled Esplora scan instead of waiting for it.
+ * `abortOnchainSyncAwaitsForTeardown` unblocks a stuck scan or changeset export.
+ * A descriptor write that has started is awaited via `awaitOnchainSaveQuiescence`
+ * before the row is removed.
+ */
+export async function deleteActiveWalletRecord(walletId: number): Promise<void> {
+  const activeWalletId = useWalletStore.getState().activeWalletId
+  if (walletId !== activeWalletId) {
+    throw new Error('Only the active wallet can be deleted')
+  }
+  const {
+    abandonInFlightOnchainSync,
+    abortOnchainSyncAwaitsForTeardown,
+    awaitOnchainSaveQuiescence,
+  } = await import('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator')
+  const { abortBarkSessionForWalletDeletion } = await import(
+    '@/lib/bark/bark-session-service'
+  )
+  const { discardArkadeSessionForWalletDeletion } = await import(
+    '@/lib/arkade/arkade-session-service'
+  )
+  abortOnchainSyncAwaitsForTeardown()
+  await abandonInFlightOnchainSync()
+  abortBarkSessionForWalletDeletion()
+  await discardArkadeSessionForWalletDeletion()
+  await awaitOnchainSaveQuiescence()
+  await ensureSchemaAndDataMigrated()
+  await deleteWalletCompletely(getDatabase(), walletId)
+}
+
+/**
+ * Deletes the active wallet and finalizes the session.
+ * The store owns abort, row removal, cache invalidation, worker teardown, and the toast.
+ * This mutation still rejects when `walletId` is not the active wallet, and it
+ * refreshes the caller's query client after the store finishes.
+ * The store is imported on call so this module can stay free of that cycle:
+ * the store imports `deleteActiveWalletRecord` from here.
+ */
 export function useDeleteWallet() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => {
-      const activeWalletId = useWalletStore.getState().activeWalletId
-      if (id !== activeWalletId) {
+    mutationFn: async (walletId: number) => {
+      if (walletId !== useWalletStore.getState().activeWalletId) {
         throw new Error('Only the active wallet can be deleted')
       }
-      // Dynamic import avoids a module cycle: this hook is re-exported from `@/db`,
-      // which Arkade session code imports.
-      const { discardArkadeSessionForWalletDeletion } = await import(
-        '@/lib/arkade/arkade-session-service'
-      )
-      await discardArkadeSessionForWalletDeletion()
-      await ensureSchemaAndDataMigrated()
-      await deleteWalletCompletely(getDatabase(), id)
+      const { useWalletDeletionStore } = await import('@/stores/walletDeletionStore')
+      await useWalletDeletionStore.getState().deleteActiveWallet()
     },
     onSuccess: () => {
       invalidateWalletRelatedQueriesAndNotifyOtherTabs(queryClient)

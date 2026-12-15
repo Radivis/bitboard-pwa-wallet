@@ -47,6 +47,11 @@ export type SaveLifecycleOrchestratorConfig<
   onNotifyListeners?: () => void
   saveFailureLogLabel: string
   retrySaveErrorMessage: string
+  /**
+   * Teardown still clears the visible snapshot. The in-flight save promise stays
+   * tracked so quiescence waits until that body finishes.
+   */
+  retainInFlightWorkOnForceReset?: boolean
 }
 
 export type SaveLifecycleOrchestrator<
@@ -187,7 +192,9 @@ export function createSaveLifecycleOrchestrator<
   }
 
   function forceResetSaveLifecycleForTeardown(): void {
-    inFlightSaveTracker.clearCurrent()
+    if (config.retainInFlightWorkOnForceReset !== true) {
+      inFlightSaveTracker.clearCurrent()
+    }
     forcedLockAcknowledged = false
     lastSaveParams = null
     setSnapshot(config.notConfiguredSnapshot)

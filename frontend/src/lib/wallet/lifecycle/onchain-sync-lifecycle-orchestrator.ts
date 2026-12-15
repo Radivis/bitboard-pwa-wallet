@@ -9,6 +9,7 @@ import {
 } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
 import { onchainPostUnlockNeedsFullScan } from '@/lib/wallet/lifecycle/onchain-post-unlock-scan-policy'
 import {
+  awaitOnchainSaveQuiescence,
   configureOnchainSaveForLoadedRail,
   orchestrateOnchainSave,
 } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
@@ -21,6 +22,12 @@ import {
 } from '@/lib/wallet/lifecycle/lifecycle-in-flight-tracker'
 import { shouldSkipRailLifecycleResetForLockPhase } from '@/lib/wallet/lifecycle/rail-lifecycle-lock-phase'
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
+import {
+  abortOnchainSyncAwaitsForTeardown,
+  awaitUnlessOnchainSyncIsTornDown,
+  isOnchainSyncTornDownError,
+  onchainSyncTeardownSignal,
+} from '@/lib/wallet/lifecycle/onchain-sync-teardown'
 import type {
   OnchainPostUnlockSyncParams,
   OnchainSyncLifecycleSnapshot,
@@ -48,6 +55,8 @@ export type {
   OnchainSyncThenSaveParams,
   OnchainPostUnlockSyncParams,
 } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-types'
+
+export { abortOnchainSyncAwaitsForTeardown, awaitOnchainSaveQuiescence }
 
 let snapshot: OnchainSyncLifecycleSnapshot = {
   syncPhase: 'not-configured',
@@ -98,7 +107,11 @@ function assertCanStartOnchainSync(params: OnchainSyncParams): void {
   }
 }
 
-function toSaveParams(params: OnchainSyncParams, syncAttemptId: number): OnchainSaveParams {
+function toSaveParams(
+  params: OnchainSyncParams,
+  syncAttemptId: number,
+  teardownSignal: AbortSignal,
+): OnchainSaveParams {
   return {
     walletId: params.walletId,
     networkMode: params.networkMode,
@@ -106,6 +119,7 @@ function toSaveParams(params: OnchainSyncParams, syncAttemptId: number): Onchain
     accountId: params.accountId,
     markFullScanDone: params.markFullScanDone,
     descriptorWalletCoordinates: params.descriptorWalletCoordinates,
+    teardownSignal,
     shouldSkipPersist: () => onchainSyncAttemptWasAbandoned(syncAttemptId),
   }
 }
@@ -145,11 +159,17 @@ function clearOnchainSyncSnapshotIfItBelongsToWallet(walletId: number): void {
   })
 }
 
-async function runEsploraSyncBody(params: OnchainSyncParams): Promise<void> {
-  await syncActiveWalletAndUpdateState(params.networkMode, {
-    useFullScan: params.useFullScan,
-    walletId: params.walletId,
-  })
+async function runEsploraSyncBody(
+  params: OnchainSyncParams,
+  teardownSignal: AbortSignal,
+): Promise<void> {
+  await awaitUnlessOnchainSyncIsTornDown(
+    syncActiveWalletAndUpdateState(params.networkMode, {
+      useFullScan: params.useFullScan,
+      walletId: params.walletId,
+    }),
+    teardownSignal,
+  )
 }
 
 export function getOnchainSyncLifecycleSnapshot(): OnchainSyncLifecycleSnapshot {
@@ -183,9 +203,11 @@ function clearOnchainSyncSnapshot(): void {
 }
 
 /**
- * A replacement wallet is about to be loaded into WASM. Running scans keep their
- * HTTP calls but must not save, and they must not hold the slot the replacement
- * wallet's own sync needs. A scan whose key matches is not joined either.
+ * A replacement wallet is about to be loaded into WASM. A scan still on the
+ * network keeps its HTTP call, is marked abandoned, and does not start a save.
+ * It must not hold the slot the replacement wallet's own sync needs.
+ * A save that has already started is not aborted here: it keeps the writer lock
+ * until the changeset write finishes. A scan whose key matches is not joined either.
  */
 export function detachInFlightOnchainSyncForWalletReplacement(): void {
   markStartedOnchainSyncAttemptsAbandoned()
@@ -197,13 +219,17 @@ export function detachInFlightOnchainSyncForWalletReplacement(): void {
  * Terminating that worker does not reliably settle the main-thread promise, so network
  * switch and lock detach the attempt instead of waiting. The Esplora call itself does
  * not hold the wallet writer lock.
- * Skips when nothing is syncing, including an in-flight save after a finished scan.
+ * Skips worker termination when nothing is syncing, including an in-flight save
+ * after a finished scan. Lock still waits for that save. Wallet deletion aborts
+ * a stuck scan or changeset export. A descriptor write that has started keeps
+ * the writer lock until that write finishes.
  */
 export async function abandonInFlightOnchainSync(): Promise<void> {
   if (snapshot.syncPhase !== 'syncing') return
   const inFlightSync = inFlightSyncTracker.getCurrent()
   if (inFlightSync == null) return
 
+  abortOnchainSyncAwaitsForTeardown()
   markStartedOnchainSyncAttemptsAbandoned()
   const { useCryptoStore } = await import('@/stores/cryptoStore')
   const { resetSecretsChannel } = await import('@/workers/secrets-channel')
@@ -302,6 +328,7 @@ export async function orchestrateOnchainSyncThenSave(
   }
 
   return inFlightSyncTracker.begin(key, async () => {
+    const teardownSignal = onchainSyncTeardownSignal()
     if (!onchainSyncTargetsActiveWallet(params.walletId)) {
       return
     }
@@ -314,8 +341,8 @@ export async function orchestrateOnchainSyncThenSave(
     try {
       // Esplora HTTP stays outside the writer lock so a network switch can load
       // another descriptor while a public indexer is stalled.
-      await runEsploraSyncBody(params)
-      if (onchainSyncAttemptWasAbandoned(attemptId)) {
+      await runEsploraSyncBody(params, teardownSignal)
+      if (teardownSignal.aborted || onchainSyncAttemptWasAbandoned(attemptId)) {
         settleAbandonedSyncAttempt(attemptId)
         return
       }
@@ -325,7 +352,7 @@ export async function orchestrateOnchainSyncThenSave(
       }
       setSnapshot({ syncPhase: 'not-syncing', descriptorScope: scope, errorMessage: null })
       await withWalletWriterLock(async () => {
-        if (onchainSyncAttemptWasAbandoned(attemptId)) {
+        if (teardownSignal.aborted || onchainSyncAttemptWasAbandoned(attemptId)) {
           settleAbandonedSyncAttempt(attemptId)
           return
         }
@@ -334,7 +361,13 @@ export async function orchestrateOnchainSyncThenSave(
           return
         }
         try {
-          await orchestrateOnchainSave(toSaveParams(params, attemptId))
+          // Do not race this against teardown. The save body stops waiting on a
+          // stuck export, and it holds the writer lock through the changeset write.
+          await orchestrateOnchainSave(toSaveParams(params, attemptId, teardownSignal))
+          if (teardownSignal.aborted || onchainSyncAttemptWasAbandoned(attemptId)) {
+            settleAbandonedSyncAttempt(attemptId)
+            return
+          }
         } catch (saveError) {
           if (throwOnError) {
             throw saveError
@@ -342,7 +375,7 @@ export async function orchestrateOnchainSyncThenSave(
         }
       })
     } catch (error) {
-      if (onchainSyncAttemptWasAbandoned(attemptId)) {
+      if (isOnchainSyncTornDownError(error) || onchainSyncAttemptWasAbandoned(attemptId)) {
         settleAbandonedSyncAttempt(attemptId)
         return
       }
@@ -402,6 +435,7 @@ export async function orchestrateOnchainPostUnlockSync(
 
 /** @internal Test-only reset */
 export function resetOnchainSyncLifecycleStateForTests(): void {
+  abortOnchainSyncAwaitsForTeardown()
   snapshot = {
     syncPhase: 'not-configured',
     descriptorScope: null,

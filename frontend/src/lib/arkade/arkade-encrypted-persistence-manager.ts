@@ -1,4 +1,4 @@
-import { getArkadeWorker } from '@/workers/arkade-factory'
+import { getArkadeWorker, getArkadeWorkerIfExists } from '@/workers/arkade-factory'
 import type { EncryptedBlobForDb } from '@/workers/crypto-api'
 import type { ArkadeSupportedNetworkMode } from '@/lib/arkade/arkade-endpoints'
 import type { ArkadeAccountSummary } from '@/lib/arkade/arkade-payload-merge'
@@ -47,6 +47,10 @@ export async function saveLastSuccessfulOperatorSyncAtEncrypted(params: {
   arkadeAccountId: string
   lastSuccessfulOperatorSyncAt: string
 }): Promise<void> {
-  await ensureArkadeEncryptedPersistenceReady()
-  await getArkadeWorker().updateOperatorSyncAtEncrypted(params)
+  // The sync that calls this already opened the session, so the secrets channel
+  // is ready. Re-ensuring here calls getArkadeWorker() and would start a new
+  // worker after teardown.
+  const worker = getArkadeWorkerIfExists()
+  if (worker == null) return
+  await worker.updateOperatorSyncAtEncrypted(params)
 }

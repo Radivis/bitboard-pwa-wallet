@@ -1,6 +1,8 @@
 import { useWalletStore } from '@/stores/walletStore'
+import { awaitInFlightWalletSecretsWrites } from '@/db/wallet-secrets-write-tracker'
 import { saveLastSuccessfulOperatorSyncAtEncrypted } from '@/lib/arkade/arkade-encrypted-persistence-manager'
 import { invalidateArkadeDashboardQueries } from '@/lib/arkade/arkade-dashboard-sync'
+import { awaitUnlessAborted } from '@/lib/shared/await-unless-aborted'
 import type {
   ArkadeSaveLifecycleSnapshot,
   ArkadeSaveParams,
@@ -28,13 +30,35 @@ function railScopeFromParams(params: ArkadeSaveParams): ArkadeRailScope {
 }
 
 async function runPersistOperatorSyncMetadata(params: ArkadeSaveParams): Promise<void> {
+  const teardownSignal = params.teardownSignal
+  if (teardownSignal?.aborted) return
+
   const now = new Date().toISOString()
-  await saveLastSuccessfulOperatorSyncAtEncrypted({
+  const persistMetadata = saveLastSuccessfulOperatorSyncAtEncrypted({
     walletId: params.walletId,
     arkadeAccountId: params.arkadeAccountId,
     lastSuccessfulOperatorSyncAt: now,
   })
-  useWalletStore.getState().setLastOperatorSyncTime(new Date())
+  try {
+    if (teardownSignal == null) {
+      await persistMetadata
+    } else {
+      await awaitUnlessAborted(
+        persistMetadata,
+        teardownSignal,
+        () => new Error('Arkade save stopped because the session was torn down'),
+      )
+    }
+  } catch (error) {
+    if (teardownSignal?.aborted) return
+    throw error
+  } finally {
+    if (teardownSignal?.aborted) {
+      await awaitInFlightWalletSecretsWrites()
+    }
+  }
+  if (teardownSignal?.aborted) return
+  useWalletStore.getState().setLastOperatorSyncTime(new Date(now))
   invalidateArkadeDashboardQueries()
 }
 
@@ -70,6 +94,7 @@ const arkadeSaveLifecycle = createSaveLifecycleOrchestrator<
   scopeFromSnapshot: (saveSnapshot) => saveSnapshot.railScope,
   saveFailureLogLabel: 'Arkade save failed',
   retrySaveErrorMessage: 'No Arkade save to retry',
+  retainInFlightWorkOnForceReset: true,
 })
 
 export const getArkadeSaveLifecycleSnapshot = arkadeSaveLifecycle.getSaveLifecycleSnapshot

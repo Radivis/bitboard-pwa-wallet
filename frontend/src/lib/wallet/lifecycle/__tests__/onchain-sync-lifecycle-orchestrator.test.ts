@@ -75,8 +75,10 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
   }
 })
 
+import { isWalletWriterLockHeld } from '@/lib/shared/opfs-writer-lock'
 import {
   abandonInFlightOnchainSync,
+  abortOnchainSyncAwaitsForTeardown,
   awaitOnchainSyncQuiescence,
   detachInFlightOnchainSyncForWalletReplacement,
   getOnchainSyncLifecycleSnapshot,
@@ -414,6 +416,33 @@ describe('onchain-sync-lifecycle-orchestrator', () => {
 
       expect(orchestrateOnchainSave).not.toHaveBeenCalled()
     })
+  })
+
+  it('keeps the writer lock until a torn-down save finishes', async () => {
+    let releaseSave: () => void = () => {}
+    orchestrateOnchainSave.mockReturnValue(
+      new Promise<void>((resolve) => {
+        releaseSave = resolve
+      }),
+    )
+
+    const syncing = orchestrateOnchainSyncThenSave({
+      ...syncParams,
+      awaitCompletion: false,
+      throwOnError: false,
+    })
+    await vi.waitFor(() => {
+      expect(orchestrateOnchainSave).toHaveBeenCalled()
+    })
+    expect(getOnchainSyncLifecycleSnapshot().syncPhase).toBe('not-syncing')
+
+    abortOnchainSyncAwaitsForTeardown()
+
+    expect(isWalletWriterLockHeld()).toBe(true)
+    releaseSave()
+    await syncing
+    expect(isWalletWriterLockHeld()).toBe(false)
+    expect(getOnchainSyncLifecycleSnapshot().syncPhase).not.toBe('sync-error')
   })
 
   it('abandon returns while a scan promise stays pending', async () => {

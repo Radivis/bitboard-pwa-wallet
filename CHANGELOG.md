@@ -76,6 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Flickering of on-chain boarding status on Arkade Board page is now gone
+- Deleting the current wallet works more reliably now and doesn't wait on sync processes finishing
 
 ## [0.3.7] - 2026-11-11
 

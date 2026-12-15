@@ -17,6 +17,7 @@ vi.mock('sonner', () => ({
 
 vi.mock('@/workers/bark-factory', () => ({
   getBarkWorker: () => ({ readEmergencyExitFeePrefs }),
+  getBarkWorkerIfExists: () => ({ readEmergencyExitFeePrefs }),
 }))
 
 vi.mock('@/hooks/useEsploraFeePresets', () => ({
