@@ -20,7 +20,7 @@ import {
   type BarkEmergencyExitAutomationActivity,
 } from '@/stores/barkEmergencyExitAutomationStore'
 import { selectCommittedNetworkMode, useWalletStore, type NetworkMode } from '@/stores/walletStore'
-import { getBarkWorker } from '@/workers/bark-factory'
+import { getBarkWorker, getBarkWorkerIfExists } from '@/workers/bark-factory'
 import { toast } from 'sonner'
 
 /** Production poll. Signet and mainnet blocks are minutes apart. */
@@ -405,6 +405,7 @@ export async function progressBarkEmergencyExitAutomatically(params: {
   observedTipHeight?: number
 }): Promise<void> {
   if (useBarkEmergencyExitAutomationStore.getState().pausedReason != null) return
+  if (getBarkWorkerIfExists() == null) return
 
   const prefs = await getBarkWorker().readEmergencyExitFeePrefs()
   const presetSatPerVbByLabel = await presetRatesForNetwork(params.networkMode)

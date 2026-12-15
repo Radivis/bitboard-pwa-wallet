@@ -29,6 +29,7 @@ vi.mock('@/lib/arkade/arkade-session-service', () => ({
 vi.mock('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator', () => ({
   abandonInFlightOnchainSync: () => abandonInFlightOnchainSync(),
   abortOnchainSyncAwaitsForTeardown: () => undefined,
+  awaitOnchainSaveQuiescence: async () => undefined,
 }))
 
 vi.mock('@/lib/wallet/wallet-delete-finalize', () => ({

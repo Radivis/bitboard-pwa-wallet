@@ -13,6 +13,8 @@ const barkWorkerMock = vi.hoisted(() => ({
   readEmergencyExitFeePrefs: vi.fn(),
 }))
 
+const barkWorkerIsAlive = vi.hoisted(() => ({ current: true }))
+
 const claimTransactionVisibilityMock = vi.hoisted(() => vi.fn())
 const runBarkEmergencyExitProgress = vi.hoisted(() => vi.fn())
 const presetRatesForNetwork = vi.hoisted(() => vi.fn())
@@ -20,6 +22,7 @@ const catchUpOnchainWalletForBarkExit = vi.hoisted(() => vi.fn(async () => undef
 
 vi.mock('@/workers/bark-factory', () => ({
   getBarkWorker: () => barkWorkerMock,
+  getBarkWorkerIfExists: () => (barkWorkerIsAlive.current ? barkWorkerMock : null),
 }))
 
 vi.mock('@/lib/bark/bark-claim-transaction-visibility', () => ({
@@ -62,6 +65,7 @@ const presets = { Low: 0.5, Medium: 2, High: 8 }
 
 describe('settleBarkEmergencyExitAfterSync', () => {
   beforeEach(() => {
+    barkWorkerIsAlive.current = true
     customEsploraUrlState.current = null
     barkWorkerMock.readPendingEmergencyClaim.mockResolvedValue(PENDING_CLAIM)
     barkWorkerMock.listEmergencyExits.mockResolvedValue([])
@@ -79,6 +83,16 @@ describe('settleBarkEmergencyExitAfterSync', () => {
     })
     catchUpOnchainWalletForBarkExit.mockClear()
     useBarkEmergencyExitAutomationStore.setState(IDLE_BARK_EMERGENCY_EXIT_AUTOMATION_ACTIVITY)
+  })
+
+  it('does not open a worker or broadcast an exit after the session worker is gone', async () => {
+    barkWorkerIsAlive.current = false
+
+    await settleBarkEmergencyExitAfterSync('signet')
+
+    expect(barkWorkerMock.listEmergencyExits).not.toHaveBeenCalled()
+    expect(barkWorkerMock.readPendingEmergencyClaim).not.toHaveBeenCalled()
+    expect(runBarkEmergencyExitProgress).not.toHaveBeenCalled()
   })
 
   it('BARK-EMG-25 checks pending claim visibility against the custom Esplora URL when one is set', async () => {

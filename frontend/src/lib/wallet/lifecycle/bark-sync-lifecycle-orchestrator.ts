@@ -12,10 +12,7 @@ import type { LockLifecyclePhase } from '@/lib/wallet/lifecycle/lock-lifecycle-t
 import type { SyncLifecyclePhase } from '@/lib/wallet/lifecycle/rail-lifecycle-types'
 import { shouldSkipRailLifecycleResetForLockPhase } from '@/lib/wallet/lifecycle/rail-lifecycle-lock-phase'
 import { createInFlightLifecycleTracker } from '@/lib/wallet/lifecycle/lifecycle-in-flight-tracker'
-import {
-  abortAndReplaceController,
-  awaitUnlessAborted,
-} from '@/lib/shared/await-unless-aborted'
+import { createSyncTeardownAwait } from '@/lib/shared/sync-teardown-await'
 
 class BarkSyncTornDownError extends Error {
   constructor() {
@@ -24,32 +21,17 @@ class BarkSyncTornDownError extends Error {
   }
 }
 
-let barkSyncTeardownController = new AbortController()
-
 function isBarkSyncTornDownError(error: unknown): error is BarkSyncTornDownError {
   return error instanceof BarkSyncTornDownError
 }
 
-function barkSyncTornDownReason(signal: AbortSignal): BarkSyncTornDownError {
-  if (isBarkSyncTornDownError(signal.reason)) {
-    return signal.reason
-  }
-  return new BarkSyncTornDownError()
-}
+const barkSyncTeardown = createSyncTeardownAwait(
+  () => new BarkSyncTornDownError(),
+  isBarkSyncTornDownError,
+)
 
-function abandonBarkSyncAwaitOnTeardown(): void {
-  barkSyncTeardownController = abortAndReplaceController(
-    barkSyncTeardownController,
-    new BarkSyncTornDownError(),
-  )
-}
-
-function awaitUnlessBarkSyncIsTornDown<T>(
-  work: Promise<T>,
-  teardownSignal: AbortSignal,
-): Promise<T> {
-  return awaitUnlessAborted(work, teardownSignal, barkSyncTornDownReason)
-}
+const abandonBarkSyncAwaitOnTeardown = barkSyncTeardown.abortAwaits
+const awaitUnlessBarkSyncIsTornDown = barkSyncTeardown.awaitUnlessTornDown
 
 export type BarkSyncLifecycleSnapshot = {
   syncPhase: SyncLifecyclePhase
@@ -118,7 +100,6 @@ function setSnapshot(next: BarkSyncLifecycleSnapshot): void {
 
 function bumpSessionGeneration(): void {
   sessionGeneration += 1
-  abandonBarkSyncAwaitOnTeardown()
 }
 
 export function getBarkSyncLifecycleSnapshot(): BarkSyncLifecycleSnapshot {
@@ -138,8 +119,12 @@ export async function awaitBarkSyncQuiescence(): Promise<void> {
   await inFlightSyncTracker.awaitQuiescence()
 }
 
-/** Clears Bark sync state after the worker is gone or the rail is inactive. */
+/**
+ * Clears Bark sync state after the worker is gone or the rail is inactive.
+ * Aborts in-flight RPC waits. Hiding a balance does not: that sync still finishes.
+ */
 export function forceResetBarkSyncLifecycleForTeardown(): void {
+  abandonBarkSyncAwaitOnTeardown()
   bumpSessionGeneration()
   inFlightSyncTracker.clearCurrent()
   useBarkExitChainNoticeStore.getState().hideNotice()
@@ -230,7 +215,7 @@ export async function orchestrateBarkSync(params: BarkSyncParams): Promise<void>
   }
 
   const generation = sessionGeneration
-  const teardownSignal = barkSyncTeardownController.signal
+  const teardownSignal = barkSyncTeardown.signal()
   await inFlightSyncTracker.begin(key, async () => {
     if (generation !== sessionGeneration || teardownSignal.aborted) {
       return

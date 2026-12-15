@@ -70,7 +70,7 @@ import {
   resetArkadeSyncLifecycleStateForTests,
   scheduleBackgroundArkadeOperatorSync,
 } from '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
-import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
+import { isWalletWriterLockHeld, withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
 import { ARKADE_BACKGROUND_OPERATOR_SYNC_MIN_INTERVAL_MS } from '@/lib/arkade/arkade-sync-timings'
 import { useWalletStore } from '@/stores/walletStore'
 import type { ArkadeSignerMigrationResult } from '@/workers/arkade-api'
@@ -166,6 +166,35 @@ describe('arkade-sync-lifecycle-orchestrator', () => {
 
     rejectOperatorSync(new Error('operator sync abandoned'))
     await syncPromise
+  })
+
+  it('keeps the writer lock until a torn-down save finishes', async () => {
+    let releaseSave: () => void = () => {}
+    orchestrateArkadeSave.mockReturnValue(
+      new Promise<void>((resolve) => {
+        releaseSave = resolve
+      }),
+    )
+
+    const syncPromise = orchestrateArkadeSyncThenSave({
+      ...syncParams,
+      awaitCompletion: false,
+      throwOnError: false,
+    })
+
+    await vi.waitFor(() => {
+      expect(orchestrateArkadeSave).toHaveBeenCalled()
+    })
+
+    forceResetArkadeSyncLifecycleForTeardown()
+
+    expect(isWalletWriterLockHeld()).toBe(true)
+    expect(getArkadeSyncLifecycleSnapshot().syncPhase).toBe('not-configured')
+
+    releaseSave()
+    await syncPromise
+
+    expect(isWalletWriterLockHeld()).toBe(false)
   })
 
   it('skips sync and save when the open session belongs to another wallet', async () => {

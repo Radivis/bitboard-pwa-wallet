@@ -34,7 +34,8 @@ export function DeleteWalletSection({
   const { data: walletRow } = useWallet(activeWalletId)
   const { data: noMnemonicBackupFlag = false } = useWalletNoMnemonicBackupFlag(activeWalletId)
   const isDeletingWallet = useWalletDeletionStore(
-    (deletionState) => deletionState.phase === 'deleting',
+    (deletionState) =>
+      deletionState.phase === 'deleting' && deletionState.deletingWalletId === activeWalletId,
   )
   const deleteActiveWallet = useWalletDeletionStore(
     (deletionState) => deletionState.deleteActiveWallet,

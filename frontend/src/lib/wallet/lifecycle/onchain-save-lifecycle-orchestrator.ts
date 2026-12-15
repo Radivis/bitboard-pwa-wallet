@@ -65,16 +65,15 @@ async function persistPostEsploraSync(params: OnchainSaveParams): Promise<void> 
     )
     if (teardownSignal?.aborted || persistWasSuperseded(params)) return
     const coordinates = params.descriptorWalletCoordinates
-    await awaitOnchainSaveStep(
-      updateDescriptorWalletChangeset({
-        walletId: params.walletId,
-        network: coordinates?.network ?? toBitcoinNetwork(params.networkMode),
-        addressType: coordinates?.addressType ?? params.addressType,
-        accountId: coordinates?.accountId ?? params.accountId,
-        changesetJson,
-      }),
-      teardownSignal,
-    )
+    // The write is not raced against teardown. Abort stops the export above.
+    // Once this promise has started, the save keeps the writer lock until it settles.
+    await updateDescriptorWalletChangeset({
+      walletId: params.walletId,
+      network: coordinates?.network ?? toBitcoinNetwork(params.networkMode),
+      addressType: coordinates?.addressType ?? params.addressType,
+      accountId: coordinates?.accountId ?? params.accountId,
+      changesetJson,
+    })
     return
   }
 
@@ -85,22 +84,18 @@ async function persistPostEsploraSync(params: OnchainSaveParams): Promise<void> 
   if (teardownSignal?.aborted || persistWasSuperseded(params)) return
 
   const syncedAtIso = new Date().toISOString()
-  useWalletStore.getState().setLastSyncTime(new Date(syncedAtIso))
 
   if (params.descriptorWalletCoordinates != null) {
     const { network, addressType, accountId } = params.descriptorWalletCoordinates
-    await awaitOnchainSaveStep(
-      updateDescriptorWalletChangeset({
-        walletId: params.walletId,
-        network,
-        addressType,
-        accountId,
-        changesetJson,
-        markFullScanDone: params.markFullScanDone,
-        lastSuccessfulEsploraSyncAt: syncedAtIso,
-      }),
-      teardownSignal,
-    )
+    await updateDescriptorWalletChangeset({
+      walletId: params.walletId,
+      network,
+      addressType,
+      accountId,
+      changesetJson,
+      markFullScanDone: params.markFullScanDone,
+      lastSuccessfulEsploraSyncAt: syncedAtIso,
+    })
   } else {
     const { loadedDescriptorWallet, networkMode, addressType, accountId } =
       useWalletStore.getState()
@@ -109,19 +104,17 @@ async function persistPostEsploraSync(params: OnchainSaveParams): Promise<void> 
       addressType,
       accountId,
     }
-    await awaitOnchainSaveStep(
-      updateDescriptorWalletChangeset({
-        walletId: params.walletId,
-        network: toBitcoinNetwork(descriptorContext.networkMode),
-        addressType: descriptorContext.addressType,
-        accountId: descriptorContext.accountId,
-        changesetJson,
-        markFullScanDone: params.markFullScanDone,
-        lastSuccessfulEsploraSyncAt: syncedAtIso,
-      }),
-      teardownSignal,
-    )
+    await updateDescriptorWalletChangeset({
+      walletId: params.walletId,
+      network: toBitcoinNetwork(descriptorContext.networkMode),
+      addressType: descriptorContext.addressType,
+      accountId: descriptorContext.accountId,
+      changesetJson,
+      markFullScanDone: params.markFullScanDone,
+      lastSuccessfulEsploraSyncAt: syncedAtIso,
+    })
   }
+  useWalletStore.getState().setLastSyncTime(new Date(syncedAtIso))
   if (teardownSignal?.aborted) return
   invalidateOnchainDashboardQueries()
 }

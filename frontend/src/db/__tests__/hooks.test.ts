@@ -12,6 +12,7 @@ let testDb: Kysely<Database>
 const discardArkadeSessionForWalletDeletionMock = vi.hoisted(() => vi.fn())
 const abortBarkSessionForWalletDeletionMock = vi.hoisted(() => vi.fn())
 const abandonInFlightOnchainSyncMock = vi.hoisted(() => vi.fn())
+const finalizeWalletDeletionMock = vi.hoisted(() => vi.fn())
 
 vi.mock('../database', () => ({
   getDatabase: () => testDb,
@@ -32,8 +33,21 @@ vi.mock('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator', () => ({
   abandonInFlightOnchainSync: (...args: unknown[]) =>
     abandonInFlightOnchainSyncMock(...args),
   abortOnchainSyncAwaitsForTeardown: () => undefined,
+  awaitOnchainSaveQuiescence: async () => undefined,
 }))
 
+vi.mock('@/lib/wallet/wallet-delete-finalize', () => ({
+  finalizeWalletDeletion: (...args: unknown[]) => finalizeWalletDeletionMock(...args),
+}))
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: () => undefined,
+    error: () => undefined,
+  },
+}))
+
+import { useWalletDeletionStore } from '@/stores/walletDeletionStore'
 import { useWalletStore } from '@/stores/walletStore'
 import {
   useWallets,
@@ -73,6 +87,9 @@ describe('TanStack Query hooks', () => {
     abortBarkSessionForWalletDeletionMock.mockReset()
     abandonInFlightOnchainSyncMock.mockReset()
     abandonInFlightOnchainSyncMock.mockResolvedValue(undefined)
+    finalizeWalletDeletionMock.mockReset()
+    finalizeWalletDeletionMock.mockResolvedValue(undefined)
+    useWalletDeletionStore.setState({ phase: 'idle', deletingWalletId: null })
     testDb = await createTestDatabase()
   })
 
@@ -198,6 +215,11 @@ describe('TanStack Query hooks', () => {
       })
 
       await waitFor(() => expect(walletsResult.current.data).toHaveLength(0))
+      expect(finalizeWalletDeletionMock).toHaveBeenCalledWith({
+        deletedWalletId: walletId,
+        wasActiveWallet: true,
+        nextActiveWalletId: null,
+      })
     })
 
     it('removes the wallet_secrets row for that wallet', async () => {
@@ -259,6 +281,11 @@ describe('TanStack Query hooks', () => {
         .where('wallet_id', '=', walletId)
         .executeTakeFirst()
       expect(secretRow).toBeUndefined()
+      expect(finalizeWalletDeletionMock).toHaveBeenCalledWith({
+        deletedWalletId: walletId,
+        wasActiveWallet: true,
+        nextActiveWalletId: null,
+      })
     })
 
     it('rejects when the wallet id is not the active wallet', async () => {
@@ -290,6 +317,7 @@ describe('TanStack Query hooks', () => {
         .where('wallet_id', '=', idB)
         .executeTakeFirst()
       expect(rowB).toBeDefined()
+      expect(finalizeWalletDeletionMock).not.toHaveBeenCalled()
     })
   })
 })

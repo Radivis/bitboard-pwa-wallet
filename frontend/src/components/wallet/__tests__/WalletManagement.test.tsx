@@ -73,4 +73,14 @@ describe('WalletManagement', () => {
     expect(deleteButton).toHaveAttribute('aria-busy', 'true')
     expect(deleteButton.querySelector('.animate-spin')).not.toBeNull()
   })
+
+  it('keeps the next wallet’s delete button idle while another wallet is still being removed', async () => {
+    useWalletStore.setState({ activeWalletId: 2, walletStatus: 'unlocked' })
+    useWalletDeletionStore.setState({ phase: 'deleting', deletingWalletId: 1 })
+    renderWalletManagement()
+
+    const deleteButton = await screen.findByRole('button', { name: 'Delete wallet' })
+    expect(deleteButton).toBeEnabled()
+    expect(deleteButton).not.toHaveAttribute('aria-busy', 'true')
+  })
 })

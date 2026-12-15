@@ -1,7 +1,4 @@
-import {
-  abortAndReplaceController,
-  awaitUnlessAborted,
-} from '@/lib/shared/await-unless-aborted'
+import { createSyncTeardownAwait } from '@/lib/shared/sync-teardown-await'
 
 /** The scan or its save was told to stop waiting. The worker call may still be pending. */
 export class OnchainSyncTornDownError extends Error {
@@ -11,34 +8,19 @@ export class OnchainSyncTornDownError extends Error {
   }
 }
 
-let onchainSyncTeardownController = new AbortController()
-
 export function isOnchainSyncTornDownError(error: unknown): error is OnchainSyncTornDownError {
   return error instanceof OnchainSyncTornDownError
 }
 
-export function onchainSyncTeardownSignal(): AbortSignal {
-  return onchainSyncTeardownController.signal
-}
+const onchainSyncTeardown = createSyncTeardownAwait(
+  () => new OnchainSyncTornDownError(),
+  isOnchainSyncTornDownError,
+)
 
-export function onchainSyncTornDownReason(signal: AbortSignal): OnchainSyncTornDownError {
-  if (isOnchainSyncTornDownError(signal.reason)) {
-    return signal.reason
-  }
-  return new OnchainSyncTornDownError()
-}
+export const onchainSyncTeardownSignal = onchainSyncTeardown.signal
+export const onchainSyncTornDownReason = onchainSyncTeardown.reasonFromSignal
 
 /** Stops in-flight scan and save waits. The next sync captures a new signal. */
-export function abortOnchainSyncAwaitsForTeardown(): void {
-  onchainSyncTeardownController = abortAndReplaceController(
-    onchainSyncTeardownController,
-    new OnchainSyncTornDownError(),
-  )
-}
+export const abortOnchainSyncAwaitsForTeardown = onchainSyncTeardown.abortAwaits
 
-export function awaitUnlessOnchainSyncIsTornDown<T>(
-  work: Promise<T>,
-  teardownSignal: AbortSignal,
-): Promise<T> {
-  return awaitUnlessAborted(work, teardownSignal, onchainSyncTornDownReason)
-}
+export const awaitUnlessOnchainSyncIsTornDown = onchainSyncTeardown.awaitUnlessTornDown

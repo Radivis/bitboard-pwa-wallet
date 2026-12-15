@@ -9,6 +9,7 @@ import {
 } from '@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator'
 import { onchainPostUnlockNeedsFullScan } from '@/lib/wallet/lifecycle/onchain-post-unlock-scan-policy'
 import {
+  awaitOnchainSaveQuiescence,
   configureOnchainSaveForLoadedRail,
   orchestrateOnchainSave,
 } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
@@ -55,7 +56,7 @@ export type {
   OnchainPostUnlockSyncParams,
 } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-types'
 
-export { abortOnchainSyncAwaitsForTeardown }
+export { abortOnchainSyncAwaitsForTeardown, awaitOnchainSaveQuiescence }
 
 let snapshot: OnchainSyncLifecycleSnapshot = {
   syncPhase: 'not-configured',
@@ -202,12 +203,13 @@ function clearOnchainSyncSnapshot(): void {
 }
 
 /**
- * A replacement wallet is about to be loaded into WASM. Running scans keep their
- * HTTP calls but must not save, and they must not hold the slot the replacement
- * wallet's own sync needs. A scan whose key matches is not joined either.
+ * A replacement wallet is about to be loaded into WASM. A scan still on the
+ * network keeps its HTTP call, is marked abandoned, and does not start a save.
+ * It must not hold the slot the replacement wallet's own sync needs.
+ * A save that has already started is not aborted here: it keeps the writer lock
+ * until the changeset write finishes. A scan whose key matches is not joined either.
  */
 export function detachInFlightOnchainSyncForWalletReplacement(): void {
-  abortOnchainSyncAwaitsForTeardown()
   markStartedOnchainSyncAttemptsAbandoned()
   inFlightSyncTracker.clearCurrent()
 }
@@ -219,7 +221,8 @@ export function detachInFlightOnchainSyncForWalletReplacement(): void {
  * not hold the wallet writer lock.
  * Skips worker termination when nothing is syncing, including an in-flight save
  * after a finished scan. Lock still waits for that save. Wallet deletion aborts
- * the save wait separately so a stuck persist cannot keep the writer lock.
+ * a stuck scan or changeset export. A descriptor write that has started keeps
+ * the writer lock until that write finishes.
  */
 export async function abandonInFlightOnchainSync(): Promise<void> {
   if (snapshot.syncPhase !== 'syncing') return
@@ -358,15 +361,14 @@ export async function orchestrateOnchainSyncThenSave(
           return
         }
         try {
-          await awaitUnlessOnchainSyncIsTornDown(
-            orchestrateOnchainSave(toSaveParams(params, attemptId, teardownSignal)),
-            teardownSignal,
-          )
-        } catch (saveError) {
-          if (isOnchainSyncTornDownError(saveError)) {
+          // Do not race this against teardown. The save body stops waiting on a
+          // stuck export, and it holds the writer lock through the changeset write.
+          await orchestrateOnchainSave(toSaveParams(params, attemptId, teardownSignal))
+          if (teardownSignal.aborted || onchainSyncAttemptWasAbandoned(attemptId)) {
             settleAbandonedSyncAttempt(attemptId)
             return
           }
+        } catch (saveError) {
           if (throwOnError) {
             throw saveError
           }

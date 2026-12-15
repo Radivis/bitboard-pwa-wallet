@@ -19,10 +19,7 @@ import {
 } from '@/lib/wallet/lifecycle/lifecycle-in-flight-tracker'
 import { shouldSkipRailLifecycleResetForLockPhase } from '@/lib/wallet/lifecycle/rail-lifecycle-lock-phase'
 import { withWalletWriterLock } from '@/lib/shared/opfs-writer-lock'
-import {
-  abortAndReplaceController,
-  awaitUnlessAborted,
-} from '@/lib/shared/await-unless-aborted'
+import { createSyncTeardownAwait } from '@/lib/shared/sync-teardown-await'
 import {
   ARKADE_BACKGROUND_OPERATOR_SYNC_DEBOUNCE_MS,
   ARKADE_BACKGROUND_OPERATOR_SYNC_MIN_INTERVAL_MS,
@@ -68,32 +65,17 @@ class ArkadeSyncTornDownError extends Error {
   }
 }
 
-let arkadeSyncTeardownController = new AbortController()
-
 function isArkadeSyncTornDownError(error: unknown): error is ArkadeSyncTornDownError {
   return error instanceof ArkadeSyncTornDownError
 }
 
-function abandonArkadeSyncAwaitOnTeardown(): void {
-  arkadeSyncTeardownController = abortAndReplaceController(
-    arkadeSyncTeardownController,
-    new ArkadeSyncTornDownError(),
-  )
-}
+const arkadeSyncTeardown = createSyncTeardownAwait(
+  () => new ArkadeSyncTornDownError(),
+  isArkadeSyncTornDownError,
+)
 
-function arkadeSyncTornDownErrorFromSignal(teardownSignal: AbortSignal): ArkadeSyncTornDownError {
-  if (isArkadeSyncTornDownError(teardownSignal.reason)) {
-    return teardownSignal.reason
-  }
-  return new ArkadeSyncTornDownError()
-}
-
-function awaitUnlessArkadeSyncIsTornDown<T>(
-  work: Promise<T>,
-  teardownSignal: AbortSignal,
-): Promise<T> {
-  return awaitUnlessAborted(work, teardownSignal, arkadeSyncTornDownErrorFromSignal)
-}
+const abandonArkadeSyncAwaitOnTeardown = arkadeSyncTeardown.abortAwaits
+const awaitUnlessArkadeSyncIsTornDown = arkadeSyncTeardown.awaitUnlessTornDown
 
 export type {
   ArkadeSyncKind,
@@ -165,11 +147,15 @@ function assertCanStartArkadeSync(params: ArkadeSyncParams): void {
   }
 }
 
-function toSaveParams(params: ArkadeSyncParams): ArkadeSaveParams {
+function toSaveParams(
+  params: ArkadeSyncParams,
+  teardownSignal: AbortSignal,
+): ArkadeSaveParams {
   return {
     walletId: params.walletId,
     networkMode: params.networkMode,
     arkadeAccountId: params.arkadeAccountId,
+    teardownSignal,
   }
 }
 
@@ -543,7 +529,7 @@ export async function orchestrateArkadeSyncThenSave(
   }
 
   const workPromise = inFlightSyncTracker.begin(key, async () => {
-    const teardownSignal = arkadeSyncTeardownController.signal
+    const teardownSignal = arkadeSyncTeardown.signal()
     try {
       if (isArkadeSupportedNetworkMode(params.networkMode)) {
         const sessionMatchesWallet = await awaitUnlessArkadeSyncIsTornDown(
@@ -582,10 +568,10 @@ export async function orchestrateArkadeSyncThenSave(
             )
             signerMigrationResultByInFlightPromise.set(workPromise, migrationResult)
             if (migrationResult.migrationComplete) {
-              await awaitUnlessArkadeSyncIsTornDown(
-                orchestrateArkadeSave(toSaveParams(params)),
-                teardownSignal,
-              )
+              await orchestrateArkadeSave(toSaveParams(params, teardownSignal))
+            }
+            if (teardownSignal.aborted) {
+              return
             }
             try {
               const syncResult = await runArkadeOperatorSyncBody(
@@ -625,14 +611,13 @@ export async function orchestrateArkadeSyncThenSave(
           }
           applySuccessfulArkadeSyncSnapshot(scope, syncResult)
           try {
-            await awaitUnlessArkadeSyncIsTornDown(
-              orchestrateArkadeSave(toSaveParams(params)),
-              teardownSignal,
-            )
-          } catch (saveError) {
-            if (isArkadeSyncTornDownError(saveError)) {
-              throw saveError
+            // The save stays inside this lock until its body finishes, including a
+            // secrets write that teardown cannot cancel.
+            await orchestrateArkadeSave(toSaveParams(params, teardownSignal))
+            if (teardownSignal.aborted) {
+              return
             }
+          } catch (saveError) {
             if (throwOnError) {
               throw saveError
             }
