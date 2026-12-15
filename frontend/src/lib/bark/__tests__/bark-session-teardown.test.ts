@@ -52,7 +52,11 @@ vi.mock('@/lib/bark/bark-wallet-queries', () => ({
   removeBarkWalletQueries: () => removeBarkWalletQueries(),
 }))
 
-import { closeBarkSession, closeBarkSessionForWalletChange } from '@/lib/bark/bark-session-service'
+import {
+  abortBarkSessionForWalletDeletion,
+  closeBarkSession,
+  closeBarkSessionForWalletChange,
+} from '@/lib/bark/bark-session-service'
 
 describe('closeBarkSession', () => {
   beforeEach(() => {
@@ -85,6 +89,24 @@ describe('closeBarkSession', () => {
 
     expect(terminateBarkWorker).toHaveBeenCalled()
     expect(forceResetBarkSyncLifecycleForTeardown).toHaveBeenCalled()
+    expect(removeBarkWalletQueries).toHaveBeenCalled()
+  })
+
+  it('abortBarkSessionForWalletDeletion terminates a loaded session without waiting for sync', () => {
+    barkLoadPhase.phase = 'loaded'
+    closeSession.mockClear()
+    terminateBarkWorker.mockClear()
+    awaitBarkSyncQuiescence.mockImplementation(() => new Promise(() => {}))
+    awaitBarkLoadQuiescence.mockImplementation(() => new Promise(() => {}))
+
+    abortBarkSessionForWalletDeletion()
+
+    expect(awaitBarkSyncQuiescence).not.toHaveBeenCalled()
+    expect(awaitBarkLoadQuiescence).not.toHaveBeenCalled()
+    expect(closeSession).not.toHaveBeenCalled()
+    expect(terminateBarkWorker).toHaveBeenCalled()
+    expect(forceResetBarkSyncLifecycleForTeardown).toHaveBeenCalled()
+    expect(forceResetBarkLoadLifecycleForTeardown).toHaveBeenCalled()
     expect(removeBarkWalletQueries).toHaveBeenCalled()
   })
 

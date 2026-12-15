@@ -10,6 +10,8 @@ import React from 'react'
 let testDb: Kysely<Database>
 
 const discardArkadeSessionForWalletDeletionMock = vi.hoisted(() => vi.fn())
+const abortBarkSessionForWalletDeletionMock = vi.hoisted(() => vi.fn())
+const abandonInFlightOnchainSyncMock = vi.hoisted(() => vi.fn())
 
 vi.mock('../database', () => ({
   getDatabase: () => testDb,
@@ -19,6 +21,16 @@ vi.mock('../database', () => ({
 vi.mock('@/lib/arkade/arkade-session-service', () => ({
   discardArkadeSessionForWalletDeletion: (...args: unknown[]) =>
     discardArkadeSessionForWalletDeletionMock(...args),
+}))
+
+vi.mock('@/lib/bark/bark-session-service', () => ({
+  abortBarkSessionForWalletDeletion: (...args: unknown[]) =>
+    abortBarkSessionForWalletDeletionMock(...args),
+}))
+
+vi.mock('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator', () => ({
+  abandonInFlightOnchainSync: (...args: unknown[]) =>
+    abandonInFlightOnchainSyncMock(...args),
 }))
 
 import { useWalletStore } from '@/stores/walletStore'
@@ -57,6 +69,9 @@ describe('TanStack Query hooks', () => {
   beforeEach(async () => {
     discardArkadeSessionForWalletDeletionMock.mockReset()
     discardArkadeSessionForWalletDeletionMock.mockResolvedValue(undefined)
+    abortBarkSessionForWalletDeletionMock.mockReset()
+    abandonInFlightOnchainSyncMock.mockReset()
+    abandonInFlightOnchainSyncMock.mockResolvedValue(undefined)
     testDb = await createTestDatabase()
   })
 
@@ -211,8 +226,16 @@ describe('TanStack Query hooks', () => {
 
       const { wrapper } = createQueryClientWrapper()
       const { result: deleteResult } = renderHook(() => useDeleteWallet(), { wrapper })
+      const order: string[] = []
 
+      abandonInFlightOnchainSyncMock.mockImplementation(async () => {
+        order.push('onchain')
+      })
+      abortBarkSessionForWalletDeletionMock.mockImplementation(() => {
+        order.push('bark')
+      })
       discardArkadeSessionForWalletDeletionMock.mockImplementation(async () => {
+        order.push('arkade')
         const secretsBeforeDelete = await testDb
           .selectFrom('wallet_secrets')
           .select('wallet_id')
@@ -220,12 +243,14 @@ describe('TanStack Query hooks', () => {
           .executeTakeFirst()
         expect(secretsBeforeDelete).toBeDefined()
       })
-
       await act(async () => {
         useWalletStore.getState().setActiveWallet(walletId)
         await deleteResult.current.mutateAsync(walletId)
       })
 
+      expect(order).toEqual(['onchain', 'bark', 'arkade'])
+      expect(abandonInFlightOnchainSyncMock).toHaveBeenCalledTimes(1)
+      expect(abortBarkSessionForWalletDeletionMock).toHaveBeenCalledTimes(1)
       expect(discardArkadeSessionForWalletDeletionMock).toHaveBeenCalledTimes(1)
       const secretRow = await testDb
         .selectFrom('wallet_secrets')

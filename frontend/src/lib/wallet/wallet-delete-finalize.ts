@@ -32,8 +32,8 @@ async function forgetDeletedWalletInLightningWorker(walletId: number): Promise<v
  * If it was the active wallet, lock or switch like a wallet change and tear down the
  * crypto and lightning workers so no deleted material stays in memory. The lightning
  * worker waits for an in-flight payment first.
- * The delete mutation already discarded the Arkade session while the secrets row still
- * existed. Do not discard or flush again here.
+ * Bark and Arkade were already aborted while the secrets row still existed.
+ * Do not discard or flush again here.
  */
 export async function finalizeWalletDeletion(params: {
   deletedWalletId: number

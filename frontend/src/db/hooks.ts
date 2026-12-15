@@ -80,23 +80,37 @@ export function useUpdateWallet() {
   })
 }
 
+/**
+ * Abort the on-chain scan, Bark, and Arkade, then remove the active wallet row and its secrets.
+ * Dynamic imports avoid a module cycle: this module is re-exported from `@/db`,
+ * which the session services import.
+ * `abandonInFlightOnchainSync` detaches a stalled Esplora scan instead of waiting for it.
+ */
+export async function deleteActiveWalletRecord(walletId: number): Promise<void> {
+  const activeWalletId = useWalletStore.getState().activeWalletId
+  if (walletId !== activeWalletId) {
+    throw new Error('Only the active wallet can be deleted')
+  }
+  const { abandonInFlightOnchainSync } = await import(
+    '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
+  )
+  const { abortBarkSessionForWalletDeletion } = await import(
+    '@/lib/bark/bark-session-service'
+  )
+  const { discardArkadeSessionForWalletDeletion } = await import(
+    '@/lib/arkade/arkade-session-service'
+  )
+  await abandonInFlightOnchainSync()
+  abortBarkSessionForWalletDeletion()
+  await discardArkadeSessionForWalletDeletion()
+  await ensureSchemaAndDataMigrated()
+  await deleteWalletCompletely(getDatabase(), walletId)
+}
+
 export function useDeleteWallet() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => {
-      const activeWalletId = useWalletStore.getState().activeWalletId
-      if (id !== activeWalletId) {
-        throw new Error('Only the active wallet can be deleted')
-      }
-      // Dynamic import avoids a module cycle: this hook is re-exported from `@/db`,
-      // which Arkade session code imports.
-      const { discardArkadeSessionForWalletDeletion } = await import(
-        '@/lib/arkade/arkade-session-service'
-      )
-      await discardArkadeSessionForWalletDeletion()
-      await ensureSchemaAndDataMigrated()
-      await deleteWalletCompletely(getDatabase(), id)
-    },
+    mutationFn: deleteActiveWalletRecord,
     onSuccess: () => {
       invalidateWalletRelatedQueriesAndNotifyOtherTabs(queryClient)
     },
