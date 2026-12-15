@@ -24,7 +24,7 @@ export const DEV_ANNOUNCEMENT_TAG = 'bitcoin-codex-announcement-test'
 
 export const INBOX_AUTHOR_LABEL = 'Bitcoin Codex'
 
-export const PRIVACY_POLICY_REVISION_ID = '2026-12-product-notices'
+export const PRIVACY_POLICY_REVISION_ID = '2026-12-esplora-fallback-lnurl'
 export const PRIVACY_POLICY_REVISION_SETTING_KEY = 'privacy_policy_revision_dismissed'
 
 export const KIND1_PAGE_LIMIT = 50

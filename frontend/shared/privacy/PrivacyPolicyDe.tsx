@@ -110,7 +110,12 @@ export function PrivacyPolicyDe() {
         Arkade-Betreiber auf <strong>Mainnet</strong> und <strong>Signet</strong>. Dies dient dem
         Erreichen dieser Hosts aus dem Browser ohne Cross-Origin-Probleme. Die Routen leiten Anfragen
         und Antworten weiter; sie implementieren keine Wallet-Logik und werden nicht genutzt, um Ihre
-        Wiederherstellungsdaten zu speichern. Traffic der optionalen <strong>Bark</strong>-Schicht wird{' '}
+        Wiederherstellungsdaten zu speichern. Schlägt eine direkte Browser-Anfrage an eine{' '}
+        <strong>LNURL-pay</strong>-HTTPS-Adresse fehl, kann die gehostete App zusätzlich{' '}
+        <code>/api/lnurl/fetch</code> aufrufen. Diese Route leitet die HTTPS-URL der von Ihnen
+        begonnenen Zahlung weiter (siehe Abschnitt 8). Sie ist nicht auf die obige Host-Positivliste
+        beschränkt; Nicht-HTTPS-Ziele und Adressen in privaten Netzen werden abgelehnt. Traffic der
+        optionalen <strong>Bark</strong>-Schicht wird{' '}
         <strong>nicht</strong> weitergeleitet; Ihr Browser kontaktiert die Bark-Dienste von Second
         direkt (siehe Abschnitt 7).
       </p>
@@ -186,9 +191,31 @@ export function PrivacyPolicyDe() {
         <strong>Hinweise zu empfohlenen Gebührensätzen</strong> von Ihrem konfigurierten Esplora-Server ab
         (REST-API <strong><code>/fee-estimates</code></strong>). Die Antworten sind aggregierte,
         netzwerkweite Gebühreninformationen und enthalten keine Angaben zu Ihrer konkreten Transaktion.
-        Die Anfrage folgt derselben Weiterleitung wie anderer Esplora-Traffic: Bei Nutzung des gehosteten
-        Proxys sieht <strong>Vercel</strong> Ihre IP; der Esplora-Betreiber sieht die{' '}
+        Die Anfrage folgt derselben Weiterleitung wie anderer Esplora-Traffic, einschließlich eines
+        Fallback-Versuchs, wenn <strong>Use fallback</strong> eingeschaltet ist: Bei Nutzung des
+        gehosteten Proxys sieht <strong>Vercel</strong> Ihre IP; der Esplora-Betreiber sieht die{' '}
         <strong>Ausgangs-IP von Vercel</strong>, nicht Ihre.
+      </p>
+      <p>
+        Auf <strong>Mainnet</strong>, <strong>Testnet</strong> (Testnet4) und <strong>Signet</strong> können
+        Sie unter <strong>Einstellungen</strong> eine zweite Esplora-URL speichern und{' '}
+        <strong>Use fallback</strong> einschalten. Die Option ist <strong>standardmäßig aus</strong>.
+        Der voreingestellte zweite Host ist <strong>Blockstream</strong> (<strong>blockstream.info</strong>;
+        auf Testnet die Testnet4-API von Blockstream). Solange Use fallback eingeschaltet ist, wird
+        eine fehlgeschlagene Esplora-Operation <strong>einmal</strong> gegen diese zweite URL versucht. Das
+        umfasst eine Kontostand-Synchronisation, eine Gebührensatz-Schätzung und das Broadcasten einer
+        Transaktion; derselbe erneute Versuch gilt auch für andere Esplora-Aufrufe der App, einschließlich
+        einer Lightning-Chain-Tip-Prüfung sowie der Gebühren und des abschließenden Claim-Broadcasts eines
+        Bark-Notfall-Exits. Eine Primärantwort mit HTTP 400 oder 404 wird nicht erneut versucht. Es gelten
+        dieselben Weiterleitungsregeln. Blockstream und jeder andere <strong>positiv gelistete</strong>{' '}
+        Fallback laufen über <code>/api/esplora</code>: <strong>Vercel</strong> sieht Ihre{' '}
+        <strong>IP-Adresse</strong> und den angeforderten Pfad, und dieser zweite Betreiber sieht die{' '}
+        <strong>Ausgangs-IP von Vercel</strong> sowie dieselbe Art von Adress- und Transaktionsabfragen wie
+        der primäre Betreiber. Ein <strong>benutzerdefinierter</strong> Fallback, der{' '}
+        <strong>nicht</strong> auf der Positivliste steht, wird von Ihrem Browser <strong>direkt</strong>{' '}
+        kontaktiert; dieser Betreiber sieht dann Ihre <strong>IP-Adresse</strong> und diese Abfragen. Jeder
+        Betreiber, der den erneuten Versuch erhält, kann{' '}
+        <strong>die dabei abgefragten Adressen als zu derselben Wallet gehörig zusammenfassen</strong>.
       </p>
       <p>
         Wenn Sie auf dem <strong>Mainnet</strong> Beträge in <strong>Fiat-Nennung</strong> anzeigen (oder
@@ -419,6 +446,20 @@ export function PrivacyPolicyDe() {
         Lightning-Backend für Ihre Zahlungen.
       </p>
       <p>
+        Wenn Sie eine <strong>LNURL</strong> bezahlen (<code>lnurl1…</code>, <code>lightning:LNURL…</code>{' '}
+        oder <code>lnurlp://…</code>), kontaktiert die App zusätzlich den{' '}
+        <strong>HTTPS-Dienst, den diese Adresse benennt</strong>, um eine Lightning-Rechnung zu erhalten,
+        und bezahlt diese Rechnung anschließend über NWC. Der Browser fordert diese URL zuerst{' '}
+        <strong>direkt</strong> an. Kann der Browser die Anfrage nicht abschließen, versucht die gehostete
+        PWA es erneut über <code>/api/lnurl/fetch</code>. Die App stellt zwei solche Anfragen: eine an den
+        Empfänger-Endpunkt, danach eine an die Callback-URL, die den <strong>Betrag in Millisatoshi</strong>{' '}
+        enthält (und einen Metadaten-Hash, wenn der Empfänger einen geliefert hat). Bei einer direkten
+        Anfrage sieht dieser Host Ihre <strong>IP-Adresse</strong> und die URL. Beim gehosteten erneuten
+        Versuch sieht <strong>Vercel</strong> Ihre IP-Adresse und die vollständige URL, und der
+        LNURL-Host sieht die <strong>Ausgangs-IP von Vercel</strong>, nicht Ihre. Bitcoin Codex betreibt
+        den LNURL-Dienst nicht.
+      </p>
+      <p>
         Die <strong>NWC-Verbindungszeichenfolge</strong> sowie <strong>Schnappschüsse</strong> von
         Salden und Transaktionen, die von dieser externen Lightning-Wallet abgerufen werden, werden
         lokal in der App gespeichert. Sie werden <strong>nur dann im Ruhezustand stark verschlüsselt</strong>,
@@ -539,8 +580,8 @@ export function PrivacyPolicyDe() {
         <li>
           <strong>Technische Hosting-Protokolle bei Vercel</strong> (IP-Adressen, Zugriffsdaten u. a.),
           einschließlich der gehosteten Proxy-Routen <code>/api/esplora</code>,{' '}
-          <code>/api/fiat-rates</code>, <code>/api/faucet</code> und <code>/api/arkade/operator</code>,
-          wenn diese URLs aufgerufen werden:{' '}
+          <code>/api/fiat-rates</code>, <code>/api/faucet</code>, <code>/api/lnurl</code> und{' '}
+          <code>/api/arkade/operator</code>, wenn diese URLs aufgerufen werden:{' '}
           <strong>Art. 6 Abs. 1 lit. f DSGVO</strong> (berechtigtes Interesse an einem sicheren und
           stabilen Hosting sowie an der für die Browser-App erforderlichen technischen
           Weiterleitung). Die Verarbeitung erfolgt im Auftrag des Betreibers zur Erbringung des
@@ -561,11 +602,13 @@ export function PrivacyPolicyDe() {
           ist, um den vom Nutzer gewünschten Dienst zu erbringen).
         </li>
         <li>
-          <strong>Verbindungen zu Esplora, positiv gelisteten Fiat-Spot-Ticker-Diensten (sofern Sie
+          <strong>Verbindungen zu Esplora (einschließlich eines optionalen Fallback-Endpunkts, wenn Sie
+          Use fallback einschalten), positiv gelisteten Fiat-Spot-Ticker-Diensten (sofern Sie
           Fiat-Nennung auf dem Mainnet nutzen), positiv gelisteten Test-Faucets, Arkade-Betreibern (sofern
           Sie Arkade aktivieren und nutzen), optionalen VTXO-Delegatoren (sofern in Ihrem Build
           konfiguriert), dem Bark-Ark-Server und der Bark-Chain-Quelle von Second (sofern Sie Bark
-          aktivieren und nutzen) und Nostr Wallet Connect</strong>:{' '}
+          aktivieren und nutzen), Nostr Wallet Connect und LNURL-pay-HTTPS-Hosts (sofern Sie eine LNURL
+          bezahlen)</strong>:{' '}
           <strong>Art. 6 Abs. 1 lit. f DSGVO</strong> (berechtigtes Interesse an der
           Funktionsfähigkeit der gewünschten Wallet-, Lab-, optionalen Arkade- und Bark- sowie
           Lightning-Funktionen).
@@ -595,13 +638,17 @@ export function PrivacyPolicyDe() {
           genutzten Infrastrukturanbieter, im Zusammenhang mit der Auslieferung der Website und der
           App — einschließlich der technischen Verarbeitung von HTTP-Anfragen, die durch die oben
           genannten Proxy-Routen <code>/api/esplora</code>, <code>/api/fiat-rates</code>,{' '}
-          <code>/api/faucet</code> und <code>/api/arkade/operator</code> der gehosteten PWA laufen.
+          <code>/api/faucet</code>, <code>/api/lnurl</code> und <code>/api/arkade/operator</code> der
+          gehosteten PWA laufen.
         </li>
         <li>
           <strong>Esplora-Betreiber:</strong> der Betreiber des in den{' '}
-          <strong>Einstellungen</strong> konfigurierten Esplora-Endpunkts, im Zusammenhang mit den von
-          Ihnen ausgelösten Konto-, Transaktions- und Gebührenschätzungs-Abfragen (ob Ihr Browser
-          direkt oder über den Same-Origin-Proxy für positiv gelistete Basis-URLs darauf zugreift).
+          <strong>Einstellungen</strong> konfigurierten Esplora-Endpunkts und — wenn{' '}
+          <strong>Use fallback</strong> auf Mainnet, Testnet oder Signet eingeschaltet ist — der
+          Betreiber dieses zweiten Endpunkts, im Zusammenhang mit den von Ihnen ausgelösten Konto-,
+          Transaktions-, Gebührenschätzungs- und Broadcast-Abfragen (ob Ihr Browser direkt oder über den
+          Same-Origin-Proxy für positiv gelistete Basis-URLs darauf zugreift). Der voreingestellte
+          Fallback-Host ist <strong>Blockstream</strong>.
         </li>
         <li>
           <strong>Betreiber des Fiat-Spot-Ticker-Dienstes:</strong> sofern Sie auf dem{' '}
@@ -640,6 +687,13 @@ export function PrivacyPolicyDe() {
           verbundenen Lightning-Infrastruktur, im Zusammenhang mit NWC-Zahlungen und -Benachrichtigungen.
         </li>
         <li>
+          <strong>LNURL-pay-Host:</strong> wenn Sie eine LNURL bezahlen (<code>lnurl1…</code>,{' '}
+          <code>lightning:LNURL…</code> oder <code>lnurlp://…</code>), der Betreiber der HTTPS-Adresse,
+          die die LNURL benennt, und der Callback-URL, die diese Adresse zurückgibt, im Zusammenhang mit
+          dem Auflösen der Rechnung. Ihr Browser kontaktiert diesen Host direkt, außer die direkte
+          Anfrage schlägt fehl; dann leitet der gehostete Proxy <code>/api/lnurl</code> sie weiter.
+        </li>
+        <li>
           <strong>Nostr-Relays für Produktmitteilungen:</strong> die Betreiber von{' '}
           <strong>wss://relay.damus.io</strong>, <strong>wss://nos.lol</strong> und{' '}
           <strong>wss://relay.primal.net</strong>, die die App direkt kontaktiert, um Sicherheitshinweise
@@ -669,15 +723,18 @@ export function PrivacyPolicyDe() {
         kurzlebige UI-Präferenzen (z. B. Banner-Ausblendungen) im <code>sessionStorage</code> des
         Browsers; optional ein lokal in OPFS abgelegter Migrations-Fehlerbericht (nur wenn eine
         Schema-Migration fehlgeschlagen ist); Daten, die im Rahmen der von Ihnen ausgelösten Anfragen an
-        Esplora (einschließlich <strong><code>/fee-estimates</code></strong>-Aufrufen bei On-Chain-Versendung),
+        Esplora (einschließlich <strong><code>/fee-estimates</code></strong>-Aufrufen bei On-Chain-Versendung
+        und eines zweiten Esplora-Endpunkts, wenn Use fallback eingeschaltet ist),
         positiv gelistete öffentliche Fiat-Spot-Ticker-APIs, sofern Sie Fiat-Nennung auf dem Mainnet nutzen,
         öffentliche Test-Faucets, Arkade-Betreiber und optionale VTXO-Delegatoren, die Bark-Dienste von
-        Second (einschließlich Ihrer IP-Adresse und der Bitcoin Codex-App-Kennung) sowie
-        NWC-/Lightning-Dritte sichtbar oder verarbeitet werden; Verbindungsdaten, die die oben genannten
+        Second (einschließlich Ihrer IP-Adresse und der Bitcoin Codex-App-Kennung),
+        NWC-/Lightning-Dritte sowie LNURL-pay-HTTPS-Hosts (einschließlich des Callback-Betrags, wenn Sie
+        eine LNURL bezahlen) sichtbar oder verarbeitet werden; Verbindungsdaten, die die oben genannten
         Produktmitteilungs-Relays bei der Abfrage des Ankündigungsschlüssels sehen (einschließlich Ihrer
         IP-Adresse); lokal gespeicherte Produktmitteilungen in der Wallet-SQLite-Datenbank; HTTP-Metadaten, die Vercel bei Nutzung der
-        Proxy-Pfade <code>/api/esplora</code>, <code>/api/fiat-rates</code>, <code>/api/faucet</code> oder{' '}
-        <code>/api/arkade/operator</code> der gehosteten App verarbeitet; sowie Kontaktdaten in einer
+        Proxy-Pfade <code>/api/esplora</code>, <code>/api/fiat-rates</code>, <code>/api/faucet</code>,{' '}
+        <code>/api/lnurl</code> oder <code>/api/arkade/operator</code> der gehosteten App verarbeitet; sowie
+        Kontaktdaten in einer
         E-Mail-Korrespondenz mit dem Verantwortlichen.
       </p>
       <p>
@@ -805,7 +862,8 @@ export function PrivacyPolicyDe() {
       <p>
         Da <strong>Schlüssel und die zentrale Wallet-Logik</strong> <strong>nur auf Ihrem Gerät</strong>{' '}
         laufen (die gehostete Infrastruktur beschränkt sich auf statische Auslieferung und die oben
-        beschriebenen schlanken HTTP-Proxys für Esplora, Wechselkurse, Faucets und Arkade-Betreiber),
+        beschriebenen schlanken HTTP-Proxys für Esplora, Wechselkurse, Faucets, LNURL-pay und
+        Arkade-Betreiber),
         haben Sie in der Regel die{' '}
         <strong>maximale Kontrolle über Ihre lokalen Daten</strong>: Sie können jederzeit die lokal
         gespeicherten Daten der App im Browser entfernen und damit die beschriebene lokale

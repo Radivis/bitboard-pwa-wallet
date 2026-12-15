@@ -45,6 +45,7 @@ describe('PrivacyPolicyChangesPage', () => {
     localStorage.setItem(LEGAL_LOCALE_STORAGE_KEY, 'en')
     render(<PrivacyPolicyChangesPage />)
 
+    expect(screen.getByRole('heading', { name: 'December 2026 — Esplora fallback and LNURL-pay' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'December 2026 — Product notices' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Wording changes' })).toBeInTheDocument()
     expect(document.querySelector('.d2h-wrapper')).not.toBeNull()
@@ -63,6 +64,7 @@ describe('PrivacyPolicyChangesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Deutsch' }))
 
     expect(screen.getByRole('heading', { name: 'Änderungen der Datenschutzerklärung' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dezember 2026 — Esplora-Fallback und LNURL-pay' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Dezember 2026 — Produktmitteilungen' })).toBeInTheDocument()
     expect(document.querySelector('.d2h-file-name')?.textContent).toContain('Datenschutzerklärung.txt')
     expect(localStorage.getItem(LEGAL_LOCALE_STORAGE_KEY)).toBe('de')
@@ -72,6 +74,7 @@ describe('PrivacyPolicyChangesPage', () => {
     localStorage.setItem(LEGAL_LOCALE_STORAGE_KEY, 'de')
     render(<PrivacyPolicyChangesPage />)
 
+    expect(screen.getByRole('heading', { name: 'Dezember 2026 — Esplora-Fallback und LNURL-pay' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Dezember 2026 — Produktmitteilungen' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Änderungen im Wortlaut' })).toBeInTheDocument()
     expect(document.querySelector('.d2h-wrapper')).not.toBeNull()
