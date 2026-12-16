@@ -880,14 +880,26 @@ const arkadeService: ArkadeService = {
     return result as { delegated: number; failed: number }
   },
 
-  async finalizePendingTransactions(): Promise<{ finalized: number; pending: number }> {
+  async finalizePendingTransactions(): Promise<{
+    finalized: number
+    pending: number
+    unmatchedPendingSats: number
+    unmatchedPendingCount: number
+    unmatchedPendingArkTxids: string[]
+  }> {
     const result = await invokeWasmArkade((wasmModule) =>
       wasmModule.arkade_finalize_pending_transactions(),
     )
     if ((result.finalized ?? 0) > 0) {
       await persistAfterCriticalOperation()
     }
-    return result as { finalized: number; pending: number }
+    return result as {
+      finalized: number
+      pending: number
+      unmatchedPendingSats: number
+      unmatchedPendingCount: number
+      unmatchedPendingArkTxids: string[]
+    }
   },
 
   async onboardBoardedUtxos(

@@ -152,7 +152,7 @@ where
     /// Returns an error if no pending transaction with the given `ark_txid` is found, or if
     /// signing / finalization fails.
     pub async fn finalize_pending_offchain_tx(&self, ark_txid: Txid) -> Result<(), Error> {
-        let pending_txs = self.fetch_pending_offchain_txs().await?;
+        let pending_txs = self.fetch_pending_offchain_txs().await?.txs;
 
         let pending_tx = pending_txs
             .into_iter()
@@ -178,21 +178,34 @@ where
     /// The [`Txid`]s of the finalized Ark transactions, or an empty vec if there were no
     /// pending transactions.
     pub async fn continue_pending_offchain_txs(&self) -> Result<Vec<Txid>, Error> {
-        let pending_txs = self.fetch_pending_offchain_txs().await?;
+        Ok(self
+            .continue_pending_offchain_txs_reporting_unmatched()
+            .await?
+            .finalized_txids)
+    }
 
-        if pending_txs.is_empty() {
-            return Ok(vec![]);
-        }
-
+    /// Same as [`Self::continue_pending_offchain_txs`], plus the payments whose checkpoints
+    /// matched none of the transactions this wallet can rebuild.
+    ///
+    /// Those payments are left unfinalized. `unmatched_sats` is the amount still locked by them.
+    pub async fn continue_pending_offchain_txs_reporting_unmatched(
+        &self,
+    ) -> Result<ContinuePendingOffchainTxsResult, Error> {
+        let fetched = self.fetch_pending_offchain_txs().await?;
         let mut finalized_txids = Vec::new();
 
-        for pending_tx in pending_txs {
+        for pending_tx in fetched.txs {
             let ark_txid = pending_tx.ark_txid;
             self.sign_and_finalize_pending_tx(pending_tx).await?;
             finalized_txids.push(ark_txid);
         }
 
-        Ok(finalized_txids)
+        Ok(ContinuePendingOffchainTxsResult {
+            finalized_txids,
+            unmatched_sats: fetched.unmatched_sats,
+            unmatched_count: fetched.unmatched_count,
+            unmatched_ark_txids: fetched.unmatched_ark_txids,
+        })
     }
 
     /// List pending (submitted but not finalized) offchain transactions.
@@ -204,7 +217,7 @@ where
     ///
     /// The pending transactions, or an empty vec if there are none.
     pub async fn list_pending_offchain_txs(&self) -> Result<Vec<PendingTx>, Error> {
-        self.fetch_pending_offchain_txs().await
+        Ok(self.fetch_pending_offchain_txs().await?.txs)
     }
 
     /// Build, sign and submit an offchain transaction to the server without finalizing.
@@ -705,7 +718,7 @@ where
     }
 
     /// Fetch pending offchain transactions from the server.
-    async fn fetch_pending_offchain_txs(&self) -> Result<Vec<PendingTx>, Error> {
+    async fn fetch_pending_offchain_txs(&self) -> Result<FetchedPendingOffchainTxs, Error> {
         const MAX_INPUTS_PER_INTENT: usize = 20;
 
         let ark_addresses = self.get_offchain_addresses().await?;
@@ -727,8 +740,10 @@ where
         tracing::debug!(num_pending_vtxos = vtxos.len(), "Fetched pending VTXOs");
 
         if vtxos.is_empty() {
-            return Ok(vec![]);
+            return Ok(FetchedPendingOffchainTxs::none());
         }
+
+        let pending_vtxo_amounts = pending_vtxo_amounts_from(&vtxos);
 
         // Our checkpoints for these VTXOs, used to bind the server's pending checkpoints. A pending
         // transaction may spend VTXOs from several of the batches below, so this covers all of
@@ -739,6 +754,9 @@ where
         let secp = Secp256k1::new();
         let mut all_pending_txs = Vec::new();
         let mut seen_ark_txids = HashSet::new();
+        let mut unmatched_sats = Amount::ZERO;
+        let mut unmatched_count = 0u32;
+        let mut unmatched_ark_txids = Vec::new();
 
         // Batch inputs to avoid oversized intents.
         for (batch_idx, batch) in vtxos.chunks(MAX_INPUTS_PER_INTENT).enumerate() {
@@ -837,6 +855,9 @@ where
 
                 // The transaction was submitted earlier, so its checkpoints are rebuilt from our
                 // VTXOs rather than recalled. One that does not match is left pending.
+                let checkpoint_spent_outpoints =
+                    checkpoint_spent_outpoints(&tx.signed_checkpoint_txs);
+                let checkpoint_output_value = checkpoint_output_value(&tx.signed_checkpoint_txs);
                 match bind_pending_checkpoint_transactions(
                     &checkpoint_inputs,
                     &checkpoint_exit_scripts,
@@ -855,6 +876,14 @@ where
                             ark_txid = %tx.ark_txid,
                             "Ignoring pending transaction with unexpected checkpoints: {err}"
                         );
+                        unmatched_count += 1;
+                        unmatched_ark_txids.push(tx.ark_txid);
+                        unmatched_sats += stuck_sats_for_unmatched_pending_tx(
+                            &pending_vtxo_amounts,
+                            tx.ark_txid,
+                            &checkpoint_spent_outpoints,
+                            checkpoint_output_value,
+                        );
                     }
                 }
             }
@@ -862,9 +891,170 @@ where
 
         tracing::info!(
             num_pending_txs = all_pending_txs.len(),
+            unmatched_count,
+            %unmatched_sats,
             "Total pending transactions found"
         );
 
-        Ok(all_pending_txs)
+        Ok(FetchedPendingOffchainTxs {
+            txs: all_pending_txs,
+            unmatched_sats,
+            unmatched_count,
+            unmatched_ark_txids,
+        })
+    }
+}
+
+/// Payments resumed by [`Client::continue_pending_offchain_txs_reporting_unmatched`].
+pub struct ContinuePendingOffchainTxsResult {
+    pub finalized_txids: Vec<Txid>,
+    pub unmatched_sats: Amount,
+    pub unmatched_count: u32,
+    pub unmatched_ark_txids: Vec<Txid>,
+}
+
+struct FetchedPendingOffchainTxs {
+    txs: Vec<PendingTx>,
+    unmatched_sats: Amount,
+    unmatched_count: u32,
+    unmatched_ark_txids: Vec<Txid>,
+}
+
+impl FetchedPendingOffchainTxs {
+    fn none() -> Self {
+        Self {
+            txs: Vec::new(),
+            unmatched_sats: Amount::ZERO,
+            unmatched_count: 0,
+            unmatched_ark_txids: Vec::new(),
+        }
+    }
+}
+
+struct PendingVtxoAmount {
+    ark_txid: Option<Txid>,
+    outpoint: OutPoint,
+    amount: Amount,
+}
+
+fn pending_vtxo_amounts_from(vtxos: &[AnnotatedVtxo]) -> Vec<PendingVtxoAmount> {
+    vtxos
+        .iter()
+        .map(|entry| PendingVtxoAmount {
+            ark_txid: entry.vtxo().ark_txid,
+            outpoint: entry.vtxo().outpoint,
+            amount: entry.vtxo().amount,
+        })
+        .collect()
+}
+
+fn checkpoint_spent_outpoints(checkpoints: &[bitcoin::Psbt]) -> Vec<OutPoint> {
+    checkpoints
+        .iter()
+        .filter_map(|checkpoint| {
+            checkpoint
+                .unsigned_tx
+                .input
+                .first()
+                .map(|input| input.previous_output)
+        })
+        .collect()
+}
+
+fn checkpoint_output_value(checkpoints: &[bitcoin::Psbt]) -> Amount {
+    checkpoints.iter().fold(Amount::ZERO, |total, checkpoint| {
+        checkpoint
+            .unsigned_tx
+            .output
+            .iter()
+            .fold(total, |total, output| total + output.value)
+    })
+}
+
+/// Sats locked by a pending Ark transaction whose checkpoints matched nothing we can rebuild.
+///
+/// Prefer VTXOs the indexer already tagged with this Ark txid. Otherwise sum VTXOs the
+/// checkpoints spend. The checkpoint output value is only the last resort, when the spent coin
+/// is not in the indexed set.
+fn stuck_sats_for_unmatched_pending_tx(
+    vtxos: &[PendingVtxoAmount],
+    ark_txid: Txid,
+    checkpoint_inputs: &[OutPoint],
+    checkpoint_output_value: Amount,
+) -> Amount {
+    let tagged = vtxos
+        .iter()
+        .filter(|vtxo| vtxo.ark_txid == Some(ark_txid))
+        .fold(Amount::ZERO, |total, vtxo| total + vtxo.amount);
+    if tagged > Amount::ZERO {
+        return tagged;
+    }
+
+    let spent = vtxos
+        .iter()
+        .filter(|vtxo| checkpoint_inputs.contains(&vtxo.outpoint))
+        .fold(Amount::ZERO, |total, vtxo| total + vtxo.amount);
+    if spent > Amount::ZERO {
+        return spent;
+    }
+
+    checkpoint_output_value
+}
+
+#[cfg(test)]
+mod unmatched_pending_tests {
+    use super::stuck_sats_for_unmatched_pending_tx;
+    use super::PendingVtxoAmount;
+    use bitcoin::hashes::Hash;
+    use bitcoin::Amount;
+    use bitcoin::OutPoint;
+    use bitcoin::Txid;
+
+    fn txid(byte: u8) -> Txid {
+        Txid::from_byte_array([byte; 32])
+    }
+
+    fn vtxo(ark_byte: Option<u8>, outpoint_byte: u8, sats: u64) -> PendingVtxoAmount {
+        PendingVtxoAmount {
+            ark_txid: ark_byte.map(txid),
+            outpoint: OutPoint::new(txid(outpoint_byte), 0),
+            amount: Amount::from_sat(sats),
+        }
+    }
+
+    #[test]
+    fn sums_vtxos_tagged_with_the_unmatched_ark_txid() {
+        let vtxos = vec![
+            vtxo(Some(1), 10, 40_000),
+            vtxo(Some(1), 11, 10_000),
+            vtxo(Some(2), 12, 99_000),
+        ];
+
+        let stuck = stuck_sats_for_unmatched_pending_tx(&vtxos, txid(1), &[], Amount::from_sat(1));
+
+        assert_eq!(stuck, Amount::from_sat(50_000));
+    }
+
+    #[test]
+    fn sums_checkpoint_inputs_when_the_ark_txid_is_not_tagged() {
+        let spent = OutPoint::new(txid(10), 0);
+        let vtxos = vec![vtxo(None, 10, 50_000), vtxo(None, 12, 9_000)];
+
+        let stuck =
+            stuck_sats_for_unmatched_pending_tx(&vtxos, txid(1), &[spent], Amount::from_sat(1));
+
+        assert_eq!(stuck, Amount::from_sat(50_000));
+    }
+
+    #[test]
+    fn uses_the_checkpoint_output_when_the_spent_coin_is_not_indexed() {
+        let stuck = stuck_sats_for_unmatched_pending_tx(
+            &[vtxo(Some(2), 12, 9_000)],
+            txid(1),
+            &[OutPoint::new(txid(99), 0)],
+            Amount::from_sat(50_000),
+        );
+
+        assert_eq!(stuck, Amount::from_sat(50_000));
     }
 }

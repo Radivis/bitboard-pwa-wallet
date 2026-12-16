@@ -448,11 +448,23 @@ impl ArkadeSession {
     pub async fn finalize_pending_transactions(&self) -> ArkResult<FinalizePendingResult> {
         self.ensure_operator_rpc_allowed()?;
         let pending_before = self.client.list_pending_offchain_txs().await?.len();
-        let finalized = self.client.continue_pending_offchain_txs().await?;
+        let continued = self
+            .client
+            .continue_pending_offchain_txs_reporting_unmatched()
+            .await?;
         let pending_after = self.client.list_pending_offchain_txs().await?.len();
         Ok(FinalizePendingResult {
-            finalized: finalized.len() as u32,
-            pending: pending_after.max(pending_before.saturating_sub(finalized.len())) as u32,
+            finalized: continued.finalized_txids.len() as u32,
+            pending: pending_after
+                .max(pending_before.saturating_sub(continued.finalized_txids.len()))
+                as u32,
+            unmatched_pending_sats: continued.unmatched_sats.to_sat(),
+            unmatched_pending_count: continued.unmatched_count,
+            unmatched_pending_ark_txids: continued
+                .unmatched_ark_txids
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
         })
     }
 

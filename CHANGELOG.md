@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- An unfinished Arkade payment whose checkpoint does not match this wallet is reported after unlock, including its Ark transaction id. Those coins stay unspent until the operator clears the payment
 - Flickering of on-chain boarding status on Arkade Board page is now gone
 - Deleting the current wallet works more reliably now and doesn't wait on sync processes finishing
 
