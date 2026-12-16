@@ -139,19 +139,22 @@ impl ArkadeSession {
 
     pub async fn onchain_bumper_info(&self) -> ArkResult<OnchainBumperInfoDto> {
         // LIFE-ARK-BUMP-01: one wallet-wide Esplora scan per session. Later polls
-        // incremental-sync unused revealed SPKs (the displayed tip) into BDK, then
-        // report confirmed only — so a 4s underfunded refetch cannot restart an HD walk.
+        // refresh unspent scripts (including an unconfirmed receive) and the unused
+        // tip, then report confirmed only — so a 4s refetch cannot restart an HD walk.
+        // Unused-only sync stops after the first unconfirmed sighting, and the
+        // confirmation never becomes balance. The address is read after that refresh
+        // so the UI shows the next unused script, not the one this sync just marked used.
         let phase_before_wait = self.bumper_wallet_sync_phase.get();
         self.ensure_bumper_wallet_synced_once().await?;
         let needs_bumper_wallet_sync = bumper_info_needs_wallet_sync_persist(
             phase_before_wait,
             self.bumper_wallet_sync_phase.get(),
         );
-        let address = self.client.onchain_wallet_address()?;
         self.bumper_wallet
-            .sync_unused_spks()
+            .sync_spendable_scripts()
             .await
             .map_err(|error| ArkWasmError::Wallet(error.to_string()))?;
+        let address = self.client.onchain_wallet_address()?;
         let balance_sats =
             bumper_info_balance_sats(self.client.onchain_wallet_balance()?.confirmed.to_sat());
         let server_info = self.client.server_info_snapshot()?;

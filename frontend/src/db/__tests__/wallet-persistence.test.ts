@@ -29,6 +29,7 @@ import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
 import { interleaveBeforeNextEncryptWithPassword } from './mock-encryption-worker'
 import {
   saveWalletSecrets,
+  deleteWalletCompletely,
   deleteWalletSecrets,
   reencryptAllWalletSecretsWithNewPassword,
   listWalletIdsWithSecrets,
@@ -37,6 +38,7 @@ import {
   putSplitWalletSecretsEncrypted,
   putSplitWalletSecretsEncryptedIfRevisionMatches,
   updateWalletSecretsEncryptedPayloadWithRetry,
+  withWalletSecretsCriticalSection,
 } from '../wallet-persistence'
 import {
   loadWalletSecrets,
@@ -241,6 +243,41 @@ describe('Wallet Persistence with Encryption', () => {
 
     it('does not throw if secrets do not exist', async () => {
       await expect(deleteWalletSecrets(walletDb, 999)).resolves.not.toThrow()
+    })
+
+    it('deleteWalletCompletely waits until an in-flight secrets write finishes', async () => {
+      let releaseWrite: () => void = () => {}
+      const secretsWrite = withWalletSecretsCriticalSection(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseWrite = resolve
+          }),
+      )
+      let walletRowRemoved = false
+      const deletion = deleteWalletCompletely(walletDb, walletId).then(() => {
+        walletRowRemoved = true
+      })
+
+      await Promise.resolve()
+      const rowWhileWriteRuns = await walletDb
+        .selectFrom('wallets')
+        .select('wallet_id')
+        .where('wallet_id', '=', walletId)
+        .executeTakeFirst()
+      expect(rowWhileWriteRuns).toBeDefined()
+      expect(walletRowRemoved).toBe(false)
+
+      releaseWrite()
+      await secretsWrite
+      await deletion
+
+      const rowAfterDeletion = await walletDb
+        .selectFrom('wallets')
+        .select('wallet_id')
+        .where('wallet_id', '=', walletId)
+        .executeTakeFirst()
+      expect(rowAfterDeletion).toBeUndefined()
+      expect(walletRowRemoved).toBe(true)
     })
   })
 

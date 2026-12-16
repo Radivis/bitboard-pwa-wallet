@@ -694,7 +694,13 @@ export interface ArkadeService {
     failed: number
     errorMessage?: string
   }>
-  finalizePendingTransactions(): Promise<{ finalized: number; pending: number }>
+  finalizePendingTransactions(): Promise<{
+    finalized: number
+    pending: number
+    unmatchedPendingSats: number
+    unmatchedPendingCount: number
+    unmatchedPendingArkTxids: string[]
+  }>
   onboardBoardedUtxos(
     onRegistered?: (intent: ArkadePendingBatchIntent) => void,
   ): Promise<ArkadeBatchJoinResult>

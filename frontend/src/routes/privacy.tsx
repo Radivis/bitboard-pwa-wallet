@@ -1,6 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { PrivacyPage } from '@/pages/privacy/PrivacyPage'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/privacy')({
-  component: PrivacyPage,
+  component: PrivacyLayout,
 })
+
+function PrivacyLayout() {
+  return <Outlet />
+}

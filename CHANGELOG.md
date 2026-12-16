@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Almost always visible back button on the top bar
 - New "Guides" area that can be visited via the hamburger menu
 - There is a dedicated start page for the app that is shown when opening the app (instead of wallet setup or dashboard)
+- In-app inbox accessible via the hamburger menu displaying security notes or announcements delivered via Nostr
+- Privacy policy changes page that displays a brief summary of the changes and actual text changes generated via diff2html
 - The receive page shows the number of receives for the current address
 - The receive page shows the current address gap, if it is 2 or higher
 - Confirmation modal for "Generate New Address" when the unused gap is 1–19 after a sync, and an opt-in once the gap reaches 20, including before the first sync
@@ -67,12 +69,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removing a NWC connected Lightning wallet now requires confirmation within a modal
 - A switch of the network can now be aborted mid-flight by selecting a different target network
 - Bitcoin amounts are displayed as sats by default and denoted by a new "sat" icon from the Bitcoin Wallet UI Kit & Design System (see https://www.bitcoinuikit.com/)
+- Importing a seed phrase now ignores the case of the entered words
 - The pagination component is now usually positioned above the component it navigates through
 - After wallet locking the user is redirected to the new start page, not the Library index page
 - Toasts raised by tapping the infomode toggle only appear twice per browser session
+- Used Rust Arkade SDK version bumped from 0.12.0 to 0.12.1
+
 
 ### Fixed
+- An unfinished Arkade payment whose checkpoint does not match this wallet is reported after unlock, including its Ark transaction id. Those coins stay unspent until the operator clears the payment
 - Flickering of on-chain boarding status on Arkade Board page is now gone
+- Deleting the current wallet works more reliably now and doesn't wait on sync processes finishing
 
 ## [0.3.7] - 2026-11-11
 

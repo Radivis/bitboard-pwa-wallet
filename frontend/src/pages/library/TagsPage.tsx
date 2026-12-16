@@ -111,7 +111,7 @@ function TagSection({
 
 function CardContentPadding({ children }: { children: ReactNode }) {
   return (
-    <div className="border-t border-[var(--design-stroke-card)] px-6 pt-4 pb-6">{children}</div>
+    <div className="px-6 pt-4 pb-6">{children}</div>
   )
 }
 

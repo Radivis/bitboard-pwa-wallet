@@ -77,7 +77,7 @@ describe('unilateral-exit-broadcast', () => {
     ).toBe(true)
   })
 
-  it('settles a relayed confirmation wait only during a refresh that will not broadcast', () => {
+  it('settles an automatic refetch of a relayed step and waits through start', () => {
     const waiting = progress({
       phase: 'waiting',
       currentStepTxRelayed: true,
@@ -99,6 +99,46 @@ describe('unilateral-exit-broadcast', () => {
         progress: waiting,
       }),
     ).toBe(false)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
+        confirmationRefreshInFlight: true,
+        proceedRequested: true,
+        automationEnabled: true,
+        progress: waiting,
+      }),
+    ).toBe(true)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
+        confirmationRefreshInFlight: true,
+        proceedRequested: true,
+        automationEnabled: true,
+        progress: null,
+      }),
+    ).toBe(false)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
+        confirmationRefreshInFlight: true,
+        proceedRequested: true,
+        automationEnabled: true,
+        progress: progress({ phase: 'idle', currentStepTxRelayed: false }),
+      }),
+    ).toBe(false)
+    expect(
+      unilateralExitActorWorkHasSettled({
+        machineIsProceeding: true,
+        confirmationRefreshInFlight: true,
+        proceedRequested: true,
+        automationEnabled: true,
+        progress: progress({
+          phase: 'idle',
+          currentStepTxRelayed: false,
+          currentStepWaitingSince: 1_700_000_000,
+        }),
+      }),
+    ).toBe(true)
     expect(
       unilateralExitActorWorkHasSettled({
         machineIsProceeding: true,

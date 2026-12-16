@@ -27,6 +27,8 @@ export const featureStoreState = {
   isArkadeEnabled: false,
   isBarkEnabled: false,
   isPeriodicSyncEnabled: false,
+  isSecurityNoticesEnabled: true,
+  isAnnouncementsEnabled: false,
   setIsLightningEnabled: vi.fn(),
   setIsMainnetAccessEnabled: vi.fn(),
   setIsRegtestModeEnabled: vi.fn(),
@@ -35,6 +37,8 @@ export const featureStoreState = {
   setIsArkadeEnabled: vi.fn(),
   setIsBarkEnabled: vi.fn(),
   setIsPeriodicSyncEnabled: vi.fn(),
+  setIsSecurityNoticesEnabled: vi.fn(),
+  setIsAnnouncementsEnabled: vi.fn(),
 }
 
 const defaultPeriodicSyncRails = {
@@ -138,6 +142,12 @@ export const toast = {
   success: vi.fn(),
   message: vi.fn(),
 }
+
+export const requestProductNoticeSync = vi.fn()
+
+vi.mock('@/lib/inbox/request-product-notice-sync', () => ({
+  requestProductNoticeSync,
+}))
 
 vi.mock('sonner', () => ({
   toast,
@@ -433,6 +443,12 @@ function wireFeatureStoreMockImplementations(): void {
   featureStoreState.setIsPeriodicSyncEnabled.mockImplementation((enabled: boolean) => {
     featureStoreState.isPeriodicSyncEnabled = enabled
   })
+  featureStoreState.setIsSecurityNoticesEnabled.mockImplementation((enabled: boolean) => {
+    featureStoreState.isSecurityNoticesEnabled = enabled
+  })
+  featureStoreState.setIsAnnouncementsEnabled.mockImplementation((enabled: boolean) => {
+    featureStoreState.isAnnouncementsEnabled = enabled
+  })
   periodicSyncStoreState.setRailPeriodicSyncEnabled.mockImplementation(
     (rail: keyof typeof defaultPeriodicSyncRails, enabled: boolean) => {
       periodicSyncStoreState.rails[rail].isEnabled = enabled
@@ -499,6 +515,8 @@ export function resetSettingsPageTestState(): void {
   featureStoreState.isArkadeEnabled = false
   featureStoreState.isBarkEnabled = false
   featureStoreState.isPeriodicSyncEnabled = false
+  featureStoreState.isSecurityNoticesEnabled = true
+  featureStoreState.isAnnouncementsEnabled = false
   periodicSyncStoreState.rails = {
     onchain: { isEnabled: true, intervalSeconds: DEFAULT_PERIODIC_SYNC_INTERVAL_SECONDS },
     lightning: { isEnabled: true, intervalSeconds: DEFAULT_PERIODIC_SYNC_INTERVAL_SECONDS },

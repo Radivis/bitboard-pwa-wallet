@@ -173,6 +173,9 @@ describe('ImportWalletPage', () => {
     expect(screen.getByLabelText('Seed Phrase')).toBeInTheDocument()
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Confirm Password')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Restore Wallet' }).closest('[data-slot="setup-card-actions"]'),
+    ).toHaveClass('items-center')
   })
 
   it('word count display updates as words are typed', async () => {
@@ -182,6 +185,47 @@ describe('ImportWalletPage', () => {
 
     await user.type(screen.getByLabelText('Seed Phrase'), 'one two three')
     expect(screen.getByText(/3 \//)).toBeInTheDocument()
+  })
+
+  it('treats a seed phrase as valid regardless of letter case', async () => {
+    vi.useRealTimers()
+    const user = userEvent.setup()
+    mockValidateMnemonic.mockResolvedValue(true)
+    mockImportWalletAndEncryptSecrets.mockResolvedValue({
+      encryptedPayload: { ciphertext: new Uint8Array(0), iv: new Uint8Array(12), salt: new Uint8Array(16) },
+      encryptedMnemonic: { ciphertext: new Uint8Array(0), iv: new Uint8Array(12), salt: new Uint8Array(16) },
+      walletResult: {
+        externalDescriptor: 'ext',
+        internalDescriptor: 'int',
+        firstAddress: 'tb1test',
+        changesetJson: '{}',
+      },
+    })
+    renderWithProviders(<ImportWalletPage />)
+
+    const seedPhraseField = screen.getByLabelText('Seed Phrase')
+    await user.click(seedPhraseField)
+    await user.paste(TEST_MNEMONIC_12.toUpperCase())
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Valid mnemonic')).toBeInTheDocument()
+      },
+      { timeout: 2000 },
+    )
+    expect(mockValidateMnemonic).toHaveBeenCalledWith(TEST_MNEMONIC_12)
+    expect(screen.getByLabelText('Seed Phrase')).toHaveValue(TEST_MNEMONIC_12.toUpperCase())
+
+    await user.click(screen.getByRole('button', { name: 'Restore Wallet' }))
+
+    await waitFor(() => {
+      expect(mockImportWalletAndEncryptSecrets).toHaveBeenCalledWith({
+        mnemonic: TEST_MNEMONIC_12,
+        network: 'signet',
+        addressType: 'taproot',
+        accountId: 0,
+      })
+    })
   })
 
   it('shows Valid mnemonic after debounced validation', async () => {

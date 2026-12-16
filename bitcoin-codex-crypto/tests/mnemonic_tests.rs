@@ -81,6 +81,20 @@ fn invalid_mnemonic_nonsense_fails_validation() {
     assert!(mnemonic::validate_mnemonic(nonsense).is_err());
 }
 
+#[test]
+fn mnemonic_validation_ignores_letter_case() {
+    assert!(mnemonic::validate_mnemonic(&TEST_MNEMONIC_12.to_uppercase()).is_ok());
+    let mixed_case = "Abandon ABANDON abandon Abandon abandon abandon abandon abandon abandon abandon abandon ABOUT";
+    assert!(mnemonic::validate_mnemonic(mixed_case).is_ok());
+    assert!(mnemonic::validate_mnemonic(&TEST_MNEMONIC_24.to_uppercase()).is_ok());
+}
+
+#[test]
+fn uppercase_nonsense_still_fails_validation() {
+    let nonsense = "FOO BAR BAZ QUX QUUX CORGE GRAULT GARPLY WALDO FRED PLUGH XYZZY";
+    assert!(mnemonic::validate_mnemonic(nonsense).is_err());
+}
+
 // --- Entropy / determinism tests ---
 
 #[test]

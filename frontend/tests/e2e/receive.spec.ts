@@ -26,11 +26,11 @@ test.describe('Receive Page', () => {
 
     const addressDisplay = page
       .locator('[data-infomode-id="receive-receiving-address-card"]')
-      .locator('.design-type-addresses:not(input):not(textarea):not(select)')
+      .getByRole('textbox', { name: 'Receiving address' })
     await expect(addressDisplay).toBeVisible({ timeout: 10000 })
-    const addressText = await addressDisplay.textContent()
+    const addressText = await addressDisplay.inputValue()
     expect(addressText).toBeTruthy()
-    expect(addressText!.length).toBeGreaterThan(10)
+    expect(addressText.length).toBeGreaterThan(10)
 
     await expect(
       page.getByText(/Taproot|SegWit/),
@@ -44,7 +44,7 @@ test.describe('Receive Page', () => {
     await expect(newAddressButton).toBeVisible()
     // Re-read immediately before clicking: the display can update after copy (e.g. async
     // wallet work) and oldToMatch would otherwise stay out of sync with what "new" means.
-    const addressBeforeNew = (await addressDisplay.textContent())?.trim() ?? ''
+    const addressBeforeNew = (await addressDisplay.inputValue()).trim()
     await newAddressButton.click()
     // After a sync, an unpaid address asks for confirmation before the next reveal.
     // Before that sync the same click reveals immediately.
@@ -57,7 +57,7 @@ test.describe('Receive Page', () => {
         confirmedGapPrompt = true
         await gapConfirm.click()
       }
-      return (await addressDisplay.textContent())?.trim() ?? ''
+      return (await addressDisplay.inputValue()).trim()
     }, { timeout: 25_000 }).not.toBe(addressBeforeNew)
 
     const descriptorCard = page.locator('[data-infomode-id="receive-receiving-descriptor"]')

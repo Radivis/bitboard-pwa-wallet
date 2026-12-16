@@ -109,6 +109,15 @@ feature:
         description: Migrate loops internally until clean or pass cap; UI prompts Migrate again when incomplete
       - id: ARK-ROT-09
         description: NothingMigratable with remaining pre-cutoff funds returns error, not success
+    pending_offchain_payment:
+      - id: ARK-PEND-01
+        description: >-
+          When session open finds a pending Ark payment whose checkpoints match nothing this
+          wallet can rebuild, Arkade still finishes opening and shows an error with the locked
+          amount and its Ark transaction id: "{amount} sats are in an unfinished payment. This
+          wallet did not complete it, and that amount cannot be spent until the operator clears
+          it. It spends a coin this wallet could not find. Ark transaction: {txid}." The wallet
+          does not sign that checkpoint.
     recoverable_vtxo_recovery:
       - id: ARK-REC-01
         description: When recoverableSettleableVtxoCount is greater than zero after balance sync, Dashboard and Management show a recoverable VTXO banner with count and settleable sats

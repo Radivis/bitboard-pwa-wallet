@@ -29,7 +29,7 @@ export function usePrivacyPolicySurface(): PrivacyPolicySurface {
 
 /** Typography wrapper for shared privacy policy body (landing vs app theme). */
 export function privacyPolicyArticleClassName(surface: PrivacyPolicySurface): string {
-  const base = 'space-y-6 max-w-3xl text-sm leading-relaxed'
+  const base = 'space-y-6 max-w-3xl text-base leading-relaxed'
   if (surface === 'landing') {
     return [
       'space-y-6 max-w-3xl text-base leading-relaxed text-gray-300',
@@ -43,8 +43,8 @@ export function privacyPolicyArticleClassName(surface: PrivacyPolicySurface): st
   return [
     base,
     'text-muted-foreground',
-    '[&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-foreground [&_h1]:mb-4',
-    '[&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-foreground',
+    '[&_h1]:text-[24px] [&_h1]:leading-8 [&_h1]:font-bold [&_h1]:text-foreground [&_h1]:mb-4',
+    '[&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-[24px] [&_h2]:leading-8 [&_h2]:font-semibold [&_h2]:text-foreground',
     '[&_p]:mb-3 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1',
     '[&_a]:text-link [&_a]:underline',
     '[&_strong]:font-semibold [&_strong]:text-foreground',

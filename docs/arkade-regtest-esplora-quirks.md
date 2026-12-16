@@ -104,6 +104,7 @@ Separate from step progress: detecting that the **final exit sweep** spent a VTX
 | `/fee-estimates` 404 | `map_fee_rate` falls back to `MIN_FEE_RATE_SAT_PER_VB` |
 | `POST /txs/package` without `Content-Type: application/json` | arkade-regtest mempool returns generic `submitpackage` / `sendrawtransaction` RPC `-1`; vendored `esplora-client` sets the header on package submit |
 | Address UTXO listings omit `block_time` | Vendored `coin_select` + status backfill; see [arkade-bitcoin-codex-model.md](arkade-bitcoin-codex-model.md) § unilateral exit completion coin-select |
+| Bumper confirmed balance stays 0 after a mined faucet (BDK reads `/scripthash/.../txs`, which electrum marks unconfirmed, and `/blocks` can be a different chain than bitcoind `/tx` anchors) | Rebuild `esplora_gateway` so scripthash history status, `/blocks`, `/blocks/tip/hash`, and `/block-height/:height` come from bitcoind |
 | Indexer lag after `mine` | E2E helpers poll tip height / call `triggerArkadeRailSync`; see fixture README troubleshooting |
 
 ---

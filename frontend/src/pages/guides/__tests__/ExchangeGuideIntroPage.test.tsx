@@ -34,7 +34,8 @@ describe('ExchangeGuideIntroPage', () => {
   it('explains exchanges and opens the first step', async () => {
     renderExchangeGuideIntro()
 
-    expect(await screen.findByRole('heading', { name: 'Exchanges' })).toBeInTheDocument()
+    const heading = await screen.findByRole('heading', { name: 'Exchanges' })
+    expect(heading.querySelector('.lucide-arrow-left-right')).toBeInTheDocument()
     for (const paragraph of EXCHANGE_GUIDE_INTRO_PARAGRAPHS) {
       expect(screen.getByText(paragraph)).toBeInTheDocument()
     }

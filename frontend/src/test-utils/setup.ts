@@ -12,5 +12,7 @@ globalThis.IntersectionObserver = class IntersectionObserver {
   unobserve() {}
 } as unknown as typeof IntersectionObserver
 
-// Mock scrollTo
-window.scrollTo = vi.fn()
+// Mock scrollTo. Node-environment tests have no window.
+if (typeof window !== 'undefined') {
+  window.scrollTo = vi.fn()
+}

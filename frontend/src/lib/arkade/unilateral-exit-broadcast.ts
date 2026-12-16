@@ -43,18 +43,31 @@ export function isWaitingForRelayedStepConfirmation(
 }
 
 /**
- * Start and proceed waits end during a confirmation refetch that will not broadcast.
- * `checkingProgress` and `loadingProgress` still count as in-flight, but a poll with
- * `proceedRequested` may rebroadcast after a reorg. Broadcast states stay unsettled
- * even when the last progress snapshot is a relayed wait.
+ * Start and proceed waits end when this click is no longer responsible for a broadcast.
+ * An automatic confirmation refetch settles while `proceedRequested` is set only when
+ * the step is already relayed and waiting. The poll keeps running; holding the click
+ * for that fetch toasts a false failure when the fetch is slow.
+ * Start's first progress check is not that refetch: progress is empty, so the click
+ * waits through the broadcast and can toast success or the error.
+ * A manual proceed still waits through the refetch so a rebroadcast error returns
+ * to the click. Broadcast states stay unsettled.
  */
 export function unilateralExitActorWorkHasSettled(params: {
   machineIsProceeding: boolean
   confirmationRefreshInFlight: boolean
   proceedRequested: boolean
+  /** Automatic polls leave `proceedRequested` set. Manual proceed must still wait. */
+  automationEnabled?: boolean
   progress: ArkadeUnilateralExitProgress | null
 }): boolean {
   if (!params.machineIsProceeding) {
+    return true
+  }
+  const automaticRefetchOfRelayedStep =
+    params.automationEnabled === true &&
+    params.confirmationRefreshInFlight &&
+    isWaitingForRelayedStepConfirmation(params.progress)
+  if (automaticRefetchOfRelayedStep) {
     return true
   }
   if (!params.confirmationRefreshInFlight || params.proceedRequested) {

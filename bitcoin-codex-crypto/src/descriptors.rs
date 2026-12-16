@@ -1,10 +1,10 @@
 use bdk_wallet::bitcoin::Network;
 use bdk_wallet::bitcoin::bip32::Xpriv;
 use bdk_wallet::bitcoin::secp256k1::Secp256k1;
-use bdk_wallet::keys::bip39::{Language, Mnemonic};
 use bdk_wallet::miniscript::{Descriptor, DescriptorPublicKey};
 
 use crate::error::CryptoError;
+use crate::mnemonic;
 use crate::types::{AddressType, BitcoinNetwork, DescriptorPair};
 
 /// BIP32 coin type: 0 for mainnet, 1 for testnet/signet/regtest.
@@ -24,8 +24,7 @@ pub fn derive_descriptors(
     address_type: AddressType,
     account_id: u32,
 ) -> Result<DescriptorPair, CryptoError> {
-    let mnemonic = Mnemonic::parse_in(Language::English, mnemonic_str)
-        .map_err(|e| CryptoError::Mnemonic(e.to_string()))?;
+    let mnemonic = mnemonic::parse_english_mnemonic(mnemonic_str)?;
 
     let seed = mnemonic.to_seed("");
     let bitcoin_network: Network = network.into();

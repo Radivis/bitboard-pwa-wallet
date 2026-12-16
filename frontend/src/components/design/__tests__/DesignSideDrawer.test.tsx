@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BookOpen, FlaskConical, Settings, Wallet } from 'lucide-react'
+import { BookOpen, FlaskConical, Inbox, Settings, Wallet } from 'lucide-react'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -58,7 +58,7 @@ function renderDrawer(
   const rootRoute = createRootRoute({
     component: () => <Outlet />,
   })
-  const routes = ['wallet', 'lab/blocks', 'library', 'settings'].map((path) =>
+  const routes = ['wallet', 'lab/blocks', 'library', 'settings', 'inbox'].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
       path,
@@ -94,6 +94,49 @@ describe('DesignSideDrawer', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     expect(screen.getByText('Navigation')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Light mode' })).toBeInTheDocument()
+  })
+
+  it('shows the unread count on the inbox row and hides it at zero', async () => {
+    const inboxItem = {
+      to: '/inbox',
+      label: 'Inbox',
+      icon: Inbox,
+      selected: false,
+    }
+    const { unmount } = renderDrawer({
+      navItems: [...drawerNavItems, { ...inboxItem, unreadCount: 3 }],
+    })
+    const three = await screen.findByRole('link', { name: 'Inbox, 3 unread' })
+    expect(three).toHaveTextContent('3')
+    expect(three.querySelector('[data-slot="design-count"]')).toBeInTheDocument()
+    unmount()
+
+    const { unmount: unmountCapped } = renderDrawer({
+      navItems: [...drawerNavItems, { ...inboxItem, unreadCount: 100 }],
+    })
+    const capped = await screen.findByRole('link', { name: 'Inbox, 100 unread' })
+    expect(capped).toHaveTextContent('99+')
+    unmountCapped()
+
+    renderDrawer({
+      navItems: [...drawerNavItems, { ...inboxItem, unreadCount: 0 }],
+    })
+    const inboxLink = await screen.findByRole('link', { name: 'Inbox' })
+    expect(inboxLink.querySelector('[data-slot="design-count"]')).toBeNull()
+  })
+
+  it('renders a disabled inbox row as a button', async () => {
+    renderDrawer({
+      navItems: [
+        ...drawerNavItems,
+        { to: '/inbox', label: 'Inbox', icon: Inbox, selected: false, disabled: true, unreadCount: 4 },
+      ],
+    })
+
+    const inboxButton = await screen.findByRole('button', { name: 'Inbox' })
+    expect(inboxButton).toBeDisabled()
+    expect(inboxButton.querySelector('[data-slot="design-count"]')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Inbox' })).not.toBeInTheDocument()
   })
 
   it('closes when a navigation link is chosen', async () => {

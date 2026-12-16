@@ -94,7 +94,7 @@ pub(crate) fn bumper_sync_phase_after_wallet_scan(success: bool) -> BumperWallet
     }
 }
 
-/// After unused-SPK Esplora is applied, bumper-info trusts BDK confirmed only.
+/// After the spendable-script refresh, bumper-info trusts BDK confirmed only.
 pub(crate) fn bumper_info_balance_sats(wallet_confirmed_sats: u64) -> u64 {
     wallet_confirmed_sats
 }

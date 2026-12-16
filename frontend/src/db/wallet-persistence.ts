@@ -447,9 +447,13 @@ export async function deleteWalletCompletely(
   walletDb: Kysely<Database>,
   walletId: number,
 ): Promise<void> {
-  await deleteWalletSecrets(walletDb, walletId)
-  await deleteWalletDataMigrationMarkers(walletDb, walletId)
-  await walletDb.deleteFrom('wallets').where('wallet_id', '=', walletId).execute()
+  // Same queue as changeset updates, so a write already in flight cannot land
+  // after this row and its secrets are gone.
+  await withWalletSecretsCriticalSection(async () => {
+    await deleteWalletSecrets(walletDb, walletId)
+    await deleteWalletDataMigrationMarkers(walletDb, walletId)
+    await walletDb.deleteFrom('wallets').where('wallet_id', '=', walletId).execute()
+  })
 }
 
 export async function listWalletIdsWithSecrets(

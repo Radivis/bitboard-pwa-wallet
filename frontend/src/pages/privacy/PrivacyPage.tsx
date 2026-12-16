@@ -19,6 +19,7 @@ import { PrivacyPolicyLayout } from '@shared/privacy/PrivacyPolicyLayout'
 import { PrivacyPolicyDe } from '@shared/privacy/PrivacyPolicyDe'
 import { PrivacyPolicyEn } from '@shared/privacy/PrivacyPolicyEn'
 import { DesignCardDescription } from '@/components/design/DesignCard'
+import { Link } from '@tanstack/react-router'
 
 
 export function PrivacyPage() {
@@ -46,6 +47,11 @@ export function PrivacyPage() {
       <PrivacyPolicyLayout surface="app">
         {locale === 'de' ? <PrivacyPolicyDe /> : <PrivacyPolicyEn />}
       </PrivacyPolicyLayout>
+      <p className="design-type-regular">
+        <Link className="text-link underline underline-offset-4" to="/privacy/changes">
+          {locale === 'de' ? 'Änderungen der Datenschutzerklärung' : 'Privacy policy changes'}
+        </Link>
+      </p>
     </div>
   )
 }

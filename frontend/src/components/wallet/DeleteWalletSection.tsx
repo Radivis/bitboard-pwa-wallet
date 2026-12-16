@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { Trash2 } from 'lucide-react'
+import { Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useDeleteWallet, useWallet, useWalletNoMnemonicBackupFlag, useWallets } from '@/db/hooks'
-import { finalizeWalletDeletion } from '@/lib/wallet/wallet-delete-finalize'
+import { useWallet, useWalletNoMnemonicBackupFlag } from '@/db/hooks'
 import { sumMainnetOnChainSatsForWallet } from '@/lib/esplora/mainnet-onchain-balance-probe'
 import { userFacingErrorMessage } from '@/lib/shared/utils'
+import { useWalletDeletionStore } from '@/stores/walletDeletionStore'
 import { useWalletStore } from '@/stores/walletStore'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
@@ -30,13 +29,17 @@ export function DeleteWalletSection({
   autoOpenFirstDialog = false,
   onAutoOpenConsumed,
 }: DeleteWalletSectionProps) {
-  const navigate = useNavigate()
   const activeWalletId = useWalletStore((walletState) => walletState.activeWalletId)
   const walletStatus = useWalletStore((walletState) => walletState.walletStatus)
   const { data: walletRow } = useWallet(activeWalletId)
-  const { data: wallets = [] } = useWallets()
   const { data: noMnemonicBackupFlag = false } = useWalletNoMnemonicBackupFlag(activeWalletId)
-  const deleteWalletMutation = useDeleteWallet()
+  const isDeletingWallet = useWalletDeletionStore(
+    (deletionState) =>
+      deletionState.phase === 'deleting' && deletionState.deletingWalletId === activeWalletId,
+  )
+  const deleteActiveWallet = useWalletDeletionStore(
+    (deletionState) => deletionState.deleteActiveWallet,
+  )
 
   const [firstDialogOpen, setFirstDialogOpen] = useState(false)
   const [mainnetWarnOpen, setMainnetWarnOpen] = useState(false)
@@ -70,39 +73,13 @@ export function DeleteWalletSection({
 
   const performDelete = useCallback(async () => {
     if (activeWalletId == null) return
-
-    const deletedWalletId = activeWalletId
-    /** This UI only deletes the wallet that is currently active. */
-    const activeWalletIsBeingDeleted = true
-    const nextActiveWalletId =
-      wallets.find((w) => w.walletId !== deletedWalletId)?.walletId ?? null
-
     try {
-      await deleteWalletMutation.mutateAsync(deletedWalletId)
-      await finalizeWalletDeletion({
-        deletedWalletId,
-        wasActiveWallet: activeWalletIsBeingDeleted,
-        nextActiveWalletId,
-      })
-      toast.success('Wallet deleted')
+      await deleteActiveWallet()
       closeAll()
-      if (activeWalletIsBeingDeleted) {
-        if (nextActiveWalletId === null) {
-          navigate({ to: '/wallet/setup' })
-        } else {
-          navigate({ to: '/wallet' })
-        }
-      }
-    } catch (err) {
-      toast.error(`Could not delete wallet: ${userFacingErrorMessage(err)}`)
+    } catch {
+      // The deletion store already showed the error toast.
     }
-  }, [
-    activeWalletId,
-    wallets,
-    deleteWalletMutation,
-    closeAll,
-    navigate,
-  ])
+  }, [activeWalletId, deleteActiveWallet, closeAll])
 
   const onFirstDialogConfirm = useCallback(async () => {
     if (activeWalletId == null || !walletIsUnlockedOrSyncing(walletStatus)) {
@@ -156,13 +133,20 @@ export function DeleteWalletSection({
             </DesignCardDescription>
             <DesignDestructiveButton
               type="button"
-              disabled={!canAttemptDelete || probingMainnet || deleteWalletMutation.isPending}
+              disabled={!canAttemptDelete || probingMainnet || isDeletingWallet}
+              aria-busy={isDeletingWallet}
               onClick={() => setFirstDialogOpen(true)}
-              icon={<Trash2 />}
+              icon={
+                isDeletingWallet ? (
+                  <Loader2 className="animate-spin" aria-hidden />
+                ) : (
+                  <Trash2 />
+                )
+              }
             >
-              Delete wallet
+              {isDeletingWallet ? 'Deleting…' : 'Delete wallet'}
             </DesignDestructiveButton>
-            {!canAttemptDelete && (
+            {!canAttemptDelete && !isDeletingWallet && (
               <DesignCardDescription>
                 Unlock your wallet to delete it.
               </DesignCardDescription>
@@ -189,7 +173,8 @@ export function DeleteWalletSection({
             </DesignButton>
             <DesignDestructiveButton
               type="button"
-              disabled={probingMainnet || deleteWalletMutation.isPending}
+              disabled={probingMainnet || isDeletingWallet}
+              aria-busy={isDeletingWallet}
               onClick={() => void onFirstDialogConfirm()}
             >
               {probingMainnet ? 'Checking…' : 'Continue'}
@@ -216,10 +201,14 @@ export function DeleteWalletSection({
             </DesignButton>
             <DesignDestructiveButton
               type="button"
-              disabled={deleteWalletMutation.isPending}
-              onClick={() => void performDelete().then(() => setMainnetWarnOpen(false))}
+              disabled={isDeletingWallet}
+              aria-busy={isDeletingWallet}
+              icon={
+                isDeletingWallet ? <Loader2 className="animate-spin" aria-hidden /> : undefined
+              }
+              onClick={() => void performDelete()}
             >
-              I have a backup — delete wallet
+              {isDeletingWallet ? 'Deleting…' : 'I have a backup — delete wallet'}
             </DesignDestructiveButton>
           </>
         )}

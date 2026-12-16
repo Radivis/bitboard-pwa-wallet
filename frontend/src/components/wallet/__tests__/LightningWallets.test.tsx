@@ -64,6 +64,8 @@ describe('LightningWallets remove confirmation', () => {
     const walletCard = screen.getByTestId('connected-lightning-wallet-nwc-alby')
     expect(walletCard).toHaveAttribute('data-slot', 'design-card')
     expect(walletCard).toHaveAttribute('data-elevation', '1')
+    expect(walletCard).toHaveAttribute('data-corner-size', 'small')
+    expect(walletCard.className).toContain('rounded-[20px]')
     expect(walletCard.className).toContain('bg-[var(--design-elevation-2)]')
     expect(walletCard.className).not.toContain('--design-surface-card')
     expect(walletCard.className).toContain('shadow-[var(--design-card-shadow)]')
@@ -91,5 +93,26 @@ describe('LightningWallets remove confirmation', () => {
 
     expect(removeConnection).toHaveBeenCalledTimes(1)
     expect(removeConnection).toHaveBeenCalledWith(CONNECTION_ID)
+  })
+})
+
+describe('LightningWallets connect form', () => {
+  afterEach(() => {
+    useWalletStore.setState({ activeWalletId: null })
+  })
+
+  it('labels the planned connection as Lightning via Bark', async () => {
+    const user = userEvent.setup()
+    useWalletStore.setState({ activeWalletId: 7 })
+    renderWithProviders(<LightningWallets />)
+
+    await user.click(screen.getByRole('button', { name: 'Connect Lightning Wallet' }))
+
+    expect(screen.getByText('Lightning via Bark (coming soon)')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Lightning via Bark (turn on Infomode in the header for details)',
+      }),
+    ).toBeDisabled()
   })
 })

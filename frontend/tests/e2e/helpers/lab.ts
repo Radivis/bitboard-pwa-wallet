@@ -140,6 +140,20 @@ export async function createLabEntityViaControl(
   await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible({ timeout: 15000 })
 }
 
+const LAB_RECEIVE_ADDRESS_TIMEOUT_MS = 10_000
+
+/** On-chain receive address from the Receive page field (a read-only text input). */
+export async function readLabWalletReceiveAddress(page: Page): Promise<string> {
+  const addressField = page.getByRole('main').getByRole('textbox', { name: 'Receiving address' })
+  await expect(addressField).toBeVisible({ timeout: LAB_RECEIVE_ADDRESS_TIMEOUT_MS })
+  await expect
+    .poll(async () => (await addressField.inputValue()).trim(), {
+      timeout: LAB_RECEIVE_ADDRESS_TIMEOUT_MS,
+    })
+    .toMatch(/^bcrt1/)
+  return (await addressField.inputValue()).trim()
+}
+
 function labOwnerMatchesDisplayKey(
   state: LabState,
   owner: ReturnType<typeof lookupLabAddressOwner>,
@@ -174,9 +188,7 @@ export async function mineBlocksInLab(
     ).toBeVisible({
       timeout: 10000,
     })
-    await expect(page.getByRole('main').locator('.design-type-addresses:not(input):not(textarea):not(select)').first()).toContainText(/bcrt1/, {
-      timeout: 10000,
-    })
+    await readLabWalletReceiveAddress(page)
   }
 
   await navigateToLab(page)

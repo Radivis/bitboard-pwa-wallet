@@ -217,7 +217,9 @@ describe('ReceivePage', () => {
   it('displays address text and QR code', () => {
     renderWithProviders(<ReceivePage />)
 
-    expect(screen.getByText('tb1qtest123address456')).toBeInTheDocument()
+    const addressInput = screen.getByRole('textbox', { name: 'Receiving address' })
+    expect(addressInput).toHaveValue('tb1qtest123address456')
+    expect(addressInput).toHaveAttribute('readonly')
     const qr = screen.getByTestId('qr-code')
     expect(qr).toHaveAttribute('data-value', 'bitcoin:tb1qtest123address456')
     expect(screen.getByTestId('receive-qr-rail-icon').querySelector('.lucide-bitcoin')).toBeTruthy()

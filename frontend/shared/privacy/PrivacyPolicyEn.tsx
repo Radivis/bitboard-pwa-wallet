@@ -102,7 +102,11 @@ export function PrivacyPolicyEn() {
         operator hosts on <strong>mainnet</strong> and <strong>signet</strong>. This exists so the PWA
         can reach those hosts from the browser without cross-origin restrictions. The routes forward
         requests and responses; they do not implement wallet logic and are not used to store your
-        recovery material. Traffic of the optional <strong>Bark</strong> rail is{' '}
+        recovery material. When a direct browser request to an <strong>LNURL-pay</strong> HTTPS
+        address fails, the hosted app can also call <code>/api/lnurl/fetch</code>. That route forwards
+        the HTTPS URL from the payment you started (see Section 8). It is not limited to the host
+        allowlist above; it rejects non-HTTPS and private-network targets. Traffic of the optional{' '}
+        <strong>Bark</strong> rail is{' '}
         <strong>not</strong> proxied; your browser contacts Second&apos;s Bark services directly (see
         Section 7).
       </p>
@@ -171,8 +175,28 @@ export function PrivacyPolicyEn() {
         <strong>suggested fee-rate estimates</strong> from your configured Esplora server (the{' '}
         <strong><code>/fee-estimates</code></strong> API). Those responses are aggregated network-wide
         fee hints, not your transaction details. The request follows the same routing as other Esplora
-        traffic: with the hosted proxy, <strong>Vercel</strong> sees your IP; the Esplora operator sees{' '}
+        traffic, including a fallback retry when <strong>Use fallback</strong> is on: with the hosted
+        proxy, <strong>Vercel</strong> sees your IP; the Esplora operator sees{' '}
         <strong>Vercel’s egress IP</strong>, not yours.
+      </p>
+      <p>
+        On <strong>mainnet</strong>, <strong>testnet</strong> (testnet4), and <strong>signet</strong> you
+        can save a second Esplora URL under <strong>Settings</strong> and turn on{' '}
+        <strong>Use fallback</strong>. It is <strong>off by default</strong>. The default second host is{' '}
+        <strong>Blockstream</strong> (<strong>blockstream.info</strong>; on testnet, Blockstream’s
+        testnet4 API). While Use fallback is on, a failed Esplora operation is tried{' '}
+        <strong>once</strong> against that second URL. That includes a balance sync, a fee-rate
+        estimate, and broadcasting a transaction, and the same retry covers other Esplora calls in the
+        app, including a Lightning chain-tip check and Bark emergency-exit fees and the final claim
+        broadcast. A primary response of HTTP 400 or 404 is not retried. The same routing rules apply.
+        Blockstream and any other <strong>allowlisted</strong> fallback go through{' '}
+        <code>/api/esplora</code>: <strong>Vercel</strong> sees your <strong>IP address</strong> and the
+        requested path, and that second operator sees <strong>Vercel’s egress IP</strong> and the same
+        kind of address and transaction queries as the primary operator. A <strong>custom</strong>{' '}
+        fallback that is <strong>not</strong> on the allowlist is contacted by your browser{' '}
+        <strong>directly</strong>, so that operator sees your <strong>IP address</strong> and those
+        queries. Each operator that receives the retry can{' '}
+        <strong>cluster the addresses from that request as belonging to the same wallet</strong>.
       </p>
       <p>
         When you show balances or amounts in <strong>fiat denomination</strong> on <strong>mainnet</strong>{' '}
@@ -384,13 +408,59 @@ export function PrivacyPolicyEn() {
         infrastructure for your payments.
       </p>
       <p>
+        When you pay an <strong>LNURL</strong> (<code>lnurl1…</code>, <code>lightning:LNURL…</code>, or{' '}
+        <code>lnurlp://…</code>), the app also contacts the <strong>HTTPS service that address names</strong>{' '}
+        to obtain a Lightning invoice, and then pays that invoice through NWC. The browser requests that
+        URL <strong>directly</strong> first. If the browser cannot complete the request, the hosted PWA
+        retries through <code>/api/lnurl/fetch</code>. The app makes two such requests: one to the payee
+        endpoint, then one to the callback URL, which includes the <strong>amount in millisatoshis</strong>{' '}
+        (and a metadata hash when the payee supplied one). On a direct request, that host sees your{' '}
+        <strong>IP address</strong> and the URL. On the hosted retry, <strong>Vercel</strong> sees your
+        IP address and the full URL, and the LNURL host sees <strong>Vercel’s egress IP</strong>, not
+        yours. Bitcoin Codex does not operate the LNURL service.
+      </p>
+      <p>
         The <strong>NWC connection string</strong> and <strong>snapshots</strong> of balances and
         transactions pulled from that external Lightning wallet are stored locally in the app. They are{' '}
         <strong>strongly encrypted at rest only after you set an app password</strong>, consistent with
         the encryption rules in this policy.
       </p>
 
-      <h2>9. Encryption of sensitive app data</h2>
+      <h2>9. Product notices</h2>
+      <p>
+        The app checks <strong>security notices</strong> from Bitcoin Codex on startup, unless you turn{' '}
+        <strong>Security notices</strong> off under <strong>Settings → Features</strong>. While that
+        option is on, your browser connects directly to <strong>wss://relay.damus.io</strong>,{' '}
+        <strong>wss://nos.lol</strong>, and <strong>wss://relay.primal.net</strong> and requests notes
+        from the compiled announcement key.
+        The app chooses these relays. They are <strong>independent</strong> of the relays you or a
+        connected Lightning wallet choose for Nostr Wallet Connect. Bitcoin Codex does not operate these
+        relays.
+      </p>
+      <p>
+        Turning <strong>Security notices</strong> off hides notices already downloaded and stops
+        requesting new ones. You may then miss warnings about risks to this wallet. If security
+        notices and announcements are both off, the app does not contact these relays.
+      </p>
+      <p>
+        <strong>Announcements</strong> (planned edits to this policy, infrastructure, future features, and
+        similar notes) are downloaded only if you turn <strong>Announcements</strong> on under{' '}
+        <strong>Settings → Features</strong>. Turning <strong>Announcements</strong> off hides
+        announcements already downloaded and stops requesting new ones.
+      </p>
+      <p>
+        Downloaded notices and deletion requests are stored in plaintext in the wallet SQLite database on
+        your device, because the notes are public. They remain until you delete app data, for example with{' '}
+        <strong>Delete all app data</strong> under <strong>Settings → Security</strong>.
+      </p>
+      <p>
+        The relay operators may sit outside the EEA. Bitcoin Codex has{' '}
+        <strong>no data-processing contract</strong> with them. They can see your IP address, the time, and
+        that this app asked for the announcement key. Bitcoin Codex does not receive those connection
+        details, because the browser contacts the relays directly.
+      </p>
+
+      <h2>10. Encryption of sensitive app data</h2>
       <p>
         In short: unless you set an <strong>app password</strong>, sensitive material (recovery
         phrase, public on-chain descriptors, Lightning connection details, Arkade SDK persistence,
@@ -425,7 +495,7 @@ export function PrivacyPolicyEn() {
         path from near-zero mode to a proper app password.
       </p>
 
-      <h2>10. Backups (exports)</h2>
+      <h2>11. Backups (exports)</h2>
       <p>
         You can download data from the app (export). <strong>Wallet exports</strong> are{' '}
         <strong>digitally signed</strong> to help ensure the export has not been tampered with by
@@ -452,7 +522,7 @@ export function PrivacyPolicyEn() {
         report are not affected by this restriction.
       </p>
 
-      <h2>11. Legal bases (Art. 6 GDPR)</h2>
+      <h2>12. Legal bases (Art. 6 GDPR)</h2>
       <p>
         Where the operator processes personal data, the operator relies on the following legal bases:
       </p>
@@ -460,8 +530,8 @@ export function PrivacyPolicyEn() {
         <li>
           <strong>Technical hosting logs at Vercel</strong> (IP addresses, access data, etc.),
           including for the hosted app’s <code>/api/esplora</code>, <code>/api/fiat-rates</code>,{' '}
-          <code>/api/faucet</code>, and <code>/api/arkade/operator</code> proxy routes when those
-          URLs are invoked:{' '}
+          <code>/api/faucet</code>, <code>/api/lnurl</code>, and <code>/api/arkade/operator</code> proxy
+          routes when those URLs are invoked:{' '}
           <strong>Art. 6(1)(f) GDPR</strong> (legitimate interests in secure and stable hosting and in
           providing the proxied connectivity the app needs in the browser). Processing is carried out on
           the operator’s behalf to provide the hosting service.
@@ -480,13 +550,21 @@ export function PrivacyPolicyEn() {
           the service the user wants).
         </li>
         <li>
-          <strong>Connections to Esplora endpoints, allowlisted fiat spot-ticker providers (when you use
-          fiat denomination on mainnet), allowlisted test faucets, Arkade operators (when you enable and
-          use Arkade), optional VTXO delegators (when configured in your build), Second&apos;s Bark Ark
-          server and Bark chain source (when you enable and use Bark), and Nostr Wallet
-          Connect</strong>: <strong>Art. 6(1)(f) GDPR</strong> (legitimate interests in the
-          functionality of the wallet, Labnet, optional Arkade and Bark features, and
+          <strong>Connections to Esplora endpoints (including an optional fallback endpoint when you
+          turn Use fallback on), allowlisted fiat spot-ticker providers (when you use fiat denomination
+          on mainnet), allowlisted test faucets, Arkade operators (when you enable and use Arkade),
+          optional VTXO delegators (when configured in your build), Second&apos;s Bark Ark server and
+          Bark chain source (when you enable and use Bark), Nostr Wallet Connect, and LNURL-pay HTTPS
+          hosts (when you pay an LNURL)</strong>: <strong>Art. 6(1)(f) GDPR</strong> (legitimate
+          interests in the functionality of the wallet, Labnet, optional Arkade and Bark features, and
           Lightning features you use).
+        </li>
+        <li>
+          <strong>Product notices</strong> (security notices on startup unless you turn them off under
+          Settings → Features; announcements only when you turn them on there):{' '}
+          <strong>Art. 6(1)(f) GDPR</strong> (legitimate
+          interests in warning you about risks to the wallet and, when you enable announcements, loading
+          further product notes). Local storage of the notes falls under the OPFS storage described above.
         </li>
         <li>
           <strong>Email correspondence with the controller</strong> (for example privacy requests):{' '}
@@ -494,7 +572,7 @@ export function PrivacyPolicyEn() {
         </li>
       </ul>
 
-      <h2>12. Recipients and categories of recipients</h2>
+      <h2>13. Recipients and categories of recipients</h2>
       <p>
         Beyond Bitcoin Codex itself as controller, personal data may — depending on how you use the
         website and the app — be processed by the following categories of recipients:
@@ -504,14 +582,16 @@ export function PrivacyPolicyEn() {
           <strong>Hosting provider:</strong> <strong>Vercel Inc.</strong> (USA) and the underlying
           infrastructure providers, in connection with delivering the website and the app — including,
           for the hosted PWA, technically processing HTTP requests that pass through the{' '}
-          <code>/api/esplora</code>, <code>/api/fiat-rates</code>, <code>/api/faucet</code>, and{' '}
-          <code>/api/arkade/operator</code> proxy routes described above.
+          <code>/api/esplora</code>, <code>/api/fiat-rates</code>, <code>/api/faucet</code>,{' '}
+          <code>/api/lnurl</code>, and <code>/api/arkade/operator</code> proxy routes described above.
         </li>
         <li>
           <strong>Esplora operator(s):</strong> the operator of the Esplora-style endpoint{' '}
-          <strong>you configure in Settings</strong>, in connection with balance, transaction, and{' '}
-          fee-estimate queries you initiate (whether your browser reaches them directly or via the hosted
-          same-origin proxy for allowlisted bases).
+          <strong>you configure in Settings</strong>, and — when <strong>Use fallback</strong> is on for
+          mainnet, testnet, or signet — the operator of that second endpoint, in connection with balance,
+          transaction, fee-estimate, and broadcast queries you initiate (whether your browser reaches them
+          directly or via the hosted same-origin proxy for allowlisted bases). The default fallback host
+          is <strong>Blockstream</strong>.
         </li>
         <li>
           <strong>Fiat spot-rate provider:</strong> when you use <strong>fiat denomination</strong> on
@@ -548,6 +628,20 @@ export function PrivacyPolicyEn() {
           Lightning infrastructure, in connection with NWC payments and notifications.
         </li>
         <li>
+          <strong>LNURL-pay host:</strong> when you pay an LNURL (<code>lnurl1…</code>,{' '}
+          <code>lightning:LNURL…</code>, or <code>lnurlp://…</code>), the operator of the HTTPS address
+          that LNURL names and of the callback URL that address returns, in connection with resolving
+          the invoice. Your browser contacts that host directly unless the direct request fails, in
+          which case the hosted <code>/api/lnurl</code> proxy forwards it.
+        </li>
+        <li>
+          <strong>Nostr relays for product notices:</strong> the operators of{' '}
+          <strong>wss://relay.damus.io</strong>, <strong>wss://nos.lol</strong>, and{' '}
+          <strong>wss://relay.primal.net</strong>, which the app contacts directly to download security
+          notices, unless you turn Security notices off under Settings → Features, and announcements
+          only if you turn them on.
+        </li>
+        <li>
           <strong>Email service provider</strong> of the controller (currently{' '}
           <strong>Proton AG</strong>, Switzerland), in connection with email correspondence you
           initiate.
@@ -558,7 +652,7 @@ export function PrivacyPolicyEn() {
         necessary for the purposes described above.
       </p>
 
-      <h2>13. Categories of data and storage periods</h2>
+      <h2>14. Categories of data and storage periods</h2>
       <p>
         <strong>Categories</strong> may include in particular: technical connection/access data from
         hosting (Vercel); language preference (locally in the browser); on-device wallet data (e.g. the
@@ -569,13 +663,18 @@ export function PrivacyPolicyEn() {
         actions and exits) locally; short-lived UI preferences (e.g. dismissed banners) in
         the browser’s <code>sessionStorage</code>; optionally a migration error report stored locally
         in OPFS (only if a schema migration has failed); data visible to or processed by Esplora
-        (including <strong>/fee-estimates</strong> calls when you use on-chain Send), allowlisted fiat
+        (including <strong>/fee-estimates</strong> calls when you use on-chain Send, and a second
+        Esplora endpoint when Use fallback is on), allowlisted fiat
         spot-ticker APIs when you use fiat denomination on mainnet, public test faucets, Arkade
         operators and optional VTXO delegators, Second&apos;s Bark services (including your IP address
-        and the Bitcoin Codex app identifier) in connection with requests you initiate, and
-        NWC/Lightning third parties in connection with requests you initiate; HTTP metadata processed
+        and the Bitcoin Codex app identifier) in connection with requests you initiate,
+        NWC/Lightning third parties in connection with requests you initiate, and LNURL-pay HTTPS hosts
+        (including the callback amount when you pay an LNURL); connection data that the
+        product-notice relays see when the app asks for the announcement key (including your IP address);
+        product notices stored locally in the wallet SQLite database; HTTP metadata processed
         by Vercel when you use the hosted app’s <code>/api/esplora</code>, <code>/api/fiat-rates</code>,{' '}
-        <code>/api/faucet</code>, or <code>/api/arkade/operator</code> proxies; and contact data
+        <code>/api/faucet</code>, <code>/api/lnurl</code>, or <code>/api/arkade/operator</code> proxies;
+        and contact data
         contained in any email correspondence with the controller.
       </p>
       <p>
@@ -597,7 +696,7 @@ export function PrivacyPolicyEn() {
         any statutory retention obligations.
       </p>
 
-      <h2>14. International transfers (in particular USA / Vercel)</h2>
+      <h2>15. International transfers (in particular USA / Vercel)</h2>
       <p>
         Use of Vercel may involve <strong>transferring personal data to the United States</strong>.
         According to its own information, <strong>Vercel is certified under the EU-US Data Privacy
@@ -614,15 +713,21 @@ export function PrivacyPolicyEn() {
         </a>{' '}
         and contractual documents for details.
       </p>
+      <p>
+        The product-notice relays may also be outside the EEA, including in the United States. Bitcoin Codex
+        has not concluded an adequacy arrangement or Standard Contractual Clauses with each relay operator
+        for these direct browser connections. The transfer happens because your browser itself contacts the
+        relays named in section 9.
+      </p>
 
-      <h2>15. No automated decision-making</h2>
+      <h2>16. No automated decision-making</h2>
       <p>
         The operator does not carry out <strong>automated decision-making</strong>, including profiling, with
         legal effect or similarly significant effect on you within the meaning of{' '}
         <strong>Art. 22 GDPR</strong>.
       </p>
 
-      <h2>16. Right to lodge a complaint</h2>
+      <h2>17. Right to lodge a complaint</h2>
       <p>
         You have the right to lodge a complaint with a <strong>supervisory authority</strong>,
         in particular in the Member State of your habitual residence, place of work, or the place of
@@ -630,7 +735,7 @@ export function PrivacyPolicyEn() {
         your federal state is one example.
       </p>
 
-      <h2>17. Your rights</h2>
+      <h2>18. Your rights</h2>
       <p>
         Where personal data is processed, you generally have the following rights under the GDPR,
         including:
@@ -675,7 +780,7 @@ export function PrivacyPolicyEn() {
         settings.
       </p>
 
-      <h2>18. Version and changes to this privacy policy</h2>
+      <h2>19. Version and changes to this privacy policy</h2>
       <p>
         <strong>Version:</strong> December 2026.
       </p>
@@ -684,12 +789,13 @@ export function PrivacyPolicyEn() {
         version is always available at the URL of this page (e.g. <strong>/privacy</strong> in the
         app, or the publicly reachable equivalent on the landing page). Where changes are{' '}
         <strong>material</strong>, the operator will try to let you know, for example via this website or the
-        public project repository (e.g. GitHub).
+        public project repository (e.g. GitHub). In the app, a notice stays up for the current version of
+        this policy until you dismiss it or open the summary of changes.
       </p>
       <p>
         Because wallet <strong>keys and core wallet logic</strong> run <strong>only on your device</strong>{' '}
         (hosted infrastructure is limited to static delivery and the thin HTTP proxies for Esplora,
-        faucets, fiat rates, and Arkade operators above), you
+        faucets, fiat rates, LNURL-pay, and Arkade operators above), you
         generally have <strong>maximum control over your local data</strong>: you can remove locally stored app
         data in your browser at any time and thereby end the local processing described here.
         Clearing site data in the browser is one way to do that; for a focused wipe of this app&apos;s

@@ -14,6 +14,7 @@ import {
   DesignCardTitle,
 } from '@/components/design/DesignCard'
 import { DesignBadge } from '@/components/design/DesignBadge'
+import { DesignInput } from '@/components/design/DesignInput'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import {
   AddressType,
@@ -337,9 +338,14 @@ export function ReceivePage() {
           </DesignCardHeader>
           <DesignCardContent className="space-y-3">
             <div className="flex items-center gap-2">
-              <DesignBadge className="design-type-addresses min-w-0 flex-1 shrink justify-start truncate">
-                {currentAddress || 'Generating...'}
-              </DesignBadge>
+              <DesignInput
+                aria-label="Receiving address"
+                readOnly
+                value={currentAddress ?? ''}
+                placeholder="Generating..."
+                className="min-w-0 flex-1"
+                data-testid="onchain-receive-address"
+              />
               <DesignButton
                 appearance={buttonEmphasis.copy}
                 onClick={handleCopy}

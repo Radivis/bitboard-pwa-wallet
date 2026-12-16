@@ -64,7 +64,8 @@ describe('receiveGapSurface', () => {
         chainObserved: true,
         reading: { ...revealed, gap: 2 },
       }).gapLabel,
-    ).toBe(unusedGapLabel(2))
+    ).toBe('Unused gap: 2')
+    expect(unusedGapLabel(2)).not.toContain('looks ahead')
     expect(confirmKindForGap(19)).toBe('soft')
     expect(confirmKindForGap(20)).toBe('hard')
     expect(confirmKindForGap(0)).toBe('none')

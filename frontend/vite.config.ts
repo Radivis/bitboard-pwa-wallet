@@ -348,6 +348,15 @@ export default defineConfig({
   },
   optimizeDeps: {
     exclude: ['kysely-wasqlite-worker'],
+    // Vite's HTML crawl never sees module workers. A dependency that shows up
+    // only after a worker starts is optimized late, then Vite full-reloads
+    // ("optimized dependencies changed. reloading"). Playwright is already
+    // waiting for that document, so the navigation sits until the test timeout.
+    // - @getalby/sdk: lightning worker (otherwise the worker import 504s)
+    // - nostr-tools/pool: nostr notice worker. Security notices default on, so
+    //   a normal dev session starts this worker. Playwright sets
+    //   VITE_E2E_SECURITY_NOTICES=false so E2E does not.
+    include: ['@getalby/sdk', 'nostr-tools/pool'],
   },
   worker: {
     format: 'es',

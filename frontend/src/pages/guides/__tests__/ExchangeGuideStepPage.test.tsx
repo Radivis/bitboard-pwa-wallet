@@ -37,9 +37,8 @@ describe('ExchangeGuideStepPage', () => {
   it('shows the step indicator, comic above text, and nav stepper on step 1', async () => {
     renderExchangeGuideStep(1)
 
-    expect(
-      await screen.findByRole('heading', { name: 'Exchanges Step By Step' }),
-    ).toBeInTheDocument()
+    const pageHeading = await screen.findByRole('heading', { name: 'Exchanges Step By Step' })
+    expect(pageHeading.querySelector('.lucide-arrow-left-right')).toBeInTheDocument()
     expect(screen.getByText('Step 1/4')).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Step 1 of 4' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Exchange Selection' })).toBeInTheDocument()

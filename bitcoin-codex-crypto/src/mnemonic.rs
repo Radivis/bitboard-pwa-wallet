@@ -33,12 +33,31 @@ pub fn generate_mnemonic(word_count: u32) -> Result<String, CryptoError> {
     Ok(generated.to_string())
 }
 
+/// Collapse whitespace and fold each word to lowercase.
+///
+/// BIP39 English words are stored in lowercase. Letter case is not part of the
+/// phrase: "Abandon" and "abandon" are the same word, and the seed is derived
+/// from the canonical wordlist spelling.
+pub fn normalize_mnemonic_input(mnemonic_str: &str) -> String {
+    mnemonic_str
+        .split_whitespace()
+        .map(str::to_lowercase)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Parse an English BIP39 mnemonic, ignoring letter case and extra spaces.
+pub(crate) fn parse_english_mnemonic(mnemonic_str: &str) -> Result<Mnemonic, CryptoError> {
+    let normalized_mnemonic = normalize_mnemonic_input(mnemonic_str);
+    Mnemonic::parse_in(Language::English, &normalized_mnemonic)
+        .map_err(|e| CryptoError::Mnemonic(e.to_string()))
+}
+
 /// Validate a BIP39 mnemonic string.
 ///
 /// Checks that all words are valid BIP39 English words and the
-/// checksum is correct. Returns Ok(()) on success.
+/// checksum is correct. Letter case is ignored. Returns Ok(()) on success.
 pub fn validate_mnemonic(mnemonic_str: &str) -> Result<(), CryptoError> {
-    Mnemonic::parse_in(Language::English, mnemonic_str)
-        .map_err(|e| CryptoError::Mnemonic(e.to_string()))?;
+    parse_english_mnemonic(mnemonic_str)?;
     Ok(())
 }

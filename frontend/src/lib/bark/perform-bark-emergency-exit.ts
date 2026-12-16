@@ -56,6 +56,18 @@ export const BARK_CPFP_UNFUNDABLE = 'bark_cpfp_unfundable'
  * Pending coins cannot pay for the Pay-to-Anchor children that are waiting. Created and
  * caught on the main thread, so the class survives. The message keeps the code prefix for the toast.
  */
+/** The Bark worker was terminated while exit progress was still running. */
+export class BarkSessionGoneError extends Error {
+  constructor() {
+    super('Bark session is gone')
+    this.name = 'BarkSessionGoneError'
+  }
+}
+
+export function isBarkSessionGoneError(error: unknown): error is BarkSessionGoneError {
+  return error instanceof BarkSessionGoneError
+}
+
 export class BarkCpfpUnfundableError extends Error {
   readonly waitingNeededSats: number
   readonly onchainTotalSats: number
@@ -156,11 +168,21 @@ export function progressBarkEmergencyExits(
   return run
 }
 
+function emptyBarkEmergencyExitProgress(): BarkEmergencyExitProgressOutcome {
+  return { requestedChildren: 0, providedChildren: 0, unfundedParentTxids: [] }
+}
+
 async function progressBarkEmergencyExitsOnce(
   deps: ProgressBarkEmergencyExitDeps,
   feeRateSatPerVb: number,
 ): Promise<BarkEmergencyExitProgressOutcome> {
-  const { requests } = await deps.progress()
+  let requests: BarkEmergencyCpfpRequest[]
+  try {
+    requests = (await deps.progress()).requests
+  } catch (error) {
+    if (isBarkSessionGoneError(error)) return emptyBarkEmergencyExitProgress()
+    throw error
+  }
   let providedChildren = 0
   let waitingNeededSats = 0
   const unfundedParentTxids: string[] = []
@@ -180,6 +202,13 @@ async function progressBarkEmergencyExitsOnce(
       await assertWaitingChildrenFundable(deps, waitingNeededSats, unfundedParentTxids)
     }
   } catch (err) {
+    if (isBarkSessionGoneError(err)) {
+      return {
+        requestedChildren: providedChildren,
+        providedChildren,
+        unfundedParentTxids: [],
+      }
+    }
     if (providedChildren > 0) {
       await deps.progress().catch(() => undefined)
     }

@@ -15,6 +15,7 @@ import {
 
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { EnterAppPasswordModal } from '@/components/EnterAppPasswordModal'
+import { SetupCardActions } from '@/components/setup/SetupCardActions'
 import { SetupFlowHeading } from '@/components/setup/SetupFlowHeading'
 import { SetupNewWalletGate } from '@/components/setup/SetupNewWalletGate'
 import { getDatabase } from '@/db/database'
@@ -26,6 +27,7 @@ import {
   StoredMnemonicUndecryptableError,
 } from '@/lib/wallet/mnemonic-already-used'
 import { newWalletPersistFieldsFromEncryptResult } from '@/lib/wallet/new-wallet'
+import { normalizeMnemonic } from '@/lib/wallet/normalize-mnemonic'
 import { isWalletSecretsSessionActive } from '@/lib/wallet/wallet-secrets-session'
 import {
   completeNewWalletSetup,
@@ -50,15 +52,7 @@ export function ImportWalletPage() {
   const prepareNewWalletEncryptionCall = usePrepareNewWalletEncryption()
   const persistNewWallet = usePersistAndActivateNewWallet()
 
-  const mnemonic = useMemo(
-    () =>
-      mnemonicInput
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean)
-        .join(' '),
-    [mnemonicInput],
-  )
+  const mnemonic = useMemo(() => normalizeMnemonic(mnemonicInput), [mnemonicInput])
 
   const wordCount = useMemo(() => mnemonic.split(' ').filter(Boolean).length, [mnemonic])
 
@@ -196,9 +190,11 @@ export function ImportWalletPage() {
               {restoreMutation.isPending ? (
                 <LoadingSpinner text="Restoring wallet..." />
               ) : (
-                <DesignButton type="submit" className="w-full" disabled={!canRestore}>
-                  Restore Wallet
-                </DesignButton>
+                <SetupCardActions>
+                  <DesignButton type="submit" className="w-full" disabled={!canRestore}>
+                    Restore Wallet
+                  </DesignButton>
+                </SetupCardActions>
               )}
             </form>
           </DesignCardContent>

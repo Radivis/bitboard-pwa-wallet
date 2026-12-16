@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   E2E_ARKADE_REGTEST_RESPONSE_HEADER,
   E2E_BARK_REGTEST_RESPONSE_HEADER,
+  E2E_SECURITY_NOTICES_DISABLED_RESPONSE_HEADER,
   devServerFlagResponseHeaders,
   missingDevServerFlagNames,
   requiredDevServerFlagsFromEnv,
@@ -19,6 +20,16 @@ function headersFrom(entries: Record<string, string>): { get(name: string): stri
 }
 
 describe('dev server flag headers', () => {
+  it('advertises that the Playwright dev server starts with security notices off', () => {
+    const env = { VITE_E2E_SECURITY_NOTICES: 'false' }
+    expect(devServerFlagResponseHeaders(env)).toEqual({
+      [E2E_SECURITY_NOTICES_DISABLED_RESPONSE_HEADER]: 'true',
+    })
+    expect(missingDevServerFlagNames(headersFrom({}), requiredDevServerFlagsFromEnv(env))).toEqual([
+      'VITE_E2E_SECURITY_NOTICES=false',
+    ])
+  })
+
   it('asks for no flags when the test run is a plain dev server', () => {
     expect(requiredDevServerFlagsFromEnv({})).toEqual([])
     expect(devServerFlagResponseHeaders({})).toEqual({})

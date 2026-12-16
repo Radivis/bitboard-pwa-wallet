@@ -7,6 +7,25 @@ use bitcoin_codex_crypto::types::{AddressType, BitcoinNetwork};
 use common::wallet_fixtures::{DEFAULT_ACCOUNT_ID, TEST_MNEMONIC_12, TEST_MNEMONIC_24};
 use rstest::rstest;
 
+#[test]
+fn mixed_case_mnemonic_derives_the_same_descriptors_as_lowercase() {
+    let lowercase_pair = descriptors::derive_descriptors(
+        TEST_MNEMONIC_12,
+        BitcoinNetwork::Signet,
+        AddressType::Taproot,
+        DEFAULT_ACCOUNT_ID,
+    )
+    .unwrap();
+    let uppercase_pair = descriptors::derive_descriptors(
+        &TEST_MNEMONIC_12.to_uppercase(),
+        BitcoinNetwork::Signet,
+        AddressType::Taproot,
+        DEFAULT_ACCOUNT_ID,
+    )
+    .unwrap();
+    assert_eq!(lowercase_pair, uppercase_pair);
+}
+
 // --- Descriptor type tests ---
 
 #[rstest]

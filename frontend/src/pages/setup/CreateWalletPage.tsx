@@ -22,6 +22,7 @@ import type { ProgressStepLink } from '@/components/design/stepper-shared'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { EnterAppPasswordModal } from '@/components/EnterAppPasswordModal'
+import { SetupCardActions } from '@/components/setup/SetupCardActions'
 import { SetupFlowHeading } from '@/components/setup/SetupFlowHeading'
 import { SetupNewWalletGate } from '@/components/setup/SetupNewWalletGate'
 import {
@@ -475,7 +476,7 @@ function StepWordCountGenerate({
         {loading ? (
           <LoadingSpinner text="Generating wallet..." />
         ) : (
-          <>
+          <SetupCardActions>
             <DesignButton type="button" className="w-full" onClick={onGenerateAndShowWords}>
               Generate and show words
             </DesignButton>
@@ -487,7 +488,7 @@ function StepWordCountGenerate({
             >
               Generate but skip backup
             </DesignButton>
-          </>
+          </SetupCardActions>
         )}
       </DesignCardContent>
     </DesignCard>
@@ -522,18 +523,20 @@ function StepBackup({
           ))}
         </div>
         <DesignBanner status="risk" title={BACKUP_RISK_TITLE} />
-        <DesignButton type="button" className="w-full" disabled={skipping} onClick={onContinue}>
-          I&apos;ve Written It Down
-        </DesignButton>
-        <DesignButton
-          type="button"
-          appearance="secondary"
-          className="w-full"
-          disabled={skipping}
-          onClick={onSkip}
-        >
-          Skip – let&apos;s do that later
-        </DesignButton>
+        <SetupCardActions>
+          <DesignButton type="button" className="w-full" disabled={skipping} onClick={onContinue}>
+            I&apos;ve Written It Down
+          </DesignButton>
+          <DesignButton
+            type="button"
+            appearance="secondary"
+            className="w-full"
+            disabled={skipping}
+            onClick={onSkip}
+          >
+            Skip – let&apos;s do that later
+          </DesignButton>
+        </SetupCardActions>
       </DesignCardContent>
     </DesignCard>
   )
@@ -586,9 +589,11 @@ function StepVerify({
         {loading ? (
           <LoadingSpinner text="Saving wallet..." />
         ) : (
-          <DesignButton type="button" className="w-full" disabled={!isCorrect} onClick={onConfirm}>
-            Confirm & Finish
-          </DesignButton>
+          <SetupCardActions>
+            <DesignButton type="button" className="w-full" disabled={!isCorrect} onClick={onConfirm}>
+              Confirm & Finish
+            </DesignButton>
+          </SetupCardActions>
         )}
       </DesignCardContent>
     </DesignCard>

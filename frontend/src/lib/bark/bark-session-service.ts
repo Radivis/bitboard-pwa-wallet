@@ -28,6 +28,16 @@ export function abortBarkSessionForNetworkSwitch(): void {
 }
 
 /**
+ * Drop the Bark worker before a wallet is removed from this device.
+ * A stuck sync must not block deletion. `closeBarkSession` waits for that sync,
+ * including when the session is already loaded, so deletion uses the network-switch
+ * abort instead.
+ */
+export function abortBarkSessionForWalletDeletion(): void {
+  abortBarkSessionForNetworkSwitch()
+}
+
+/**
  * Close the WASM session, then terminate the worker.
  * The shown balance is cleared before quiescence so a finishing sync cannot republish it.
  */

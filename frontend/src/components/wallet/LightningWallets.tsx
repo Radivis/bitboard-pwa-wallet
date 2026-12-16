@@ -161,6 +161,7 @@ function WalletRow({
 
   return (
     <DesignCard
+      cornerSize="small"
       className="bg-[var(--design-elevation-2)]"
       data-testid={`connected-lightning-wallet-${wallet.id}`}
     >
@@ -352,8 +353,8 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
             </InfomodeWrapper>
             <InfomodeWrapper
               infoId="connect-lightning-app-internal-type"
-              infoTitle="App-internal Lightning (planned)"
-              infoText="This mode will implement a fully Bitcoin Codex-internal Lightning wallet: channels and keys live in the app instead of an external wallet over NWC. That can be a simple way to get started with everything in one place, but the caveats are serious. Lightning requires you to react to certain on-chain events in time; without connecting to a watchtower service that monitors the chain on your behalf, you would need to log into Bitcoin Codex on your own about once a day to review and act on time-critical transactions—until watchtower support exists or you use another connection mode."
+              infoTitle="Lightning via Bark (planned)"
+              infoText="Lightning via Bark is planned and not available yet. This connection type will use Bark for Lightning instead of linking an external wallet over NWC."
               className="min-w-0 w-full sm:flex-1"
             >
               <DesignButton
@@ -363,16 +364,16 @@ function ConnectWalletForm({ onConnected }: { onConnected: () => void }) {
                 disabled={!isInfomodeActive}
                 aria-label={
                   isInfomodeActive
-                    ? 'App-internal node (coming soon) — open explanation'
-                    : 'App-internal node (turn on Infomode in the header for details)'
+                    ? 'Lightning via Bark (coming soon) — open explanation'
+                    : 'Lightning via Bark (turn on Infomode in the header for details)'
                 }
                 title={
                   isInfomodeActive
-                    ? 'Planned: in-app Lightning wallet — tap for risks and expectations'
-                    : 'Turn on Infomode (header) to read about the planned app-internal mode'
+                    ? 'Lightning via Bark (coming soon) — tap to open the explanation'
+                    : 'Turn on Infomode (header) to read about Lightning via Bark'
                 }
               >
-                App-internal node (coming soon)
+                Lightning via Bark (coming soon)
               </DesignButton>
             </InfomodeWrapper>
           </div>
@@ -491,7 +492,7 @@ export function LightningWallets() {
     <InfomodeWrapper
       infoId="management-lightning-wallets-card"
       infoTitle="Connected Lightning wallets"
-      infoText="A connected Lightning wallet lets you send and receive Lightning payments. It uses Nostr Wallet Connect (NWC) to link your Bitcoin Codex wallet to any compatible Lightning wallet. Your Lightning wallet manages channels and routing for you, so you can focus on sending and receiving. You can connect multiple Lightning wallets and switch between them. With Infomode on, tap the NWC type control in Connect Lightning Wallet to open a short guide with links to Library articles on popular NWC wallets, or tap App-internal node (coming soon) to read about the planned in-app Lightning mode and its risks."
+      infoText="A connected Lightning wallet lets you send and receive Lightning payments. It uses Nostr Wallet Connect (NWC) to link your Bitcoin Codex wallet to any compatible Lightning wallet. Your Lightning wallet manages channels and routing for you, so you can focus on sending and receiving. You can connect multiple Lightning wallets and switch between them. With Infomode on, tap the NWC type control in Connect Lightning Wallet to open a short guide with links to Library articles on popular NWC wallets, or tap Lightning via Bark (coming soon) to read about the planned Bark Lightning mode."
       id="management-lightning-card"
       className="scroll-mt-16 rounded-xl"
     >

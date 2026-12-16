@@ -427,8 +427,10 @@ pub(crate) fn unused_spk_sync_request(
         .build()
 }
 
-/// Scripts that can still fund a CPFP child: unspent wallet outputs, plus unused change.
-/// Used bumper addresses with no remaining output are omitted.
+/// Scripts that can still fund a CPFP child: unspent wallet outputs (including an
+/// unconfirmed receive), plus unused change. Used bumper addresses with no remaining
+/// output are omitted. Unused-only sync drops a script after that first unconfirmed
+/// receive, so a later confirmation would never become balance.
 pub(crate) fn spendable_spk_sync_request(
     wallet: &BdkWallet,
     start_time: u64,
@@ -536,8 +538,17 @@ mod bumper_wallet_scan_kind_tests {
         completed_full_scan_from_hydrate, create_or_load_bip84_wallet, BumperWalletScanKind,
     };
     use bdk_wallet::KeychainKind;
+    use bitcoin::absolute::LockTime;
     use bitcoin::bip32::Xpriv;
+    use bitcoin::hashes::Hash;
+    use bitcoin::transaction::Version;
+    use bitcoin::Amount;
     use bitcoin::Network;
+    use bitcoin::OutPoint;
+    use bitcoin::Transaction;
+    use bitcoin::TxIn;
+    use bitcoin::TxOut;
+    use bitcoin::Txid;
 
     fn test_xprv(network: Network) -> Xpriv {
         Xpriv::new_master(network, &[7u8; 32]).expect("xprv")
@@ -703,6 +714,48 @@ mod bumper_wallet_scan_kind_tests {
             scripts.len() < 30,
             "spendable sync walked too many scripts: {}",
             scripts.len()
+        );
+    }
+
+    #[test]
+    fn spendable_spk_sync_request_includes_unconfirmed_receive_script() {
+        let xprv = test_xprv(Network::Signet);
+        let (mut wallet, _) =
+            create_or_load_bip84_wallet(xprv, Network::Signet, None).expect("create");
+        let receive = wallet.next_unused_address(KeychainKind::External);
+        let receive_script = receive.address.script_pubkey();
+        let payment = Transaction {
+            version: Version(2),
+            lock_time: LockTime::ZERO,
+            input: vec![TxIn {
+                previous_output: OutPoint::new(Txid::from_byte_array([9u8; 32]), 0),
+                ..Default::default()
+            }],
+            output: vec![TxOut {
+                value: Amount::from_sat(50_000),
+                script_pubkey: receive_script.clone(),
+            }],
+        };
+        wallet.apply_unconfirmed_txs([(payment, 1u64)]);
+
+        let mut unused = super::unused_spk_sync_request(&wallet, 1);
+        let unused_scripts: Vec<_> = unused
+            .iter_spks_with_expected_txids()
+            .map(|item| item.spk)
+            .collect();
+        assert!(
+            !unused_scripts.contains(&receive_script),
+            "unused sync stops watching a script once an unconfirmed receive marks it used"
+        );
+
+        let mut spendable = super::spendable_spk_sync_request(&wallet, 1);
+        let spendable_scripts: Vec<_> = spendable
+            .iter_spks_with_expected_txids()
+            .map(|item| item.spk)
+            .collect();
+        assert!(
+            spendable_scripts.contains(&receive_script),
+            "spendable sync must re-fetch an unconfirmed bumper receive so a later confirmation counts"
         );
     }
 }

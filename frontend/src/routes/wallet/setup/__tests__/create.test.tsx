@@ -140,6 +140,11 @@ async function confirmBackupWritten(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: "I've Written It Down" }))
 }
 
+function expectCenteredCardAction(name: string) {
+  const button = screen.getByRole('button', { name })
+  expect(button.closest('[data-slot="setup-card-actions"]')).toHaveClass('items-center')
+}
+
 function mockEncryptedBlob() {
   return {
     ciphertext: new Uint8Array(0),
@@ -173,6 +178,24 @@ describe('CreateWalletPage', () => {
     dbMocks.mockMutateAsync.mockResolvedValue(1)
     dbMocks.mockPersistNewWalletWithSecrets.mockResolvedValue(1)
     dbMocks.mockSetWalletNoMnemonicBackupFlag.mockResolvedValue(undefined)
+  })
+
+  it('centers the card action buttons on every step', async () => {
+    const user = userEvent.setup()
+    mockCreateWalletAndEncryptSecrets.mockResolvedValueOnce(createWalletCryptoResult())
+    renderWithProviders(<CreateWalletPage />)
+
+    expectCenteredCardAction('Generate and show words')
+    expectCenteredCardAction('Generate but skip backup')
+
+    await generateAndShowWords(user)
+    await waitFor(() => {
+      expectCenteredCardAction("I've Written It Down")
+    })
+    expectCenteredCardAction(SKIP_BACKUP_LATER_LABEL)
+
+    await confirmBackupWritten(user)
+    expectCenteredCardAction('Confirm & Finish')
   })
 
   it('renders step 1 with 12 words selected by default', () => {

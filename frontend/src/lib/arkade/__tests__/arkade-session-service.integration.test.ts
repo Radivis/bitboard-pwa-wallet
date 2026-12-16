@@ -173,7 +173,15 @@ import {
   openArkadeSessionForWallet,
   refreshArkadeSessionAfterNetworkSwitch,
 } from '@/lib/arkade/arkade-session-service'
-import { getArkadeLoadLifecycleSnapshot } from '@/lib/wallet/lifecycle/arkade-load-lifecycle-orchestrator'
+import {
+  getArkadeLoadLifecycleSnapshot,
+  resetArkadeLoadLifecycleStateForTests,
+} from '@/lib/wallet/lifecycle/arkade-load-lifecycle-orchestrator'
+import {
+  getArkadeSyncLifecycleSnapshot,
+  orchestrateArkadeSyncThenSave,
+  resetArkadeSyncLifecycleStateForTests,
+} from '@/lib/wallet/lifecycle/arkade-sync-lifecycle-orchestrator'
 
 describe('openArkadeSessionForWallet (integration)', () => {
   beforeEach(async () => {
@@ -536,6 +544,60 @@ describe('openArkadeSessionForWallet (integration)', () => {
       networkMode: null,
       errorMessage: null,
     })
+  })
+
+  it('discardArkadeSessionForWalletDeletion terminates while operator sync never resolves', async () => {
+    walletState.activeWalletId = 7
+    await openArkadeSessionForWallet({
+      walletId: 7,
+      networkMode: 'mutinynet',
+    })
+    let rejectStuckSync: (error: Error) => void = () => {}
+    const stuckOperatorSync = new Promise<never>((_resolve, reject) => {
+      rejectStuckSync = reject
+    })
+    workerMocks.syncWithOperator.mockImplementation(() => stuckOperatorSync)
+    workerMocks.flushSdkPersistence.mockClear()
+    workerMocks.closeSession.mockClear()
+    terminateArkadeWorkerMock.mockClear()
+
+    const stuckSync = orchestrateArkadeSyncThenSave({
+      walletId: 7,
+      networkMode: 'mutinynet',
+      arkadeAccountId: TEST_ACCOUNT_ID,
+      syncKind: 'manual',
+      awaitCompletion: true,
+      throwOnError: false,
+    })
+
+    try {
+      await vi.waitFor(() =>
+        expect(getArkadeSyncLifecycleSnapshot().syncPhase).toBe('syncing'),
+      )
+
+      const discardFinished = discardArkadeSessionForWalletDeletion().then(() => 'discarded' as const)
+      const discardWon = await Promise.race([
+        discardFinished,
+        stuckOperatorSync.then(() => 'synced' as const),
+      ])
+      expect(discardWon).toBe('discarded')
+      await discardFinished
+
+      expect(terminateArkadeWorkerMock).toHaveBeenCalled()
+      expect(workerMocks.flushSdkPersistence).not.toHaveBeenCalled()
+      expect(workerMocks.closeSession).not.toHaveBeenCalled()
+      expect(awaitInFlightWalletSecretsWritesMock).toHaveBeenCalled()
+      expect(getArkadeLoadLifecycleSnapshot()).toEqual({
+        loadPhase: 'not-configured',
+        networkMode: null,
+        errorMessage: null,
+      })
+    } finally {
+      rejectStuckSync(new Error('aborted for test cleanup'))
+      await stuckSync.catch(() => undefined)
+      resetArkadeSyncLifecycleStateForTests()
+      resetArkadeLoadLifecycleStateForTests()
+    }
   })
 
   it('abortArkadeSessionForFactoryReset does not flush when session is loaded', async () => {

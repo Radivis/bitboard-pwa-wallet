@@ -52,6 +52,7 @@ describe('DesignCardButton', () => {
     expect(link.className).toContain('max-w-[320px]')
     expect(link.className).toContain('mx-auto')
     expect(link.className).toContain(designTypeClassName.largeButton)
+    expect(link.querySelector('span')?.className).not.toContain('whitespace-pre-line')
     expect(link.className).not.toContain('design-card-shadow')
     expect(link.className).not.toContain('design-surface-card')
   })

@@ -2,7 +2,11 @@ import { Link } from '@tanstack/react-router'
 import { Plus, Download } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
 import { DesignButton } from '@/components/design/DesignButton'
-import { designButtonCardMaxWidthClassName } from '@/components/design/design-classes'
+import {
+  designButtonCardMaxWidthClassName,
+  designButtonMaxWidthClassName,
+} from '@/components/design/design-classes'
+import { SetupCardActions } from '@/components/setup/SetupCardActions'
 import {
   DesignCard,
   DesignCardContent,
@@ -56,11 +60,16 @@ export function SetupWelcomePage() {
             </DesignCardDescription>
           </DesignCardHeader>
           <DesignCardContent>
-            <Link to="/wallet/setup/create" className="block">
-              <DesignButton className="w-full" icon={<Plus />}>
-                Create New Wallet
-              </DesignButton>
-            </Link>
+            <SetupCardActions>
+              <Link
+                to="/wallet/setup/create"
+                className={cn('flex w-full justify-center', designButtonMaxWidthClassName)}
+              >
+                <DesignButton className="w-full" icon={<Plus />}>
+                  Create New Wallet
+                </DesignButton>
+              </Link>
+            </SetupCardActions>
           </DesignCardContent>
         </DesignCard>
       </InfomodeWrapper>
@@ -80,11 +89,16 @@ export function SetupWelcomePage() {
             </DesignCardDescription>
           </DesignCardHeader>
           <DesignCardContent>
-            <Link to="/wallet/setup/import" className="block">
-              <DesignButton appearance="secondary" className="w-full" icon={<Download />}>
-                Import Wallet
-              </DesignButton>
-            </Link>
+            <SetupCardActions>
+              <Link
+                to="/wallet/setup/import"
+                className={cn('flex w-full justify-center', designButtonMaxWidthClassName)}
+              >
+                <DesignButton appearance="secondary" className="w-full" icon={<Download />}>
+                  Import Wallet
+                </DesignButton>
+              </Link>
+            </SetupCardActions>
           </DesignCardContent>
         </DesignCard>
       </InfomodeWrapper>

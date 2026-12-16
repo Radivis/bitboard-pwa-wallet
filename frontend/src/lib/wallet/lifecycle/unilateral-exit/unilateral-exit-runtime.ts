@@ -307,6 +307,7 @@ function actorAlreadyTrackingHydrateOutpoints(
     unilateralExitSnapshotIsInAnyState(snapshot, [
       UNILATERAL_EXIT_MACHINE_STATE.taggingPlan,
       UNILATERAL_EXIT_MACHINE_STATE.checkingProgress,
+      UNILATERAL_EXIT_MACHINE_STATE.loadingProgress,
       UNILATERAL_EXIT_MACHINE_STATE.evaluatingPolicy,
       UNILATERAL_EXIT_MACHINE_STATE.proceeding,
       UNILATERAL_EXIT_MACHINE_STATE.ensuringBroadcast,
@@ -543,6 +544,7 @@ export async function waitForUnilateralExitActorSettled(
             UNILATERAL_EXIT_MACHINE_STATE.loadingProgress,
           ]),
           proceedRequested: actorSnapshot.context.proceedRequested,
+          automationEnabled: actorSnapshot.context.automationEnabled,
           progress: actorSnapshot.context.progress,
         })
       },

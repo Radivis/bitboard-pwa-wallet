@@ -50,6 +50,7 @@ feature:
         - description stays hidden until the wallet list has loaded
         - Create New Wallet card and button
         - Import Existing Wallet card and button
+        - the button at the bottom of each card is centered
     - CreateWallet:
       - description: "Multi-step flow to create a new wallet"
       - path: /wallet/setup/create
@@ -58,6 +59,7 @@ feature:
         - If at least one wallet exists and session is locked: Unlock to continue dialog (WalletUnlock variant setup) before the form
         - If no wallets and no session password: SetAppPasswordModal only until Continue
         - step indicator showing Step n/3 and a progress bar labeled Step n of 3
+        - the buttons at the bottom of each step's card are centered
         - bottom step navigation (First, Previous, Next, Last), including the hide/show toggle. The chevrons are buttons and stay in component state
         - Step 1 - Generate:
           - word count switch with the options 12 Words and 24 Words. The selected option is pressed
@@ -81,20 +83,20 @@ feature:
             - click_event:
               - validate words match, persist encrypted secrets with session app password, navigate to Dashboard
     - ImportWallet:
-      - description: "Import an existing wallet by entering a BIP39 mnemonic"
+      - description: "Import an existing wallet by entering a BIP39 mnemonic. Letter case does not matter."
       - path: /wallet/setup/import
       - file: frontend/src/routes/wallet/setup/import.tsx
       - visible_elements:
         - If at least one wallet exists and session is locked: Unlock to continue dialog before the form
         - If no wallets and no session password: SetAppPasswordModal only until Continue
         - mnemonic input (textarea or individual word inputs)
-        - validation indicator showing whether mnemonic is valid
-        - restore wallet button (disabled until mnemonic is valid; encryption uses session app password)
+        - validation indicator showing whether mnemonic is valid (letter case is ignored)
+        - restore wallet button, centered at the bottom of the card (disabled until mnemonic is valid; encryption uses session app password)
           - click_event:
             - after the secrets session is ready, the encryption worker decrypts each existing wallet mnemonic and rejects the import when the same seed phrase is already stored. The main thread sends ciphertext and wallet ids and receives only the matching wallet id (comparison ignores letter case and extra spaces; the seed itself is the identity, independent of network, address type, or account)
             - on a duplicate: show an error toast naming the existing wallet, leave the seed phrase in the field, and do not encrypt or insert a wallet
             - if an existing mnemonic cannot be decrypted, abort the import and show a banner naming that wallet. When the wallet name cannot be read, the banner identifies it by its id and says the name could not be read. It recommends deleting that wallet and importing it again from its seed phrase, warns not to delete it without the seed phrase, notes that device-only data such as Lightning connections and Arkade state is removed, and links to the Wallets page
-            - otherwise encrypt with the session app password, restore the wallet, and persist it
+            - otherwise fold the phrase to lowercase, encrypt that lowercase phrase with the session app password, restore the wallet from it, and persist it
             - navigate to Dashboard
     - Dashboard:
       - description: "Main wallet view showing balance, sync status, and recent transactions"
@@ -138,7 +140,7 @@ feature:
       - path: /wallet/receive
       - file: frontend/src/routes/wallet/receive.tsx
       - visible_elements:
-        - current receive address displayed as text
+        - current receive address in a readonly input
         - QR code encoding the current receive address (bitcoin: URI)
         - copy button
           - click_event:
@@ -153,8 +155,8 @@ feature:
         - address type indicator (Taproot or SegWit)
         - payment count for the current address, including 0, once chain history is available (`Payments to this address: N`). Copy stays the filled button while that count is 0, including before the count is known. Generate takes the filled style once the count is above 0. The buttons keep their places
           - infomode: address reuse links payments to one recipient and is a deanonymization risk; a count of 0 means the address is still fresh. Links to the article Address reuse and deanonymization
-        - unused-gap line only when the gap is 2 or greater (`Unused gap: N. A normal wallet looks ahead 20 addresses.`)
-          - infomode: a normal scan stops after 20 unused addresses; passing that limit does not destroy coins, but a seed-only restore and most other wallets will not find later addresses. This wallet still can, because it remembers revealed addresses. Generating past 20 asks for an opt-in. Links to the article The gap limit
+        - unused-gap line only when the gap is 2 or greater (`Unused gap: N`)
+          - infomode: a normal wallet looks ahead 20 addresses and stops scanning after that; passing that limit does not destroy coins, but a seed-only restore and most other wallets will not find later addresses. This wallet still can, because it remembers revealed addresses. Generating past 20 asks for an opt-in. Links to the article The gap limit
         - saved-state note when a public network has a prior Esplora sync that this session has not verified
       - requirements:
         - Wallet must be unlocked
@@ -243,6 +245,12 @@ feature:
           - lock wallet button
             - click_event:
               - clear decrypted wallet data from memory, return to locked state
+          - Delete wallet button (file: frontend/src/components/wallet/DeleteWalletSection.tsx on /wallet/management)
+            - click_event:
+              - after confirmation, abort in-flight on-chain, Bark, and Arkade syncs without waiting for them, then remove this wallet from the device
+              - while deletion runs, the button shows a spinner and "Deleting…". That state lives in walletDeletionStore (frontend/src/stores/walletDeletionStore.ts), so leaving Management and coming back still shows it until deletion finishes
+              - the management page stays open after the wallet is removed
+              - the success toast names the deleted wallet, for example "Deleted Main Wallet"
         - Security section (above About):
           - When near-zero security mode is active: Set a real password button (file: frontend/src/components/UpgradeFromNearZeroPasswordModal.tsx); new password plus confirm only; re-encrypt all `wallet_secrets` if any, update session, clear near-zero settings
           - Otherwise: Change app password button (disabled when no wallets exist)

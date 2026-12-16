@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 
+import { DesignCount } from '@/components/design/DesignCount'
 import { DesignNavButton } from '@/components/design/DesignNavButton'
 import { DesignThemeSwitcher } from '@/components/design/DesignThemeSwitcher'
 import {
@@ -36,6 +37,8 @@ export type DesignDrawerNavItem = {
   icon: LucideIcon
   selected: boolean
   linkPreload?: false
+  unreadCount?: number
+  disabled?: boolean
 }
 
 type DesignSideDrawerProps = {
@@ -81,7 +84,6 @@ export function DesignSideDrawer({ open, onOpen, onClose, navItems }: DesignSide
           <DrawerSectionLabel>Theme</DrawerSectionLabel>
           <DesignThemeSwitcher />
         </div>
-        <div className="h-px bg-[var(--design-drawer-divider)]" />
         <DrawerSectionLabel>Navigation</DrawerSectionLabel>
         <div className="flex flex-col gap-2">
           {navItems.map((item) => (
@@ -95,18 +97,41 @@ export function DesignSideDrawer({ open, onOpen, onClose, navItems }: DesignSide
 
 function DrawerNavLink({ item, onClose }: { item: DesignDrawerNavItem; onClose: () => void }) {
   const Icon = item.icon
+  if (item.disabled) {
+    return (
+      <DesignNavButton
+        disabled
+        status={item.selected ? 'selected' : 'default'}
+        className="w-full justify-start disabled:opacity-50"
+      >
+        <Icon aria-hidden />
+        {item.label}
+      </DesignNavButton>
+    )
+  }
   return (
     <DesignNavButton
       asChild
       status={item.selected ? 'selected' : 'default'}
       className="w-full justify-start"
     >
-      <Link to={item.to} preload={item.linkPreload} onClick={onClose}>
+      <Link
+        to={item.to}
+        preload={item.linkPreload}
+        onClick={onClose}
+        aria-label={drawerLinkLabel(item)}
+      >
         <Icon aria-hidden />
         {item.label}
+        {item.unreadCount != null ? <DesignCount unreadCount={item.unreadCount} /> : null}
       </Link>
     </DesignNavButton>
   )
+}
+
+function drawerLinkLabel(item: DesignDrawerNavItem): string | undefined {
+  if (item.unreadCount == null || item.unreadCount < 1) return undefined
+  return `${item.label}, ${item.unreadCount} unread`
 }
 
 function useSideDrawerSwipe({
