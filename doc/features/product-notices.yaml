@@ -13,7 +13,7 @@ feature:
     - As a user, I want a banner when the privacy policy revision changes, with a link to the changes summary and a dismiss control
   requirements:
     - Author allowlist is compiled into the app. Production builds trust one pubkey. Dev builds trust a separate list of pubkeys, and production builds reject every one of them. Inserts store only an allowlisted pubkey. Startup deletes notes and deletion requests from any other pubkey, which is how a later release retires a previously allowed author
-    - Production tags are bitcoin-codex-security and bitcoin-codex-announcement. Dev builds use the same names with a -test suffix
+    - Production tags are bitcoincodexsecurity and bitcoincodexannouncement. Dev builds use the same names with a -test suffix
     - A note with the active security tag is a security notice, including when it also has the announcement tag. A note with only the announcement tag is an announcement. Other notes are dropped
     - Kind-5 deletion requests from an allowlisted pubkey are stored whole. Their e tags exclude kind-1 notes from insert and flag already stored kind-1 notes as retracted. Retracted notes stay stored and are left out of the inbox. A kind-5 does not remove another kind-5
     - A failed kind-5 fetch does not clear stored deletion requests. Those stored requests still exclude kind-1 notes, and the kind-1 fetch still runs. An empty successful kind-5 response leaves stored deletion requests in place and still fetches kind-1 notes

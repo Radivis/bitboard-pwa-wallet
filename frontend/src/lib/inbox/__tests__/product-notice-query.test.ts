@@ -121,7 +121,7 @@ function junkSecurityNotice(pubkey: string, index: number): Event {
     pubkey,
     created_at: 1_700_000_000,
     kind: 1,
-    tags: [['t', 'bitcoin-codex-security']],
+    tags: [['t', 'bitcoincodexsecurity']],
     content: `junk ${index}`,
     sig: '00'.repeat(64),
   }
@@ -132,7 +132,7 @@ function signedSecurityNotice(content: string): Event {
     {
       kind: 1,
       created_at: 1_700_000_000,
-      tags: [['t', 'bitcoin-codex-security']],
+      tags: [['t', 'bitcoincodexsecurity']],
       content,
     },
     generateSecretKey(),
@@ -143,7 +143,7 @@ function securityFilter(pubkey: string) {
   return {
     kinds: [1],
     authors: [pubkey],
-    '#t': ['bitcoin-codex-security'],
+    '#t': ['bitcoincodexsecurity'],
   }
 }
 

@@ -17,10 +17,10 @@ export const DEV_ANNOUNCEMENT_PUBKEY_HEXES = [
 
 export { PRODUCT_NOTICE_RELAY_URLS } from '@shared/privacy/product-notice-relays'
 
-export const PRODUCTION_SECURITY_TAG = 'bitcoin-codex-security'
-export const PRODUCTION_ANNOUNCEMENT_TAG = 'bitcoin-codex-announcement'
-export const DEV_SECURITY_TAG = 'bitcoin-codex-security-test'
-export const DEV_ANNOUNCEMENT_TAG = 'bitcoin-codex-announcement-test'
+export const PRODUCTION_SECURITY_TAG = 'bitcoincodexsecurity'
+export const PRODUCTION_ANNOUNCEMENT_TAG = 'bitcoincodexannouncement'
+export const DEV_SECURITY_TAG = 'bitcoincodexsecurity-test'
+export const DEV_ANNOUNCEMENT_TAG = 'bitcoincodexannouncement-test'
 
 export const INBOX_AUTHOR_LABEL = 'Bitcoin Codex'
 

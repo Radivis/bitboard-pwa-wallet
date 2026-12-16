@@ -65,7 +65,7 @@ async function insertSignedNote(
   },
 ): Promise<void> {
   const category = row.category ?? 'security'
-  const tag = row.tag ?? 'bitcoin-codex-security'
+  const tag = row.tag ?? 'bitcoincodexsecurity'
   await insertInboxNote(
     walletDb,
     {
@@ -122,20 +122,20 @@ describe('syncProductNotices', () => {
             nostrEvent({
               id: acceptedId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'keep',
             }),
             nostrEvent({
               id: wrongAuthorId,
               kind: 1,
               pubkey: eventId('d'),
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'stranger',
             }),
             nostrEvent({
               id: badSignatureId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'forged',
             }),
           ],
@@ -156,7 +156,7 @@ describe('syncProductNotices', () => {
     const signedNote = nostrEvent({
       id: noteId,
       kind: 1,
-      tags: [['t', 'bitcoin-codex-security']],
+      tags: [['t', 'bitcoincodexsecurity']],
       content: 'keep',
     })
     await syncProductNotices({
@@ -210,7 +210,7 @@ describe('syncProductNotices', () => {
       eventId: swappedCategoryId,
       content: 'planned maintenance',
       category: 'security',
-      tag: 'bitcoin-codex-announcement',
+      tag: 'bitcoincodexannouncement',
     })
 
     await syncProductNotices({
@@ -339,7 +339,7 @@ describe('syncProductNotices', () => {
               id: eventIdForAuthor,
               kind: 1,
               pubkey,
-              tags: [['t', 'bitcoin-codex-security-test']],
+              tags: [['t', 'bitcoincodexsecurity-test']],
               content: 'dev author',
             }),
           ),
@@ -370,7 +370,7 @@ describe('syncProductNotices', () => {
               id: eventId('5'),
               kind: 1,
               pubkey: agentTwoPubkey,
-              tags: [['t', 'bitcoin-codex-security-test']],
+              tags: [['t', 'bitcoincodexsecurity-test']],
               content: 'from the second agent',
             }),
           ],
@@ -411,7 +411,7 @@ describe('syncProductNotices', () => {
             nostrEvent({
               id: storedId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'already here',
             }),
           ],
@@ -448,19 +448,19 @@ describe('syncProductNotices', () => {
             nostrEvent({
               id: storedId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'already here',
             }),
             nostrEvent({
               id: excludedId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'do not store',
             }),
             nostrEvent({
               id: freshId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'still valid',
             }),
           ],
@@ -560,13 +560,13 @@ describe('syncProductNotices', () => {
             nostrEvent({
               id: retractedId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'already here',
             }),
             nostrEvent({
               id: freshId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'still valid',
             }),
           ],
@@ -595,8 +595,8 @@ describe('syncProductNotices', () => {
       id: noteId,
       kind: 1,
       tags: [
-        ['t', 'bitcoin-codex-security'],
-        ['t', 'bitcoin-codex-announcement'],
+        ['t', 'bitcoincodexsecurity'],
+        ['t', 'bitcoincodexannouncement'],
       ],
       content: 'highlight',
     })
@@ -632,27 +632,27 @@ describe('syncProductNotices', () => {
         if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
         const tags = filter['#t'] ?? []
         kind1Tags.push(tags)
-        if (tags.length === 1 && tags[0] === 'bitcoin-codex-security') {
+        if (tags.length === 1 && tags[0] === 'bitcoincodexsecurity') {
           return {
             status: 'ok',
             events: [
               nostrEvent({
                 id: securityId,
                 kind: 1,
-                tags: [['t', 'bitcoin-codex-security']],
+                tags: [['t', 'bitcoincodexsecurity']],
                 content: 'patch now',
               }),
             ],
           }
         }
-        if (tags.length === 1 && tags[0] === 'bitcoin-codex-announcement') {
+        if (tags.length === 1 && tags[0] === 'bitcoincodexannouncement') {
           return {
             status: 'ok',
             events: [
               nostrEvent({
                 id: announcementId,
                 kind: 1,
-                tags: [['t', 'bitcoin-codex-announcement']],
+                tags: [['t', 'bitcoincodexannouncement']],
                 content: 'new feature',
               }),
             ],
@@ -662,7 +662,7 @@ describe('syncProductNotices', () => {
       }),
     })
 
-    expect(kind1Tags).toEqual([['bitcoin-codex-security'], ['bitcoin-codex-announcement']])
+    expect(kind1Tags).toEqual([['bitcoincodexsecurity'], ['bitcoincodexannouncement']])
     const notes = await walletDb
       .selectFrom('inbox_notes')
       .select(['event_id', 'category'])
@@ -710,7 +710,7 @@ describe('syncProductNotices', () => {
       },
     })
 
-    expect(queriedTags).toEqual([['bitcoin-codex-announcement']])
+    expect(queriedTags).toEqual([['bitcoincodexannouncement']])
   })
 
   it('stores the security page when the announcement query fails', async () => {
@@ -726,14 +726,14 @@ describe('syncProductNotices', () => {
       query: queryFrom(async (filter) => {
         if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
         const tags = filter['#t'] ?? []
-        if (tags.length === 1 && tags[0] === 'bitcoin-codex-security') {
+        if (tags.length === 1 && tags[0] === 'bitcoincodexsecurity') {
           return {
             status: 'ok',
             events: [
               nostrEvent({
                 id: securityId,
                 kind: 1,
-                tags: [['t', 'bitcoin-codex-security']],
+                tags: [['t', 'bitcoincodexsecurity']],
                 content: 'patch now',
               }),
             ],
@@ -779,14 +779,14 @@ describe('syncProductNotices', () => {
       query: queryFrom(async (filter) => {
         if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
         const tags = filter['#t'] ?? []
-        if (tags.length === 1 && tags[0] === 'bitcoin-codex-announcement') {
+        if (tags.length === 1 && tags[0] === 'bitcoincodexannouncement') {
           return {
             status: 'ok',
             events: [
               nostrEvent({
                 id: announcementId,
                 kind: 1,
-                tags: [['t', 'bitcoin-codex-announcement']],
+                tags: [['t', 'bitcoincodexannouncement']],
                 content: 'new feature',
               }),
             ],
@@ -821,13 +821,13 @@ describe('syncProductNotices', () => {
               id: badId,
               kind: 1,
               created_at: 1e20,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'bad clock',
             }),
             nostrEvent({
               id: goodId,
               kind: 1,
-              tags: [['t', 'bitcoin-codex-security']],
+              tags: [['t', 'bitcoincodexsecurity']],
               content: 'fine',
             }),
           ],

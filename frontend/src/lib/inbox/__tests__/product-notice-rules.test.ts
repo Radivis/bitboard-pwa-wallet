@@ -34,16 +34,16 @@ describe('product notice constants', () => {
   it('follows the dev flag and the announcements toggle when choosing tags', () => {
     expect(
       productNoticeTagsForSync({ isDevBuild: false, announcementsEnabled: false }),
-    ).toEqual(['bitcoin-codex-security'])
+    ).toEqual(['bitcoincodexsecurity'])
     expect(
       productNoticeTagsForSync({ isDevBuild: false, announcementsEnabled: true }),
-    ).toEqual(['bitcoin-codex-security', 'bitcoin-codex-announcement'])
+    ).toEqual(['bitcoincodexsecurity', 'bitcoincodexannouncement'])
     expect(
       productNoticeTagsForSync({ isDevBuild: true, announcementsEnabled: false }),
-    ).toEqual(['bitcoin-codex-security-test'])
+    ).toEqual(['bitcoincodexsecurity-test'])
     expect(
       productNoticeTagsForSync({ isDevBuild: true, announcementsEnabled: true }),
-    ).toEqual(['bitcoin-codex-security-test', 'bitcoin-codex-announcement-test'])
+    ).toEqual(['bitcoincodexsecurity-test', 'bitcoincodexannouncement-test'])
   })
 
   it('omits the security tag when security notices are off', () => {
@@ -53,7 +53,7 @@ describe('product notice constants', () => {
         announcementsEnabled: true,
         securityNoticesEnabled: false,
       }),
-    ).toEqual(['bitcoin-codex-announcement'])
+    ).toEqual(['bitcoincodexannouncement'])
     expect(
       productNoticeTagsForSync({
         isDevBuild: false,
@@ -66,16 +66,16 @@ describe('product notice constants', () => {
 
 describe('classifyProductNotice', () => {
   const productionTags = {
-    security: 'bitcoin-codex-security',
-    announcement: 'bitcoin-codex-announcement',
+    security: 'bitcoincodexsecurity',
+    announcement: 'bitcoincodexannouncement',
   }
 
   it('treats a double-tagged note as a security notice', () => {
     expect(
       classifyProductNotice(
         [
-          ['t', 'bitcoin-codex-security'],
-          ['t', 'bitcoin-codex-announcement'],
+          ['t', 'bitcoincodexsecurity'],
+          ['t', 'bitcoincodexannouncement'],
         ],
         productionTags,
       ),
@@ -84,7 +84,7 @@ describe('classifyProductNotice', () => {
 
   it('drops notes that do not carry an active tag', () => {
     expect(
-      classifyProductNotice([['t', 'bitcoin-codex-security-test']], productionTags),
+      classifyProductNotice([['t', 'bitcoincodexsecurity-test']], productionTags),
     ).toBeNull()
   })
 })
