@@ -21,7 +21,7 @@ describe('nak dev announcement key', () => {
         '--content',
         'Bitcoin Codex agent inbox check.',
         '--tag',
-        't=bitcoincodexsecurity-test',
+        't=bitcoincodexsecuritytest',
         '--created-at',
         '1700000000',
       ],
@@ -38,8 +38,8 @@ describe('nak dev announcement key', () => {
     expect(verifyEvent(event)).toBe(true)
     expect(
       classifyProductNotice(parseNostrTags(event.tags), {
-        security: 'bitcoincodexsecurity-test',
-        announcement: 'bitcoincodexannouncement-test',
+        security: 'bitcoincodexsecuritytest',
+        announcement: 'bitcoincodexannouncementtest',
       }),
     ).toBe('security')
   })
