@@ -68,26 +68,26 @@ export function InterfaceSection({
       <Dialog open={!!selectedImage} onOpenChange={(open) => !open && onSelectedImageChange(null)}>
         <DialogContent
           showCloseButton={false}
-          className="max-w-none w-auto h-auto p-0 bg-transparent border-none flex items-center justify-center sm:max-w-none"
+          className="inset-0 top-0 right-0 bottom-0 left-0 h-auto w-auto max-w-none translate-none gap-0 overflow-hidden rounded-none bg-transparent p-0 ring-0 sm:max-w-none md:inset-auto md:top-1/2 md:right-auto md:bottom-auto md:left-1/2 md:h-auto md:w-auto md:-translate-x-1/2 md:-translate-y-1/2 md:overflow-visible"
         >
           <DialogTitle className="sr-only">
             {selectedShot ? `${selectedShot.label} screenshot` : 'Screenshot preview'}
           </DialogTitle>
-          <div className="relative group flex items-center justify-center">
+          <div className="absolute inset-0 overflow-auto overscroll-contain md:static md:overflow-visible">
             <img
               src={selectedImage || undefined}
               alt={selectedShot?.alt ?? 'Full preview'}
-              className="max-w-[95vw] max-h-[95vh] object-contain border border-matrix/50 shadow-[0_0_50px_rgba(247,147,26,0.4)]"
+              className="h-auto w-max max-w-none border border-matrix/50 shadow-[0_0_50px_rgba(247,147,26,0.4)] md:max-h-[95vh] md:w-auto md:max-w-[95vw] md:object-contain"
             />
-            <button
-              type="button"
-              onClick={() => onSelectedImageChange(null)}
-              className="absolute top-4 right-4 bg-matrix text-black p-2 rounded-[20px] hover:bg-matrix/80 transition-colors z-50"
-              aria-label="Close screenshot preview"
-            >
-              <X size={24} />
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={() => onSelectedImageChange(null)}
+            className="fixed top-4 right-4 z-50 bg-matrix p-2 text-black rounded-[20px] hover:bg-matrix/80 transition-colors md:absolute"
+            aria-label="Close screenshot preview"
+          >
+            <X size={24} />
+          </button>
         </DialogContent>
       </Dialog>
     </>
