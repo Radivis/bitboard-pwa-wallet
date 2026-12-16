@@ -8,6 +8,7 @@ import {
   announcementPubkeyHexes,
   productNoticeTagNames,
   productNoticeTagsForSync,
+  relayTagSpellings,
 } from '@/lib/inbox/product-notice-constants'
 import type { ProductNoticeFilter, ProductNoticeQuery } from '@/lib/inbox/product-notice-query'
 import { stripNoteInvisibleCharacters } from '@/lib/inbox/strip-note-invisible-characters'
@@ -128,7 +129,8 @@ type Kind1SyncParams = {
 async function insertKind1Notes(params: Kind1SyncParams): Promise<boolean> {
   const activeTags = productNoticeTagNames(params.isDevBuild)
   // A combined `#t` filter is OR. Announcements would fill the single 50-event
-  // page and a security notice behind them would never be stored.
+  // page and a security notice behind them would never be stored. Spellings of
+  // one tag share a filter, because they name that same notice.
   const tagsToQuery = productNoticeTagsForSync({
     isDevBuild: params.isDevBuild,
     announcementsEnabled: params.announcementsEnabled,
@@ -139,7 +141,7 @@ async function insertKind1Notes(params: Kind1SyncParams): Promise<boolean> {
     const events = await fetchKind1Pages({
       query: params.query,
       allowedPubkeys: params.allowedPubkeys,
-      tagFilter: [tag],
+      tagFilter: [...relayTagSpellings(tag)],
       excludeIds: params.excludeIds,
     })
     if (events == null) {

@@ -17,10 +17,30 @@ export const DEV_ANNOUNCEMENT_PUBKEY_HEXES = [
 
 export { PRODUCT_NOTICE_RELAY_URLS } from '@shared/privacy/product-notice-relays'
 
-export const PRODUCTION_SECURITY_TAG = 'bitcoincodexsecurity'
-export const PRODUCTION_ANNOUNCEMENT_TAG = 'bitcoincodexannouncement'
-export const DEV_SECURITY_TAG = 'bitcoincodexsecuritytest'
-export const DEV_ANNOUNCEMENT_TAG = 'bitcoincodexannouncementtest'
+const PRODUCTION_SECURITY_TAG_WORDS = ['bitcoin', 'codex', 'security'] as const
+const PRODUCTION_ANNOUNCEMENT_TAG_WORDS = ['bitcoin', 'codex', 'announcement'] as const
+const DEV_SECURITY_TAG_WORDS = [...PRODUCTION_SECURITY_TAG_WORDS, 'test'] as const
+const DEV_ANNOUNCEMENT_TAG_WORDS = [...PRODUCTION_ANNOUNCEMENT_TAG_WORDS, 'test'] as const
+
+const NOTICE_TAG_WORDS = [
+  PRODUCTION_SECURITY_TAG_WORDS,
+  PRODUCTION_ANNOUNCEMENT_TAG_WORDS,
+  DEV_SECURITY_TAG_WORDS,
+  DEV_ANNOUNCEMENT_TAG_WORDS,
+] as const
+
+function lowercaseTag(words: readonly string[]): string {
+  return words.join('')
+}
+
+function pascalCaseTag(words: readonly string[]): string {
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('')
+}
+
+export const PRODUCTION_SECURITY_TAG = lowercaseTag(PRODUCTION_SECURITY_TAG_WORDS)
+export const PRODUCTION_ANNOUNCEMENT_TAG = lowercaseTag(PRODUCTION_ANNOUNCEMENT_TAG_WORDS)
+export const DEV_SECURITY_TAG = lowercaseTag(DEV_SECURITY_TAG_WORDS)
+export const DEV_ANNOUNCEMENT_TAG = lowercaseTag(DEV_ANNOUNCEMENT_TAG_WORDS)
 
 export const INBOX_AUTHOR_LABEL = 'Bitcoin Codex'
 
@@ -49,6 +69,19 @@ export function productNoticeTagNames(isDevBuild: boolean): {
     security: PRODUCTION_SECURITY_TAG,
     announcement: PRODUCTION_ANNOUNCEMENT_TAG,
   }
+}
+
+/**
+ * Exact `t` values for one relay filter. Relays compare tag text as written.
+ * Lowercase matches clients that normalize hashtags. PascalCase matches clients
+ * that keep the typed hashtag, such as Primal Web (`BitcoinCodexSecurity`).
+ */
+export function relayTagSpellings(canonicalTag: string): readonly string[] {
+  const words = NOTICE_TAG_WORDS.find((candidate) => lowercaseTag(candidate) === canonicalTag)
+  if (words == null) return [canonicalTag]
+  const lowercase = lowercaseTag(words)
+  const pascalCase = pascalCaseTag(words)
+  return lowercase === pascalCase ? [lowercase] : [lowercase, pascalCase]
 }
 
 /**

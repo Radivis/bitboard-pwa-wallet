@@ -5,6 +5,7 @@ import {
   announcementPubkeyHexes,
   isAllowedAnnouncementPubkey,
   productNoticeTagsForSync,
+  relayTagSpellings,
 } from '@/lib/inbox/product-notice-constants'
 import { classifyProductNotice } from '@/lib/inbox/classify-product-notice'
 import { stripNoteInvisibleCharacters } from '@/lib/inbox/strip-note-invisible-characters'
@@ -46,6 +47,25 @@ describe('product notice constants', () => {
     ).toEqual(['bitcoincodexsecuritytest', 'bitcoincodexannouncementtest'])
   })
 
+  it('lists lowercase and PascalCase spellings for each notice tag', () => {
+    expect(relayTagSpellings('bitcoincodexsecurity')).toEqual([
+      'bitcoincodexsecurity',
+      'BitcoinCodexSecurity',
+    ])
+    expect(relayTagSpellings('bitcoincodexannouncement')).toEqual([
+      'bitcoincodexannouncement',
+      'BitcoinCodexAnnouncement',
+    ])
+    expect(relayTagSpellings('bitcoincodexsecuritytest')).toEqual([
+      'bitcoincodexsecuritytest',
+      'BitcoinCodexSecurityTest',
+    ])
+    expect(relayTagSpellings('bitcoincodexannouncementtest')).toEqual([
+      'bitcoincodexannouncementtest',
+      'BitcoinCodexAnnouncementTest',
+    ])
+  })
+
   it('omits the security tag when security notices are off', () => {
     expect(
       productNoticeTagsForSync({
@@ -80,6 +100,10 @@ describe('classifyProductNotice', () => {
         productionTags,
       ),
     ).toBe('security')
+  })
+
+  it('matches a PascalCase hashtag as the same security notice', () => {
+    expect(classifyProductNotice([['t', 'BitcoinCodexSecurity']], productionTags)).toBe('security')
   })
 
   it('drops notes that do not carry an active tag', () => {

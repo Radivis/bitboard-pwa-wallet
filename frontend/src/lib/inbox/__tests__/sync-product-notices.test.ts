@@ -616,6 +616,43 @@ describe('syncProductNotices', () => {
     expect(notes).toEqual([{ category: 'security' }])
   })
 
+  it('stores a security note whose hashtag keeps PascalCase', async () => {
+    walletDb = await createTestDatabase()
+    const noteId = eventId('p')
+
+    await syncProductNotices({
+      walletDb,
+      announcementsEnabled: false,
+      isDevBuild: false,
+      receivedAt: RECEIVED_AT,
+      verifyEvent: () => true,
+      query: queryFrom(async (filter) => {
+        if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
+        const tags = filter['#t'] ?? []
+        if (!tags.includes('BitcoinCodexSecurity')) return { status: 'ok', events: [] }
+        return {
+          status: 'ok',
+          events: [
+            nostrEvent({
+              id: noteId,
+              kind: 1,
+              tags: [['t', 'BitcoinCodexSecurity']],
+              content: 'pascal case hashtag',
+            }),
+          ],
+        }
+      }),
+    })
+
+    const notes = await walletDb
+      .selectFrom('inbox_notes')
+      .select(['event_id', 'category', 'content'])
+      .execute()
+    expect(notes).toEqual([
+      { event_id: noteId, category: 'security', content: 'pascal case hashtag' },
+    ])
+  })
+
   it('queries the security tag and the announcement tag as separate filters', async () => {
     walletDb = await createTestDatabase()
     const securityId = eventId('a')
@@ -632,7 +669,7 @@ describe('syncProductNotices', () => {
         if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
         const tags = filter['#t'] ?? []
         kind1Tags.push(tags)
-        if (tags.length === 1 && tags[0] === 'bitcoincodexsecurity') {
+        if (tags.includes('bitcoincodexsecurity')) {
           return {
             status: 'ok',
             events: [
@@ -645,7 +682,7 @@ describe('syncProductNotices', () => {
             ],
           }
         }
-        if (tags.length === 1 && tags[0] === 'bitcoincodexannouncement') {
+        if (tags.includes('bitcoincodexannouncement')) {
           return {
             status: 'ok',
             events: [
@@ -662,7 +699,10 @@ describe('syncProductNotices', () => {
       }),
     })
 
-    expect(kind1Tags).toEqual([['bitcoincodexsecurity'], ['bitcoincodexannouncement']])
+    expect(kind1Tags).toEqual([
+      ['bitcoincodexsecurity', 'BitcoinCodexSecurity'],
+      ['bitcoincodexannouncement', 'BitcoinCodexAnnouncement'],
+    ])
     const notes = await walletDb
       .selectFrom('inbox_notes')
       .select(['event_id', 'category'])
@@ -710,7 +750,7 @@ describe('syncProductNotices', () => {
       },
     })
 
-    expect(queriedTags).toEqual([['bitcoincodexannouncement']])
+    expect(queriedTags).toEqual([['bitcoincodexannouncement', 'BitcoinCodexAnnouncement']])
   })
 
   it('stores the security page when the announcement query fails', async () => {
@@ -726,7 +766,7 @@ describe('syncProductNotices', () => {
       query: queryFrom(async (filter) => {
         if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
         const tags = filter['#t'] ?? []
-        if (tags.length === 1 && tags[0] === 'bitcoincodexsecurity') {
+        if (tags.includes('bitcoincodexsecurity')) {
           return {
             status: 'ok',
             events: [
@@ -779,7 +819,7 @@ describe('syncProductNotices', () => {
       query: queryFrom(async (filter) => {
         if (filter.kinds.includes(5)) return { status: 'ok', events: [] }
         const tags = filter['#t'] ?? []
-        if (tags.length === 1 && tags[0] === 'bitcoincodexannouncement') {
+        if (tags.includes('bitcoincodexannouncement')) {
           return {
             status: 'ok',
             events: [
