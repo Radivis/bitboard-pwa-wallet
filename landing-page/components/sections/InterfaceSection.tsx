@@ -54,7 +54,7 @@ export function InterfaceSection({
                         <Badge className="bg-bitcoin font-retro text-black">VIEW_FULLSCREEN</Badge>
                       </div>
                     </div>
-                    <span className="block border-t border-bitcoin/50 bg-bitcoin/10 px-2 py-2 font-mono text-[11px] uppercase tracking-wide text-bitcoin">
+                    <span className="block border-t border-bitcoin/50 bg-bitcoin/10 px-2 py-2 text-center font-mono text-[11px] uppercase tracking-wide text-bitcoin">
                       {shot.label}
                     </span>
                   </motion.button>
