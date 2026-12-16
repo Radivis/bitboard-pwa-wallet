@@ -1,10 +1,10 @@
-import { HardDrive, Activity, Sailboat, Smartphone, Languages, ShieldCheck } from 'lucide-react';
+import { HardDrive, Dog, Smartphone, Languages, ShieldCheck, LayersPlus } from 'lucide-react';
 import { Section } from '@/components/Section';
 import { Card, CardContent } from '@/components/ui/card';
 
 export function FutureSection() {
   return (
-    <Section id="future" title="The Future" accent="orange">
+    <Section id="future" title="The Future">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {[
           {
@@ -13,14 +13,14 @@ export function FutureSection() {
             icon: HardDrive,
           },
           {
-            title: 'Integrated Lightning',
-            desc: 'Run your own Lightning node in Bitcoin Codex rather than connecting to one via NWC. No more dependency on external Lightning wallets.',
-            icon: Activity,
+            title: 'Lightning via Bark',
+            desc: 'Get connected to Lightning after minimal setup via Bark. No more dependency on external Lightning wallets.',
+            icon: Dog,
           },
           {
-            title: 'Layer 2 Upgrade',
-            desc: 'Use the brand new Ark protocol as alternative to Lightning. Avoid the complexities of Lightning and move coins cheaply with ease.',
-            icon: Sailboat,
+            title: 'Layer 2 Simulator',
+            desc: 'Explore how Bitcoin layer 2 works with a minimal simulated Arkade server. The base layer for that is the simulated blockchain in the Lab.',
+            icon: LayersPlus,
           },
           {
             title: 'In Mobile App Stores',
@@ -37,20 +37,22 @@ export function FutureSection() {
             desc: "Proper third party security audits",
             icon: ShieldCheck,
           }
+
         ].map((item, i) => (
           <Card
             key={i}
-            className="bg-orange-500/5 border-orange-500/10 hover:border-orange-500/50 transition-colors rounded-none group"
+            className="bg-bitcoin/5 border-bitcoin/10 hover:border-bitcoin/50 transition-colors group"
           >
             <CardContent className="p-6">
               <div className="flex items-center gap-4 mb-4">
                 <item.icon
-                  className="text-orange-500 group-hover:scale-110 transition-transform shrink-0"
+                  className="text-bitcoin group-hover:scale-110 transition-transform shrink-0"
                   size={24}
                 />
-                <h3 className="text-lg font-bold uppercase tracking-tight text-orange-200/70">{item.title}</h3>
+                <h3 className="text-2xl font-bold uppercase tracking-tight text-bitcoin/82">{item.title}</h3>
               </div>
-              <p className="text-sm text-orange-100/60 leading-relaxed">{item.desc}</p>
+              {/* 72% of #F7931A on black is about 5:1. Titles stay one step brighter. */}
+              <p className="text-base text-bitcoin/72 leading-relaxed">{item.desc}</p>
             </CardContent>
           </Card>
         ))}

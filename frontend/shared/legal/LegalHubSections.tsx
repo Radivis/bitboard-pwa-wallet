@@ -29,10 +29,10 @@ export function LegalHubSections({ locale, surface, privacyLink }: LegalHubSecti
 
   const isLanding = surface === 'landing'
   const sectionHeadingClass = isLanding
-    ? 'mb-2 text-sm font-semibold text-gray-300'
+    ? 'mb-2 text-base font-semibold text-gray-300'
     : 'mb-2 text-sm font-semibold text-foreground'
   const disclaimerBodyClass = isLanding
-    ? 'text-sm text-gray-400'
+    ? 'text-base text-gray-400'
     : 'text-sm text-muted-foreground'
 
   return (

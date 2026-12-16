@@ -21,12 +21,12 @@ function InstructionBlock({
 }) {
   return (
     <section
-      className={`rounded-none border p-6 text-left ${
+      className={`rounded-[32px] border p-6 text-left ${
         emphasized ? 'border-matrix bg-matrix/10' : 'border-matrix/40 bg-matrix/5'
       }`}
     >
       <h2 className="text-lg font-bold uppercase tracking-tight text-matrix mb-4">{title}</h2>
-      <div className="text-sm text-matrix/90 leading-relaxed space-y-3 font-mono">{children}</div>
+      <div className="text-base text-matrix/90 leading-relaxed space-y-3 font-mono">{children}</div>
     </section>
   );
 }
@@ -58,7 +58,7 @@ function PlatformInstructions({ platform, appUrl }: { platform: InstallGuidePlat
               Confirm with <strong className="text-white">Add</strong>. The Bitcoin Codex icon appears on your home screen.
             </li>
           </ol>
-          <p className="text-matrix/80 text-xs">
+          <p className="text-matrix/80 text-base">
             Apple does not allow websites to trigger “Add to Home Screen” automatically; this must be done in Safari.
           </p>
         </InstructionBlock>
@@ -77,7 +77,7 @@ function PlatformInstructions({ platform, appUrl }: { platform: InstallGuidePlat
               <strong className="text-white">Install app</strong> or <strong className="text-white">Add to Home screen</strong>.
             </li>
           </ol>
-          <p className="text-matrix/80 text-xs">
+          <p className="text-matrix/80 text-base">
             Exact labels vary by manufacturer (Samsung, etc.); the option is usually next to the address bar or in the menu.
           </p>
         </InstructionBlock>
@@ -95,7 +95,7 @@ function PlatformInstructions({ platform, appUrl }: { platform: InstallGuidePlat
               Choose <strong className="text-white">Install Bitcoin Codex</strong> (or similar) and confirm.
             </li>
           </ol>
-          <p className="text-matrix/80 text-xs">
+          <p className="text-matrix/80 text-base">
             Installed PWAs open in their own window without the full browser toolbar.
           </p>
         </InstructionBlock>
@@ -110,7 +110,7 @@ function PlatformInstructions({ platform, appUrl }: { platform: InstallGuidePlat
             <strong className="text-white">Share</strong> menu and look for options to add the site to the Dock or home
             screen.
           </p>
-          <p className="text-matrix/80 text-xs">
+          <p className="text-matrix/80 text-base">
             For the most predictable install flow on desktop, many users use Chrome or Edge for this site.
           </p>
         </InstructionBlock>
@@ -160,30 +160,29 @@ export function PwaInstallPage() {
       <div className="relative z-10 max-w-2xl mx-auto px-6 py-10 md:py-16">
         <a
           href={homeHref}
-          className="inline-flex items-center gap-2 text-matrix hover:text-matrix/80 font-mono text-sm mb-10 uppercase tracking-widest"
+          className="inline-flex items-center gap-2 text-matrix hover:text-matrix/80 font-mono text-base mb-10 uppercase tracking-widest"
         >
           <ArrowLeft size={18} />
           Back to home
         </a>
 
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tighter mb-2">
-          <span className="text-bitcoin">Install Bit</span>
-          <span className="text-matrix">board Wallet</span>
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tighter mb-2 text-bitcoin">
+          Install Bitcoin Codex
         </h1>
-        <p className="text-matrix/90 font-mono text-sm mb-8 max-w-xl">
+        <p className="text-matrix/90 font-mono text-base mb-8 max-w-xl">
           Install the app for a home screen icon and a focused window. Detection below matches your current device when
           possible; you can switch if it looks wrong.
         </p>
 
         <div className="mb-8 space-y-2">
-          <label htmlFor="install-platform" className="block text-xs uppercase tracking-widest text-matrix/80 font-mono">
+          <label htmlFor="install-platform" className="block text-base uppercase tracking-widest text-matrix/80 font-mono">
             Show instructions for
           </label>
           <select
             id="install-platform"
             value={selected}
             onChange={(e) => setSelected(e.target.value as InstallGuidePlatform)}
-            className="w-full max-w-md bg-black/60 border border-matrix/50 text-matrix font-mono text-sm px-3 py-2 rounded-none focus:outline-none focus:ring-2 focus:ring-matrix/60"
+            className="w-full max-w-md bg-black/60 border border-matrix/50 text-matrix font-mono text-base px-3 py-2 rounded-none focus:outline-none focus:ring-2 focus:ring-matrix/60"
           >
             {INSTALL_PLATFORM_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -207,7 +206,7 @@ export function PwaInstallPage() {
             <a href={appUrl} rel="noopener noreferrer">
               <Button
                 size="lg"
-                className="bg-matrix text-black hover:bg-matrix/80 font-bold rounded-none px-8 h-14 text-lg w-full sm:w-auto"
+                className="bg-matrix text-black hover:bg-matrix/80 font-bold px-8 h-14 text-2xl w-full sm:w-auto"
               >
                 Open app in browser <ExternalLink className="ml-2 inline" size={18} />
               </Button>

@@ -1,17 +1,23 @@
 import React, { useEffect, useRef } from 'react';
 
+/** Official Bitcoin orange. Every glyph is drawn in this color; the black veil only fades the trail. */
+const MATRIX_BASE_COLOR = '#F7931A';
+/** Character rows advanced each frame. Half of the previous 0.5 step. */
+const MATRIX_FALL_ROWS_PER_FRAME = 0.25;
+
 interface MatrixBackgroundProps {
   reducedMotion: boolean;
-  /** When true, animation stops and the last frame stays visible (saves CPU/GPU). */
-  paused?: boolean;
+  /** 100 is the current fall speed. 0 holds the frame. 200 is twice as fast. */
+  speedPercent?: number;
 }
 
-export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotion, paused = false }) => {
+export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({
+  reducedMotion,
+  speedPercent = 100,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pausedRef = useRef(paused);
-  pausedRef.current = paused;
-
-  const resumeRef = useRef<(() => void) | null>(null);
+  const speedPercentRef = useRef(speedPercent);
+  speedPercentRef.current = speedPercent;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,7 +33,6 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotio
     ctx.fillRect(0, 0, width, height);
 
     if (reducedMotion) {
-      resumeRef.current = null;
       const handleResize = () => {
         width = canvas.width = window.innerWidth;
         height = canvas.height = window.innerHeight;
@@ -37,12 +42,11 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotio
       window.addEventListener('resize', handleResize);
       return () => {
         window.removeEventListener('resize', handleResize);
-        resumeRef.current = null;
       };
     }
 
     const hexChars = '0123456789ABCDEF';
-    const fontSize = 18;
+    const fontSize = 24;
     const columns = Math.floor(width / fontSize);
     const drops: number[] = [];
     const chars: string[] = [];
@@ -56,11 +60,15 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotio
     }
 
     const draw = () => {
+      if (speedPercentRef.current <= 0) {
+        return;
+      }
+
       frameCount++;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
       ctx.fillRect(0, 0, width, height);
 
-      ctx.fillStyle = '#00FF41';
+      ctx.fillStyle = MATRIX_BASE_COLOR;
       ctx.shadowBlur = 0;
       ctx.font = `bold ${fontSize}px monospace`;
 
@@ -81,34 +89,18 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotio
           drops[i] = 0;
         }
 
-        drops[i] += 0.5;
+        drops[i] += MATRIX_FALL_ROWS_PER_FRAME * (speedPercentRef.current / 100);
       }
     };
 
     let animationId: number | undefined;
-    let isLoopActive = false;
 
     const animate = () => {
-      if (pausedRef.current) {
-        isLoopActive = false;
-        return;
-      }
       draw();
       animationId = requestAnimationFrame(animate);
     };
 
-    const resume = () => {
-      if (pausedRef.current) return;
-      if (!isLoopActive) {
-        isLoopActive = true;
-        animationId = requestAnimationFrame(animate);
-      }
-    };
-
-    resumeRef.current = resume;
-    if (!pausedRef.current) {
-      resume();
-    }
+    animationId = requestAnimationFrame(animate);
 
     const handleResize = () => {
       width = canvas.width = window.innerWidth;
@@ -130,21 +122,17 @@ export const MatrixBackground: React.FC<MatrixBackgroundProps> = ({ reducedMotio
       if (animationId !== undefined) {
         cancelAnimationFrame(animationId);
       }
-      isLoopActive = false;
-      resumeRef.current = null;
       window.removeEventListener('resize', handleResize);
     };
   }, [reducedMotion]);
 
-  useEffect(() => {
-    if (reducedMotion || paused) return;
-    resumeRef.current?.();
-  }, [paused, reducedMotion]);
-
   return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 -z-50 opacity-100 bg-black pointer-events-none"
-    />
+    <>
+      <div className="fixed inset-0 -z-50 bg-black pointer-events-none" aria-hidden />
+      <canvas
+        ref={canvasRef}
+        className="fixed inset-0 -z-40 opacity-50 pointer-events-none"
+      />
+    </>
   );
 };
