@@ -16,10 +16,11 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-retro: "VT323", monospace;
 
-  --color-matrix: #F7931A;
-  --color-matrix-dark: #392206;
   --color-bitcoin: #F7931A;
   --color-bitcoin-dark: #392206;
+  /* Legacy names for the same orange palette. */
+  --color-matrix: var(--color-bitcoin);
+  --color-matrix-dark: var(--color-bitcoin-dark);
 }
 
 @layer base {

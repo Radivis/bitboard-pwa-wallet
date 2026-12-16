@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 
 export function FutureSection() {
   return (
-    <Section id="future" title="The Future" accent="orange">
+    <Section id="future" title="The Future">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {[
           {
@@ -17,7 +17,7 @@ export function FutureSection() {
             desc: 'Get connected to Lightning after minimal setup via Bark. No more dependency on external Lightning wallets.',
             icon: Dog,
           },
-                    {
+          {
             title: 'Layer 2 Simulator',
             desc: 'Explore how Bitcoin layer 2 works with a minimal simulated Arkade server. The base layer for that is the simulated blockchain in the Lab.',
             icon: LayersPlus,
@@ -49,9 +49,10 @@ export function FutureSection() {
                   className="text-bitcoin group-hover:scale-110 transition-transform shrink-0"
                   size={24}
                 />
-                <h3 className="text-2xl font-bold uppercase tracking-tight text-bitcoin/70">{item.title}</h3>
+                <h3 className="text-2xl font-bold uppercase tracking-tight text-bitcoin/82">{item.title}</h3>
               </div>
-              <p className="text-base text-bitcoin/60 leading-relaxed">{item.desc}</p>
+              {/* 72% of #F7931A on black is about 5:1. Titles stay one step brighter. */}
+              <p className="text-base text-bitcoin/72 leading-relaxed">{item.desc}</p>
             </CardContent>
           </Card>
         ))}
