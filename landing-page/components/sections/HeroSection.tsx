@@ -32,13 +32,13 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
             referrerPolicy="no-referrer"
           />
         </motion.div>
-        <div className="inline-block mb-4 px-3 py-1 border border-matrix text-matrix font-retro text-sm uppercase tracking-widest animate-pulse rounded-[20px]">
+        <div className="inline-block mb-4 px-3 py-1 border border-bitcoin text-bitcoin font-retro text-sm uppercase tracking-widest animate-pulse rounded-[20px]">
           System Initialized: v{import.meta.env.VITE_WALLET_APP_VERSION}
         </div>
         <h1 className="text-6xl md:text-9xl font-bold tracking-tighter mb-4 relative text-bitcoin">
           Bitcoin Codex
         </h1>
-        <p className="text-2xl md:text-3xl text-matrix mb-8">
+        <p className="text-2xl md:text-3xl text-bitcoin mb-8">
           The interactive Bitcoin learning app
         </p>
         <p className="text-2xl text-gray-400 max-w-2xl mx-auto mb-8 font-light">
@@ -52,7 +52,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
             <a href={appUrl} rel="noopener noreferrer">
               <Button
                 size="lg"
-                className="bg-matrix text-black hover:bg-matrix/80 font-bold px-8 h-14 text-2xl group"
+                className="bg-bitcoin text-black hover:bg-bitcoin/80 font-bold px-8 h-14 text-2xl group"
               >
                 OPEN APP{' '}
                 <ChevronRight className="ml-2 inline group-hover:translate-x-1 transition-transform" size={22} />
@@ -63,7 +63,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
               size="lg"
               disabled
               title="App not published yet"
-              className="bg-matrix/50 text-black/80 font-bold px-8 h-14 text-2xl cursor-not-allowed"
+              className="bg-bitcoin/50 text-black/80 font-bold px-8 h-14 text-2xl cursor-not-allowed"
             >
               OPEN APP <ChevronRight className="ml-2 inline opacity-50" size={22} />
             </Button>
@@ -72,7 +72,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
             <Button
               size="lg"
               variant="outline"
-              className="border-matrix bg-transparent text-matrix hover:bg-matrix/10 hover:text-matrix font-bold px-8 h-14 text-2xl group"
+              className="border-bitcoin bg-transparent text-bitcoin hover:bg-bitcoin/10 hover:text-bitcoin font-bold px-8 h-14 text-2xl group"
             >
               INSTALL APP{' '}
               <Smartphone className="ml-2 inline group-hover:scale-110 transition-transform" size={22} />

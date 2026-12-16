@@ -63,7 +63,7 @@ export default function App() {
       </div>
 
       {prefersReducedMotion ? null : (
-        <div className="fixed bottom-6 right-6 z-40 w-48 rounded-[20px] border-matrix/40 bg-matrix/5 ring-1 ring-foreground/10 px-4 py-3 text-matrix">
+        <div className="fixed bottom-6 right-6 z-40 w-48 rounded-[20px] border-bitcoin/40 bg-bitcoin/5 ring-1 ring-foreground/10 px-4 py-3 text-bitcoin">
           <label
             htmlFor="matrix-drop-speed"
             className="block text-base font-mono tracking-widest"
@@ -78,7 +78,7 @@ export default function App() {
             step={1}
             value={dropSpeedPercent}
             onChange={(event) => setDropSpeedPercent(Number(event.target.value))}
-            className="mt-2 w-full accent-matrix"
+            className="mt-2 w-full accent-bitcoin"
           />
           <p className="mt-1 text-center font-mono text-base">{dropSpeedPercent}%</p>
         </div>

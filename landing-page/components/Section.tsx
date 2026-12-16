@@ -7,7 +7,7 @@ const SECTION_ACCENT_CLASSES: Record<
   SectionAccent,
   { text: string; line: string }
 > = {
-  matrix: { text: 'text-matrix', line: 'bg-matrix/30' },
+  matrix: { text: 'text-bitcoin', line: 'bg-bitcoin/30' },
   orange: { text: 'text-bitcoin', line: 'bg-bitcoin/30' },
 };
 

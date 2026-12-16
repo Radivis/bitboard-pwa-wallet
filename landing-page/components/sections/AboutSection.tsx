@@ -9,7 +9,7 @@ export function AboutSection() {
       <div className="grid md:grid-cols-2 gap-12 items-center">
         <div>
           <p className="text-2xl text-gray-300 leading-[1.3] mb-6">
-            Bitcoin Codex is <span className="text-matrix italic">the interactive Bitcoin learning app</span>. Start
+            Bitcoin Codex is <span className="text-bitcoin italic">the interactive Bitcoin learning app</span>. Start
             instantly in your browser, then pin it as mobile app. Your journey to self-custody
             and Bitcoin mastery starts here!
           </p>
@@ -20,7 +20,7 @@ export function AboutSection() {
               { icon: BookOpen, text: 'The Library: In-depth Bitcoin & Lightning learning.' },
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-3 text-base text-gray-400">
-                <item.icon size={18} className="text-matrix" />
+                <item.icon size={18} className="text-bitcoin" />
                 <span>{item.text}</span>
               </div>
             ))}

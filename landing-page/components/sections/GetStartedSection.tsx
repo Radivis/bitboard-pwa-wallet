@@ -221,7 +221,7 @@ function GetStartedCard({
     <>
       <div className="flex items-center gap-4 mb-3">
         <Icon
-          className="text-matrix group-hover:scale-110 transition-transform shrink-0"
+          className="text-bitcoin group-hover:scale-110 transition-transform shrink-0"
           size={24}
         />
         <h3 className="text-2xl font-bold uppercase tracking-tight text-matrix">{step.title}</h3>
