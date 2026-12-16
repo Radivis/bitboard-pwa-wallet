@@ -1,6 +1,6 @@
 [package]
 name = "ark-client"
-version = "0.12.0"
+version = "0.12.1"
 edition = "2021"
 rust-version = "1.86"
 license = "MIT"
@@ -10,10 +10,10 @@ categories = ["cryptography::cryptocurrencies"]
 description = "High-level client library for building Arkade wallets in Rust"
 
 [dependencies]
-ark-core = { path = "../ark-core", version = "0.12.0" }
-# 0.12.1 depends on crates.io ark-core 0.12.1, which would sit beside the vendored 0.12.0.
-ark-delegator = { version = "=0.12.0" }
-ark-fees = { path = "../ark-fees", version = "0.12.0" }
+ark-core = { path = "../ark-core", version = "0.12.1" }
+# Exact pin: a looser req would pull crates.io ark-core beside this vendored crate.
+ark-delegator = { version = "=0.12.1" }
+ark-fees = { path = "../ark-fees", version = "0.12.1" }
 async-stream = "0.3"
 async-trait = "0.1"
 base64 = "0.22.1"
@@ -39,13 +39,13 @@ tokio = { version = "1.41.0", features = ["sync", "rt-multi-thread"] }
 tokio = { version = "1.41.0", features = ["sync", "rt", "macros", "time"] }
 
 [target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
-ark-grpc = { version = "=0.12.0", default-features = false }
+ark-grpc = { version = "=0.12.1", default-features = false }
 backon = { version = "1", features = ["tokio-sleep"] }
 tonic = "0.14"
 
 # Browser builds talk REST through the same-origin operator proxy.
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
-ark-rest = { path = "../ark-rest", version = "0.12.0" }
+ark-rest = { path = "../ark-rest", version = "0.12.1" }
 backon = { version = "1" }
 bitcoin-codex-wasm-sleep = { path = "../../bitcoin-codex-wasm-sleep" }
 futures-util = { version = "0.3.31", default-features = false, features = ["alloc"] }
@@ -58,7 +58,7 @@ wasm-bindgen-futures = { version = "0.4" }
 tonic-build = { version = "0.14" }
 
 [dev-dependencies]
-ark-grpc = { version = "=0.12.0", default-features = false, features = ["test-utils"] }
+ark-grpc = { version = "=0.12.1", default-features = false, features = ["test-utils"] }
 rustls = "0.23"
 tempfile = "3.8"
 tokio = { version = "1.41.0", features = ["macros", "net", "rt-multi-thread", "sync"] }

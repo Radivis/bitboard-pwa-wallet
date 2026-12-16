@@ -723,7 +723,7 @@ mod tests {
             bitcoin::key::Keypair::from_seckey_slice(&secp, &[1u8; 32]).expect("secret key");
         let message = secp256k1::Message::from_digest([2u8; 32]);
         taproot::Signature {
-            signature: secp.sign_schnorr(&message, &keypair),
+            signature: secp.sign_schnorr_no_aux_rand(&message, &keypair),
             sighash_type: TapSighashType::Default,
         }
     }

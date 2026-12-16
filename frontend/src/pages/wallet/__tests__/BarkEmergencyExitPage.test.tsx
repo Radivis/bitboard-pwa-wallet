@@ -152,6 +152,7 @@ vi.mock('@/hooks/useEsploraFeePresets', () => ({
 
 vi.mock('@/workers/bark-factory', () => ({
   getBarkWorker: () => barkWorker,
+  getBarkWorkerIfExists: () => barkWorker,
 }))
 
 vi.mock('@/workers/crypto-factory', () => ({

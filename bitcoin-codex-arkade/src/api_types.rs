@@ -330,6 +330,12 @@ pub struct DelegateSpendableResult {
 pub struct FinalizePendingResult {
     pub finalized: u32,
     pub pending: u32,
+    /// Sats locked by pending payments whose checkpoints matched nothing this wallet can rebuild.
+    pub unmatched_pending_sats: u64,
+    /// How many such payments were left unfinalized.
+    pub unmatched_pending_count: u32,
+    /// Ark transaction ids of those payments, in the order they were found.
+    pub unmatched_pending_ark_txids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

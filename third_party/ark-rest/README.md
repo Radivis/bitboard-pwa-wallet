@@ -6,7 +6,7 @@ This crate contains generated REST API bindings plus a Rust client wrapper for A
 
 ## Bitcoin Codex fork
 
-Vendored from [ark-rest 0.12.0](https://github.com/arkade-os/rust-sdk/tree/v0.12.0/ark-rest), applied via `[patch.crates-io]` in the workspace root `Cargo.toml`.
+Vendored from [ark-rest 0.12.1](https://github.com/arkade-os/rust-sdk/tree/v0.12.1/ark-rest), applied via `[patch.crates-io]` in the workspace root `Cargo.toml`.
 
 Regenerating from OpenAPI (`just merge-swagger generate`) can overwrite hand-edited API files — re-apply the patches below and run regressions.
 
@@ -30,7 +30,7 @@ Internal maintainer docs for regeneration: [`ARK-REST-README.md`](ARK-REST-READM
 
 ```toml
 [dependencies]
-ark-rest = "0.12.0"
+ark-rest = "0.12.1"
 ```
 
 ## Notes

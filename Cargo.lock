@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "ark-bdk-wallet"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "anyhow",
  "ark-client",
@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "ark-client"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "ark-core",
  "ark-delegator",
@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "ark-core"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -159,9 +159,9 @@ dependencies = [
 
 [[package]]
 name = "ark-delegator"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08574857df0ca54c13558255f2e311463232bc2092aefc1d72b47575ffdf8b17"
+checksum = "a22d8275e67c5bfadaf7270df87b38d930fe34fd6c37ed4686c3839de45cb276"
 dependencies = [
  "ark-core",
  "bitcoin",
@@ -173,7 +173,7 @@ dependencies = [
 
 [[package]]
 name = "ark-fees"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "cel",
  "js-sys",
@@ -183,9 +183,9 @@ dependencies = [
 
 [[package]]
 name = "ark-grpc"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c09b5cec33fbcff8b7a71092ad21a8940d333c093750972ed34692800db0712"
+checksum = "55fc7b19958b9d5d4d4cf9f2a766d86076866070c8c0dd0052875a7c87fdeb12"
 dependencies = [
  "ark-core",
  "async-stream",
@@ -202,7 +202,7 @@ dependencies = [
 
 [[package]]
 name = "ark-rest"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "ark-core",
  "base64 0.22.1",
