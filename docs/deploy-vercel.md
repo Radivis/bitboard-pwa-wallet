@@ -127,21 +127,21 @@ That often means the CLI tried to run the install script with a **working direct
 
 ---
 
-## Preview deployments and the `bitboard-preview.vercel.app` alias
+## Preview deployments and the `bitcoin-codex-preview.vercel.app` alias
 
 [`.github/workflows/deploy-vercel-preview.yml`](../.github/workflows/deploy-vercel-preview.yml) deploys a preview build via the same prebuilt pipeline as production. It is **manual-only** (`workflow_dispatch`) — there is no automatic PR/branch trigger.
 
-Each run produces a **new immutable preview URL** of the shape `https://bitboard-pwa-wallet-<id>-radivis-projects.vercel.app`. The URL of the latest run is the last line printed by the `Deploy prebuilt (preview)` step and is also surfaced near the bottom of the GHA workflow log:
+Each run produces a **new immutable preview URL** of the shape `https://bitcoin-codex-<id>-radivis-projects.vercel.app`. The URL of the latest run is the last line printed by the `Deploy prebuilt (preview)` step and is also surfaced near the bottom of the GHA workflow log:
 
 ```bash
 LATEST_RUN_ID=$(gh run list --workflow="deploy-vercel-preview.yml" --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run view "$LATEST_RUN_ID" --log \
-  | rg -o 'https://bitboard-pwa-wallet-[a-z0-9]+-radivis-projects\.vercel\.app' | tail -1
+  | rg -o 'https://bitcoin-codex-[a-z0-9]+-radivis-projects\.vercel\.app' | tail -1
 ```
 
-To avoid chasing per-deployment URLs, the workflow runs `vercel alias set <deploy-url> bitboard-preview.vercel.app` after each deploy. **`https://bitboard-preview.vercel.app`** therefore always points at the **most recent preview**. The previous deployment-specific URLs stay reachable at their old code; only the alias moves.
+To avoid chasing per-deployment URLs, the workflow runs `vercel alias set <deploy-url> bitcoin-codex-preview.vercel.app` after each deploy. **`https://bitcoin-codex-preview.vercel.app`** therefore always points at the **most recent preview**. The previous deployment-specific URLs stay reachable at their old code; only the alias moves. `https://bitboard-preview.vercel.app` stays on the fiat-rate CORS allowlist so an existing assignment of that alias still works. The workflow no longer moves it.
 
-If a fetch against the alias still shows old behavior immediately after a deploy, double-check the run completed and the `Alias latest preview deploy to bitboard-preview.vercel.app` step succeeded — there is no atomic swap, the alias is just a normal Vercel API call against the new deployment.
+If a fetch against the alias still shows old behavior immediately after a deploy, double-check the run completed and the `Alias latest preview deploy to bitcoin-codex-preview.vercel.app` step succeeded — there is no atomic swap, the alias is just a normal Vercel API call against the new deployment.
 
 ---
 

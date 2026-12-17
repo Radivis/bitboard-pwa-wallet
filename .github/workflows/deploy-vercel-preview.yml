@@ -82,11 +82,11 @@ jobs:
           echo "deploy-url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
 
       # Stable alias for the latest preview so we don't have to chase deployment-specific
-      # URLs (e.g. `bitboard-pwa-wallet-<id>-radivis-projects.vercel.app`).
-      - name: Alias latest preview deploy to bitboard-preview.vercel.app
+      # URLs (e.g. `bitcoin-codex-<id>-radivis-projects.vercel.app`).
+      - name: Alias latest preview deploy to bitcoin-codex-preview.vercel.app
         working-directory: frontend
         run: |
           vercel alias set \
             "${{ steps.deploy-preview.outputs.deploy-url }}" \
-            bitboard-preview.vercel.app \
+            bitcoin-codex-preview.vercel.app \
             --token="$VERCEL_TOKEN"

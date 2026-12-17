@@ -144,13 +144,13 @@ Done for the repository URL and the frontend package name. The GitHub repository
 | Comments that named the repo root `bitboard-pwa-wallet/` | `bitcoin-codex/` in `frontend/shared/bitcoin-codex-version.ts` and `scripts/version-lib.mjs` |
 | npm package `bitboard-pwa-wallet` | `bitcoin-codex` in `frontend/package.json`, `frontend/package-lock.json`, root `package-lock.json`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
 
-Still open: npm package `bitboard-wallet-landing-page` in `landing-page/package.json`, `landing-page/package-lock.json`, `scripts/sync-version.mjs`, and `scripts/verify-version.mjs`. That package is published (`"private": false`). Renaming it is a registry identity change, so it stays until that name is chosen. `scripts/verify-version.mjs` and `scripts/sync-version.mjs` assert the landing package name. Preview deploy hosts still use the Vercel project slug `bitboard-pwa-wallet`; those stay until phase 4.
+Still open: npm package `bitboard-wallet-landing-page` in `landing-page/package.json`, `landing-page/package-lock.json`, `scripts/sync-version.mjs`, and `scripts/verify-version.mjs`. That package is published (`"private": false`). Renaming it is a registry identity change, so it stays until that name is chosen. `scripts/verify-version.mjs` and `scripts/sync-version.mjs` assert the landing package name.
 
 ---
 
 ## Phase 4 — Vercel and domain rename
 
-54 hits. Do this when the Vercel project and the public hostnames move. The new hostnames are undecided. Code, the Vercel project, and DNS have to change together. A code-only replace points the app at a host that does not exist, and a Vercel-only rename makes the fiat-rate proxy reject preview deploys.
+The Vercel project slug is now `bitcoin-codex`. Preview hosts for both `bitcoin-codex-<id>-radivis-projects.vercel.app` and `bitboard-pwa-wallet-<id>-radivis-projects.vercel.app` stay on the fiat-rate allowlist. Public hostnames still include both `bitboard-wallet.com` and `bitcoin-codex.com`. The workflow assigns the stable preview alias `bitcoin-codex-preview.vercel.app`. `bitboard-preview.vercel.app` stays allowed. A code-only replace of a hostname that is not assigned on Vercel points the app at a host that does not exist.
 
 ### Public domains (33)
 
@@ -158,14 +158,12 @@ Still open: npm package `bitboard-wallet-landing-page` in `landing-page/package.
 
 Sites: `README.md`, `frontend/index.html`, `frontend/.env.example`, `frontend/src/lib/fiat/fiat-rates-proxy-cors.ts` and its test, `frontend/api/fiat-rates/[...path].ts`, `landing-page/src/landing-page-links.ts`, `landing-page/index.html`, `landing-page/install.html`, `landing-page/privacy.html`, `docs/deploy/fulmine-delegator-vps.md`.
 
-### Vercel preview host (10)
+### Vercel preview host
 
-Preview deploys use `https://bitboard-pwa-wallet-<id>-radivis-projects.vercel.app`.
+The project slug is `bitcoin-codex`. Preview deploys use `https://bitcoin-codex-<id>-radivis-projects.vercel.app`. The allowlist also accepts `https://bitboard-pwa-wallet-<id>-radivis-projects.vercel.app`.
 
-The allowlist is a regex in `frontend/src/lib/fiat/fiat-rates-proxy-cors.ts` and `frontend/api/fiat-rates/[...path].ts`, with tests in `fiat-rates-proxy-cors.test.ts`. `docs/deploy-vercel.md` and `.github/workflows/deploy-vercel-preview.yml` name the same host. Renaming the Vercel project changes this host. The regex has to match the new project name or preview deploys lose the rates proxy.
+The regex is in `frontend/src/lib/fiat/fiat-rates-proxy-cors.ts` and `frontend/api/fiat-rates/[...path].ts`, with tests in `fiat-rates-proxy-cors.test.ts`. `docs/deploy-vercel.md` and `.github/workflows/deploy-vercel-preview.yml` name the same hosts. `app.bitboard-wallet.com` and `app.bitcoin-codex.com` are both exact allowlist entries.
 
-### Preview alias (11)
+### Preview alias
 
-`bitboard-preview.vercel.app` is the stable alias of the latest preview deploy.
-
-Sites: the alias step in `.github/workflows/deploy-vercel-preview.yml`, the CORS allowlists above, `docs/deploy-vercel.md`, and `CHANGELOG.md`. Point the alias at the new hostname in Vercel and in those files in the same change.
+The workflow assigns `bitcoin-codex-preview.vercel.app` after each preview deploy. `bitboard-preview.vercel.app` remains an exact CORS origin. The historical changelog line still names the old alias.

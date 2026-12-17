@@ -20,12 +20,15 @@ type FiatRateProviderId = 'kraken' | 'coingecko' | 'blockchain'
 // Inlined from src/lib/fiat/fiat-rates-proxy-cors.ts — see file-level comment above.
 const FIAT_RATES_PROXY_CORS_ALLOWED_ORIGINS_EXACT: readonly string[] = [
   'https://bitboard-wallet.com',
+  'https://bitcoin-codex.com',
   'https://app.bitboard-wallet.com',
+  'https://app.bitcoin-codex.com',
+  'https://bitcoin-codex-preview.vercel.app',
   'https://bitboard-preview.vercel.app',
 ]
 
 const FIAT_RATES_PROXY_CORS_PREVIEW_ORIGIN_RE =
-  /^https:\/\/bitboard-pwa-wallet-[a-z0-9]+-radivis-projects\.vercel\.app$/i
+  /^https:\/\/(?:bitcoin-codex|bitboard-pwa-wallet)-[a-z0-9]+-radivis-projects\.vercel\.app$/i
 
 function fiatRatesProxyCorsAllowedOrigin(
   originHeader: string | string[] | undefined,
