@@ -370,14 +370,14 @@ export async function restartArkadeOperator(): Promise<void> {
 export const OPERATOR_TRUST_REGTEST_BASELINE = {
   sessionDuration: 30,
   unilateralExitDelay: 20,
-  boardingExitDelay: 30,
+  boardingExitDelay: 180,
 } as const
 
 /** Overrides applied by {@link applyRegtestOperatorConfigTrustMismatch}. */
 export const OPERATOR_TRUST_REGTEST_MISMATCH = {
   sessionDuration: 45,
   unilateralExitDelay: 21,
-  boardingExitDelay: 31,
+  boardingExitDelay: 181,
 } as const
 
 function regtestComposeArgs(): string[] {

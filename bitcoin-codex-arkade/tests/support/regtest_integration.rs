@@ -21,8 +21,10 @@ pub const PRECONFIRMED_SELF_SEND_FRACTION: f64 = 0.4;
 /// Second-hop self-send fraction — below the first-hop payment so coin selection spends change
 /// from the first split, leaving a sibling vtxo on the upstream ark host (REG-07 topology).
 pub const PRECONFIRMED_CHAINED_SELF_SEND_FRACTION: f64 = 0.3;
-/// Matches E2E `BOARDING_COOPERATIVE_SETTLE_BUDGET_MS` — fund → settle must finish inside arkd's ~30s window.
-pub const BOARDING_COOPERATIVE_SETTLE_BUDGET: Duration = Duration::from_secs(25);
+/// Fund → cooperative settle must finish inside arkd's wall-clock window.
+/// `.env.regtest` sets `ARKD_BOARDING_EXIT_DELAY=180`, and arkd v0.9.15 treats that
+/// block count as 180 seconds (`SECONDS_PER_BLOCK=1`).
+pub const BOARDING_COOPERATIVE_SETTLE_BUDGET: Duration = Duration::from_secs(120);
 pub const BOARDING_ESPLORA_CONFIRM_TIMEOUT: Duration = Duration::from_secs(20);
 
 pub struct RegtestEndpoints {

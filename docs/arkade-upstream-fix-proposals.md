@@ -42,7 +42,7 @@ The public API says the client should prove ownership of **any input** of the re
 
 **Symptom:** Even when `ARKD_BOARDING_EXIT_DELAY` is block-denominated (e.g. 30 blocks), arkd applies a **~30 second** cooperative settle window because it uses `exitDelay.Seconds()` as elapsed wall-clock seconds.
 
-**Bitcoin Codex today:** `is_past_arkd_cooperative_boarding_window` in vendored `ark-client`; E2E funds and settles within ~25s. Documented in [arkade-regtest fixture README](../frontend/tests/e2e/fixtures/arkade-regtest/README.md).
+**Bitcoin Codex today:** `is_past_arkd_cooperative_boarding_window` matches that seconds conversion. Regtest sets `ARKD_BOARDING_EXIT_DELAY=180` (still under the 512 block/seconds cutoff) so the cooperative window is 180s, long enough for CI to register the input. Documented in [arkade-regtest fixture README](../frontend/tests/e2e/fixtures/arkade-regtest/README.md).
 
 **Proposed fix:** Interpret the delay according to the configured locktime type (blocks vs seconds), or document that boarding cooperative expiry is always seconds regardless of CSV denomination.
 

@@ -370,19 +370,23 @@ export function boardingStatusHasNoDetectedUtxos(status: {
 }
 
 /**
- * Pending intents stay on the short intent poll. An open board page with nothing
- * detected yet polls quickly enough to settle inside the cooperative window.
- * Otherwise boarding status uses its own background interval.
+ * Pending intents stay on the short intent poll. An open board page polls quickly
+ * until a boarding UTXO is confirmed: a 30s interval after a mempool sighting would
+ * miss arkd's wall-clock cooperative window. Confirmed status uses the background interval.
  */
 export function boardingStatusRefetchIntervalMs(options: {
   hasPendingIntent: boolean
   pollWhileEmpty: boolean
   hasNoDetectedUtxos: boolean
+  hasUnconfirmedBoardingUtxo?: boolean
 }): number {
   if (options.hasPendingIntent) {
     return ARKADE_PENDING_BATCH_INTENT_POLL_MS
   }
-  if (options.pollWhileEmpty && options.hasNoDetectedUtxos) {
+  const waitingForConfirmation =
+    options.pollWhileEmpty &&
+    (options.hasNoDetectedUtxos || options.hasUnconfirmedBoardingUtxo === true)
+  if (waitingForConfirmation) {
     return ARKADE_BOARDING_STATUS_EMPTY_POLL_MS
   }
   return ARKADE_BOARDING_STATUS_REFETCH_MS

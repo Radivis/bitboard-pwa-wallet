@@ -501,7 +501,8 @@ impl ArkadeSession {
             .ok_or_else(|| {
                 ArkWasmError::Boarding(
                     "No boarding UTXO is inside the operator cooperative settle window. \
-                     Fund the boarding address and settle within ~30 seconds of confirmation."
+                     arkd counts the boarding exit delay as wall-clock seconds, so settle \
+                     before that many seconds have passed since confirmation."
                         .to_string(),
                 )
             })?;

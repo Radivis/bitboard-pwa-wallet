@@ -481,6 +481,7 @@ export function useArkadeBoardingStatusQuery(options?: { pollWhileEmpty?: boolea
         hasPendingIntent: hasPendingBatchIntent(query.state.data?.pendingBatchIntents ?? []),
         pollWhileEmpty,
         hasNoDetectedUtxos: boardingStatusHasNoDetectedUtxos(query.state.data),
+        hasUnconfirmedBoardingUtxo: (query.state.data?.pendingSats ?? 0) > 0,
       }),
     staleTime: ARKADE_SESSION_POLL_STALE_MS,
   })

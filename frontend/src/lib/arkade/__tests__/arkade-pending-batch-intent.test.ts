@@ -170,6 +170,14 @@ describe('arkade-pending-batch-intent', () => {
         hasPendingIntent: false,
         pollWhileEmpty: true,
         hasNoDetectedUtxos: false,
+        hasUnconfirmedBoardingUtxo: true,
+      }),
+    ).toBe(ARKADE_BOARDING_STATUS_EMPTY_POLL_MS)
+    expect(
+      boardingStatusRefetchIntervalMs({
+        hasPendingIntent: false,
+        pollWhileEmpty: true,
+        hasNoDetectedUtxos: false,
       }),
     ).toBe(ARKADE_BOARDING_STATUS_REFETCH_MS)
     expect(
