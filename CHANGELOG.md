@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-## [0.4.0] - TBD
+## [0.4.0] - 2026-12-17
 
 ### Security
 
@@ -75,9 +75,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Toasts raised by tapping the infomode toggle only appear twice per browser session
 - Used Rust Arkade SDK version bumped from 0.12.0 to 0.12.1
 
-
 ### Fixed
-- An unfinished Arkade payment whose checkpoint does not match this wallet is reported after unlock, including its Ark transaction id. Those coins stay unspent until the operator clears the payment
 - Flickering of on-chain boarding status on Arkade Board page is now gone
 - Deleting the current wallet works more reliably now and doesn't wait on sync processes finishing
 

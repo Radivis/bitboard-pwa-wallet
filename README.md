@@ -1,45 +1,34 @@
 # Bitcoin Codex
+## The interactive Bitcoin learning app
 
-A non-custodial educational Bitcoin wallet based on the principles simplicity first, transparency, depth in detail, full control, and upgradeable security. The wallet is a Progressive Web App using Rust and React as core technologies.
+Bitcoin Codex is a Progressive Web App for people wanting to learn more about Bitcoin and self-custody. It features:
+
+* A self-custodial multi-rail (onchain + Arkade + Bark) wallet usable on Mainnet, Testnet4, Signet, Mutinynet, Regtest, and the integrated Labnet
+* The Lab: an integrated micro-blockchain simulator
+* The Library: A collection of articles explaining Bitcoin and related concepts
+* Guides: Practical step by step instructions for various tasks
 
 ## Warning
 
-⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️
-
-🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
-
-₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙
-
 ```
-This wallet is still in its initial development phase.
+The integrated wallet is mainly for testing and spending small amounts.
 
-Do not assume that it is secure!
+It is still in early beta, so security might be suboptimal.
 
-Do not store more than you can afford to lose on it!
+⚠️₿⚠️ Do not store more than you can afford to lose on it! ⚠️₿⚠️
 ```
 
-
-₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙
-
-🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
-
-⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️
-
-## Live Deployment
-
-🌍🌍🌍🌍🌍🌍🌍
+## 🌍 Live Deployment 🌍
 
 This app is currently deployed via Vercel under:
 
-**[app.bitboard-wallet.com](https://app.bitboard-wallet.com)**
+**[app.bitcoin-codex.com](https://app.bitcoin-codex.com)**
 
 If you want to start through the landing page first, visit:
 
-**[bitboard-wallet.com](https://bitboard-wallet.com)**
+**[bitcoin-codex.com](https://bitcoin-codex)**
 
 Version history and release notes: [Changelog on GitHub](https://github.com/Radivis/bitboard-pwa-wallet/blob/main/CHANGELOG.md).
-
-🌍🌍🌍🌍🌍🌍🌍
 
 ## Security
 
@@ -73,22 +62,17 @@ For the full tech stack, see the [architecture documentation](doc/ARCHITECTURE.m
 
 ## Roadmap
 
-Planned work is grouped into beta stages. Ordering within a stage is approximate.
-
-### Early Beta Stage
-
+- RBF boost for transactions, including for emergency exits in Arkade and Bark
+- Lightning via Bark
 - Use of global state for forms, so switching pages does not reset them
-- Raw hex data inspector
+- Raw hex transaction data inspector
 - Support for BIP-39 passphrase ("25th word")
+- An event history browser for curious users
 - UTXO labeling
 - Additional wallet accounts
-
-### Late Beta Stage
-
-- Integrated Lightning node
-- Layer 2 (Lightning / Ark) in the Lab
+- Arkade server simulator in the Lab
 - Connecting with hardware wallets in "gateway mode"
-- Integrating with mobile device functionality rather than using web-only tech
+- Integrating with mobile device functionality via Capacitor rather than using web-only tech
 
 ## Development
 ### Requirements
