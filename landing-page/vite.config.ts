@@ -15,6 +15,13 @@ const walletAppVersion = readBitcoinCodexVersion();
 const reactRoot = path.resolve(projectRoot, 'node_modules/react')
 const reactDomRoot = path.resolve(projectRoot, 'node_modules/react-dom')
 
+/**
+ * `frontend/src/lib/shared/utils.ts` imports these. Bare imports resolve from
+ * that file, which never walks into this package's node_modules.
+ */
+const clsxRoot = path.resolve(projectRoot, 'node_modules/clsx')
+const tailwindMergeRoot = path.resolve(projectRoot, 'node_modules/tailwind-merge')
+
 function importerIsInsideFrontend(importer: string | undefined): boolean {
   if (importer == null) return false
   const pathWithoutQuery = importer.split('?')[0] ?? importer
@@ -56,7 +63,7 @@ export default defineConfig({
   },
   plugins: [resolveAtAlias(), react(), tailwindcss()],
   resolve: {
-    dedupe: ['react', 'react-dom'],
+    dedupe: ['react', 'react-dom', 'clsx', 'tailwind-merge'],
     alias: {
       '@shared': path.resolve(projectRoot, '../frontend/shared'),
       '@legal-entity-fields': path.resolve(
@@ -71,6 +78,8 @@ export default defineConfig({
       'react-dom': reactDomRoot,
       'react/jsx-runtime': path.join(reactRoot, 'jsx-runtime.js'),
       'react/jsx-dev-runtime': path.join(reactRoot, 'jsx-dev-runtime.js'),
+      clsx: clsxRoot,
+      'tailwind-merge': tailwindMergeRoot,
     },
   },
   build: {
