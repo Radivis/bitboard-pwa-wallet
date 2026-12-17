@@ -3,7 +3,7 @@ import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { MatrixBackground } from '@/components/MatrixBackground';
 import { Button } from '@/components/ui/button';
-import { landingPageLink } from '@/src/landing-page-links';
+import { landingAppOrigin } from '@/src/landing-app-origin';
 import {
   detectInstallGuidePlatform,
   INSTALL_PLATFORM_OPTIONS,
@@ -146,7 +146,7 @@ function PlatformInstructions({ platform, appUrl }: { platform: InstallGuidePlat
 
 export function PwaInstallPage() {
   const prefersReducedMotion = useReducedMotion();
-  const appUrl = landingPageLink('app');
+  const appUrl = landingAppOrigin(window.location.hostname);
 
   const detected = useMemo(() => detectInstallGuidePlatform(), []);
   const [selected, setSelected] = useState<InstallGuidePlatform>(detected);

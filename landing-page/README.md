@@ -12,4 +12,4 @@ Static marketing site for [Bitcoin Codex](https://github.com/Radivis/bitcoin-cod
 
 ## Configuration
 
-Outbound URLs (app, blog, website, GitHub, etc.) live in [`src/landing-page-links.ts`](src/landing-page-links.ts). Update that map when destinations go live.
+Outbound URLs (blog, website, GitHub, etc.) live in [`src/landing-page-links.ts`](src/landing-page-links.ts). The Open App destination is chosen in [`src/landing-app-origin.ts`](src/landing-app-origin.ts): `bitboard-wallet.com` still opens `app.bitboard-wallet.com`, and `bitcoin-codex.com` opens `app.bitcoin-codex.com`.

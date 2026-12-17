@@ -12,13 +12,14 @@ import {
   SiteFooter,
   StorySection,
 } from '@/components/sections';
+import { landingAppOrigin } from './landing-app-origin';
 import { landingPageLink } from './landing-page-links';
 
 export default function App() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [dropSpeedPercent, setDropSpeedPercent] = useState(50);
   const prefersReducedMotion = useReducedMotion();
-  const appUrl = landingPageLink('app');
+  const appUrl = landingAppOrigin(window.location.hostname);
   const githubUrl = landingPageLink('githubRepository');
   const changelogUrl = landingPageLink('changelog');
   const blogUrl = landingPageLink('blog');

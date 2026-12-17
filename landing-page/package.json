@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts",
     "sync-version": "node ../scripts/sync-version.mjs",
     "verify-version": "node ../scripts/verify-version.mjs"
   },

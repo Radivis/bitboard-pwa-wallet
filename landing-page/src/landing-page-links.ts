@@ -3,13 +3,12 @@ import { GITHUB_CHANGELOG_URL, GITHUB_REPOSITORY_URL } from '@shared/public-link
 /**
  * Outbound URLs for the landing page (single source of truth).
  *
- * Production: marketing at bitboard-wallet.com, PWA at app.bitboard-wallet.com.
- * `blog` and `website` are empty until those surfaces go live.
+ * The app origin is not in this map. It depends on the marketing hostname:
+ * see `landingAppOrigin`. `blog` and `website` are empty until those surfaces go live.
  */
 export const LANDING_PAGE_LINKS = new Map<string, string>([
   ['githubRepository', GITHUB_REPOSITORY_URL],
   ['changelog', GITHUB_CHANGELOG_URL],
-  ['app', 'https://app.bitboard-wallet.com'],
   ['blog', ''],
   ['website', ''],
 ]);
