@@ -1,6 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { CollaborativeExitPage } from '@/pages/wallet/CollaborativeExitPage'
+import { createFileRoute, Navigate } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/wallet/arkade/collaborative-exit')({
-  component: CollaborativeExitPage,
+  component: ArkadeCollaborativeExitRedirect,
 })
+
+function ArkadeCollaborativeExitRedirect() {
+  return <Navigate to="/wallet/arkade/offboard" replace />
+}

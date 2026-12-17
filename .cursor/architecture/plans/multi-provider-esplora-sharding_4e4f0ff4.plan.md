@@ -53,7 +53,7 @@ Curated default pools (proposal — subject to your review during implementation
 
 - `mainnet`: `https://mempool.space/api`, `https://blockstream.info/api`, `https://mempool.emzy.de/api`
 - `testnet` (testnet4): `https://mempool.space/testnet4/api`, `https://blockstream.info/testnet/api` (confirm testnet4 coverage before shipping; drop or replace entries that don't support testnet4)
-- `signet`: keep `https://mutinynet.com/api` as single entry for now — Bitboard's current default targets Mutinynet specifically, which is incompatible with plain-signet mempool.space endpoints. Revisit if/when plain-signet support is added.
+- `signet`: keep `https://mutinynet.com/api` as single entry for now — Bitcoin Codex's current default targets Mutinynet specifically, which is incompatible with plain-signet mempool.space endpoints. Revisit if/when plain-signet support is added.
 - `regtest`: single entry (user's local node); no pool.
 - `lab`: empty (in-app chain).
 
@@ -75,9 +75,9 @@ flowchart LR
     merge --> out["SyncResult"]
 ```
 
-### Rust/WASM ([crypto/src/esplora.rs](crypto/src/esplora.rs), [crypto/src/lib.rs](crypto/src/lib.rs), [crypto/src/blockchain.rs](crypto/src/blockchain.rs), [crypto/src/sync.rs](crypto/src/sync.rs))
+### Rust/WASM ([bitcoin-codex-crypto/src/esplora.rs](bitcoin-codex-crypto/src/esplora.rs), [bitcoin-codex-crypto/src/lib.rs](bitcoin-codex-crypto/src/lib.rs), [bitcoin-codex-crypto/src/blockchain.rs](bitcoin-codex-crypto/src/blockchain.rs), [bitcoin-codex-crypto/src/sync.rs](bitcoin-codex-crypto/src/sync.rs))
 
-- Introduce `EsploraPoolClient` (new file `crypto/src/esplora_pool.rs`) that owns a `Vec<bdk_esplora::esplora_client::AsyncClient<WasmSleeper>>` built from an ordered URL list.
+- Introduce `EsploraPoolClient` (new file `bitcoin-codex-crypto/src/esplora_pool.rs`) that owns a `Vec<bdk_esplora::esplora_client::AsyncClient<WasmSleeper>>` built from an ordered URL list.
 - Extend the WASM ABI with pool-aware entry points:
   - `sync_wallet_with_pool(urls_json: &str) -> JsValue` (new)
   - `full_scan_wallet_with_pool(urls_json: &str, stop_gap: usize) -> JsValue` (new)
@@ -117,7 +117,7 @@ with_wallet_mut(|w| {
 
 - Randomness source: use `bitcoin::secp256k1::rand::rngs::OsRng` (already available transitively) so the shuffle is cryptographically strong; document this in code comments.
 - `PER_CLIENT_PARALLEL_REQUESTS`: set to `max(1, PARALLEL_REQUESTS / pool.len())` so total concurrency stays close to today's 5 and we don't DoS any single provider.
-- Chain-tip merging: we apply sub-updates sequentially via `wallet.apply_update(update)` (see existing [crypto/src/sync.rs](crypto/src/sync.rs) `apply_update`). BDK 2.3 merges tx graph, last-active-indices, and chain views across calls. Verify this with a dedicated test (see Testing). If height skew between providers turns out to cause anchor races in practice, fall back to: pick the healthiest/highest-tip endpoint to fetch the tip/headers and only use the others for SPK fetches. Note this as a follow-up lever.
+- Chain-tip merging: we apply sub-updates sequentially via `wallet.apply_update(update)` (see existing [bitcoin-codex-crypto/src/sync.rs](bitcoin-codex-crypto/src/sync.rs) `apply_update`). BDK 2.3 merges tx graph, last-active-indices, and chain views across calls. Verify this with a dedicated test (see Testing). If height skew between providers turns out to cause anchor races in practice, fall back to: pick the healthiest/highest-tip endpoint to fetch the tip/headers and only use the others for SPK fetches. Note this as a follow-up lever.
 
 ### Full scan strategy
 
@@ -186,7 +186,7 @@ Gated by a new setting `esplora_decoys_enabled` in the `settings` table (default
 
 ## Testing strategy
 
-- **Rust unit tests** ([crypto/tests/esplora_tests.rs](crypto/tests/esplora_tests.rs)): extend the existing mocks to:
+- **Rust unit tests** ([bitcoin-codex-crypto/tests/esplora_tests.rs](bitcoin-codex-crypto/tests/esplora_tests.rs)): extend the existing mocks to:
   - Assert that N sub-syncs against N `wiremock` servers together see exactly the union of revealed SPKs, and that no single server sees more than `ceil(M/N)` SPKs.
   - Assert randomization: over 20 runs, the partition-to-endpoint assignment distribution is not constant.
   - Single-endpoint fallback: when one server returns 500s, the chunk is retried on a healthy server.
@@ -197,9 +197,9 @@ Gated by a new setting `esplora_decoys_enabled` in the `settings` table (default
 
 ## Privacy policy follow-up
 
-Once Phase A lands, update §5 of [frontend/common/privacy/PrivacyPolicyDe.tsx](frontend/common/privacy/PrivacyPolicyDe.tsx) and [frontend/common/privacy/PrivacyPolicyEn.tsx](frontend/common/privacy/PrivacyPolicyEn.tsx) to:
+Once Phase A lands, update §5 of [frontend/shared/privacy/PrivacyPolicyDe.tsx](frontend/shared/privacy/PrivacyPolicyDe.tsx) and [frontend/shared/privacy/PrivacyPolicyEn.tsx](frontend/shared/privacy/PrivacyPolicyEn.tsx) to:
 
-- Replace the current "Bitboard does not currently layer any such mitigation on top" with a factual description of sharded per-sync routing, naming that each pool member sees only a randomized subset of addresses per sync, and that the network-level observer threat model is unchanged.
+- Replace the current "Bitcoin Codex does not currently layer any such mitigation on top" with a factual description of sharded per-sync routing, naming that each pool member sees only a randomized subset of addresses per sync, and that the network-level observer threat model is unchanged.
 - Avoid over-claiming: no claim of anonymity, just that clustering-by-one-provider becomes materially harder.
 
 ## Rollout order (suggested PR breakdown)

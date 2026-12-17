@@ -2,14 +2,14 @@ import { Globe, ExternalLink, ScrollText } from 'lucide-react';
 import { GitHubMark } from '@/src/GitHubMark';
 import { FooterOutboundLink } from './FooterOutboundLink';
 import { LegalLocaleSwitcherLanding } from '@/src/components/LegalLocaleSwitcherLanding';
-import { LegalHubSections } from '@common/legal/LegalHubSections';
+import { LegalHubSections } from '@shared/legal/LegalHubSections';
 import {
   LEGAL_HUB_TITLE_DE,
   LEGAL_HUB_TITLE_EN,
   PRIVACY_PAGE_TITLE_DE,
   PRIVACY_PAGE_TITLE_EN,
   useLegalLocale,
-} from '@legal-locale';
+} from '@shared/legal-locale';
 
 interface SiteFooterProps {
   githubUrl: string;
@@ -29,10 +29,10 @@ export function SiteFooter({ githubUrl, changelogUrl, websiteUrl, blogUrl }: Sit
       <div className="max-w-6xl mx-auto flex flex-col gap-6">
         <div className="flex flex-col md:flex-row justify-between items-center gap-8">
           <div className="text-center md:text-left">
-            <div className="text-2xl font-bold mb-2">
-          <span className="text-bitcoin">BIT</span><span className="text-matrix">BOARD WALLET</span>
+            <div className="text-2xl font-bold mb-2 text-bitcoin">
+              Bitcoin Codex
             </div>
-            <p className="text-gray-500 text-sm">from zero to clarity</p>
+            <p className="text-gray-500 text-base">The interactive Bitcoin learning app</p>
           </div>
 
           <div className="flex gap-6">
@@ -50,14 +50,14 @@ export function SiteFooter({ githubUrl, changelogUrl, websiteUrl, blogUrl }: Sit
             </FooterOutboundLink>
           </div>
 
-          <div className="text-gray-500 text-[10px] uppercase tracking-widest">
+          <div className="text-gray-500 text-xs uppercase tracking-widest">
           Developed by Michael Hrenka • MIT LICENSE • FOSS
           </div>
         </div>
 
         <div className="border-t border-white/10 pt-6 text-left w-full">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-            <h2 className="text-sm font-semibold text-gray-300 shrink-0">{hubTitle}</h2>
+            <h2 className="text-base font-semibold text-gray-300 shrink-0">{hubTitle}</h2>
             <LegalLocaleSwitcherLanding
               activeLocale={locale}
               onLocaleChange={setLocale}
@@ -71,7 +71,7 @@ export function SiteFooter({ githubUrl, changelogUrl, websiteUrl, blogUrl }: Sit
               privacyLink={
                 <a
                   href="/privacy.html"
-                  className="text-sm text-gray-400 underline underline-offset-4 hover:text-gray-200"
+                  className="text-base text-gray-400 underline underline-offset-4 hover:text-gray-200"
                 >
                   {privacyLinkLabel}
                 </a>

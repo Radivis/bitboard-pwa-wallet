@@ -1,5 +1,6 @@
 import type { Remote } from 'comlink'
 import type { CryptoService } from './crypto-api'
+import { createHostedPeerConnection } from '@/workers/hosted-peer-connection'
 import {
   createRailWorkerController,
   type RailWorkerHealthStatus,
@@ -7,35 +8,18 @@ import {
 
 export type WorkerHealthStatus = RailWorkerHealthStatus
 
-function cryptoWorkerErrorMessage(event: ErrorEvent): string {
-  return (
-    event.message ||
-    (event.error instanceof Error
-      ? event.error.message
-      : event.error != null
-        ? String(event.error)
-        : 'Unknown worker error')
-  )
-}
-
 const cryptoWorker = createRailWorkerController<CryptoService>({
   logPrefix: 'crypto-factory',
   workerName: 'Crypto',
-  createWorker: () =>
-    new Worker(new URL('./crypto.worker.ts', import.meta.url), { type: 'module' }),
-  formatWorkerError: cryptoWorkerErrorMessage,
-  logWorkerError: (message, event) => {
-    console.error('[crypto-factory] Worker error:', message, {
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-      error: event.error,
-    })
-  },
+  createConnection: (callbacks) => createHostedPeerConnection<CryptoService>('crypto', callbacks),
 })
 
 export function waitForCryptoWorkerHealthy(): Promise<void> {
   return cryptoWorker.waitUntilHealthy()
+}
+
+export function whenCryptoWorkerReady(): Promise<void> {
+  return cryptoWorker.whenReady()
 }
 
 export function getCryptoWorker(): Remote<CryptoService> {

@@ -27,6 +27,8 @@ export const featureStoreState = {
   isArkadeEnabled: false,
   isBarkEnabled: false,
   isPeriodicSyncEnabled: false,
+  isSecurityNoticesEnabled: true,
+  isAnnouncementsEnabled: false,
   setIsLightningEnabled: vi.fn(),
   setIsMainnetAccessEnabled: vi.fn(),
   setIsRegtestModeEnabled: vi.fn(),
@@ -35,6 +37,8 @@ export const featureStoreState = {
   setIsArkadeEnabled: vi.fn(),
   setIsBarkEnabled: vi.fn(),
   setIsPeriodicSyncEnabled: vi.fn(),
+  setIsSecurityNoticesEnabled: vi.fn(),
+  setIsAnnouncementsEnabled: vi.fn(),
 }
 
 const defaultPeriodicSyncRails = {
@@ -114,21 +118,6 @@ export const mockWalletsState: {
   data: [],
 }
 
-export const mockLoadWalletSecretsPayload = vi.fn().mockResolvedValue({
-  descriptorWallets: [
-    {
-      network: 'signet',
-      addressType: 'taproot',
-      accountId: 0,
-      externalDescriptor: 'tr([mock]/0/*)',
-      internalDescriptor: 'tr([mock]/1/*)',
-      changeSet: '{}',
-      fullScanDone: true,
-    },
-  ],
-  lightningNwcConnections: [],
-})
-
 export const mockLoadDescriptorWalletAndSync = vi.fn().mockResolvedValue(undefined)
 export const mockLoadDescriptorWalletWithoutSync = vi.fn().mockResolvedValue(undefined)
 
@@ -153,6 +142,12 @@ export const toast = {
   success: vi.fn(),
   message: vi.fn(),
 }
+
+export const requestProductNoticeSync = vi.fn()
+
+vi.mock('@/lib/inbox/request-product-notice-sync', () => ({
+  requestProductNoticeSync,
+}))
 
 vi.mock('sonner', () => ({
   toast,
@@ -218,7 +213,7 @@ vi.mock('@/stores/walletStore', async () => {
       { getState: () => walletStoreState },
     ),
     NETWORK_LABELS: {
-      lab: 'Lab',
+      lab: 'Labnet',
       regtest: 'Regtest',
       signet: 'Signet',
       mutinynet: 'Mutinynet',
@@ -289,23 +284,58 @@ vi.mock('@/stores/themeStore', () => ({
     selector({ themeMode: 'system', setThemeMode: mockSetThemeMode }),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(),
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   isWalletDatabaseTeardownBlockedError: (error: unknown) =>
     error instanceof Error && error.message === 'Wallet database access blocked during teardown',
-  loadWalletSecrets: vi.fn().mockRejectedValue(new Error('Wrong password')),
-  loadWalletSecretsPayload: mockLoadWalletSecretsPayload,
-  tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
-    mockTryLoadNearZeroSessionIntoMemory(...args),
+}))
+
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: mockWalletsState.data }),
 }))
+
+vi.mock('@/db/near-zero-security', () => ({
+  tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
+    mockTryLoadNearZeroSessionIntoMemory(...args),
+}))
+
+vi.mock('@/db/wallet-persistence', async () => {
+  const { TEST_ENCRYPTED_MNEMONIC } = await import('@/test-utils/signing-load-mocks')
+  return {
+    getWalletSecretsEncrypted: vi.fn(async () => ({
+      mnemonic: TEST_ENCRYPTED_MNEMONIC,
+      payload: TEST_ENCRYPTED_MNEMONIC,
+    })),
+  }
+})
 
 vi.mock('@/lib/wallet/bitcoin-utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/wallet/bitcoin-utils')>()
   return {
     ...actual,
     getEsploraUrl: () => 'http://localhost:3002',
+  }
+})
+
+vi.mock('@/lib/esplora/esplora-fallback-settings', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/esplora/esplora-fallback-settings')>()
+  return {
+    ...actual,
+    loadEsploraFallbackPreference: vi.fn(async () => ({ url: null, enabled: false })),
+    saveEsploraEndpointData: vi.fn(async () => ({
+      primaryUrl: null,
+      fallbackUrl: null,
+      useFallback: false,
+    })),
   }
 })
 
@@ -413,6 +443,12 @@ function wireFeatureStoreMockImplementations(): void {
   featureStoreState.setIsPeriodicSyncEnabled.mockImplementation((enabled: boolean) => {
     featureStoreState.isPeriodicSyncEnabled = enabled
   })
+  featureStoreState.setIsSecurityNoticesEnabled.mockImplementation((enabled: boolean) => {
+    featureStoreState.isSecurityNoticesEnabled = enabled
+  })
+  featureStoreState.setIsAnnouncementsEnabled.mockImplementation((enabled: boolean) => {
+    featureStoreState.isAnnouncementsEnabled = enabled
+  })
   periodicSyncStoreState.setRailPeriodicSyncEnabled.mockImplementation(
     (rail: keyof typeof defaultPeriodicSyncRails, enabled: boolean) => {
       periodicSyncStoreState.rails[rail].isEnabled = enabled
@@ -456,20 +492,6 @@ export function resetSettingsPageTestState(): void {
   mockExportChangeset.mockRejectedValue(
     new Error('No active wallet. Call create_wallet or load_wallet first.'),
   )
-  mockLoadWalletSecretsPayload.mockResolvedValue({
-    descriptorWallets: [
-      {
-        network: 'signet',
-        addressType: 'taproot',
-        accountId: 0,
-        externalDescriptor: 'tr([mock]/0/*)',
-        internalDescriptor: 'tr([mock]/1/*)',
-        changeSet: '{}',
-        fullScanDone: true,
-      },
-    ],
-    lightningNwcConnections: [],
-  })
   mockResolveDescriptorWallet.mockResolvedValue({
     network: 'signet',
     addressType: 'taproot',
@@ -493,6 +515,8 @@ export function resetSettingsPageTestState(): void {
   featureStoreState.isArkadeEnabled = false
   featureStoreState.isBarkEnabled = false
   featureStoreState.isPeriodicSyncEnabled = false
+  featureStoreState.isSecurityNoticesEnabled = true
+  featureStoreState.isAnnouncementsEnabled = false
   periodicSyncStoreState.rails = {
     onchain: { isEnabled: true, intervalSeconds: DEFAULT_PERIODIC_SYNC_INTERVAL_SECONDS },
     lightning: { isEnabled: true, intervalSeconds: DEFAULT_PERIODIC_SYNC_INTERVAL_SECONDS },

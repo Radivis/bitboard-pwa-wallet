@@ -24,7 +24,7 @@ Each `lab_entities` row is a simulated wallet:
 | Column | Purpose |
 |--------|---------|
 | `mnemonic` | Entity seed phrase |
-| `changeset_json` | BDK changeset (via `crypto/src/lab_entity_wallet.rs`) |
+| `changeset_json` | BDK changeset (via `bitcoin-codex-crypto/src/lab_entity_wallet.rs`) |
 | `external_descriptor` / `internal_descriptor` | BDK descriptors |
 | `entity_name` | User-chosen name, or null for anonymous (`Anonymous-{id}`) |
 | `is_dead` | Soft-delete flag |
@@ -59,9 +59,9 @@ flowchart TB
 
 After a successful persist commit, `notifyLabStatePersistedAfterCommit` (`lab-cross-tab-sync.ts`) notifies other tabs. Writes are serialized with the `bitboard-lab-writer` Web Lock (`opfs-writer-lock.ts`).
 
-## Main wallet in lab mode
+## Main wallet on Labnet
 
-When the user switches to lab network mode, the app exports the current main-wallet descriptor changeset before loading the lab wallet in WASM (`switch-to-lab-network.ts`). On-chain persistence for the real wallet remains in `bitboard-wallet`; see [bitcoin-onchain.md](bitcoin-onchain.md).
+When the user switches to Labnet, the app exports the current main-wallet descriptor changeset before loading the lab wallet in WASM (`switch-to-lab-network.ts`). On-chain persistence for the real wallet remains in `bitboard-wallet`; see [bitcoin-onchain.md](bitcoin-onchain.md).
 
 ## Backup
 
@@ -69,7 +69,7 @@ Lab backup is an **unsigned** ZIP of the lab SQLite file. Import is replace-only
 
 ## Debug
 
-`localStorage` key `bitboard_lab_debug` enables lab pipeline debug logging (`lab-pipeline-debug.ts`). This is development-only and not part of durable chain state.
+`localStorage` key `bitcoin-codex_lab_debug` enables lab pipeline debug logging (`lab-pipeline-debug.ts`). A one-shot read copies `bitboard_lab_debug` when the new key is empty. This is development-only and not part of durable chain state.
 
 ## What is **not** in lab SQLite
 

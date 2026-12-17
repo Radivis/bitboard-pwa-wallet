@@ -1,6 +1,6 @@
-# Bitboard Wallet — landing page
+# Bitcoin Codex — landing page
 
-Static marketing site for [Bitboard PWA Wallet](https://github.com/Radivis/bitboard-pwa-wallet), built with Vite and React.
+Static marketing site for [Bitcoin Codex](https://github.com/Radivis/bitcoin-codex), built with Vite and React.
 
 ## Run locally
 
@@ -12,4 +12,4 @@ Static marketing site for [Bitboard PWA Wallet](https://github.com/Radivis/bitbo
 
 ## Configuration
 
-Outbound URLs (app, blog, website, GitHub, etc.) live in [`src/landing-page-links.ts`](src/landing-page-links.ts). Update that map when destinations go live.
+Outbound URLs (blog, website, GitHub, etc.) live in [`src/landing-page-links.ts`](src/landing-page-links.ts). The Open App destination is chosen in [`src/landing-app-origin.ts`](src/landing-app-origin.ts): `bitboard-wallet.com` still opens `app.bitboard-wallet.com`, and `bitcoin-codex.com` opens `app.bitcoin-codex.com`.

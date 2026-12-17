@@ -67,7 +67,7 @@ export interface NwcConnectionSnapshot {
 }
 
 /**
- * One Arkade account: this Bitboard wallet's local partition for one ASP on one network.
+ * One Arkade account: this Bitcoin Codex wallet's local partition for one ASP on one network.
  * VTXO state lives in `sdkPersistenceJson` for this account only.
  */
 export interface StoredArkadeAccount {
@@ -101,13 +101,13 @@ export interface StoredNwcLightningConnection {
 
 /**
  * Second's public Signet Ark server.
- * Keep in sync with `BARK_SIGNET_SERVER_URL` in `bitboard-bark/src/lib.rs`.
+ * Keep in sync with `BARK_SIGNET_SERVER_URL` in `bitcoin-codex-bark/src/lib.rs`.
  */
 export const BARK_SIGNET_SERVER_URL = 'https://ark.signet.2nd.dev'
 
 /**
  * Second's public Mainnet Ark server.
- * Keep in sync with `BARK_MAINNET_SERVER_URL` in `bitboard-bark/src/lib.rs`.
+ * Keep in sync with `BARK_MAINNET_SERVER_URL` in `bitcoin-codex-bark/src/lib.rs`.
  */
 export const BARK_MAINNET_SERVER_URL = 'https://ark.second.tech'
 

@@ -2,6 +2,10 @@ import { type Page, expect } from '@playwright/test'
 import { satsFromFirstFormattedBitcoinDisplayInRoot } from './bitcoin-amount-display'
 import { goToWalletTab } from './wallet-nav'
 import { E2E_ARKADE_MOCK_DEFAULT_BALANCE_SATS } from '@/lib/arkade/e2e/arkade-operator-mock-state'
+import {
+  SOFT_GAP_CONFIRM_TITLE,
+  SOFT_GAP_GENERATE_LABEL,
+} from '@/lib/wallet/receive-gap-surface'
 
 /** Mock ASP E2E happy path is ~5–15s; allow headroom for CI WASM cold start. */
 const ARKADE_MOCK_UI_TIMEOUT_MS = process.env.CI ? 60_000 : 30_000
@@ -117,6 +121,8 @@ export async function waitForArkadeSyncIdle(
   })
 }
 
+const ARKADE_RAIL_SYNC_OBSERVED_FLAG = '__e2eObservedArkadeRailSync'
+
 /** Clicks per-rail Sync Arkade and waits until operator sync finishes. */
 export async function triggerArkadeRailSync(
   page: Page,
@@ -137,15 +143,27 @@ export async function triggerArkadeRailSync(
     )
   }).toPass({ timeout })
   await expect(syncButton).toBeEnabled({ timeout })
+  await page.evaluate((flagName) => {
+    delete (window as unknown as Record<string, unknown>)[flagName]
+  }, ARKADE_RAIL_SYNC_OBSERVED_FLAG)
   await syncButton.click()
-  await expect(async () => {
-    const syncPhase = await page
-      .getByTestId('dashboard-arkade-balance-card')
-      .getAttribute('data-rail-arkade-sync')
-    if (syncPhase !== 'not-syncing') {
-      throw new Error(`Arkade sync still in progress: ${syncPhase ?? 'unknown'}`)
-    }
-  }).toPass({ timeout })
+  // A node-side poll can read `not-syncing` before React paints `syncing` and
+  // return while the click's sync is still running. Observe the phase inside
+  // the page so the wait covers the whole sync.
+  await page.waitForFunction(
+    (flagName) => {
+      const syncPhase = document
+        .querySelector('[data-testid="dashboard-arkade-balance-card"]')
+        ?.getAttribute('data-rail-arkade-sync')
+      const pageWindow = window as unknown as Record<string, unknown>
+      if (syncPhase != null && syncPhase !== 'not-syncing') {
+        pageWindow[flagName] = true
+      }
+      return pageWindow[flagName] === true && syncPhase === 'not-syncing'
+    },
+    ARKADE_RAIL_SYNC_OBSERVED_FLAG,
+    { timeout },
+  )
 }
 
 /** Live WASM SDK persistence JSON (e.g. Rust regtest boarded-wallet fixture export). */
@@ -212,6 +230,32 @@ export async function clickArkadeGenerateNewAddress(page: Page): Promise<void> {
   const generateButton = page.getByTestId('arkade-generate-new-address')
   await expect(generateButton).toBeEnabled({ timeout: 15_000 })
   await generateButton.click()
+  await confirmArkadeSoftGapDialogWhenOpen(page)
+}
+
+/**
+ * A paid current key reveals immediately. An unused current key opens the soft
+ * confirm. The hard opt-in is left for a person to accept.
+ */
+async function confirmArkadeSoftGapDialogWhenOpen(page: Page): Promise<void> {
+  const softDialog = page.getByRole('dialog', { name: SOFT_GAP_CONFIRM_TITLE })
+  const generatedToast = page.getByText('New Arkade address generated')
+  const toastAlreadyVisible = await generatedToast.isVisible().catch(() => false)
+  const dialogReady = softDialog
+    .waitFor({ state: 'visible', timeout: 15_000 })
+    .then(() => 'dialog' as const)
+    .catch(() => 'dialog-timeout' as const)
+  const toastReady = toastAlreadyVisible
+    ? new Promise<'toast-timeout'>((resolve) => {
+        setTimeout(() => resolve('toast-timeout'), 15_000)
+      })
+    : generatedToast
+        .waitFor({ state: 'visible', timeout: 15_000 })
+        .then(() => 'toast' as const)
+        .catch(() => 'toast-timeout' as const)
+  const outcome = await Promise.race([dialogReady, toastReady])
+  if (outcome !== 'dialog') return
+  await softDialog.getByRole('button', { name: SOFT_GAP_GENERATE_LABEL, exact: true }).click()
 }
 
 /** Wait until `offchain_next_derivation_index` advances after Generate New Address. */
@@ -294,6 +338,45 @@ export async function readReceiveArkadeAddress(page: Page): Promise<string> {
   return address
 }
 
+/**
+ * Amount text for `#send-amount`. Placeholders match `amountInputPlaceholderForUnit`.
+ * Arkade send hides the unit selector, and the unset unit is sat, so a BTC decimal
+ * such as `0.00080000` is rejected and leaves Send disabled.
+ */
+function sendAmountInputTextForPlaceholder(
+  amountSats: number,
+  placeholder: string | null,
+): string {
+  switch (placeholder) {
+    case '0':
+      return String(amountSats)
+    case '0.000':
+      return (amountSats / 1_000).toFixed(3)
+    case '0.00':
+      return (amountSats / 100).toFixed(2)
+    case '0.00000':
+      return (amountSats / 100_000).toFixed(5)
+    case '0.00000000':
+      return (amountSats / 100_000_000).toFixed(8)
+    default:
+      return String(amountSats)
+  }
+}
+
+async function fillSendAmountForActiveUnit(
+  page: Page,
+  amountSats: number,
+): Promise<string> {
+  const amountInput = page.locator('#send-amount')
+  const amountText = sendAmountInputTextForPlaceholder(
+    amountSats,
+    await amountInput.getAttribute('placeholder'),
+  )
+  await amountInput.fill(amountText)
+  await expect(amountInput).toHaveValue(amountText)
+  return amountText
+}
+
 /** Arkade offchain send from the Send tab (no on-chain review step). */
 export async function sendArkadeOffchainPayment(
   page: Page,
@@ -307,13 +390,10 @@ export async function sendArkadeOffchainPayment(
   await page.locator('#recipient-address').fill(options.recipientAddress)
   await expect(page.getByRole('heading', { name: 'Send on Arkade' })).toBeVisible({ timeout })
 
-  const amountInput = page.locator('#send-amount')
-  const btcAmount = (options.amountSats / 100_000_000).toFixed(8)
   const sendButton = page.getByRole('button', { name: 'Send on Arkade' })
 
   await expect(async () => {
-    await amountInput.fill(btcAmount)
-    await expect(amountInput).toHaveValue(btcAmount)
+    const amountText = await fillSendAmountForActiveUnit(page, options.amountSats)
     await expect(page.getByRole('heading', { name: 'Send on Arkade' })).toBeVisible({ timeout: 5_000 })
     if (await sendButton.isDisabled()) {
       await goToWalletTab(page, 'Dashboard')
@@ -321,9 +401,9 @@ export async function sendArkadeOffchainPayment(
       await waitForDashboardArkadeBalanceAtLeast(page, options.amountSats, timeout)
       await goToWalletTab(page, 'Send')
       await page.locator('#recipient-address').fill(options.recipientAddress)
-      await amountInput.fill(btcAmount)
+      const amountTextAfterSync = await fillSendAmountForActiveUnit(page, options.amountSats)
       throw new Error(
-        `Send on Arkade still disabled after sync (amountSats=${options.amountSats})`,
+        `Send on Arkade still disabled after sync (amountSats=${options.amountSats}, amountText=${amountTextAfterSync}, previousAmountText=${amountText})`,
       )
     }
   }).toPass({ timeout })

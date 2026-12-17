@@ -1,4 +1,4 @@
-import { wrap, type Remote } from 'comlink'
+import type { Remote } from 'comlink'
 
 export type RailWorkerHealthStatus = 'initializing' | 'healthy' | 'error' | 'crashed'
 
@@ -6,32 +6,44 @@ export interface RailWorkerService {
   ping(): Promise<unknown>
 }
 
-interface RailWorkerState<TService> {
-  worker: Worker
+export interface RailWorkerConnection<TService> {
   proxy: Remote<TService>
+  ready: Promise<void>
+  terminate: () => void
+}
+
+export interface RailWorkerConnectionCallbacks {
+  /** An uncaught error in the worker, or a reply the page could not deserialize. */
+  onCrash: (message: string) => void
+}
+
+interface RailWorkerState<TService> {
+  connection: RailWorkerConnection<TService>
   status: RailWorkerHealthStatus
   lastError: string | null
   pollTimer: ReturnType<typeof setInterval> | null
+  /** True when the child failed to start. The next whenReady replaces the connection. */
+  attachFailed: boolean
+  ready: Promise<void>
 }
 
 const HEALTH_POLL_INTERVAL_MS = 5_000
 const WORKER_STARTUP_POLL_MS = 25
 const WORKER_STARTUP_TIMEOUT_MS = 30_000
 
-export interface RailWorkerControllerOptions {
+export interface RailWorkerControllerOptions<TService extends RailWorkerService> {
   /** Log prefix without brackets, for example `arkade-factory`. */
   logPrefix: string
   /** Display name used in thrown errors, for example `Arkade`. */
   workerName: string
-  createWorker: () => Worker
-  formatWorkerError?: (event: ErrorEvent) => string
-  logWorkerError?: (message: string, event: ErrorEvent) => void
+  createConnection: (callbacks: RailWorkerConnectionCallbacks) => RailWorkerConnection<TService>
   /** Runs on every terminate, including when no worker is alive. */
   onTerminate?: () => void
 }
 
 export interface RailWorkerController<TService> {
   waitUntilHealthy: () => Promise<void>
+  whenReady: () => Promise<void>
   getIfExists: () => Remote<TService> | null
   get: () => Remote<TService>
   terminate: () => void
@@ -41,14 +53,9 @@ export interface RailWorkerController<TService> {
   ) => () => void
 }
 
-function defaultWorkerErrorMessage(event: ErrorEvent): string {
-  return event.message || 'Unknown worker error'
-}
-
 export function createRailWorkerController<TService extends RailWorkerService>(
-  options: RailWorkerControllerOptions,
+  options: RailWorkerControllerOptions<TService>,
 ): RailWorkerController<TService> {
-  const formatWorkerError = options.formatWorkerError ?? defaultWorkerErrorMessage
   let state: RailWorkerState<TService> | null = null
   const statusListeners = new Set<
     (status: RailWorkerHealthStatus, error: string | null) => void
@@ -74,7 +81,7 @@ export function createRailWorkerController<TService extends RailWorkerService>(
     state.pollTimer = setInterval(async () => {
       if (!state) return
       try {
-        await state.proxy.ping()
+        await state.connection.proxy.ping()
         if (state.status === 'crashed') {
           setStatus('healthy')
         }
@@ -107,6 +114,57 @@ export function createRailWorkerController<TService extends RailWorkerService>(
     }
   }
 
+  /** A terminated or retried attach can settle late. Only the current one may change state. */
+  function watchReady(owner: RailWorkerState<TService>) {
+    const ready = owner.ready
+    // Each attach gets its own state and `owner.ready` is never reassigned, so the second
+    // clause cannot fail today. It guards a future retry that reuses the state in place.
+    const ownsCurrentAttach = () => state === owner && owner.ready === ready
+    ready.then(
+      () => {
+        if (!ownsCurrentAttach()) return
+        owner.attachFailed = false
+        verifyWorkerHealth(owner.connection.proxy)
+          .then(() => {
+            startHealthPolling()
+          })
+          .catch(() => {
+            startHealthPolling()
+          })
+      },
+      (err: unknown) => {
+        if (!ownsCurrentAttach()) return
+        const message = err instanceof Error ? err.message : String(err)
+        console.error(`[${options.logPrefix}] Worker failed to start:`, message)
+        owner.attachFailed = true
+        setStatus('error', message)
+      },
+    )
+  }
+
+  function reportCrash(owner: RailWorkerState<TService> | null, message: string) {
+    if (owner == null || state !== owner) return
+    console.error(`[${options.logPrefix}] Worker error:`, message)
+    setStatus('crashed', message)
+  }
+
+  function start() {
+    let owner: RailWorkerState<TService> | null = null
+    const connection = options.createConnection({
+      onCrash: (message) => reportCrash(owner, message),
+    })
+    owner = {
+      connection,
+      status: 'initializing',
+      lastError: null,
+      pollTimer: null,
+      attachFailed: false,
+      ready: connection.ready,
+    }
+    state = owner
+    watchReady(owner)
+  }
+
   function getHealthStatus(): { status: RailWorkerHealthStatus; lastError: string | null } {
     if (!state) return { status: 'initializing', lastError: null }
     return { status: state.status, lastError: state.lastError }
@@ -128,50 +186,29 @@ export function createRailWorkerController<TService extends RailWorkerService>(
     }
   }
 
-  function get(): Remote<TService> {
+  function whenReady(): Promise<void> {
     if (!state) {
-      const worker = options.createWorker()
-
-      worker.addEventListener('error', (event) => {
-        const message = formatWorkerError(event)
-        if (options.logWorkerError) {
-          options.logWorkerError(message, event)
-        } else {
-          console.error(`[${options.logPrefix}] Worker error:`, message, event)
-        }
-        setStatus('crashed', message)
-      })
-
-      worker.addEventListener('messageerror', (event) => {
-        console.error(`[${options.logPrefix}] Worker message error:`, event)
-        setStatus('crashed', 'Message deserialization failed')
-      })
-
-      const proxy = wrap<TService>(worker)
-
-      state = {
-        worker,
-        proxy,
-        status: 'initializing',
-        lastError: null,
-        pollTimer: null,
-      }
-
-      verifyWorkerHealth(proxy)
-        .then(() => {
-          startHealthPolling()
-        })
-        .catch(() => {
-          startHealthPolling()
-        })
+      start()
+      return state!.ready
     }
-    return state.proxy
+    if (state.attachFailed) {
+      // The failed child took the page port with it, so the retry needs a new channel and proxy.
+      terminate()
+      start()
+      return state!.ready
+    }
+    return state.ready
+  }
+
+  function get(): Remote<TService> {
+    if (!state) start()
+    return state!.connection.proxy
   }
 
   function terminate(): void {
     if (state) {
       stopHealthPolling()
-      state.worker.terminate()
+      state.connection.terminate()
       state = null
     }
     options.onTerminate?.()
@@ -186,7 +223,8 @@ export function createRailWorkerController<TService extends RailWorkerService>(
 
   return {
     waitUntilHealthy,
-    getIfExists: () => state?.proxy ?? null,
+    whenReady,
+    getIfExists: () => state?.connection.proxy ?? null,
     get,
     terminate,
     getHealthStatus,

@@ -7,11 +7,17 @@ import { barkSessionBlockingScreen } from '@/components/bark/bark-session-blocki
 import { BarkRailUnavailable } from '@/components/bark/BarkRailUnavailable'
 import { BitcoinFiatDenominationSwitch } from '@/components/BitcoinFiatDenominationSwitch'
 import { LabeledFiatBtcAmount } from '@/components/FiatBtcAmountDisplay'
-import { SatsOrFiatAmountField } from '@/components/SatsOrFiatAmountField'
+import { UniversalAmountInput } from '@/components/UniversalAmountInput'
 import { BarkPendingActionBanner } from '@/components/wallet/BarkPendingActionBanner'
+import { DesignButton } from '@/components/design/DesignButton'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardHeader,
+  DesignCardTitle,
+  DesignCardDescription,
+} from '@/components/design/DesignCard'
 import { PageHeader } from '@/components/PageHeader'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useBarkLoadLifecycleSnapshot } from '@/hooks/useBarkLoadLifecycleSnapshot'
 import { useBarkSyncLifecycleSnapshot } from '@/hooks/useBarkSyncLifecycleSnapshot'
 import { useMainnetFiatAmountProps } from '@/hooks/useMainnetFiatAmountProps'
@@ -23,16 +29,17 @@ import {
   type BarkOffboardReview,
 } from '@/lib/bark/review-bark-offboard'
 import { isBarkNetworkMode } from '@/lib/bark/bark-utils'
+import { satsOrFiatAmountReviewDecision } from '@/lib/fiat/sats-or-fiat-amount'
 import {
-  amountSatsFromSatsOrFiatField,
-  satsOrFiatAmountReviewDecision,
-} from '@/lib/fiat/sats-or-fiat-amount'
+  universalAmountEntryLabel,
+  useUniversalAmountEntry,
+} from '@/lib/wallet/universal-amount'
 import { errorMessage } from '@/lib/shared/utils'
 import { useFeatureStore } from '@/stores/featureStore'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 
 const CONFIRMATION_NOTE =
-  'The on-chain balance updates after the exit transaction confirms and the on-chain wallet syncs.'
+  'The on-chain balance updates after the offboard transaction confirms and the on-chain wallet syncs.'
 
 export function BarkOffboardPage() {
   const networkMode = useWalletStore(selectCommittedNetworkMode)
@@ -41,6 +48,7 @@ export function BarkOffboardPage() {
   const loadSnapshot = useBarkLoadLifecycleSnapshot()
   const spendableSats = useBarkSyncLifecycleSnapshot().spendableSats
   const fiatAmount = useMainnetFiatAmountProps()
+  const amountEntry = useUniversalAmountEntry()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [amountRaw, setAmountRaw] = useState('')
@@ -52,8 +60,8 @@ export function BarkOffboardPage() {
   if (!isBarkEnabled || !isBarkNetworkMode(networkMode)) {
     return (
       <BarkRailUnavailable
-        title="Exit Bark to on-chain"
-        message="Bark exit is available on Signet and Mainnet when Bark is enabled."
+        title="Offboard"
+        message="Offboard is available on Signet and Mainnet when Bark is enabled."
         backTo="/wallet"
         backLabel="Back"
       />
@@ -71,10 +79,7 @@ export function BarkOffboardPage() {
   const destinationAddress = currentAddress?.trim() ?? ''
   const canExitAll = spendableSats != null && spendableSats > 0
   const fiatPriceBlocksReview = fiatAmount.mainnetFiatEntry && !fiatAmount.hasUsableFiatSpot
-  const parsedAmountSats = amountSatsFromSatsOrFiatField(amountRaw, {
-    useFiatAmountEntry: fiatAmount.mainnetFiatEntry,
-    btcPriceInFiat: fiatAmount.btcPriceInFiat,
-  })
+  const bitcoinUnit = amountEntry.mode === 'bitcoin' ? amountEntry.bitcoinUnit : undefined
 
   function clearAmountEntry() {
     setAmountRaw('')
@@ -83,7 +88,10 @@ export function BarkOffboardPage() {
   }
 
   async function onReviewAmount() {
-    const amountDecision = satsOrFiatAmountReviewDecision(amountRaw, fiatAmount)
+    const amountDecision = satsOrFiatAmountReviewDecision(amountRaw, {
+      ...fiatAmount,
+      bitcoinUnit,
+    })
     if (amountDecision.kind === 'blocked') {
       setReview(null)
       setReviewError(null)
@@ -132,7 +140,7 @@ export function BarkOffboardPage() {
     setIsConfirming(true)
     try {
       const accepted = await performBarkOffboard(barkOffboardPerformDeps(), review)
-      const acceptedMessage = `Exit broadcast. ${CONFIRMATION_NOTE}`
+      const acceptedMessage = `Offboard broadcast. ${CONFIRMATION_NOTE}`
       toast.success(
         accepted.syncWarning == null
           ? acceptedMessage
@@ -143,7 +151,7 @@ export function BarkOffboardPage() {
       if (err instanceof BarkOffboardParkedError) {
         await queryClient.invalidateQueries({ queryKey: ['bark', 'pending-actions'] })
       } else {
-        toast.error(errorMessage(err) || 'Exit failed')
+        toast.error(errorMessage(err) || 'Offboard failed')
       }
     } finally {
       setIsConfirming(false)
@@ -152,7 +160,7 @@ export function BarkOffboardPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Exit Bark to on-chain" />
+      <PageHeader title="Offboard" />
       {networkMode === 'mainnet' ? (
         <BitcoinFiatDenominationSwitch
           disabled={isReviewing || isConfirming}
@@ -160,58 +168,58 @@ export function BarkOffboardPage() {
         />
       ) : null}
       <BarkPendingActionBanner />
-      <p className="text-sm text-muted-foreground" data-testid="bark-offboard-confirmation-note">
-        This sends Bark funds to your on-chain address. Bark broadcasts the exit.{' '}
+      <DesignCardDescription data-testid="bark-offboard-confirmation-note">
+        This sends Bark funds to your on-chain address. Bark broadcasts the offboard.{' '}
         {CONFIRMATION_NOTE}
-      </p>
+      </DesignCardDescription>
       {destinationAddress.length === 0 ? (
         <p data-testid="bark-offboard-address-missing">Your on-chain receive address is not ready.</p>
       ) : (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Destination</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="break-all text-sm" data-testid="bark-offboard-destination">
+          <DesignCard>
+            <DesignCardHeader>
+              <DesignCardTitle>Destination</DesignCardTitle>
+            </DesignCardHeader>
+            <DesignCardContent>
+              <p className="design-type-regular break-all" data-testid="bark-offboard-destination">
                 {destinationAddress}
               </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Amount</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <SatsOrFiatAmountField
-                satsLabel="Satoshis that should arrive on-chain"
-                fiatLabel={`${fiatAmount.currency} that should arrive on-chain`}
-                amountRaw={amountRaw}
-                onAmountChange={(nextAmountRaw) => {
-                  setAmountRaw(nextAmountRaw)
-                  setReview(null)
-                }}
-                inputTestId="bark-offboard-amount"
-                priceUnavailableTestId="bark-offboard-fiat-price-unavailable"
-                btcPreviewTestId="bark-offboard-amount-btc-preview"
-                fiat={fiatAmount}
-                parsedAmountSats={parsedAmountSats}
-              />
+            </DesignCardContent>
+          </DesignCard>
+          <DesignCard>
+            <DesignCardHeader>
+              <DesignCardTitle>Amount</DesignCardTitle>
+            </DesignCardHeader>
+            <DesignCardContent className="space-y-3">
+              <label className="design-type-regular block space-y-1" htmlFor="bark-offboard-amount">
+                <span>{universalAmountEntryLabel(amountEntry)} that should arrive on-chain</span>
+                <UniversalAmountInput
+                  id="bark-offboard-amount"
+                  value={amountRaw}
+                  onChange={(nextAmountRaw) => {
+                    setAmountRaw(nextAmountRaw)
+                    setReview(null)
+                  }}
+                  inputTestId="bark-offboard-amount"
+                  priceUnavailableTestId="bark-offboard-fiat-price-unavailable"
+                  previewTestId="bark-offboard-amount-btc-preview"
+                />
+              </label>
               <div className="flex flex-wrap gap-2">
-                <Button
+                <DesignButton
                   type="button"
                   onClick={() => {
                     void onReviewAmount()
                   }}
                   disabled={isReviewing || isConfirming || fiatPriceBlocksReview}
                   data-testid="bark-offboard-review-amount"
+                  icon={isReviewing ? <Loader2 className="animate-spin" aria-hidden /> : undefined}
                 >
-                  {isReviewing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   Review amount
-                </Button>
-                <Button
+                </DesignButton>
+                <DesignButton
                   type="button"
-                  variant="outline"
+                  appearance="secondary"
                   onClick={() => {
                     void onReviewAll()
                   }}
@@ -219,21 +227,21 @@ export function BarkOffboardPage() {
                   data-testid="bark-offboard-review-all"
                 >
                   Exit entire balance
-                </Button>
+                </DesignButton>
               </div>
               {reviewError != null ? (
-                <p className="text-sm text-destructive" data-testid="bark-offboard-review-error">
+                <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="bark-offboard-review-error">
                   {reviewError}
                 </p>
               ) : null}
-            </CardContent>
-          </Card>
+            </DesignCardContent>
+          </DesignCard>
           {review != null ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Review</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
+            <DesignCard>
+              <DesignCardHeader>
+                <DesignCardTitle>Review</DesignCardTitle>
+              </DesignCardHeader>
+              <DesignCardContent className="design-type-regular space-y-2">
                 <LabeledFiatBtcAmount
                   label="Server fee:"
                   amountSats={review.feeSats}
@@ -246,19 +254,19 @@ export function BarkOffboardPage() {
                   testId="bark-offboard-onchain-amount"
                   fiat={fiatAmount}
                 />
-                <Button
+                <DesignButton
                   type="button"
                   onClick={() => {
                     void onConfirm()
                   }}
                   disabled={isConfirming}
                   data-testid="bark-offboard-confirm"
+                  icon={isConfirming ? <Loader2 className="animate-spin" aria-hidden /> : undefined}
                 >
-                  {isConfirming ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  Confirm exit
-                </Button>
-              </CardContent>
-            </Card>
+                  Confirm offboard
+                </DesignButton>
+              </DesignCardContent>
+            </DesignCard>
           ) : null}
         </>
       )}

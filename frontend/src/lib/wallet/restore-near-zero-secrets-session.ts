@@ -1,4 +1,5 @@
-import { getDatabase, tryLoadNearZeroSessionIntoMemory } from '@/db'
+import { getDatabase } from '@/db/database'
+import { tryLoadNearZeroSessionIntoMemory } from '@/db/near-zero-security'
 
 /**
  * Restores the near-zero wrap into the encryption worker for an operation that

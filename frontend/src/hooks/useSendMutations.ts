@@ -4,8 +4,9 @@ import { toast } from 'sonner'
 import { useWalletStore } from '@/stores/walletStore'
 import { useCryptoStore } from '@/stores/cryptoStore'
 import { useSendStore } from '@/stores/sendStore'
-import { getEsploraUrl, toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
-import { updateWalletChangeset, loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
+import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
+import { runWithOptionalEsploraFallback } from '@/lib/esplora/esplora-fallback'
+import { updateWalletChangeset } from '@/lib/wallet/wallet-utils'
 import { walletLabOwner } from '@/lib/lab/lab-owner'
 import { labBitcoinAddressesEqual } from '@/lib/lab/lab-utils'
 import { getLabWorker, initLabWorkerWithState } from '@/workers/lab-factory'
@@ -73,9 +74,9 @@ export function useBroadcastTransactionMutation() {
 
       const rawTxHex = await signAndExtractTransaction(psbt)
 
-      const customUrl = await loadCustomEsploraUrl(networkMode)
-      const esploraUrl = getEsploraUrl(networkMode, customUrl)
-      const txid = await broadcastTransaction(rawTxHex, esploraUrl)
+      const txid = await runWithOptionalEsploraFallback(networkMode, (esploraUrl) =>
+        broadcastTransaction(rawTxHex, esploraUrl),
+      )
 
       if (activeWalletId) {
         const changesetJson = await exportChangesetForPersistence()

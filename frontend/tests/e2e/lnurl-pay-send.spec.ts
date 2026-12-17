@@ -2,11 +2,20 @@ import { test, expect, type Page } from '@playwright/test'
 import { bech32 } from '@scure/base'
 import { createWalletViaUI } from './helpers/wallet-setup'
 import { goToWalletTab } from './helpers/wallet-nav'
+import { clickDrawerNavLink } from './helpers/drawer-nav'
+import {
+  designOnOffButton,
+  designOnOffGroup,
+  designOnOffIsOn,
+} from './helpers/design-on-off-switch'
 import {
   openSettingsFeaturesTab,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
 } from './helpers/settings-waits'
+import { waitForLightningWalletConnected } from './helpers/lightning-connect'
+import { chooseSendAmountEntryUnit } from './helpers/send-page'
 
 const E2E_NWC_CONNECTION_STRING = 'nostr+walletconnect://e2e-mock'
 const E2E_NWC_LABEL = 'E2E LNURL Wallet'
@@ -24,19 +33,17 @@ function encodeLnurlForUrl(url: string): string {
 const LNURL_BECH32 = encodeLnurlForUrl(LNURL_PAY_HTTPS_URL)
 
 async function switchToSignetWithLightning(page: Page) {
-  await page.getByRole('link', { name: /settings/i }).click()
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-  await page.getByRole('button', { name: 'Signet' }).click()
+  await clickSettingsNetworkButton(page, 'Signet')
   await waitForSettingsNetworkSwitchComplete(page)
   await waitForSettingsNetworkModeButtonSelected(page, 'Signet')
 
+  await clickDrawerNavLink(page, 'Settings')
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await openSettingsFeaturesTab(page)
-  const lightningToggle = page.getByRole('switch', {
-    name: 'Enable Lightning Network',
-  })
-  if ((await lightningToggle.getAttribute('aria-checked')) !== 'true') {
-    await lightningToggle.click()
-    await expect(lightningToggle).toHaveAttribute('aria-checked', 'true')
+  const lightningToggle = designOnOffGroup(page, 'Enable Lightning Network')
+  if (!(await designOnOffIsOn(lightningToggle))) {
+    await designOnOffButton(lightningToggle, 'On').click()
+    await expect(designOnOffButton(lightningToggle, 'On')).toHaveAttribute('aria-pressed', 'true')
   }
 }
 
@@ -58,7 +65,7 @@ async function connectE2eNwcWallet(page: Page) {
   })
   await page.locator('#ln-wallet-label').fill(E2E_NWC_LABEL)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByText(E2E_NWC_LABEL)).toBeVisible()
+  await waitForLightningWalletConnected(page, E2E_NWC_LABEL)
   await setE2eNwcBalanceSats(page, 1_000_000)
 }
 
@@ -126,7 +133,9 @@ async function waitForSendLightningPayReady(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Send Lightning' }),
   ).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('Loading balance…')).not.toBeVisible({
+  // "Loading balance…" can be absent while the query has already failed, which
+  // leaves Pay disabled. The button is the condition the click needs.
+  await expect(page.getByRole('button', { name: /pay with lightning/i })).toBeEnabled({
     timeout: 15_000,
   })
 }
@@ -170,7 +179,7 @@ test.describe('LNURL pay send @nwc', () => {
     await goToWalletTab(page, 'Dashboard')
     await goToWalletTab(page, 'Send')
     await page.locator('#recipient-address').fill(LNURLP_RECIPIENT)
-    await page.getByLabel('Unit for amount entry').selectOption('sat')
+    await chooseSendAmountEntryUnit(page, 'sat')
     await page.locator('#send-amount').fill('1000')
     await waitForSendLightningPayReady(page)
     const payButton = page.getByRole('button', { name: /pay with lightning/i })
@@ -204,7 +213,7 @@ test.describe('LNURL pay send @nwc', () => {
     await goToWalletTab(page, 'Dashboard')
     await goToWalletTab(page, 'Send')
     await page.locator('#recipient-address').fill(LNURLP_RECIPIENT)
-    await page.getByLabel('Unit for amount entry').selectOption('sat')
+    await chooseSendAmountEntryUnit(page, 'sat')
     await page.locator('#send-amount').fill('1000')
     await waitForSendLightningPayReady(page)
     const payButton = page.getByRole('button', { name: /pay with lightning/i })
@@ -232,7 +241,7 @@ test.describe('LNURL pay send @nwc', () => {
     await goToWalletTab(page, 'Dashboard')
     await goToWalletTab(page, 'Send')
     await page.locator('#recipient-address').fill(`lightning:${LNURL_BECH32}`)
-    await page.getByLabel('Unit for amount entry').selectOption('sat')
+    await chooseSendAmountEntryUnit(page, 'sat')
     await page.locator('#send-amount').fill('1000')
     await waitForSendLightningPayReady(page)
     const payButton = page.getByRole('button', { name: /pay with lightning/i })

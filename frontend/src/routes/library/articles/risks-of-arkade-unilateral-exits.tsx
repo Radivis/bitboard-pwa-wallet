@@ -2,6 +2,7 @@ import {
   ARTICLE_BODY_CLASS,
   ArticleLink,
   ArticleSection,
+  OfficialArkadeDocumentationSection,
 } from '@/lib/library/article-shared'
 import type { LibraryArticle } from '@/lib/library/library-article'
 import { ARKADE_LIBRARY_SLUGS } from '@/lib/arkade/arkade-infomode'
@@ -10,6 +11,7 @@ export const article: LibraryArticle = {
   slug: 'risks-of-arkade-unilateral-exits',
   title: 'Risks of Arkade unilateral exit',
   tagIds: ['bitcoin', 'wallets', 'security'],
+  level: 3,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
@@ -59,7 +61,7 @@ export const article: LibraryArticle = {
           can congest the Bitcoin mempool, driving fees sharply higher than normal sends.
         </p>
         <p>
-          Bitboard shows batch fee estimates before you start, but actual costs can rise if network
+          Bitcoin Codex shows batch fee estimates before you start, but actual costs can rise if network
           conditions change mid-exit—especially during a mass exit event.
         </p>
       </ArticleSection>
@@ -92,6 +94,8 @@ export const article: LibraryArticle = {
           .
         </p>
       </ArticleSection>
+
+      <OfficialArkadeDocumentationSection />
     </div>
   ),
 }

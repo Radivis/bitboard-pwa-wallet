@@ -6,11 +6,14 @@ import { useWalletStore, AddressType } from '@/stores/walletStore'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
 import { resetLockLifecycleStateForTests } from '@/lib/wallet/lifecycle/lock-lifecycle-orchestrator'
 
+const routerLocation = vi.hoisted(() => ({ pathname: '/wallet' }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
     ...actual,
     Outlet: () => <div data-testid="wallet-route-outlet">Wallet child route</div>,
+    useLocation: () => ({ pathname: routerLocation.pathname }),
   }
 })
 
@@ -24,6 +27,7 @@ vi.mock('@/lib/wallet/near-zero-wallet-hydration', () => ({
 
 describe('WalletRouteSecretsGate', () => {
   beforeEach(() => {
+    routerLocation.pathname = '/wallet'
     resetLockLifecycleStateForTests()
     useNearZeroSecurityStore.setState({ active: false })
     useWalletStore.setState({
@@ -50,6 +54,14 @@ describe('WalletRouteSecretsGate', () => {
 
   it('allows child routes when no active wallet is selected', () => {
     useWalletStore.setState({ activeWalletId: null, walletStatus: 'none' })
+    renderWithProviders(<WalletRouteSecretsGate />)
+    expect(screen.getByTestId('wallet-route-outlet')).toBeInTheDocument()
+    expect(screen.queryByTestId('wallet-unlock')).not.toBeInTheDocument()
+  })
+
+  it('keeps wallet setup open while the active wallet is locked', () => {
+    useWalletStore.setState({ walletStatus: 'locked' })
+    routerLocation.pathname = '/wallet/setup/create'
     renderWithProviders(<WalletRouteSecretsGate />)
     expect(screen.getByTestId('wallet-route-outlet')).toBeInTheDocument()
     expect(screen.queryByTestId('wallet-unlock')).not.toBeInTheDocument()

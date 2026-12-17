@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 // Harness must load before settings components (registers vi.mock for stores).
@@ -19,12 +19,13 @@ describe('PeriodicSyncSettings', () => {
     const user = userEvent.setup()
     renderWithProviders(<PeriodicSyncSettings />)
 
-    const onchainSwitch = screen.getByRole('switch', {
-      name: 'On-chain periodic sync enabled',
-    })
-    expect(onchainSwitch).toBeChecked()
+    const onchainSync = screen.getByRole('group', { name: 'On-chain periodic sync' })
+    expect(within(onchainSync).getByRole('button', { name: 'enabled' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
-    await user.click(onchainSwitch)
+    await user.click(within(onchainSync).getByRole('button', { name: 'disabled' }))
 
     expect(periodicSyncStoreState.setRailPeriodicSyncEnabled).toHaveBeenCalledWith(
       'onchain',

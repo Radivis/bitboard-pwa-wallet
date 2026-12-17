@@ -60,7 +60,7 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
     useWalletStore: (selector: (s: Record<string, unknown>) => unknown) =>
       selector(walletStoreState),
     NETWORK_LABELS: {
-      lab: 'Lab',
+      lab: 'Labnet',
       regtest: 'Regtest',
       signet: 'Signet',
       mutinynet: 'Mutinynet',
@@ -90,7 +90,7 @@ const mockConnections = [
     walletId: 1,
     label: 'Hub A',
     networkMode: 'signet' as const,
-    config: { type: 'nwc' as const, connectionString: 'nostr+walletconnect://a' },
+    config: { type: 'nwc' as const },
     createdAt: '',
   },
 ]

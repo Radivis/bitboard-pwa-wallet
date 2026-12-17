@@ -59,6 +59,10 @@ import {
   orchestrateOnchainSave,
   resetOnchainSaveLifecycleStateForTests,
 } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
+import {
+  abortOnchainSyncAwaitsForTeardown,
+  onchainSyncTeardownSignal,
+} from '@/lib/wallet/lifecycle/onchain-sync-teardown'
 
 const saveParams = {
   walletId: 1,
@@ -75,6 +79,34 @@ describe('onchain-save-lifecycle-orchestrator', () => {
     exportChangesetForPersistenceBypass.mockResolvedValue('{}')
     updateDescriptorWalletChangeset.mockResolvedValue(undefined)
     walletStoreState.loadedDescriptorWallet = null
+  })
+
+  it('does not export or write when the sync attempt was detached', async () => {
+    await orchestrateOnchainSave({
+      ...saveParams,
+      shouldSkipPersist: () => true,
+    })
+
+    expect(exportChangesetForPersistenceBypass).not.toHaveBeenCalled()
+    expect(updateDescriptorWalletChangeset).not.toHaveBeenCalled()
+    expect(setLastSyncTime).not.toHaveBeenCalled()
+  })
+
+  it('does not write a changeset exported after the sync attempt was detached', async () => {
+    let skipPersist = false
+    exportChangesetForPersistenceBypass.mockImplementation(async () => {
+      skipPersist = true
+      return '{"replaced":true}'
+    })
+
+    await orchestrateOnchainSave({
+      ...saveParams,
+      shouldSkipPersist: () => skipPersist,
+    })
+
+    expect(exportChangesetForPersistenceBypass).toHaveBeenCalled()
+    expect(updateDescriptorWalletChangeset).not.toHaveBeenCalled()
+    expect(setLastSyncTime).not.toHaveBeenCalled()
   })
 
   it('save success transitions saving to not-saving', async () => {
@@ -132,5 +164,51 @@ describe('onchain-save-lifecycle-orchestrator', () => {
 
   it('isOnchainSaveBlockingLock true only on save-error', () => {
     expect(isOnchainSaveBlockingLock()).toBe(false)
+  })
+
+  it('does not write when teardown aborts the changeset export', async () => {
+    exportChangesetForPersistenceBypass.mockReturnValue(new Promise(() => {}))
+
+    const saving = orchestrateOnchainSave({
+      ...saveParams,
+      teardownSignal: onchainSyncTeardownSignal(),
+    })
+    await vi.waitFor(() => {
+      expect(exportChangesetForPersistenceBypass).toHaveBeenCalled()
+    })
+
+    abortOnchainSyncAwaitsForTeardown()
+    await saving
+
+    expect(updateDescriptorWalletChangeset).not.toHaveBeenCalled()
+    expect(setLastSyncTime).not.toHaveBeenCalled()
+    expect(getOnchainSaveLifecycleSnapshot().savePhase).toBe('not-saving')
+  })
+
+  it('waits for a changeset write that teardown cannot cancel', async () => {
+    let releaseWrite: () => void = () => {}
+    updateDescriptorWalletChangeset.mockReturnValue(
+      new Promise<void>((resolve) => {
+        releaseWrite = resolve
+      }),
+    )
+
+    const saving = orchestrateOnchainSave({
+      ...saveParams,
+      teardownSignal: onchainSyncTeardownSignal(),
+    })
+    await vi.waitFor(() => {
+      expect(updateDescriptorWalletChangeset).toHaveBeenCalled()
+    })
+
+    abortOnchainSyncAwaitsForTeardown()
+    expect(getOnchainSaveLifecycleSnapshot().savePhase).toBe('saving')
+    expect(setLastSyncTime).not.toHaveBeenCalled()
+
+    releaseWrite()
+    await saving
+
+    expect(setLastSyncTime).toHaveBeenCalled()
+    expect(getOnchainSaveLifecycleSnapshot().savePhase).toBe('not-saving')
   })
 })

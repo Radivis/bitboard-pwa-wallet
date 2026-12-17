@@ -27,6 +27,7 @@ import {
   confirmLabSendAndWaitForMempool,
   getWalletOwnerKey,
   waitForLabMempoolLength,
+  readLabWalletReceiveAddress,
 } from './helpers/lab'
 import { LAB_WALLET_RECEIVE_PAGE_TITLE } from '@/lib/wallet/wallet-lab-ui-copy'
 import { goToWalletTab } from './helpers/wallet-nav'
@@ -63,10 +64,7 @@ test.describe('Lab dust send modal', { tag: '@lab' }, () => {
     ).toBeVisible({
       timeout: 15000,
     })
-    const addressEl = page.getByRole('main').locator('.font-mono').first()
-    await expect(addressEl).toBeVisible({ timeout: 10000 })
-    const walletAddress = (await addressEl.textContent())?.trim()
-    expect(walletAddress).toMatch(/^bcrt1/)
+    const walletAddress = await readLabWalletReceiveAddress(page)
 
     await createTransactionInLab(page, aliceAddress!, walletAddress!, 1100, 1)
     await waitForLabMempoolLength(page, 1)
@@ -121,10 +119,7 @@ test.describe('Lab dust send modal', { tag: '@lab' }, () => {
     ).toBeVisible({
       timeout: 15000,
     })
-    const addressEl = page.getByRole('main').locator('.font-mono').first()
-    await expect(addressEl).toBeVisible({ timeout: 10000 })
-    const walletAddress = (await addressEl.textContent())?.trim()
-    expect(walletAddress).toMatch(/^bcrt1/)
+    const walletAddress = await readLabWalletReceiveAddress(page)
 
     await createTransactionInLab(page, aliceAddress!, walletAddress!, 1100, 1)
     await waitForLabMempoolLength(page, 1)

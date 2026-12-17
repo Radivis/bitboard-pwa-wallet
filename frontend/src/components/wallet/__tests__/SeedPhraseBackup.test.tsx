@@ -8,23 +8,47 @@ import { useInfomodeStore } from '@/stores/infomodeStore'
 
 const dbMocks = vi.hoisted(() => ({
   tryLoadNearZeroSessionIntoMemory: vi.fn(),
-  loadWalletSecrets: vi.fn(),
-  loadWalletSecretsWithPassword: vi.fn(),
+  readNearZeroWrappedSessionSecret: vi.fn(),
+  revealWalletMnemonic: vi.fn(),
 }))
 
-vi.mock('@/db', () => ({
+const WRAPPED_NEAR_ZERO_SECRET = {
+  ciphertext: new Uint8Array([1]),
+  iv: new Uint8Array([2]),
+  salt: new Uint8Array([3]),
+  kdfPhc: 'fixture-phc',
+}
+
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
   getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/hooks', () => ({
+  useWalletNoMnemonicBackupFlag: () => ({ data: false }),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
     dbMocks.tryLoadNearZeroSessionIntoMemory(...args),
-  useWalletNoMnemonicBackupFlag: () => ({ data: false }),
+  readNearZeroWrappedSessionSecret: (...args: unknown[]) =>
+    dbMocks.readNearZeroWrappedSessionSecret(...args),
+}))
+
+vi.mock('@/db/wallet-no-mnemonic-backup', () => ({
   clearWalletNoMnemonicBackupFlag: vi.fn(),
 }))
 
-vi.mock('@/db/wallet-persistence', () => ({
-  loadWalletSecrets: (...args: unknown[]) => dbMocks.loadWalletSecrets(...args),
-  loadWalletSecretsWithPassword: (...args: unknown[]) =>
-    dbMocks.loadWalletSecretsWithPassword(...args),
+vi.mock('@/lib/wallet/reveal-wallet-mnemonic', () => ({
+  revealWalletMnemonic: (...args: unknown[]) => dbMocks.revealWalletMnemonic(...args),
 }))
 
 import { SeedPhraseBackup } from '@/components/wallet/SeedPhraseBackup'
@@ -36,16 +60,17 @@ describe('SeedPhraseBackup', () => {
     useInfomodeStore.setState({ isActive: false, lightbulbSuppressionCue: 0 })
     useWalletStore.setState({ activeWalletId: 1 })
     dbMocks.tryLoadNearZeroSessionIntoMemory.mockResolvedValue(false)
-    dbMocks.loadWalletSecrets.mockResolvedValue({ mnemonic: TEST_MNEMONIC_12 })
-    dbMocks.loadWalletSecretsWithPassword.mockResolvedValue({ mnemonic: TEST_MNEMONIC_12 })
+    dbMocks.readNearZeroWrappedSessionSecret.mockResolvedValue(null)
+    dbMocks.revealWalletMnemonic.mockResolvedValue(TEST_MNEMONIC_12)
   })
 
   afterEach(() => {
     useInfomodeStore.setState({ isActive: false, lightbulbSuppressionCue: 0 })
   })
 
-  it('reveals the mnemonic without a password prompt when near-zero is configured in the database', async () => {
+  it('passes the stored wrapper to mnemonic reveal without a password prompt in near-zero mode', async () => {
     dbMocks.tryLoadNearZeroSessionIntoMemory.mockResolvedValue(true)
+    dbMocks.readNearZeroWrappedSessionSecret.mockResolvedValue(WRAPPED_NEAR_ZERO_SECRET)
     const user = userEvent.setup()
     renderWithProviders(<SeedPhraseBackup />)
 
@@ -55,11 +80,26 @@ describe('SeedPhraseBackup', () => {
       expect(screen.getByText('Your Seed Phrase')).toBeInTheDocument()
     })
     expect(
-      screen.queryByRole('heading', { name: 'Enter Bitboard app password' }),
+      screen.queryByRole('heading', { name: 'Enter Bitcoin Codex app password' }),
     ).not.toBeInTheDocument()
-    expect(dbMocks.loadWalletSecrets).toHaveBeenCalledTimes(1)
-    expect(dbMocks.loadWalletSecretsWithPassword).not.toHaveBeenCalled()
+    expect(dbMocks.revealWalletMnemonic).toHaveBeenCalledTimes(1)
+    expect(dbMocks.revealWalletMnemonic).toHaveBeenCalledWith({
+      walletDb: {},
+      walletId: 1,
+      wrappedNearZeroSecret: WRAPPED_NEAR_ZERO_SECRET,
+    })
     expect(screen.getAllByText('abandon').length).toBeGreaterThan(0)
+  })
+
+  it('falls back to the password prompt if the near-zero wrapper disappears', async () => {
+    dbMocks.tryLoadNearZeroSessionIntoMemory.mockResolvedValue(true)
+    const user = userEvent.setup()
+    renderWithProviders(<SeedPhraseBackup />)
+
+    await user.click(screen.getByRole('button', { name: 'Show Seed Phrase' }))
+
+    expect(await screen.findByRole('heading', { name: 'Enter Bitcoin Codex app password' })).toBeVisible()
+    expect(dbMocks.revealWalletMnemonic).not.toHaveBeenCalled()
   })
 
   it('still prompts for a password when near-zero is not configured', async () => {
@@ -70,11 +110,11 @@ describe('SeedPhraseBackup', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: 'Enter Bitboard app password' }),
+        screen.getByRole('heading', { name: 'Enter Bitcoin Codex app password' }),
       ).toBeInTheDocument()
     })
     expect(screen.queryByText('Your Seed Phrase')).not.toBeInTheDocument()
-    expect(dbMocks.loadWalletSecrets).not.toHaveBeenCalled()
+    expect(dbMocks.revealWalletMnemonic).not.toHaveBeenCalled()
   })
 
   it('still prompts for a password when tryLoad returns false even if the in-memory near-zero flag is on', async () => {
@@ -87,11 +127,29 @@ describe('SeedPhraseBackup', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: 'Enter Bitboard app password' }),
+        screen.getByRole('heading', { name: 'Enter Bitcoin Codex app password' }),
       ).toBeInTheDocument()
     })
     expect(screen.queryByText('Your Seed Phrase')).not.toBeInTheDocument()
-    expect(dbMocks.loadWalletSecrets).not.toHaveBeenCalled()
+    expect(dbMocks.revealWalletMnemonic).not.toHaveBeenCalled()
+  })
+
+  it('passes the typed password to mnemonic reveal', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<SeedPhraseBackup />)
+
+    await user.click(screen.getByRole('button', { name: 'Show Seed Phrase' }))
+    await user.type(screen.getByLabelText('Bitcoin Codex app password'), 'app-password')
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Your Seed Phrase')).toBeInTheDocument()
+    })
+    expect(dbMocks.revealWalletMnemonic).toHaveBeenCalledWith({
+      walletDb: {},
+      walletId: 1,
+      password: 'app-password',
+    })
   })
 
   it('infomode copy does not assume an app password when near-zero is active', async () => {
@@ -103,7 +161,7 @@ describe('SeedPhraseBackup', () => {
     await user.click(screen.getByText('Seed Phrase Backup'))
 
     const explanation = await screen.findByRole('dialog', { name: 'Infomode explanation' })
-    expect(explanation).not.toHaveTextContent('after typing your Bitboard app password')
+    expect(explanation).not.toHaveTextContent('after typing your Bitcoin Codex app password')
     expect(explanation).toHaveTextContent('near-zero')
   })
 
@@ -115,6 +173,6 @@ describe('SeedPhraseBackup', () => {
     await user.click(screen.getByText('Seed Phrase Backup'))
 
     const explanation = await screen.findByRole('dialog', { name: 'Infomode explanation' })
-    expect(explanation).toHaveTextContent('after typing your Bitboard app password')
+    expect(explanation).toHaveTextContent('after typing your Bitcoin Codex app password')
   })
 })

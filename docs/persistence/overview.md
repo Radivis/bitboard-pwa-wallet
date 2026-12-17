@@ -1,6 +1,6 @@
 # Persistence architecture overview
 
-Bitboard stores durable state in **SQLite over OPFS** (Origin Private File System), not IndexedDB. Sensitive wallet data is encrypted at rest; WASM workers hold ephemeral runtime state that is flushed back to SQLite through per-rail lifecycle orchestrators.
+Bitcoin Codex stores durable state in **SQLite over OPFS** (Origin Private File System), not IndexedDB. Sensitive wallet data is encrypted at rest; WASM workers hold ephemeral runtime state that is flushed back to SQLite through per-rail lifecycle orchestrators.
 
 This folder documents **what** is persisted, **where**, and **how** reads and writes are coordinated. For rail load/sync/save orchestration, see [wallet rail lifecycle](../wallet-rail-lifecycle.md). For application-wide data flow, see [application architecture](../../doc/ARCHITECTURE.md).
 
@@ -47,13 +47,13 @@ flowchart TB
 | `bitboard-wallet` | `WALLET_SQLITE_OPFS_BASENAME` | `frontend/src/db/database.ts` | Wallet metadata, encrypted secrets, UI settings, library |
 | `bitboard-lab` | `LAB_SQLITE_OPFS_BASENAME` | `frontend/src/db/lab-database.ts` | Chain simulator state |
 
-There is **no IndexedDB fallback**. If OPFS or SQLite is unavailable, the app shows `SecureStorageUnavailableBanner` and does not silently degrade.
+There is **no IndexedDB fallback**. If OPFS or SQLite is unavailable, the app shows `SqliteStorageUnavailableBanner` and does not silently degrade.
 
 ## Two persistence layers
 
 ### 1. Encrypted wallet secrets (`wallet_secrets`)
 
-The `wallet_secrets` row holds the mnemonic and a JSON payload (`WalletSecretsPayload`) encrypted with the user's wallet password (Argon2id + AES-256-GCM). All rail-specific secrets for a Bitboard wallet share this blob:
+The `wallet_secrets` row holds two ciphertexts, both encrypted with the user's wallet password (Argon2id + AES-256-GCM): the mnemonic, and a JSON payload (`WalletSecretsPayload`). Descriptor strings in that payload are public (xpub with key origin and checksum). The mnemonic is what spends. All rail-specific secrets for a Bitcoin Codex wallet share the payload blob:
 
 ```typescript
 interface WalletSecretsPayload {
@@ -77,13 +77,13 @@ Passwords, mnemonics, and NWC URIs are **never** stored in `localStorage` or `se
 
 | Worker | WASM crate | Runtime (ephemeral) | Flushed to |
 |--------|------------|---------------------|------------|
-| `crypto.worker` | `crypto` | `ACTIVE_WALLET`, BDK changeset | `descriptorWallets[].changeSet` in encrypted payload |
-| `arkade.worker` | `bitboard-arkade` | `JsonPersistenceDb` | `sdkPersistenceJson` on active Arkade account |
-| `bark.worker` | `bitboard-bark` | in-memory `StorageAdaptor` | `recordEnvelope` on `barkAccounts` for the open network |
-| `lab.worker` | `crypto` (`lab_*`) | In-memory `LabState` | Lab SQLite via `lab-factory.ts` on main thread |
-| `encryption.worker` | `bitboard-encryption` | Session password in worker memory | Not persisted (except near-zero wrapper; see [general.md](general.md)) |
+| `crypto.worker` | `bitcoin-codex-crypto` | Watch-only `ACTIVE_WALLET`; signing keys for one sign call | `descriptorWallets[].changeSet` in encrypted payload |
+| `arkade.worker` | `bitcoin-codex-arkade` | `JsonPersistenceDb` | `sdkPersistenceJson` on active Arkade account |
+| `bark.worker` | `bitcoin-codex-bark` | in-memory `StorageAdaptor` | `recordEnvelope` on `barkAccounts` for the open network |
+| `lab.worker` | `bitcoin-codex-crypto` (`lab_*`) | In-memory `LabState` | Lab SQLite via `lab-factory.ts` on main thread |
+| `encryption.worker` | `bitcoin-codex-encryption` | Session password in worker memory | Not persisted (except near-zero wrapper; see [general.md](general.md)) |
 
-Plaintext secrets never cross the main thread: workers communicate with `encryption.worker` over a `MessageChannel` (`secrets-channel.ts`).
+Rail workers decrypt through a `MessageChannel` to `encryption.worker` (`secrets-channel.ts`). Some payload transforms still decrypt on the main thread; those flows are listed in [SECURITY.md](../../doc/SECURITY.md).
 
 ## Concurrency and teardown
 
@@ -108,7 +108,7 @@ Each rail has a save orchestrator that gates persistence on lifecycle phase. See
 | `bitboard-wallet` | Kysely forward migrations in `frontend/src/db/migrations/wallet/` | Report at OPFS `wallet-schema-migration-failure.json` |
 | `bitboard-lab` | Kysely forward migrations in `frontend/src/db/migrations/lab/` | Same pattern via lab migrator |
 
-Zustand stores may carry their own `version` + `migrate` (e.g. `featureStore`, `periodicSyncStore`). Arkade SDK JSON has an independent version in Rust (`BITBOARD_ARKADE_PERSISTENCE_VERSION`, currently **12**).
+Zustand stores may carry their own `version` + `migrate` (e.g. `featureStore`, `periodicSyncStore`). Arkade SDK JSON has an independent version in Rust (`BITCOIN_CODEX_PERSISTENCE_VERSION`, currently **12**).
 
 ## Key file index
 
@@ -118,7 +118,7 @@ Zustand stores may carry their own `version` + `migrate` (e.g. `featureStore`, `
 | Lab DB | `frontend/src/db/lab-database.ts`, `lab-schema.ts`, `workers/lab-factory.ts` |
 | Zustand adapter | `frontend/src/db/storage-adapter.ts` |
 | Domain types | `frontend/src/lib/wallet/wallet-domain-types.ts` |
-| On-chain WASM | `crypto/src/wallet.rs`, `crypto/src/lib.rs` |
-| Arkade WASM | `bitboard-arkade/src/persistence.rs` |
-| Bark WASM | `bitboard-bark/src/record_store.rs`, `bitboard-bark/src/session.rs` |
-| Encryption | `bitboard-encryption/`, `frontend/src/db/encryption.ts` |
+| On-chain WASM | `bitcoin-codex-crypto/src/wallet.rs`, `bitcoin-codex-crypto/src/lib.rs` |
+| Arkade WASM | `bitcoin-codex-arkade/src/persistence.rs` |
+| Bark WASM | `bitcoin-codex-bark/src/record_store.rs`, `bitcoin-codex-bark/src/session.rs` |
+| Encryption | `bitcoin-codex-encryption/`, `frontend/src/db/encryption.ts` |

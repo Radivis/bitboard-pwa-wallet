@@ -1,6 +1,6 @@
 # Testing
 
-Bitboard is a Rust + WASM + React PWA. Tests are layered by **what they prove**, not by technology alone. The goal is reliable coverage without duplicating the same scenario in Playwright and native Rust.
+Bitcoin Codex is a Rust + WASM + React PWA. Tests are layered by **what they prove**, not by technology alone. The goal is reliable coverage without duplicating the same scenario in Playwright and native Rust.
 
 Agent/human coding rules: `.cursor/rules/testing-strategy.mdc` (TDD procedure, Ark de-duplication). Feature contracts: `doc/features/*.yaml`.
 
@@ -9,8 +9,8 @@ Agent/human coding rules: `.cursor/rules/testing-strategy.mdc` (TDD procedure, A
 | Layer | Primary responsibility | Typical tool |
 |-------|------------------------|--------------|
 | **E2E** | Critical **happy paths** — app works in the browser with real workers | Playwright |
-| **Rust integration (regtest)** | Expected **error paths** and **wallet safety invariants** | `bitboard-arkade/tests/*_regtest.rs` + arkade-regtest Docker |
-| **Rust unit / in-crate** | Pure logic, DTOs, persistence, classification | `cargo test` in `crypto/`, `bitboard-arkade/` |
+| **Rust integration (regtest)** | Expected **error paths** and **wallet safety invariants** | `bitcoin-codex-arkade/tests/*_regtest.rs` + arkade-regtest Docker |
+| **Rust unit / in-crate** | Pure logic, DTOs, persistence, classification | `cargo test` in `bitcoin-codex-crypto/`, `bitcoin-codex-arkade/` |
 | **Vitest** | Component behavior and **error UX** (banners, dialogs, formatters) | `frontend/` |
 
 **De-duplication:** E2E locks “does the user flow succeed?” Rust regtest locks “when it fails, do we fail safely?” (no false success, persistence not corrupted, no dangerous retries). Vitest locks “does the UI handle the error reasonably?”
@@ -25,14 +25,14 @@ From the repo root:
 cargo test                    # all crates
 cargo nextest run             # preferred when [cargo-nextest](https://nexte.st/) is installed
 cargo test -p crypto          # single crate
-cargo test -p bitboard-arkade
+cargo test -p bitcoin-codex-arkade
 ```
 
-### `crypto/`
+### `bitcoin-codex-crypto/`
 
-BDK wallet logic, descriptors, Esplora reconcile, Lab entities. Integration-style tests live in `crypto/tests/`. WASM boundary tests in `crypto/tests/wasm_boundary_tests.rs`.
+BDK wallet logic, descriptors, Esplora reconcile, Lab entities. Integration-style tests live in `bitcoin-codex-crypto/tests/`. WASM boundary tests in `bitcoin-codex-crypto/tests/wasm_boundary_tests.rs`.
 
-### `bitboard-arkade/`
+### `bitcoin-codex-arkade/`
 
 Arkade wallet session (`ArkadeSession`), persistence, signer migration, exits. Most tests are **in-crate** (`*_tests.rs` next to sources) and run without Docker.
 
@@ -49,11 +49,11 @@ Run ignored regtest tests (serial — shared `rotate-signer` / Docker):
 
 ```bash
 # Stack must be up — see “Arkade regtest” below
-ARKADE_REGTEST_RUN=1 cargo test -p bitboard-arkade --test signer_migration_session_regtest -- --ignored --test-threads=1
+ARKADE_REGTEST_RUN=1 cargo test -p bitcoin-codex-arkade --test signer_migration_session_regtest -- --ignored --test-threads=1
 
 # Signer migration with E2E-exported fixture (skip native boarding)
 ARKADE_REGTEST_BOARDED_FIXTURE=frontend/test-results/arkade-boarded-fixture.json ARKADE_REGTEST_RUN=1 \
-  cargo test -p bitboard-arkade --test signer_migration_session_regtest \
+  cargo test -p bitcoin-codex-arkade --test signer_migration_session_regtest \
   cooperative_signer_migration_clears_pending_recovery_due_to_expired_signer_with_boarded_fixture -- --ignored --test-threads=1
 ```
 
@@ -91,6 +91,17 @@ npm run test:e2e:headed       # visible browser
 npm run test:e2e:ui           # Playwright UI mode
 npm run test:e2e:sequential   # E2E_SEQUENTIAL=true
 ```
+
+### Production worker and CSP checks
+
+From `frontend/`, with Node 24 and the WASM packages already built:
+
+```bash
+npx vite build
+npx playwright test --config playwright.production.config.ts
+```
+
+CI runs this separate suite against the regular production bundle served by Vite preview with the enforcing policy from `vercel.json`. It checks blocked cross-origin image and script loads, allowed app images and wallet startup, and a hosted Lightning worker's ciphertext-only page boundary before and after wallet lock. It uses local fixtures and does not contact a live relay or validate Vercel's edge configuration.
 
 ### Tagged suites
 
@@ -158,7 +169,7 @@ Then run the Rust fixture test (from repo root) as in the table above. Use a pat
 
 1. Add or extend a contract in `doc/features/` when behavior is user-visible or safety-critical.
 2. **Happy path** → Playwright if it is a critical journey; otherwise Vitest if UI-only.
-3. **Expected errors / invariants** → Rust (`bitboard-arkade` unit or `*_regtest.rs`). Assert codes and persistence, not only message text.
+3. **Expected errors / invariants** → Rust (`bitcoin-codex-arkade` unit or `*_regtest.rs`). Assert codes and persistence, not only message text.
 4. **Error presentation** → Vitest on the component that surfaces the error.
 5. Avoid a second regtest happy path if E2E already covers it; use fixtures to share expensive setup.
 
@@ -166,4 +177,4 @@ Then run the Rust fixture test (from repo root) as in the table above. Use a pat
 
 When requirements are clear from the start, follow the red–green–refactor loop in `.cursor/rules/testing-strategy.mdc` and record progress in `.cursor/tdd-protocols/<task>.md`.
 
-Backend-style “write HTTP integration tests first” applies when adding server APIs; this repo’s wallet logic is primarily tested via `crypto/`, `bitboard-arkade/`, Vitest, and Playwright as above.
+Backend-style “write HTTP integration tests first” applies when adding server APIs; this repo’s wallet logic is primarily tested via `bitcoin-codex-crypto/`, `bitcoin-codex-arkade/`, Vitest, and Playwright as above.

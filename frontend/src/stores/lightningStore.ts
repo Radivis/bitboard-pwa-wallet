@@ -9,14 +9,13 @@ import {
 } from '@/lib/lightning/lightning-utils'
 import { MAX_LIGHTNING_INVOICE_DESCRIPTION_LENGTH } from '@/lib/lightning/lightning-input-limits'
 import {
-  createBackendService,
   isValidNwcConnectionString,
   type ConnectedLightningWallet,
-  type LightningConnectionConfig,
 } from '@/lib/lightning/lightning-backend-service'
+import { createLightningInvoice } from '@/lib/lightning/lightning-nwc-calls'
 import {
   loadLightningConnectionsForWallet,
-  type LightningConnectionsUpdate,
+  type LightningConnectionCommand,
 } from '@/lib/lightning/lightning-wallet-secrets'
 import { orchestrateLightningSaveConnections } from '@/lib/wallet/lifecycle/lightning-save-lifecycle-orchestrator'
 import { reloadLightningRailAfterConnectionsChanged } from '@/lib/wallet/lifecycle/lightning-load-lifecycle-orchestrator'
@@ -59,7 +58,7 @@ export function hasNetworkConnectedWallet(
   )
 }
 
-export type { ConnectedLightningWallet, LightningConnectionConfig }
+export type { ConnectedLightningWallet }
 export type { NwcConnectionConfig, LightningWalletType } from '@/lib/lightning/lightning-backend-service'
 export type { LightningNetworkMode } from '@/lib/lightning/lightning-utils'
 export type { ActiveLightningConnectionsByNetwork } from '@/lib/lightning/lightning-connection-utils'
@@ -98,7 +97,7 @@ interface LightningState {
     walletId: number
     label: string
     networkMode: LightningNetworkMode
-    config: LightningConnectionConfig
+    connectionString: string
   }) => Promise<{ id: string; label: string }>
 
   removeConnection: (connectionId: string) => Promise<void>
@@ -209,21 +208,21 @@ function activeConnectionIdsAfterRemoval(params: {
 }
 
 /**
- * Shows `updateConnections` applied to `storedForWallet` right away, then persists it as a
- * transform on the list stored at write time and adopts the list that was written.
+ * Shows the optimistic list right away, then persists `command` against the payload
+ * read under the wallet-secrets lock. The save replaces the list with the one written.
  */
-async function commitLightningConnectionsUpdate(params: {
+async function commitLightningConnectionCommand(params: {
   store: LightningStoreAccess
   walletId: number
   networkMode: NetworkMode
-  storedForWallet: ConnectedLightningWallet[]
-  updateConnections: LightningConnectionsUpdate
+  optimisticForWallet: ConnectedLightningWallet[]
+  command: LightningConnectionCommand
   activeConnectionIdsAfterUpdate?: (
     nextForWallet: ConnectedLightningWallet[],
   ) => Record<number, ActiveLightningConnectionsByNetwork>
 }): Promise<void> {
-  const { store, walletId, networkMode, updateConnections, activeConnectionIdsAfterUpdate } = params
-  const optimisticForWallet = updateConnections(params.storedForWallet)
+  const { store, walletId, networkMode, command, optimisticForWallet, activeConnectionIdsAfterUpdate } =
+    params
   store.set({
     connectedWallets: [
       ...store.get().connectedWallets.filter((connection) => connection.walletId !== walletId),
@@ -234,16 +233,7 @@ async function commitLightningConnectionsUpdate(params: {
       : {}),
   })
 
-  let writtenForWallet = optimisticForWallet
-  await orchestrateLightningSaveConnections({
-    walletId,
-    networkMode,
-    updateConnections: (storedConnections) => {
-      writtenForWallet = updateConnections(storedConnections)
-      return writtenForWallet
-    },
-  })
-  store.get().replaceConnectionsForWallet(walletId, writtenForWallet)
+  await orchestrateLightningSaveConnections({ walletId, networkMode, command })
 }
 
 export const useLightningStore = create<LightningState>()(
@@ -282,8 +272,8 @@ export const useLightningStore = create<LightningState>()(
           }
         }),
 
-      addConnection: async ({ walletId, label, networkMode, config }) => {
-        if (config.type !== 'nwc' || !isValidNwcConnectionString(config.connectionString)) {
+      addConnection: async ({ walletId, label, networkMode, connectionString }) => {
+        if (!isValidNwcConnectionString(connectionString)) {
           throw new Error('Invalid NWC connection string')
         }
 
@@ -301,24 +291,31 @@ export const useLightningStore = create<LightningState>()(
         }
 
         const id = crypto.randomUUID()
+        const createdAt = new Date().toISOString()
         const connection: ConnectedLightningWallet = {
           id,
           walletId,
           label: labelToStore,
           networkMode,
-          config,
-          createdAt: new Date().toISOString(),
+          config: { type: 'nwc' },
+          createdAt,
         }
 
-        await commitLightningConnectionsUpdate({
+        await commitLightningConnectionCommand({
           store: { set, get },
           walletId,
           networkMode,
-          storedForWallet: forWallet,
-          updateConnections: (storedConnections) => [
-            ...withoutConnection(storedConnections, id),
-            connection,
-          ],
+          optimisticForWallet: [...withoutConnection(forWallet, id), connection],
+          command: {
+            kind: 'add',
+            connection: {
+              id,
+              label: labelToStore,
+              networkMode,
+              connectionString,
+              createdAt,
+            },
+          },
           activeConnectionIdsAfterUpdate: () => {
             const updatedActiveIds = { ...get().activeConnectionIds }
             updatedActiveIds[walletId] = {
@@ -340,14 +337,14 @@ export const useLightningStore = create<LightningState>()(
 
         const { walletId } = removed
         const persistedForWallet = await loadLightningConnectionsForWallet({ walletId })
-        await commitLightningConnectionsUpdate({
+        const remainingForWallet = withoutConnection(persistedForWallet, connectionId)
+        await commitLightningConnectionCommand({
           store: { set, get },
           walletId,
           networkMode: removed.networkMode,
-          storedForWallet: persistedForWallet,
-          updateConnections: (storedConnections) =>
-            withoutConnection(storedConnections, connectionId),
-          activeConnectionIdsAfterUpdate: (remainingForWallet) =>
+          optimisticForWallet: remainingForWallet,
+          command: { kind: 'remove', connectionId },
+          activeConnectionIdsAfterUpdate: () =>
             activeConnectionIdsAfterRemoval({
               activeConnectionIds: get().activeConnectionIds,
               walletId,
@@ -390,15 +387,14 @@ export const useLightningStore = create<LightningState>()(
           throw new Error('Another Lightning wallet already uses this label')
         }
 
-        await commitLightningConnectionsUpdate({
+        await commitLightningConnectionCommand({
           store: { set, get },
           walletId,
           networkMode: target.networkMode,
-          storedForWallet: persistedForWallet,
-          updateConnections: (storedConnections) =>
-            storedConnections.map((connection) =>
-              connection.id === connectionId ? { ...connection, label: trimmed } : connection,
-            ),
+          optimisticForWallet: persistedForWallet.map((connection) =>
+            connection.id === connectionId ? { ...connection, label: trimmed } : connection,
+          ),
+          command: { kind: 'rename', connectionId, label: trimmed },
         })
       },
 
@@ -459,8 +455,9 @@ export const useLightningStore = create<LightningState>()(
             networkMode,
           )
           if (connection) {
-            const service = createBackendService(connection.config)
-            const invoiceResponse = await service.createInvoice({
+            const invoiceResponse = await createLightningInvoice({
+              walletId: activeWalletId,
+              connectionId: connection.id,
               ...(storedAmountSats != null ? { amountSats: storedAmountSats } : {}),
               memo: description,
               expiry: effectiveExpiry,

@@ -51,8 +51,14 @@ use std::error::Error as StdError;
 use std::sync::Arc;
 use std::sync::RwLock;
 
+#[cfg(test)]
+mod submit_tests;
+
 type InfoRefreshHook = Arc<
-    dyn Fn(ark_core::server::Info) -> Result<(), Box<dyn StdError + Send + Sync + 'static>>
+    dyn Fn(
+            ark_core::server::Info,
+            Option<serde_json::Value>,
+        ) -> Result<(), Box<dyn StdError + Send + Sync + 'static>>
         + Send
         + Sync,
 >;
@@ -61,6 +67,8 @@ pub struct Client {
     configuration: RwLock<apis::configuration::Configuration>,
     digest: RwLock<Option<String>>,
     info_refresh_hook: Option<InfoRefreshHook>,
+    /// Raw `/v1/info` body from the last successful conversion.
+    last_get_info_body: RwLock<Option<serde_json::Value>>,
 }
 
 pub struct ListVtxosResponse {
@@ -103,12 +111,16 @@ impl Client {
             configuration: RwLock::new(configuration),
             digest: RwLock::new(None),
             info_refresh_hook: None,
+            last_get_info_body: RwLock::new(None),
         })
     }
 
     pub fn set_info_refresh_hook(
         &mut self,
-        hook: impl Fn(ark_core::server::Info) -> Result<(), Box<dyn StdError + Send + Sync + 'static>>
+        hook: impl Fn(
+                ark_core::server::Info,
+                Option<serde_json::Value>,
+            ) -> Result<(), Box<dyn StdError + Send + Sync + 'static>>
             + Send
             + Sync
             + 'static,
@@ -184,9 +196,10 @@ impl Client {
     async fn refresh_after_digest_mismatch(&self) -> Result<(), Error> {
         let info = self.fetch_info_unguarded().await?;
         let digest = info.digest.clone();
+        let body = self.last_get_info_body();
 
         if let Some(hook) = &self.info_refresh_hook {
-            hook(info).map_err(Error::conversion)?;
+            hook(info, body).map_err(Error::conversion)?;
         }
 
         // Commit the transport digest only after the hook updates higher-level state.
@@ -194,13 +207,30 @@ impl Client {
         self.update_digest(&digest)
     }
 
+    pub fn last_get_info_body(&self) -> Option<serde_json::Value> {
+        self.last_get_info_body
+            .read()
+            .ok()
+            .and_then(|body| body.clone())
+    }
+
+    fn store_get_info_body(&self, body: serde_json::Value) -> Result<(), Error> {
+        let mut slot = self
+            .last_get_info_body
+            .write()
+            .map_err(|_| Error::request("REST client info body lock poisoned"))?;
+        *slot = Some(body);
+        Ok(())
+    }
+
     async fn fetch_info_unguarded(&self) -> Result<ark_core::server::Info, Error> {
         let configuration = self.configuration()?;
-        let info = ark_service_get_info(&configuration)
+        let (response, body) = ark_service_get_info(&configuration)
             .await
             .map_err(Error::request)?;
-
-        info.try_into().map_err(Error::conversion)
+        let info = ark_core::server::Info::try_from(response).map_err(Error::conversion)?;
+        self.store_get_info_body(body)?;
+        Ok(info)
     }
 
     pub async fn get_info(&self) -> Result<ark_core::server::Info, Error> {
@@ -209,20 +239,24 @@ impl Client {
         Ok(info)
     }
 
+    /// Submit an Ark transaction and verify the returned transaction and its signatures
+    /// against the submitted PSBT before allowing the caller to proceed to finalization.
+    ///
+    /// The returned checkpoint transactions are bound to the submitted ones, see
+    /// [`ark_core::send::bind_checkpoint_transactions`].
+    ///
+    /// See [`ark_core::send::verify_signed_ark_transaction`] for supported spend scripts.
     pub async fn submit_offchain_transaction_request(
         &self,
         ark_tx: Psbt,
         checkpoint_txs: Vec<Psbt>,
     ) -> Result<SubmitOffchainTxResponse, Error> {
-        let base64 = base64::engine::GeneralPurpose::new(
-            &base64::alphabet::STANDARD,
-            base64::engine::GeneralPurposeConfig::new(),
-        );
+        let base64 = base64::engine::general_purpose::STANDARD;
 
-        let ark_tx = base64.encode(ark_tx.serialize());
+        let encoded_ark_tx = base64.encode(ark_tx.serialize());
 
-        let checkpoint_txs = checkpoint_txs
-            .into_iter()
+        let encoded_checkpoint_txs = checkpoint_txs
+            .iter()
             .map(|tx| Some(base64.encode(tx.serialize())))
             .collect();
 
@@ -232,8 +266,8 @@ impl Client {
                 ark_service_submit_tx(
                     &configuration,
                     models::SubmitTxRequest {
-                        signed_ark_tx: Some(ark_tx),
-                        checkpoint_txs,
+                        signed_ark_tx: Some(encoded_ark_tx),
+                        checkpoint_txs: encoded_checkpoint_txs,
                     },
                 )
                 .await
@@ -241,11 +275,22 @@ impl Client {
             })
             .await?;
 
+        Self::decode_submit_response(&ark_tx, &checkpoint_txs, res)
+    }
+
+    fn decode_submit_response(
+        submitted: &Psbt,
+        submitted_checkpoint_txs: &[Psbt],
+        res: models::SubmitTxResponse,
+    ) -> Result<SubmitOffchainTxResponse, Error> {
+        let base64 = base64::engine::general_purpose::STANDARD;
         let signed_ark_tx = res.final_ark_tx;
         let signed_ark_tx = signed_ark_tx.ok_or(Error::request("Signed ark tx not received"))?;
 
         let signed_ark_tx = base64.decode(signed_ark_tx).map_err(Error::conversion)?;
         let signed_ark_tx = Psbt::deserialize(&signed_ark_tx).map_err(Error::conversion)?;
+        ark_core::send::verify_signed_ark_transaction(submitted, &signed_ark_tx)
+            .map_err(Error::request)?;
 
         let signed_checkpoint_txs = res
             .signed_checkpoint_txs
@@ -258,8 +303,18 @@ impl Client {
                 Ok(tx)
             })
             .collect::<Result<Vec<_>, Error>>()?;
+        let finalized = ark_core::send::checkpoint_signatures_retained(
+            submitted_checkpoint_txs,
+            &signed_checkpoint_txs,
+        );
+        let signed_checkpoint_txs = ark_core::send::bind_checkpoint_transactions(
+            submitted_checkpoint_txs,
+            signed_checkpoint_txs,
+        )
+        .map_err(Error::request)?;
 
         Ok(SubmitOffchainTxResponse {
+            finalized,
             signed_ark_tx,
             signed_checkpoint_txs,
         })
@@ -928,7 +983,7 @@ mod tests {
         let mut client = Client::new("http://127.0.0.1:1".to_string()).unwrap();
         let hook_fired = Arc::new(AtomicBool::new(false));
         let flag = hook_fired.clone();
-        client.set_info_refresh_hook(move |_info| {
+        client.set_info_refresh_hook(move |_info, _body| {
             flag.store(true, Ordering::SeqCst);
             Ok(())
         });
@@ -948,7 +1003,7 @@ mod tests {
         let mut client = Client::new("http://127.0.0.1:1".to_string()).unwrap();
         let hook_fired = Arc::new(AtomicBool::new(false));
         let flag = hook_fired.clone();
-        client.set_info_refresh_hook(move |_info| {
+        client.set_info_refresh_hook(move |_info, _body| {
             flag.store(true, Ordering::SeqCst);
             Ok(())
         });

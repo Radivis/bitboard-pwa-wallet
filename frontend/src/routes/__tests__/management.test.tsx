@@ -55,7 +55,7 @@ const managementDbMocks = vi.hoisted(() => ({
   noMnemonicBackupFlag: false,
 }))
 
-const mockDeleteWalletMutate = vi.hoisted(() =>
+const mockDeleteActiveWallet = vi.hoisted(() =>
   vi.fn().mockResolvedValue(undefined),
 )
 
@@ -67,11 +67,27 @@ vi.mock('@/lib/esplora/mainnet-onchain-balance-probe', () => ({
   sumMainnetOnChainSatsForWallet: sumMainnetOnChainSatsMock,
 }))
 
-vi.mock('@/lib/wallet/wallet-delete-finalize', () => ({
-  finalizeWalletDeletion: vi.fn().mockResolvedValue(undefined),
+vi.mock('@/stores/walletDeletionStore', () => ({
+  useWalletDeletionStore: (
+    selector: (state: {
+      phase: 'idle'
+      deletingWalletId: null
+      deleteActiveWallet: typeof mockDeleteActiveWallet
+    }) => unknown,
+  ) =>
+    selector({
+      phase: 'idle',
+      deletingWalletId: null,
+      deleteActiveWallet: mockDeleteActiveWallet,
+    }),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
+  ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
+  getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/hooks', () => ({
   useWallets: () => ({ data: [{ walletId: 1, name: 'Test Wallet', createdAt: '' }] }),
   useWallet: () => ({
     data: { walletId: 1, name: 'Test Wallet', createdAt: '' },
@@ -81,15 +97,12 @@ vi.mock('@/db', () => ({
     mutateAsync: vi.fn().mockResolvedValue(undefined),
     isPending: false,
   }),
-  useDeleteWallet: () => ({
-    mutateAsync: mockDeleteWalletMutate,
-    isPending: false,
-  }),
   useWalletNoMnemonicBackupFlag: () => ({
     data: managementDbMocks.noMnemonicBackupFlag,
   }),
-  ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
-  getDatabase: vi.fn().mockReturnValue({}),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: vi.fn().mockResolvedValue(false),
 }))
 
@@ -105,7 +118,7 @@ describe('ManagementPage', () => {
     vi.clearAllMocks()
     resetLockLifecycleStateForTests()
     managementDbMocks.noMnemonicBackupFlag = false
-    mockDeleteWalletMutate.mockResolvedValue(undefined)
+    mockDeleteActiveWallet.mockResolvedValue(undefined)
     sumMainnetOnChainSatsMock.mockResolvedValue(0)
     walletStoreState = {
       activeWalletId: 1,
@@ -153,20 +166,15 @@ describe('ManagementPage', () => {
     await user.click(screen.getByRole('button', { name: 'Show Seed Phrase' }))
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: 'Enter Bitboard app password' }),
+        screen.getByRole('heading', { name: 'Enter Bitcoin Codex app password' }),
       ).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument()
     })
   })
 
-  it('lock wallet clears sensitive state', async () => {
-    const user = userEvent.setup()
+  it('does not render a lock wallet button', () => {
     renderWithProviders(<ManagementPage />)
-
-    await user.click(screen.getByRole('button', { name: 'Lock Wallet' }))
-    expect(mockLockWallet).toHaveBeenCalled()
-    expect(mockTerminateWorker).toHaveBeenCalled()
-    expect(mockClearSession).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Lock Wallet' })).not.toBeInTheDocument()
   })
 
   it('delete wallet with no mainnet balance deletes after first confirmation', async () => {
@@ -178,7 +186,7 @@ describe('ManagementPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
     await waitFor(() => {
-      expect(mockDeleteWalletMutate).toHaveBeenCalledWith(1)
+      expect(mockDeleteActiveWallet).toHaveBeenCalled()
     })
   })
 
@@ -198,7 +206,7 @@ describe('ManagementPage', () => {
     await user.click(screen.getByRole('button', { name: /I have a backup/i }))
 
     await waitFor(() => {
-      expect(mockDeleteWalletMutate).toHaveBeenCalledWith(1)
+      expect(mockDeleteActiveWallet).toHaveBeenCalled()
     })
   })
 
@@ -221,6 +229,6 @@ describe('ManagementPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Understood' }))
 
-    expect(mockDeleteWalletMutate).not.toHaveBeenCalled()
+    expect(mockDeleteActiveWallet).not.toHaveBeenCalled()
   })
 })

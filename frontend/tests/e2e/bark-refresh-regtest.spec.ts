@@ -45,7 +45,7 @@ test.describe('Bark refresh regtest @bark-refresh-regtest', () => {
     // A normal Bark sync also broadcasts a live exit, which can end the cancel
     // window. This attempt only needs the refresh status.
     await page.evaluate(() => {
-      window.__bitboardE2eSkipBarkExitSettle = true
+      window.__bitcoinCodexE2eSkipBarkExitSettle = true
     })
     await mineRegtestBlocks(BLOCKS_TO_REACH_REFRESH_THRESHOLD)
     await triggerBarkRailSync(page)
@@ -54,7 +54,7 @@ test.describe('Bark refresh regtest @bark-refresh-regtest', () => {
     await expect(warning).toHaveText(BARK_EMERGENCY_EXIT_BLOCKS_ACTION)
     await expect(page.getByTestId('dashboard-bark-refresh-notice')).toHaveCount(0)
     await page.evaluate(() => {
-      window.__bitboardE2eSkipBarkExitSettle = false
+      window.__bitcoinCodexE2eSkipBarkExitSettle = false
     })
     await cancelEmergencyExits(page)
 

@@ -1,7 +1,7 @@
 /**
  * Optimistic Arkade balance updates while exit RPCs run.
  *
- * Unilateral vs collaborative paths differ — see `docs/arkade-bitboard-wallet-model.md`
+ * Unilateral vs collaborative paths differ — see `docs/arkade-bitcoin-codex-model.md`
  * (Unilateral vs collaborative exit balance timing).
  *
  * - **Unilateral:** bump `unilateralExitInProgressSats` and reduce net spendable fields at
@@ -21,7 +21,7 @@ export type ExitBalanceOptimisticContext = {
   balanceKey: ReturnType<typeof arkadeBalanceQueryKey>
   previousBalance: ArkadeBalanceInfo | undefined
   deductedSats: number
-  exitField: 'unilateralExitInProgressSats' | 'collaborativeExitInProgressSats'
+  exitField: 'unilateralExitInProgressSats' | 'offboardInProgressSats'
 }
 
 function applyExitDeductionToBalance(
@@ -50,7 +50,7 @@ export function applyOptimisticExitBalanceDeduction(
   deductedSats: number,
   exitField: ExitBalanceOptimisticContext['exitField'],
 ): ExitBalanceOptimisticContext {
-  const balanceKey = arkadeBalanceQueryKey(walletId, networkMode, arkadeAccountId)
+  const balanceKey = arkadeBalanceQueryKey({ walletId, networkMode, arkadeAccountId })
   const previousBalance = queryClient.getQueryData<ArkadeBalanceInfo>(balanceKey)
 
   if (previousBalance != null && deductedSats > 0) {

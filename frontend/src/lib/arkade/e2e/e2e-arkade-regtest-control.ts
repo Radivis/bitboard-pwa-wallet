@@ -1,4 +1,5 @@
-import { getDatabase, getWalletSecretsEncrypted } from '@/db'
+import { getDatabase } from '@/db/database'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import { findActiveArkadeAccountSummary } from '@/lib/arkade/arkade-encrypted-persistence-manager'
 import { arkadeBumperInfoQueryKey } from '@/lib/arkade/arkade-query-keys'
 import { getArkadeEndpoints, isArkadeSupportedNetworkMode } from '@/lib/arkade/arkade-endpoints'
@@ -269,7 +270,7 @@ export async function refreshOnchainBumperInfoForE2e(): Promise<number> {
 
   const info = await getArkadeWorker().getOnchainBumperInfo()
   appQueryClient.setQueryData(
-    arkadeBumperInfoQueryKey(walletId, networkMode, arkadeAccountId),
+    arkadeBumperInfoQueryKey({ walletId, networkMode, arkadeAccountId }),
     info,
   )
   await appQueryClient.invalidateQueries({

@@ -1,9 +1,8 @@
+import { getDatabase, ensureSchemaAndDataMigrated } from '@/db/database'
 import {
-  getDatabase,
-  ensureSchemaAndDataMigrated,
   getWalletSecretsEncrypted,
   updateWalletSecretsEncryptedPayloadWithRetry,
-} from '@/db'
+} from '@/db/wallet-persistence'
 import type {
   DescriptorWalletData,
   EncryptedWalletSecretsBlob,

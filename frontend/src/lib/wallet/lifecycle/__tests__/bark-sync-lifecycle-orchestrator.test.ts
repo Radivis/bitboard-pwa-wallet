@@ -32,6 +32,7 @@ vi.mock('@/stores/featureStore', () => ({
 
 vi.mock('@/workers/bark-factory', () => ({
   getBarkWorker: () => workerMocks,
+  getBarkWorkerIfExists: () => workerMocks,
 }))
 
 vi.mock('@/workers/crypto-factory', () => ({
@@ -55,6 +56,7 @@ import {
 } from '@/lib/bark/bark-exit-seizure-notice'
 import {
   discardShownBarkBalanceForSessionChange,
+  forceResetBarkSyncLifecycleForTeardown,
   getBarkSyncLifecycleSnapshot,
   orchestrateBarkSync,
   prepareBarkSyncForSessionOpen,
@@ -340,6 +342,53 @@ describe('bark-sync-lifecycle-orchestrator', () => {
     await orchestrateBarkSync({ walletId: 2, networkMode: 'signet' })
     prepareBarkSyncForSessionOpen('signet')
     expect(getBarkSyncLifecycleSnapshot().nextRefresh).toBeNull()
+  })
+
+  it('leaves a hung sync in flight when only the shown balance is discarded', async () => {
+    workerMocks.sync.mockReturnValue(new Promise(() => {}))
+
+    const syncing = orchestrateBarkSync({
+      walletId: 1,
+      networkMode: 'signet',
+      throwOnError: false,
+    })
+    await vi.waitFor(() => {
+      expect(getBarkSyncLifecycleSnapshot().syncPhase).toBe('syncing')
+    })
+
+    discardShownBarkBalanceForSessionChange()
+
+    let syncSettled = false
+    void syncing.then(() => {
+      syncSettled = true
+    })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(syncSettled).toBe(false)
+    expect(getBarkSyncLifecycleSnapshot().syncPhase).toBe('not-configured')
+    expect(workerMocks.readSpendableBalance).not.toHaveBeenCalled()
+
+    forceResetBarkSyncLifecycleForTeardown()
+    await syncing
+  })
+
+  it('settles a hung sync when the session is torn down', async () => {
+    workerMocks.sync.mockReturnValue(new Promise(() => {}))
+
+    const syncing = orchestrateBarkSync({
+      walletId: 1,
+      networkMode: 'signet',
+      throwOnError: false,
+    })
+    await vi.waitFor(() => {
+      expect(getBarkSyncLifecycleSnapshot().syncPhase).toBe('syncing')
+    })
+
+    forceResetBarkSyncLifecycleForTeardown()
+    await syncing
+
+    expect(getBarkSyncLifecycleSnapshot().syncPhase).toBe('not-configured')
+    expect(workerMocks.readSpendableBalance).not.toHaveBeenCalled()
   })
 
   it('does not republish a balance after the shown snapshot was discarded', async () => {

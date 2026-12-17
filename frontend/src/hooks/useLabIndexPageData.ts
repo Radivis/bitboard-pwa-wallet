@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { UX_DUST_FLOOR_SATS } from '@/lib/wallet/bitcoin-dust'
+import {
+  formatUniversalAmountFromSats,
+  parseUniversalAmount,
+  useUniversalAmountEntry,
+} from '@/lib/wallet/universal-amount'
 import { minOutputSizeRaisedToastMessage } from '@/lib/wallet/send/onchain-dust-prepare-messages'
 import { errorMessage } from '@/lib/shared/utils'
 import { labOpDraftLabEntityTransaction } from '@/lib/lab/lab-worker-operations'
@@ -8,7 +13,7 @@ import { useLabChainStateQuery } from '@/hooks/useLabChainStateQuery'
 import type { AddressType } from '@/lib/wallet/wallet-domain-types'
 import { selectCommittedAddressType, useWalletStore } from '@/stores/walletStore'
 import { useLabMiningStore } from '@/stores/labMiningStore'
-import { useWallet, useWallets } from '@/db'
+import { useWallet, useWallets } from '@/db/hooks'
 import {
   useLabMineBlocksMutation,
   useLabCreateRandomTransactionsMutation,
@@ -35,6 +40,7 @@ const DEFAULT_RANDOM_TRANSACTION_COUNT = 1
  * Form state, derived lab lists, and TanStack Query mutations for lab section routes.
  */
 export function useLabIndexPageData() {
+  const amountEntry = useUniversalAmountEntry()
   const { data: labState } = useLabChainStateQuery()
   const blocks = useMemo(() => labState?.blocks ?? [], [labState?.blocks])
   const addresses = useMemo(() => labState?.addresses ?? [], [labState?.addresses])
@@ -71,7 +77,6 @@ export function useLabIndexPageData() {
   const { data: activeWallet } = useWallet(activeWalletId)
   const { data: wallets = [] } = useWallets()
 
-  const [showTxForm, setShowTxForm] = useState(false)
   const [fromAddress, setFromAddress] = useState('')
   const [toAddress, setToAddress] = useState('')
   const [amountSats, setAmountSats] = useState('')
@@ -162,7 +167,6 @@ export function useLabIndexPageData() {
   }, [])
 
   const clearSendForm = useCallback(() => {
-    setShowTxForm(false)
     setFromAddress('')
     setToAddress('')
     setAmountSats('')
@@ -179,7 +183,7 @@ export function useLabIndexPageData() {
       ) {
         amountSats = UX_DUST_FLOOR_SATS
         toast.warning(minOutputSizeRaisedToastMessage())
-        setAmountSats(String(UX_DUST_FLOOR_SATS))
+        setAmountSats(formatUniversalAmountFromSats(UX_DUST_FLOOR_SATS, amountEntry))
       }
 
       setSendPrepPending(true)
@@ -200,7 +204,7 @@ export function useLabIndexPageData() {
           draftResult.draft.finalAmountSats !== amountSats
         ) {
           amountSats = draftResult.draft.finalAmountSats
-          setAmountSats(String(amountSats))
+          setAmountSats(formatUniversalAmountFromSats(amountSats, amountEntry))
           toast.warning(minOutputSizeRaisedToastMessage())
           try {
             draftResult = await labOpDraftLabEntityTransaction({
@@ -236,7 +240,7 @@ export function useLabIndexPageData() {
         setSendPrepPending(false)
       }
     },
-    [createTxMutation, getBalanceForAddress, clearSendForm],
+    [createTxMutation, getBalanceForAddress, clearSendForm, amountEntry],
   )
 
   const confirmDeadRecipientSend = useCallback(() => {
@@ -281,9 +285,10 @@ export function useLabIndexPageData() {
   }, [])
 
   const handleSend = useCallback(() => {
-    const amount = parseInt(amountSats, 10)
+    const parsedAmount = parseUniversalAmount(amountSats, amountEntry)
+    const amount = parsedAmount.kind === 'sats' ? parsedAmount.amountSats : Number.NaN
     const fee = parseFloat(feeRate)
-    if (isNaN(amount) || amount < 1) {
+    if (!Number.isFinite(amount) || amount < 1) {
       toast.error('Enter a valid amount')
       return
     }
@@ -348,6 +353,7 @@ export function useLabIndexPageData() {
     fromAddress,
     toAddress,
     amountSats,
+    amountEntry,
     feeRate,
     runLabEntitySendPipeline,
     addressToOwner,
@@ -419,15 +425,6 @@ export function useLabIndexPageData() {
       .finally(() => setRandomBatchProgress(null))
   }, [createRandomTxMutation, randomTransactionCount])
 
-  const controlledAddresses = useMemo(() => {
-    return addresses.filter((addressRow) => {
-      if (addressRow.wif) return true
-      const owner = lookupLabAddressOwner(addressRow.address, addressToOwner)
-      if (owner == null) return false
-      if (owner.kind === 'wallet') return false
-      return getBalanceForAddress(addressRow.address) > 0
-    })
-  }, [addresses, addressToOwner, getBalanceForAddress])
   const txDetailsByTxid = useMemo(
     () => new Map(txDetails.map((txDetail) => [txDetail.txid, txDetail])),
     [txDetails],
@@ -465,8 +462,6 @@ export function useLabIndexPageData() {
     walletStatus,
     currentAddress,
     activeWallet: activeWallet ?? undefined,
-    showTxForm,
-    setShowTxForm,
     fromAddress,
     setFromAddress,
     toAddress,
@@ -490,7 +485,7 @@ export function useLabIndexPageData() {
     onDustCase2KeepExact,
     onDustCase2IncreaseToChangeFree,
     onCloseDustCase2Modal: closeDustCase2Modal,
-    controlledAddressesCount: controlledAddresses.length,
+    onClearForm: clearSendForm,
     randomTransactionCount,
     setRandomTransactionCount,
     onCreateRandomTransactions: handleCreateRandomTransactions,

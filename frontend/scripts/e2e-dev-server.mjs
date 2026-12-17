@@ -48,11 +48,17 @@ async function logUntilReady() {
   }
 }
 
-const child = spawn(process.execPath, [path.join(frontendRoot, 'node_modules', 'vite', 'bin', 'vite.js')], {
-  cwd: frontendRoot,
-  env: process.env,
-  stdio: ['ignore', 'pipe', 'pipe'],
-})
+// Vite's dev lock is per project and mode, not per port. Playwright always
+// starts this server on :3100 beside a normal `npm run dev` on :3000.
+const child = spawn(
+  process.execPath,
+  [path.join(frontendRoot, 'node_modules', 'vite', 'bin', 'vite.js'), '--bypass-lock'],
+  {
+    cwd: frontendRoot,
+    env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  },
+)
 
 child.stdout?.on('data', (chunk) => {
   process.stdout.write(chunk)

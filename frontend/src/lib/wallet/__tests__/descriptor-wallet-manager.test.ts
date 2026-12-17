@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { Kysely } from 'kysely'
 import type { Database as DbSchema } from '@/db/schema'
 import { createTestDatabase } from '@/db/test-helpers'
+import { saveWalletSecrets } from '@/db/wallet-persistence'
 import {
-  saveWalletSecrets,
   loadWalletSecrets,
   updateWalletSecretsPayloadWithRetry,
-} from '@/db/wallet-persistence'
+} from '@/db/__tests__/wallet-secrets-plaintext'
 import {
   beginWalletSecretsSession,
   endWalletSecretsSession,
@@ -39,17 +39,14 @@ vi.mock('@/workers/secrets-channel', () => ({
 
 let testDb: Kysely<DbSchema>
 
-vi.mock('@/db', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/db')>()
-  return {
-    ...actual,
-    getDatabase: () => {
-      if (!testDb) throw new Error('testDb not initialized')
-      return testDb
-    },
-    ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
-  }
-})
+vi.mock('@/db/database', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/db/database')>()),
+  getDatabase: () => {
+    if (!testDb) throw new Error('testDb not initialized')
+    return testDb
+  },
+  ensureSchemaAndDataMigrated: vi.fn().mockResolvedValue(undefined),
+}))
 
 const mockCreateWallet = vi.fn()
 
@@ -67,8 +64,8 @@ async function mockResolveDescriptorWallet(params: {
     targetAddressType,
     targetAccountId,
   } = params
-  const { getEncryptionWorker } = await import('@/workers/encryption-factory')
-  const encryptionWorker = getEncryptionWorker()
+  const { getMockEncryptionWorker } = await import('@/db/__tests__/mock-encryption-worker')
+  const encryptionWorker = getMockEncryptionWorker()
 
   const payloadPlain = await encryptionWorker.decryptData(encryptedPayload)
   const walletSecretsPayload = JSON.parse(payloadPlain) as {
@@ -127,8 +124,9 @@ async function mockUpdateDescriptorWalletChangeset(params: {
   markFullScanDone?: boolean
 }) {
   const { encryptedPayload, network, addressType, accountId, changesetJson } = params
-  const { getEncryptionWorker } = await import('@/workers/encryption-factory')
-  const plaintext = await getEncryptionWorker().decryptData(encryptedPayload)
+  const { getMockEncryptionWorker } = await import('@/db/__tests__/mock-encryption-worker')
+  const encryptionWorker = getMockEncryptionWorker()
+  const plaintext = await encryptionWorker.decryptData(encryptedPayload)
   const walletSecretsPayload = JSON.parse(plaintext) as {
     descriptorWallets: WalletSecrets['descriptorWallets']
     lightningNwcConnections: WalletSecrets['lightningNwcConnections']
@@ -143,7 +141,7 @@ async function mockUpdateDescriptorWalletChangeset(params: {
     throw new Error(`No descriptor wallet found for ${network}/${addressType}/${accountId}`)
   }
   descriptorWallet.changeSet = changesetJson
-  const newBlob = await getEncryptionWorker().encryptData(JSON.stringify(walletSecretsPayload))
+  const newBlob = await encryptionWorker.encryptData(JSON.stringify(walletSecretsPayload))
   return newBlob
 }
 

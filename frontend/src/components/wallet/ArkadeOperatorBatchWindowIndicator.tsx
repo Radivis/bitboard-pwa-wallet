@@ -7,16 +7,18 @@ import {
   ARKADE_OPERATOR_BATCH_WINDOW_INFOMODE,
 } from '@/lib/arkade/arkade-infomode'
 import { cn } from '@/lib/shared/utils'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export function ArkadeOperatorBatchWindowIndicator() {
   const scheduleQuery = useArkadeOperatorScheduledSessionQuery()
 
   if (scheduleQuery.isLoading) {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <DesignCardDescription className="flex items-center gap-1.5">
         <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
         Checking operator batch schedule…
-      </p>
+      </DesignCardDescription>
     )
   }
 
@@ -32,13 +34,13 @@ export function ArkadeOperatorBatchWindowIndicator() {
         infoText={ARKADE_OPERATOR_BATCH_WINDOW_INFOMODE.text}
         as="span"
       >
-        <p
-          className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground"
+        <DesignCardDescription
+          className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
           data-testid="arkade-operator-batch-window-unavailable"
         >
           <CalendarClock className="h-3 w-3 shrink-0" aria-hidden />
           <span>Operator batch schedule not published</span>
-        </p>
+        </DesignCardDescription>
       </InfomodeWrapper>
     )
   }
@@ -53,12 +55,10 @@ export function ArkadeOperatorBatchWindowIndicator() {
       infoText={ARKADE_OPERATOR_BATCH_WINDOW_INFOMODE.text}
       as="span"
     >
-      <p
+      <DesignCardDescription
         className={cn(
-          'flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs',
-          inProgress
-            ? 'text-emerald-700 dark:text-emerald-400'
-            : 'text-muted-foreground',
+          'flex flex-wrap items-center gap-x-1.5 gap-y-0.5',
+          inProgress && 'text-emerald-700 dark:text-emerald-400',
         )}
         data-testid="arkade-operator-batch-window-indicator"
       >
@@ -67,7 +67,7 @@ export function ArkadeOperatorBatchWindowIndicator() {
         {indicatorText.periodSuffix != null ? (
           <span>· {indicatorText.periodSuffix}</span>
         ) : null}
-      </p>
+      </DesignCardDescription>
     </InfomodeWrapper>
   )
 }

@@ -22,9 +22,11 @@ export const ARKADE_INFOMODE_IDS = {
   boardStatusReady: 'arkade-board-status-ready',
   boardStatusExpired: 'arkade-board-status-expired',
   receiveAddress: 'arkade-receive-address',
+  receivePaymentCount: 'arkade-receive-payment-count',
+  receiveUnusedGap: 'arkade-receive-unused-gap',
   sendPayment: 'arkade-send-payment',
   exitSection: 'arkade-exit-section',
-  collaborativeExit: 'arkade-collaborative-exit',
+  offboard: 'arkade-offboard',
   exitOperatorFees: 'arkade-exit-operator-fees',
   unilateralExit: 'arkade-unilateral-exit',
   sharedLeafUnilateralExit: 'arkade-shared-leaf-unilateral-exit',
@@ -37,7 +39,7 @@ export const ARKADE_INFOMODE_IDS = {
 } as const
 
 export const ARKADE_LIBRARY_SLUGS = {
-  overview: 'arkade-bitboard-wallet',
+  overview: 'arkade-bitcoin-codex',
   vtxo: 'what-is-a-vtxo',
   boarding: 'boarding-to-arkade',
   vtxoExpiry: 'arkade-vtxo-expiry',
@@ -46,16 +48,17 @@ export const ARKADE_LIBRARY_SLUGS = {
   unilateralExitRisks: 'risks-of-arkade-unilateral-exits',
   checkpointTransactions: 'arkade-checkpoint-transactions',
   layer2: 'layer-2-networks',
+  privacyInArk: 'privacy-in-ark',
 } as const
 
 export const ARKADE_OPERATOR_STALE_INFOMODE = {
   title: 'Saved Arkade state',
-  text: 'These numbers come from your wallet\'s last saved operator session. Bitboard has not re-checked the operator live yet this session, so the balance may be slightly out of date until sync completes.',
+  text: 'These numbers come from your wallet\'s last saved operator session. Bitcoin Codex has not re-checked the operator live yet this session, so the balance may be slightly out of date until sync completes.',
 } as const
 
 export const ARKADE_BALANCE_BOARDING_INFOMODE = {
   title: 'On-chain boarding',
-  text: 'Bitcoin you sent to your boarding address and that is confirmed on-chain, but not yet settled into Arkade. Tap "settle in management" or open Board from on-chain to turn it into spendable virtual balance units (VTXOs).',
+  text: 'Bitcoin you sent to your boarding address and that is confirmed on-chain, but not yet settled into Arkade. Tap "settle" or open Board on the dashboard to turn it into spendable virtual balance units (VTXOs).',
 } as const
 
 export const ARKADE_BALANCE_BOARDING_PENDING_INFOMODE = {
@@ -85,12 +88,12 @@ export const ARKADE_BALANCE_RECOVERABLE_PENDING_OPERATOR_SWEEP_INFOMODE = {
 
 export const ARKADE_PENDING_BATCH_INTENT_PROCESSING_INFOMODE = {
   title: 'Processing Arkade intent',
-  text: 'The operator accepted your intent and is running the batch round. The spinner on this banner means Bitboard is still waiting for that round to finish. Cancel stops a VTXO intent (recover, renew, collaborative exit, or migrate). Boarding has no Cancel because the operator cannot match boarding inputs to deleteIntent.',
+  text: 'The operator accepted your intent and is running the batch round. The spinner on this banner means Bitcoin Codex is still waiting for that round to finish. Cancel stops a VTXO intent (recover, renew, offboard, or migrate). Boarding has no Cancel because the operator cannot match boarding inputs to deleteIntent.',
 } as const
 
 export const ARKADE_PENDING_BATCH_INTENT_TIMED_OUT_INFOMODE = {
   title: 'Waiting for Arkade operator',
-  text: 'Your intent is still registered, but the batch round timed out before it completed. Bitboard will not register those same coins again while that registration is live. Cancel withdraws VTXO intents when the operator supports it. Boarding has no Cancel because the operator cannot match boarding inputs to deleteIntent. Retry is shown immediately; boarding Retry stays disabled until the operator registration expires (~2 minutes).',
+  text: 'Your intent is still registered, but the batch round timed out before it completed. Bitcoin Codex will not register those same coins again while that registration is live. Cancel withdraws VTXO intents when the operator supports it. Boarding has no Cancel because the operator cannot match boarding inputs to deleteIntent. Retry is shown immediately; boarding Retry stays disabled until the operator registration expires (~2 minutes).',
 } as const
 
 export const ARKADE_PENDING_BATCH_INTENT_REREGISTER_HOLD_INFOMODE = {
@@ -133,7 +136,7 @@ export const ARKADE_VTXO_EXPIRY_INDICATOR_INFOMODE = {
 
 export const ARKADE_OPERATOR_BATCH_WINDOW_INFOMODE = {
   title: 'Operator batch rounds',
-  text: 'Pre-confirmed VTXOs become confirmed when the operator includes them in an on-chain batch swap. That can take hours or days even though the funds are already offchain-spendable. Bitboard can only show the next batch window when the operator publishes scheduledSession in getInfo. Mutinynet and Arkade mainnet usually omit it, so no countdown is shown. A published schedule (for example on signet.arkade.sh) describes when the operator may run rounds—not a guarantee that your VTXOs settle in the next one.',
+  text: 'Pre-confirmed VTXOs become confirmed when the operator includes them in an on-chain batch swap. That can take hours or days even though the funds are already offchain-spendable. Bitcoin Codex can only show the next batch window when the operator publishes scheduledSession in getInfo. Mutinynet and Arkade mainnet usually omit it, so no countdown is shown. A published schedule (for example on signet.arkade.sh) describes when the operator may run rounds—not a guarantee that your VTXOs settle in the next one.',
 } as const
 
 export const ARKADE_BOARDING_ADDRESS_INFOMODE = {

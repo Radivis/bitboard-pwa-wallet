@@ -23,6 +23,7 @@ import {
   barkEmergencyExitScopeFor,
   barkEmergencyExitUnfundedParentTxidsFor,
 } from '@/lib/bark/bark-emergency-exit-funding-status'
+import { syncBarkEmergencyExitAutomation } from '@/lib/bark/bark-emergency-exit-automation'
 import { catchUpOnchainWalletForBarkExit } from '@/lib/bark/bark-emergency-exit-onchain-catch-up-live'
 import {
   barkEmergencyExitClaimDeps,
@@ -217,6 +218,9 @@ export function useBarkEmergencyExitPage() {
       setWholeWallet(false)
       setReview(null)
       await reloadLists()
+      if (proceedAutomatically && activeWalletId != null && isBarkNetworkMode(networkMode)) {
+        void syncBarkEmergencyExitAutomation({ walletId: activeWalletId, networkMode })
+      }
     } catch (err) {
       toast.error(errorMessage(err) || 'Emergency exit failed to start')
     } finally {

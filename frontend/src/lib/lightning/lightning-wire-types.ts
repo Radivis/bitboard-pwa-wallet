@@ -32,7 +32,7 @@ export interface WireNwcTransaction {
   expires_at?: number
 }
 
-/** `get_info` response fields used by Bitboard. */
+/** `get_info` response fields used by Bitcoin Codex. */
 export interface WireNwcWalletInfo {
   alias?: string
   color?: string

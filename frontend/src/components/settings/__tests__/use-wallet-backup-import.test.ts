@@ -50,11 +50,6 @@ vi.mock('@/db/database', () => ({
   getDatabase: mockGetDatabase,
 }))
 
-vi.mock('@/db', () => ({
-  ensureSchemaAndDataMigrated: mockEnsureSchemaAndDataMigrated,
-  getDatabase: mockGetDatabase,
-}))
-
 function createZipChangeEvent(file: File): React.ChangeEvent<HTMLInputElement> {
   return {
     target: {

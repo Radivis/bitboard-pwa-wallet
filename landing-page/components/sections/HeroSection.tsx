@@ -26,22 +26,22 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
           className="mb-8 relative"
         >
           <img
-            src="/logo.jpg"
-            alt="BitBoard Logo"
+            src="/logo.png"
+            alt="Bitcoin Codex logo"
             className="w-48 h-48 md:w-[512px] md:h-[512px] object-contain relative z-10"
             referrerPolicy="no-referrer"
           />
         </motion.div>
-        <div className="inline-block mb-4 px-3 py-1 border border-matrix text-matrix font-retro text-sm uppercase tracking-widest animate-pulse">
+        <div className="inline-block mb-4 px-3 py-1 border border-bitcoin text-bitcoin font-retro text-sm uppercase tracking-widest animate-pulse rounded-[20px]">
           System Initialized: v{import.meta.env.VITE_WALLET_APP_VERSION}
         </div>
-        <h1 className="text-6xl md:text-9xl font-bold tracking-tighter mb-4 relative">
-        <span className="text-bitcoin">BIT</span><span className="text-matrix">BOARD WALLET</span>
+        <h1 className="text-6xl md:text-9xl font-bold tracking-tighter mb-4 relative text-bitcoin">
+          Bitcoin Codex
         </h1>
-        <p className="text-xl md:text-3xl text-matrix font-retro uppercase tracking-[0.2em] mb-8">
-          From Zero to Clarity
+        <p className="text-2xl md:text-3xl text-bitcoin mb-8">
+          The interactive Bitcoin learning app
         </p>
-        <p className="text-xl md:text-2xl text-gray-400 max-w-2xl mx-auto mb-8 font-light">
+        <p className="text-2xl text-gray-400 max-w-2xl mx-auto mb-8 font-light">
           The ultimate onboarding gateway to{' '}
           <span className="text-white font-medium">Bitcoin & Lightning</span>. Learn, experiment, and transact with
           increased sovereignty.
@@ -52,7 +52,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
             <a href={appUrl} rel="noopener noreferrer">
               <Button
                 size="lg"
-                className="bg-matrix text-black hover:bg-matrix/80 font-bold rounded-none px-8 h-14 text-lg group"
+                className="bg-bitcoin text-black hover:bg-bitcoin/80 font-bold px-8 h-14 text-2xl group"
               >
                 OPEN APP{' '}
                 <ChevronRight className="ml-2 inline group-hover:translate-x-1 transition-transform" size={22} />
@@ -63,7 +63,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
               size="lg"
               disabled
               title="App not published yet"
-              className="bg-matrix/50 text-black/80 font-bold rounded-none px-8 h-14 text-lg cursor-not-allowed"
+              className="bg-bitcoin/50 text-black/80 font-bold px-8 h-14 text-2xl cursor-not-allowed"
             >
               OPEN APP <ChevronRight className="ml-2 inline opacity-50" size={22} />
             </Button>
@@ -71,7 +71,8 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
           <a href={PWA_INSTALL_PAGE_PATH}>
             <Button
               size="lg"
-              className="bg-matrix text-black hover:bg-matrix/80 font-bold rounded-none px-8 h-14 text-lg group border border-matrix/80"
+              variant="outline"
+              className="border-bitcoin bg-transparent text-bitcoin hover:bg-bitcoin/10 hover:text-bitcoin font-bold px-8 h-14 text-2xl group"
             >
               INSTALL APP{' '}
               <Smartphone className="ml-2 inline group-hover:scale-110 transition-transform" size={22} />
@@ -80,7 +81,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
         </div>
       </motion.div>
 
-      <div className="absolute bottom-10 left-10 hidden md:block text-left font-mono text-[10px] text-matrix/40 leading-tight">
+      <div className="absolute bottom-10 left-10 hidden md:block text-left font-mono text-xs text-matrix/40 leading-tight">
         [STATUS: ENCRYPTED]
         <br />
         [PROTOCOL: NOSTR WALLET CONNECT]
@@ -96,7 +97,7 @@ export function HeroSection({ appUrl, prefersReducedMotion }: HeroSectionProps) 
         className="absolute bottom-10 left-1/2 -translate-x-1/2 text-matrix/50"
       >
         <div className="w-px h-12 bg-gradient-to-b from-matrix to-transparent mx-auto" />
-        <span className="text-[10px] uppercase tracking-[0.3em] mt-2 block">Scroll</span>
+        <span className="text-xs uppercase tracking-[0.3em] mt-2 block">Scroll</span>
       </motion.div>
     </header>
   );

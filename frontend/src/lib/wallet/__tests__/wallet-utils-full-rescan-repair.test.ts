@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { TEST_ENCRYPTED_MNEMONIC } from '@/test-utils/signing-load-mocks'
 
 vi.mock('@/lib/lightning/lightning-dashboard-sync', () => ({
   invalidateLightningDashboardQueries: vi.fn(),
@@ -12,6 +13,12 @@ vi.mock('sonner', () => ({
     error: vi.fn(),
   },
 }))
+
+vi.mock('@/db/wallet-persistence', async (importOriginal) =>
+  (await import('@/test-utils/signing-load-mocks')).walletPersistenceModuleWithTestMnemonic(
+    importOriginal,
+  ),
+)
 
 const hoisted = vi.hoisted(() => {
   const fullScanAttempt = { n: 0 }
@@ -62,7 +69,7 @@ vi.mock('@/stores/walletStore', () => ({
     getState: () => ({
       loadedDescriptorWallet: null,
       networkMode: 'mainnet',
-      addressType: 'wpkh',
+      addressType: 'segwit',
       accountId: 0,
       setLastSyncTime: vi.fn(),
       setBalance: vi.fn(),
@@ -75,7 +82,7 @@ vi.mock('@/stores/walletStore', () => ({
 vi.mock('@/lib/wallet/descriptor-wallet-manager', () => ({
   resolveDescriptorWallet: vi.fn().mockResolvedValue({
     network: 'bitcoin',
-    addressType: 'wpkh',
+    addressType: 'segwit',
     accountId: 0,
     externalDescriptor: 'external',
     internalDescriptor: 'internal',
@@ -151,6 +158,9 @@ describe('runFullScanDashboardWalletSync repair path', () => {
       network: 'bitcoin',
       changesetJson: '{"x":1}',
       useEmptyChain: true,
+      encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
+      addressType: 'segwit',
+      accountId: 0,
     })
     expect(hoisted.getCurrentAddressMock).toHaveBeenCalled()
   })
@@ -185,7 +195,12 @@ describe('runFullScanDashboardWalletSync repair path', () => {
     expect(orchestrateOnchainSyncThenSave).toHaveBeenCalledTimes(2)
     expect(hoisted.loadWalletMock).toHaveBeenCalledTimes(1)
     expect(hoisted.loadWalletMock).toHaveBeenCalledWith(
-      expect.objectContaining({ useEmptyChain: true }),
+      expect.objectContaining({
+        useEmptyChain: true,
+        encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
+        addressType: 'segwit',
+        accountId: 0,
+      }),
     )
   })
 
@@ -228,12 +243,17 @@ describe('reloadActiveLoadedDescriptorWalletWithEmptyChain', () => {
     await reloadActiveLoadedDescriptorWalletWithEmptyChain({
       walletId: 2,
       networkMode: 'mainnet',
-      addressType: 'wpkh',
+      addressType: 'segwit',
       accountId: 0,
     })
 
     expect(hoisted.loadWalletMock).toHaveBeenCalledWith(
-      expect.objectContaining({ useEmptyChain: true }),
+      expect.objectContaining({
+        useEmptyChain: true,
+        encryptedMnemonic: TEST_ENCRYPTED_MNEMONIC,
+        addressType: 'segwit',
+        accountId: 0,
+      }),
     )
   })
 })

@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { LabBlock, LabMineOperationRecord, LabTxDetails } from '@/workers/lab-api'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { DesignCardDescription, DesignCardTitle } from '@/components/design/DesignCard'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { CardPagination } from '@/components/CardPagination'
 import { LAB_CARD_PAGE_SIZE } from '@/lib/lab/lab-paginated-queries'
@@ -76,47 +70,46 @@ export function LabPreviousBlocksCard({
   return (
     <InfomodeWrapper
       infoId="lab-previous-blocks-card"
-      infoTitle="Previous blocks (lab)"
+      infoTitle="Mined blocks (lab)"
       infoText="Mined blocks as compact square cards: icons show height, transaction count, miner, fees, net moved BTC (sum of non-change outputs from non-coinbase transactions only; coinbase is excluded), mined date and time, and non-coinbase weight versus the limit recorded when the block was mined (shown only as background fill). Paginate when there are many blocks."
-      className="rounded-xl"
+      className="flex flex-col gap-4"
     >
-      <Card>
-        <CardHeader>
-          <CardTitle>Previous blocks</CardTitle>
-          <CardDescription>Only the fee part of the miner reward is shown here. Open a block for full details.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {totalCount === 0 ? (
-            <p className="text-sm text-muted-foreground py-2">No blocks mined yet.</p>
-          ) : (
-            <CardPagination
-              pageSize={LAB_CARD_PAGE_SIZE}
-              totalCount={totalCount}
-              pageIndex={pageIndex}
-              onPageChange={setPageIndex}
-              ariaLabel="Previous blocks page"
-            >
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
-                {pageRows.map((row) => (
-                  <LabBlockSquare
-                    key={row.block.blockHash}
-                    height={row.block.height}
-                    txCount={row.txCount}
-                    totalFeesSats={row.totalFeesSats}
-                    netMovedSats={row.netMovedSats}
-                    minedOnUnix={row.minedOnUnix}
-                    minedBy={row.minedBy}
-                    blockWeightLimitWu={row.blockWeightLimitWu}
-                    nonCoinbaseWeightUsedWu={row.nonCoinbaseWeightUsedWu}
-                    wallets={wallets}
-                    entities={entities}
-                  />
-                ))}
-              </div>
-            </CardPagination>
-          )}
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-1.5">
+        <DesignCardTitle>Mined Blocks</DesignCardTitle>
+        <DesignCardDescription>
+          Only the fee part of the miner reward is shown here. Open a block for full details.
+        </DesignCardDescription>
+      </div>
+      {totalCount === 0 ? (
+        <DesignCardDescription className="py-2">No blocks mined yet.</DesignCardDescription>
+      ) : (
+        <CardPagination
+          pageSize={LAB_CARD_PAGE_SIZE}
+          totalCount={totalCount}
+          pageIndex={pageIndex}
+          onPageChange={setPageIndex}
+          ariaLabel="Mined blocks page"
+          controlsPlacement="top"
+        >
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
+            {pageRows.map((row) => (
+              <LabBlockSquare
+                key={row.block.blockHash}
+                height={row.block.height}
+                txCount={row.txCount}
+                totalFeesSats={row.totalFeesSats}
+                netMovedSats={row.netMovedSats}
+                minedOnUnix={row.minedOnUnix}
+                minedBy={row.minedBy}
+                blockWeightLimitWu={row.blockWeightLimitWu}
+                nonCoinbaseWeightUsedWu={row.nonCoinbaseWeightUsedWu}
+                wallets={wallets}
+                entities={entities}
+              />
+            ))}
+          </div>
+        </CardPagination>
+      )}
     </InfomodeWrapper>
   )
 }

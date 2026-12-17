@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest'
-import { screen } from '@testing-library/react'
+import { beforeEach, describe, it, expect } from 'vitest'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SendTransactionReviewStep } from '@/components/wallet/send/SendTransactionReviewStep'
 import { renderWithProviders } from '@/test-utils/test-providers'
+import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
 
 const reviewInputUtxos = [
   {
@@ -52,6 +53,10 @@ const defaultProps = {
 }
 
 describe('SendTransactionReviewStep', () => {
+  beforeEach(() => {
+    useBitcoinDisplayUnitStore.setState({ defaultBitcoinUnit: 'BTC' })
+  })
+
   it('renders Fee, Total deducted, Balance remaining, Change, and Immediately spendable balance remaining', () => {
     renderWithProviders(<SendTransactionReviewStep {...defaultProps} />)
 
@@ -215,7 +220,8 @@ describe('SendTransactionReviewStep', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Show UTXOs to be used' }))
-    await user.click(screen.getByLabelText('Manual UTXO selection'))
+    const manualSelection = screen.getByRole('group', { name: 'Manual UTXO selection' })
+    await user.click(within(manualSelection).getByRole('button', { name: 'On' }))
 
     const confirmButton = screen.getByRole('button', { name: /Confirm and Send/i })
     await user.click(

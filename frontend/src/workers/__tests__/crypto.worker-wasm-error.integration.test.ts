@@ -74,6 +74,9 @@ describe('crypto worker WASM structured errors (integration)', () => {
       accountId: 0,
     })
 
+    expect(createdWallet.externalDescriptor).not.toContain('prv')
+    expect(createdWallet.internalDescriptor).not.toContain('prv')
+
     const session = await cryptoWorkerProxy.openWalletSession({
       externalDescriptor: createdWallet.externalDescriptor,
       internalDescriptor: createdWallet.internalDescriptor,

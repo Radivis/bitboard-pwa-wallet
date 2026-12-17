@@ -1,59 +1,40 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { loadWalletSecretsPayload } from '@/db/wallet-persistence'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import {
   MainnetBalanceProbeUnverifiableError,
   listWalletsWithPositiveMainnetOnChainBalance,
   sumMainnetOnChainSatsForWallet,
 } from '@/lib/esplora/mainnet-onchain-balance-probe'
-import type { BalanceInfo } from '@/workers/crypto-types'
 
-const mockOpenWalletSession = vi.fn()
-const mockLoadWallet = vi.fn()
-const mockExportChangeset = vi.fn()
-const mockUpdateDescriptorWalletChangeset = vi.fn()
+const mockSumFromEncryptedPayload = vi.fn()
 const mockCancelQueries = vi.fn()
 const mockAwaitInFlightWalletSecretsWrites = vi.fn()
-const mockSessionFree = vi.fn()
-const mockSessionGetBalance = vi.fn()
+const mockEnsureSecretsChannel = vi.fn()
 
 let mockActiveWalletId: number | null = 1
 
-const zeroBalance: BalanceInfo = {
-  confirmedSats: 0,
-  trustedPendingSats: 0,
-  untrustedPendingSats: 0,
-  immatureSats: 0,
-  totalSats: 0,
+const payloadCiphertext = {
+  ciphertext: new Uint8Array([9]),
+  iv: new Uint8Array([8]),
+  salt: new Uint8Array([7]),
+  kdfPhc: 'phc',
 }
 
-const mainnetBalance: BalanceInfo = {
-  confirmedSats: 50_000,
-  trustedPendingSats: 0,
-  untrustedPendingSats: 0,
-  immatureSats: 0,
-  totalSats: 50_000,
+const mnemonicCiphertext = {
+  ciphertext: new Uint8Array([1]),
+  iv: new Uint8Array([2]),
+  salt: new Uint8Array([3]),
+  kdfPhc: 'phc',
 }
 
-const { mainnetDescriptorWallet } = vi.hoisted(() => ({
-  mainnetDescriptorWallet: {
-    network: 'bitcoin' as const,
-    addressType: 'taproot' as const,
-    accountId: 0,
-    externalDescriptor: 'tr([fingerprint/84h/0h/0h]xpub/0/*)',
-    internalDescriptor: 'tr([fingerprint/84h/0h/1h]xpub/1/*)',
-    changeSet: '{}',
-    fullScanDone: false,
-  },
-}))
+const walletDatabase = { kind: 'wallet-db' }
 
 vi.mock('@/db/database', () => ({
-  getDatabase: vi.fn(),
+  getDatabase: () => walletDatabase,
 }))
 
 vi.mock('@/db/wallet-persistence', () => ({
-  loadWalletSecretsPayload: vi.fn().mockResolvedValue({
-    descriptorWallets: [mainnetDescriptorWallet],
-  }),
+  getWalletSecretsEncrypted: vi.fn(),
 }))
 
 vi.mock('@/db/wallet-secrets-write-tracker', () => ({
@@ -66,17 +47,14 @@ vi.mock('@/lib/shared/app-query-client', () => ({
   },
 }))
 
-vi.mock('@/lib/wallet/descriptor-wallet-manager', () => ({
-  updateDescriptorWalletChangeset: (...args: unknown[]) =>
-    mockUpdateDescriptorWalletChangeset(...args),
+vi.mock('@/workers/secrets-channel', () => ({
+  ensureSecretsChannel: () => mockEnsureSecretsChannel(),
 }))
 
 vi.mock('@/stores/cryptoStore', () => ({
   useCryptoStore: {
     getState: () => ({
-      openWalletSession: mockOpenWalletSession,
-      loadWallet: mockLoadWallet,
-      exportChangeset: mockExportChangeset,
+      sumMainnetOnChainBalanceFromEncryptedPayload: mockSumFromEncryptedPayload,
     }),
   },
 }))
@@ -85,14 +63,6 @@ vi.mock('@/stores/walletStore', () => ({
   useWalletStore: {
     getState: () => ({
       activeWalletId: mockActiveWalletId,
-      loadedDescriptorWallet: {
-        networkMode: 'testnet',
-        addressType: 'taproot',
-        accountId: 0,
-      },
-      networkMode: 'testnet',
-      addressType: 'taproot',
-      accountId: 0,
     }),
   },
 }))
@@ -103,78 +73,73 @@ describe('sumMainnetOnChainSatsForWallet', () => {
     mockActiveWalletId = 1
     mockAwaitInFlightWalletSecretsWrites.mockResolvedValue(undefined)
     mockCancelQueries.mockResolvedValue(undefined)
-    mockSessionGetBalance.mockResolvedValue(mainnetBalance)
-    mockOpenWalletSession.mockResolvedValue({
-      getBalance: mockSessionGetBalance,
-      exportChangeset: vi.fn(),
-      free: mockSessionFree,
+    mockEnsureSecretsChannel.mockResolvedValue(undefined)
+    vi.mocked(getWalletSecretsEncrypted).mockResolvedValue({
+      payload: payloadCiphertext,
+      mnemonic: mnemonicCiphertext,
+    })
+    mockSumFromEncryptedPayload.mockResolvedValue({
+      totalSats: 50_000,
+      unverifiable: false,
     })
   })
 
-  it('uses openWalletSession in the probe loop instead of global loadWallet', async () => {
-    const total = await sumMainnetOnChainSatsForWallet({
-      password: 'test-password',
-      walletId: 1,
-    })
+  it('sends the payload ciphertext to the worker', async () => {
+    const total = await sumMainnetOnChainSatsForWallet({ walletId: 4 })
 
     expect(total).toBe(50_000)
-    expect(mockOpenWalletSession).toHaveBeenCalledTimes(1)
-    expect(mockOpenWalletSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        network: 'bitcoin',
-        useEmptyChain: false,
-      }),
-    )
-    expect(mockLoadWallet).not.toHaveBeenCalled()
-    expect(mockUpdateDescriptorWalletChangeset).not.toHaveBeenCalled()
-    expect(mockExportChangeset).not.toHaveBeenCalled()
-    expect(mockSessionFree).toHaveBeenCalledTimes(1)
+    expect(getWalletSecretsEncrypted).toHaveBeenCalledWith(walletDatabase, 4)
+    expect(mockSumFromEncryptedPayload).toHaveBeenCalledTimes(1)
+    expect(mockSumFromEncryptedPayload).toHaveBeenCalledWith({
+      encryptedPayload: payloadCiphertext,
+    })
+    const workerArgument = JSON.stringify(mockSumFromEncryptedPayload.mock.calls[0][0])
+    expect(workerArgument).not.toContain('externalDescriptor')
+    expect(workerArgument).not.toContain('changeSet')
+  })
+
+  it('cancels queries and waits for in-flight writes before the worker call', async () => {
+    await sumMainnetOnChainSatsForWallet({ walletId: 1 })
+
     expect(mockCancelQueries).toHaveBeenCalledTimes(1)
     expect(mockAwaitInFlightWalletSecretsWrites).toHaveBeenCalledTimes(1)
+    expect(mockEnsureSecretsChannel).toHaveBeenCalledTimes(1)
+    expect(mockCancelQueries.mock.invocationCallOrder[0]).toBeLessThan(
+      mockSumFromEncryptedPayload.mock.invocationCallOrder[0],
+    )
+    expect(mockAwaitInFlightWalletSecretsWrites.mock.invocationCallOrder[0]).toBeLessThan(
+      mockSumFromEncryptedPayload.mock.invocationCallOrder[0],
+    )
   })
 
-  it('fails when empty-chain fallback would understate balance', async () => {
-    mockOpenWalletSession
-      .mockRejectedValueOnce(new Error('Wallet error: Network mismatch'))
-      .mockResolvedValueOnce({
-        getBalance: vi.fn().mockResolvedValue(zeroBalance),
-        exportChangeset: vi.fn(),
-        free: mockSessionFree,
-      })
+  it('throws when no active wallet is loaded', async () => {
+    mockActiveWalletId = null
 
-    await expect(
-      sumMainnetOnChainSatsForWallet({
-        password: 'test-password',
-        walletId: 1,
-      }),
-    ).rejects.toBeInstanceOf(MainnetBalanceProbeUnverifiableError)
+    await expect(sumMainnetOnChainSatsForWallet({ walletId: 1 })).rejects.toThrow(
+      'No active wallet loaded for mainnet balance probe',
+    )
+    expect(getWalletSecretsEncrypted).not.toHaveBeenCalled()
+    expect(mockSumFromEncryptedPayload).not.toHaveBeenCalled()
+  })
 
-    expect(mockOpenWalletSession).toHaveBeenCalledTimes(2)
-    expect(mockOpenWalletSession.mock.calls[1][0]).toMatchObject({
-      useEmptyChain: true,
+  it('throws MainnetBalanceProbeUnverifiableError when the worker reports unverifiable', async () => {
+    mockSumFromEncryptedPayload.mockResolvedValue({
+      totalSats: 12,
+      unverifiable: true,
     })
-    expect(mockSessionFree).toHaveBeenCalledTimes(1)
+
+    await expect(sumMainnetOnChainSatsForWallet({ walletId: 1 })).rejects.toBeInstanceOf(
+      MainnetBalanceProbeUnverifiableError,
+    )
   })
 
-  it('treats descriptor mismatch as unverifiable balance', async () => {
-    mockOpenWalletSession
-      .mockRejectedValueOnce(
-        new Error(
-          'Wallet error: Descriptor mismatch for External keychain: loaded tr([aaa/86\'/0\'/0\']xpub/0/*), expected tr([bbb/86\'/0\'/0\']xpub/0/*)',
-        ),
-      )
-      .mockResolvedValueOnce({
-        getBalance: vi.fn().mockResolvedValue(zeroBalance),
-        exportChangeset: vi.fn(),
-        free: mockSessionFree,
-      })
+  it('returns the worker total when the balance is verifiable', async () => {
+    mockSumFromEncryptedPayload.mockResolvedValue({
+      totalSats: 0,
+      unverifiable: false,
+    })
 
-    await expect(
-      sumMainnetOnChainSatsForWallet({
-        password: 'test-password',
-        walletId: 1,
-      }),
-    ).rejects.toBeInstanceOf(MainnetBalanceProbeUnverifiableError)
+    await expect(sumMainnetOnChainSatsForWallet({ walletId: 1 })).resolves.toBe(0)
   })
 })
 
@@ -184,52 +149,48 @@ describe('listWalletsWithPositiveMainnetOnChainBalance', () => {
     mockActiveWalletId = 1
     mockAwaitInFlightWalletSecretsWrites.mockResolvedValue(undefined)
     mockCancelQueries.mockResolvedValue(undefined)
-    mockSessionGetBalance.mockResolvedValue(zeroBalance)
-    mockOpenWalletSession.mockResolvedValue({
-      getBalance: mockSessionGetBalance,
-      exportChangeset: vi.fn(),
-      free: mockSessionFree,
+    mockEnsureSecretsChannel.mockResolvedValue(undefined)
+    vi.mocked(getWalletSecretsEncrypted).mockResolvedValue({
+      payload: payloadCiphertext,
+      mnemonic: mnemonicCiphertext,
     })
   })
 
-  it('collects unverifiable wallets without aborting the full probe', async () => {
-    vi.mocked(loadWalletSecretsPayload)
-      .mockResolvedValueOnce({
-        descriptorWallets: [mainnetDescriptorWallet],
-      })
-      .mockResolvedValueOnce({
-        descriptorWallets: [mainnetDescriptorWallet],
-      })
-
-    mockOpenWalletSession
-      .mockResolvedValueOnce({
-        getBalance: vi.fn().mockResolvedValue(zeroBalance),
-        exportChangeset: vi.fn(),
-        free: mockSessionFree,
-      })
-      .mockRejectedValueOnce(
-        new Error('Wallet error: Descriptor mismatch for External keychain'),
-      )
-      .mockResolvedValueOnce({
-        getBalance: vi.fn().mockResolvedValue(zeroBalance),
-        exportChangeset: vi.fn(),
-        free: mockSessionFree,
-      })
+  it('collects positive rows and unverifiable names without aborting', async () => {
+    mockSumFromEncryptedPayload
+      .mockResolvedValueOnce({ totalSats: 50_000, unverifiable: false })
+      .mockResolvedValueOnce({ totalSats: 0, unverifiable: true })
+      .mockResolvedValueOnce({ totalSats: 0, unverifiable: false })
 
     const summary = await listWalletsWithPositiveMainnetOnChainBalance({
-      password: 'test-password',
       wallets: [
         { walletId: 1, name: 'Wallet One' },
-        { walletId: 2, name: 'Wallet Two' },
+        { walletId: 2, name: '  ' },
+        { walletId: 3, name: 'Wallet Three' },
       ],
     })
 
-    expect(summary.positiveBalanceRows).toEqual([])
-    expect(summary.unverifiableWalletNames).toEqual(['Wallet Two'])
-    expect(mockUpdateDescriptorWalletChangeset).not.toHaveBeenCalled()
-    expect(mockExportChangeset).not.toHaveBeenCalled()
-    expect(mockLoadWallet).not.toHaveBeenCalled()
+    expect(summary.positiveBalanceRows).toEqual([
+      { walletId: 1, name: 'Wallet One', totalSats: 50_000 },
+    ])
+    expect(summary.unverifiableWalletNames).toEqual(['Wallet 2'])
     expect(mockCancelQueries).toHaveBeenCalledTimes(1)
     expect(mockAwaitInFlightWalletSecretsWrites).toHaveBeenCalledTimes(1)
+    expect(mockSumFromEncryptedPayload).toHaveBeenCalledTimes(3)
+  })
+
+  it('aborts the list when the worker throws', async () => {
+    mockSumFromEncryptedPayload
+      .mockResolvedValueOnce({ totalSats: 10, unverifiable: false })
+      .mockRejectedValueOnce(new Error('Secrets port not set'))
+
+    await expect(
+      listWalletsWithPositiveMainnetOnChainBalance({
+        wallets: [
+          { walletId: 1, name: 'Wallet One' },
+          { walletId: 2, name: 'Wallet Two' },
+        ],
+      }),
+    ).rejects.toThrow('Secrets port not set')
   })
 })

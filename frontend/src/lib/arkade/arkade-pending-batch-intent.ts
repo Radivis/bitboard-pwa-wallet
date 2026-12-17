@@ -8,7 +8,7 @@ import {
   ARKADE_PENDING_BATCH_INTENT_POLL_MS,
 } from '@/lib/arkade/arkade-query-timings'
 
-/** Keep in sync with `bitboard-arkade` `constants::BOARDING_REGISTER_INTENT_TTL_SECS`. */
+/** Keep in sync with `bitcoin-codex-arkade` `constants::BOARDING_REGISTER_INTENT_TTL_SECS`. */
 export const BOARDING_REGISTER_INTENT_TTL_SECS = 2 * 60
 
 export const BATCH_JOIN_STATUS_COMPLETED = 'completed'
@@ -18,7 +18,7 @@ export const ARKADE_INTENT_KINDS = [
   'board',
   'recover',
   'renew',
-  'collaborative_exit',
+  'offboard',
   'migrate',
 ] as const
 
@@ -40,7 +40,7 @@ export type ArkadePendingIntentPhase = Extract<
   'processing' | 'timed_out' | 'reregister_hold'
 >
 
-/** Same copy as `BOARDING_REREGISTER_WHILE_INTENT_LIVE` in bitboard-arkade. */
+/** Same copy as `BOARDING_REREGISTER_WHILE_INTENT_LIVE` in bitcoin-codex-arkade. */
 export const BOARDING_REREGISTER_HOLD_MESSAGE =
   'A boarding intent for this output may still be in the operator\'s current round. Registering again can fail that round with "not enough intent confirmations". Wait for this round to finish, then settle again.'
 
@@ -68,8 +68,8 @@ export function pendingBatchIntentKindLabel(kind: string): string {
       return 'VTXO recovery'
     case 'renew':
       return 'VTXO renewal'
-    case 'collaborative_exit':
-      return 'collaborative exit'
+    case 'offboard':
+      return 'offboard'
     case 'migrate':
       return 'signer migration'
     default:
@@ -253,8 +253,8 @@ export function pendingBatchIntentSucceededMessage(kind: string): string {
       return 'Recoverable VTXOs settled'
     case 'renew':
       return 'VTXOs renewed'
-    case 'collaborative_exit':
-      return 'Collaborative exit completed'
+    case 'offboard':
+      return 'Offboard completed'
     case 'migrate':
       return 'Signer migration batch completed'
     default:
@@ -370,19 +370,23 @@ export function boardingStatusHasNoDetectedUtxos(status: {
 }
 
 /**
- * Pending intents stay on the short intent poll. An open board page with nothing
- * detected yet polls quickly enough to settle inside the cooperative window.
- * Otherwise boarding status uses its own background interval.
+ * Pending intents stay on the short intent poll. An open board page polls quickly
+ * until a boarding UTXO is confirmed: a 30s interval after a mempool sighting would
+ * miss arkd's wall-clock cooperative window. Confirmed status uses the background interval.
  */
 export function boardingStatusRefetchIntervalMs(options: {
   hasPendingIntent: boolean
   pollWhileEmpty: boolean
   hasNoDetectedUtxos: boolean
+  hasUnconfirmedBoardingUtxo?: boolean
 }): number {
   if (options.hasPendingIntent) {
     return ARKADE_PENDING_BATCH_INTENT_POLL_MS
   }
-  if (options.pollWhileEmpty && options.hasNoDetectedUtxos) {
+  const waitingForConfirmation =
+    options.pollWhileEmpty &&
+    (options.hasNoDetectedUtxos || options.hasUnconfirmedBoardingUtxo === true)
+  if (waitingForConfirmation) {
     return ARKADE_BOARDING_STATUS_EMPTY_POLL_MS
   }
   return ARKADE_BOARDING_STATUS_REFETCH_MS

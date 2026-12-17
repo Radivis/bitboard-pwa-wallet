@@ -1,45 +1,34 @@
-# Bitboard PWA Wallet
+# Bitcoin Codex
+## The interactive Bitcoin learning app
 
-A non-custodial educational Bitcoin wallet based on the principles simplicity first, transparency, depth in detail, full control, and upgradeable security. The wallet is a Progressive Web App using Rust and React as core technologies.
+Bitcoin Codex is a Progressive Web App for people wanting to learn more about Bitcoin and self-custody. It features:
+
+* A self-custodial multi-rail (onchain + Arkade + Bark) wallet usable on Mainnet, Testnet4, Signet, Mutinynet, Regtest, and the integrated Labnet
+* The Lab: an integrated micro-blockchain simulator
+* The Library: A collection of articles explaining Bitcoin and related concepts
+* Guides: Practical step by step instructions for various tasks
 
 ## Warning
 
-⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️
-
-🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
-
-₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙
-
 ```
-This wallet is still in its initial development phase.
+The integrated wallet is mainly for testing and spending small amounts.
 
-Do not assume that it is secure!
+It is still in early beta, so security might be suboptimal.
 
-Do not store more than you can afford to lose on it!
+⚠️₿⚠️ Do not store more than you can afford to lose on it! ⚠️₿⚠️
 ```
 
-
-₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙₿🪙
-
-🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
-
-⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️
-
-## Live Deployment
-
-🌍🌍🌍🌍🌍🌍🌍
+## 🌍 Live Deployment 🌍
 
 This app is currently deployed via Vercel under:
 
-**[app.bitboard-wallet.com](https://app.bitboard-wallet.com)**
+**[app.bitcoin-codex.com](https://app.bitcoin-codex.com)**
 
 If you want to start through the landing page first, visit:
 
-**[bitboard-wallet.com](https://bitboard-wallet.com)**
+**[bitcoin-codex.com](https://bitcoin-codex)**
 
-Version history and release notes: [Changelog on GitHub](https://github.com/Radivis/bitboard-pwa-wallet/blob/main/CHANGELOG.md).
-
-🌍🌍🌍🌍🌍🌍🌍
+Version history and release notes: [Changelog on GitHub](https://github.com/Radivis/bitcoin-codex/blob/main/CHANGELOG.md).
 
 ## Security
 
@@ -62,33 +51,28 @@ Learn about the intricacies of Bitcoin and Lightning as you go. Use advanced fea
 You decide how this wallet works. Don't like the default behavior? Then change the settings accordingly.
 
 ### Upgradeable Security
-A hot wallet is faced with certain risks inherently. Use a hardware wallet for better security and manage your funds with Bitboard. Or couple Bitboard with an external always-on Lightning wallet to never miss a payment.
+A hot wallet is faced with certain risks inherently. Use a hardware wallet for better security and manage your funds with Bitcoin Codex. Or couple Bitcoin Codex with an external always-on Lightning wallet to never miss a payment.
 
 ## Technology
-Bitboard is a PWA using React for the frontend. All genuine "crypto" operations are performed in a separate web worker using WASM. A second web worker is responsible for encrypting and decrypting secrets only. The WASM code is generated using Rust as the source language. A third web worker (via Kysely) deals with persisting the data in an in-browser SQLite database using the OPFS storage. Keys and other sensitive data are encrypted by the encryption web worker using AES-256-GCM and Argon2id before they are stored.
+Bitcoin Codex is a PWA using React for the frontend. All genuine "crypto" operations are performed in a separate web worker using WASM. A second web worker is responsible for encrypting and decrypting secrets only. The WASM code is generated using Rust as the source language. A third web worker (via Kysely) deals with persisting the data in an in-browser SQLite database using the OPFS storage. Keys and other sensitive data are encrypted by the encryption web worker using AES-256-GCM and Argon2id before they are stored.
 
 This approach enables adequate performance and security for a web / PWA wallet. For even better security, please choose one of the supported upgrade paths when available.
 
-For the full tech stack, see the [architecture documentation](doc/ARCHITECTURE.md). Frontend code layout conventions: [frontend/docs/FRONTEND_STRUCTURE.md](frontend/docs/FRONTEND_STRUCTURE.md).
+For the full tech stack, see the [architecture documentation](doc/ARCHITECTURE.md). Frontend code layout conventions: [frontend/docs/FRONTEND_STRUCTURE.md](frontend/docs/FRONTEND_STRUCTURE.md). The visual system for the redesign is [DESIGN.md](DESIGN.md), with color tokens in [design/tokens](design/tokens).
 
 ## Roadmap
 
-Planned work is grouped into beta stages. Ordering within a stage is approximate.
-
-### Early Beta Stage
-
+- RBF boost for transactions, including for emergency exits in Arkade and Bark
+- Lightning via Bark
 - Use of global state for forms, so switching pages does not reset them
-- Raw hex data inspector
+- Raw hex transaction data inspector
 - Support for BIP-39 passphrase ("25th word")
+- An event history browser for curious users
 - UTXO labeling
 - Additional wallet accounts
-
-### Late Beta Stage
-
-- Integrated Lightning node
-- Layer 2 (Lightning / Ark) in the Lab
+- Arkade server simulator in the Lab
 - Connecting with hardware wallets in "gateway mode"
-- Integrating with mobile device functionality rather than using web-only tech
+- Integrating with mobile device functionality via Capacitor rather than using web-only tech
 
 ## Development
 ### Requirements
@@ -121,8 +105,8 @@ cargo install wasm-pack
 From the project root:
 
 ```bash
-cd crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
-cd bitboard-encryption && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitboard_encryption
+cd bitcoin-codex-crypto && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg
+cd bitcoin-codex-encryption && wasm-pack build --target bundler --out-dir ../frontend/src/wasm-pkg/bitcoin_codex_encryption
 ```
 
 Or from the frontend directory (builds both crates):
@@ -131,7 +115,7 @@ Or from the frontend directory (builds both crates):
 cd frontend && npm run build:wasm
 ```
 
-The output goes to `frontend/src/wasm-pkg/` (crypto) and `frontend/src/wasm-pkg/bitboard_encryption/` (encryption; gitignored with the parent). You need to run this at least once before starting the dev server, and again whenever you change the Rust code in `crypto/` or `bitboard-encryption/`.
+The output goes to `frontend/src/wasm-pkg/` (crypto) and `frontend/src/wasm-pkg/bitcoin_codex_encryption/` (encryption; gitignored with the parent). You need to run this at least once before starting the dev server, and again whenever you change the Rust code in `bitcoin-codex-crypto/` or `bitcoin-codex-encryption/`.
 
 #### 4. Install frontend dependencies and run
 

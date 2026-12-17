@@ -5,7 +5,24 @@
 import { pbkdf2Sync } from 'node:crypto'
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types'
 import { ARGON2_KDF_PHC_PRODUCTION } from '@/lib/shared/kdf-phc-constants'
+import type {
+  EncryptedMnemonicForWallet,
+  RevealStoredMnemonicParams,
+  SameMnemonicSearchResult,
+  SplitSecretsCiphertextRow,
+} from '@/workers/encryption-api'
+import {
+  decryptOrNull,
+  passwordOpensCiphertext as ciphertextOpensWithPassword,
+  reencryptSplitSecrets as rewrapSplitSecrets,
+} from '@/workers/password-ciphertext-ops'
+import { findFirstWalletIdWithSameMnemonic as compareEncryptedMnemonics } from '@/workers/find-first-wallet-id-with-same-mnemonic'
 import { MSG_SECRETS_SESSION_ALREADY_ACTIVE } from '@/workers/encryption-secrets-session'
+import { revealMnemonicWithCredential } from '@/workers/encryption-secrets-session-api'
+import {
+  assertNearZeroSessionSecret,
+  NEAR_ZERO_WRAPPER_PASSWORD,
+} from '@/workers/near-zero-session-secret'
 
 const SALT_LENGTH_BYTES = 16
 const IV_LENGTH_BYTES = 12
@@ -16,8 +33,9 @@ let beforeNextEncryptWithPassword: (() => Promise<void>) | null = null
 const CONCURRENT_WRITE_HEAD_START_MS = 20
 
 /**
- * On the next `encryptDataWithPassword` (a password re-encrypt has read every wallet by then),
- * starts `concurrentWrite` and gives it a short head start before the re-encrypt continues.
+ * On the next password re-wrap, after every wallet has been decrypted, or the next
+ * `encryptDataWithPassword`: starts `concurrentWrite` and gives it a short head start
+ * before encryption continues.
  */
 export function interleaveBeforeNextEncryptWithPassword(concurrentWrite: () => Promise<void>): {
   awaitConcurrentWrite: () => Promise<void>
@@ -95,7 +113,12 @@ function requireSessionPassword(): string {
 
 export function getMockEncryptionWorker() {
   return {
-    setSecretsPort: async (_port: MessagePort): Promise<void> => {},
+    attachPeerWorker: async (
+      _peer: string,
+      _pagePort: MessagePort,
+      _cancelPort: MessagePort,
+    ): Promise<void> => {},
+    terminatePeerWorker: async (_peer: string): Promise<void> => {},
 
     async beginSecretsSession(password: string): Promise<void> {
       if (sessionPassword != null) {
@@ -127,6 +150,23 @@ export function getMockEncryptionWorker() {
       return decryptWithPassword(requireSessionPassword(), encrypted)
     },
 
+    async sessionOpensCiphertext(encrypted: EncryptedBlob): Promise<boolean> {
+      return ciphertextOpensWithPassword(
+        requireSessionPassword(),
+        encrypted,
+        decryptWithPassword,
+      )
+    },
+
+    async findFirstWalletIdWithSameMnemonic(
+      candidateMnemonic: string,
+      encryptedMnemonics: readonly EncryptedMnemonicForWallet[],
+    ): Promise<SameMnemonicSearchResult> {
+      return compareEncryptedMnemonics(candidateMnemonic, encryptedMnemonics, (encrypted) =>
+        decryptOrNull(decryptWithPassword, requireSessionPassword(), encrypted),
+      )
+    },
+
     async encryptDataWithPassword(password: string, plaintext: string): Promise<EncryptedBlob> {
       await runBeforeNextEncryptWithPasswordHook()
       return encryptWithPassword(password, plaintext)
@@ -134,6 +174,34 @@ export function getMockEncryptionWorker() {
 
     async decryptDataWithPassword(password: string, encrypted: EncryptedBlob): Promise<string> {
       return decryptWithPassword(password, encrypted)
+    },
+
+    async unwrapNearZeroSessionSecret(encrypted: EncryptedBlob): Promise<string> {
+      const plaintext = await decryptWithPassword(NEAR_ZERO_WRAPPER_PASSWORD, encrypted)
+      return assertNearZeroSessionSecret(plaintext)
+    },
+
+    async revealStoredMnemonic(params: RevealStoredMnemonicParams): Promise<string> {
+      return revealMnemonicWithCredential(params, decryptWithPassword)
+    },
+
+    async passwordOpensCiphertext(password: string, encrypted: EncryptedBlob): Promise<boolean> {
+      return ciphertextOpensWithPassword(password, encrypted, decryptWithPassword)
+    },
+
+    async reencryptSplitSecrets(
+      oldPassword: string,
+      newPassword: string,
+      rows: readonly SplitSecretsCiphertextRow[],
+    ): Promise<SplitSecretsCiphertextRow[]> {
+      return rewrapSplitSecrets(
+        oldPassword,
+        newPassword,
+        rows,
+        decryptWithPassword,
+        encryptWithPassword,
+        runBeforeNextEncryptWithPasswordHook,
+      )
     },
   }
 }

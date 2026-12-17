@@ -11,7 +11,7 @@ import {
 } from '@/lib/shared/tab-scoped-broadcast-channel-sync'
 
 const labChannel = createTabScopedBroadcastChannelSync(
-  'bitboard-lab-state-persisted',
+  'bitcoin-codex-lab-state-persisted',
 )
 
 /** Call after lab SQLite has committed successfully (e.g. end of {@link persistLabState}). */

@@ -6,8 +6,19 @@ import { hydrateNearZeroSessionForWalletRoute } from '@/lib/wallet/near-zero-wal
 
 const tryLoadNearZeroSessionIntoMemory = vi.fn()
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/storage-adapter', () => ({
+  sqliteStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}))
+
+vi.mock('@/db/database', () => ({
   getDatabase: () => ({}),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   tryLoadNearZeroSessionIntoMemory: (...args: unknown[]) =>
     tryLoadNearZeroSessionIntoMemory(...args),
 }))

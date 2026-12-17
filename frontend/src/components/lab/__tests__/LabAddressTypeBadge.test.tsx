@@ -24,9 +24,11 @@ describe('LabAddressTypeBadge', () => {
     expect(screen.getByText('SegWit')).toBeInTheDocument()
   })
 
-  it('renders Taproot for taproot address type', () => {
+  it('renders Taproot as a design badge', () => {
     render(<LabAddressTypeBadge addressType={AddressType.Taproot} />)
-    expect(screen.getByText('Taproot')).toBeInTheDocument()
+    const tag = screen.getByText('Taproot')
+    expect(tag).toHaveAttribute('data-slot', 'design-badge')
+    expect(tag.className).not.toContain('hover:bg-[var(--design-nav-background-hover)]')
   })
 
   it('renders nothing when SegWit addresses feature is off', () => {

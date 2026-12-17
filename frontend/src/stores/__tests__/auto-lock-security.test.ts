@@ -36,6 +36,7 @@ vi.mock('@/workers/secrets-channel', () => ({
   resetSecretsChannel: resetSecretsChannelMock,
   resetArkadeWorkerSecretsChannel: vi.fn(),
   resetBarkWorkerSecretsChannel: vi.fn(),
+  resetLightningWorkerSecretsChannel: vi.fn(),
 }))
 
 vi.mock('@/lib/wallet/wallet-secrets-session', () => ({
@@ -54,6 +55,12 @@ vi.mock('@/lib/bark/bark-session-service', () => ({
 
 vi.mock('@/workers/arkade-factory', () => ({
   getArkadeWorkerIfExists: getArkadeWorkerIfExistsMock,
+}))
+
+const terminateLightningWorkerMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@/workers/lightning/factory', () => ({
+  terminateLightningWorker: (...args: unknown[]) => terminateLightningWorkerMock(...args),
 }))
 
 const purgeLightningConnectionsFromMemoryMock = vi.fn()
@@ -91,6 +98,11 @@ vi.mock('@/stores/walletStore', () => {
   }
 })
 
+import {
+  rejectOnLightningWorkerTermination,
+  resetLightningRpcInFlightForTests,
+  trackLightningPayment,
+} from '@/lib/lightning/lightning-rpc-inflight'
 import { useCryptoStore } from '../cryptoStore'
 import {
   bumpAutoLockTimer,
@@ -120,6 +132,7 @@ describe('auto-lock security purge', () => {
   })
 
   afterEach(() => {
+    resetLightningRpcInFlightForTests()
     clearAutoLockTimer()
     vi.useRealTimers()
   })
@@ -167,6 +180,63 @@ describe('auto-lock security purge', () => {
     await vi.advanceTimersByTimeAsync(15 * 60 * 1000)
 
     expect(endWalletSecretsSessionReliablyMock).not.toHaveBeenCalled()
+  })
+
+  it('lock waits for an in-flight Lightning payment before terminate', async () => {
+    let releasePay: () => void = () => undefined
+    const pay = trackLightningPayment(
+      new Promise<void>((resolve) => {
+        releasePay = resolve
+      }),
+    )
+
+    const lockPromise = useCryptoStore.getState().lockAndPurgeSensitiveRuntimeState()
+    for (let step = 0; step < 30; step += 1) {
+      await Promise.resolve()
+    }
+
+    expect(terminateLightningWorkerMock).not.toHaveBeenCalled()
+
+    releasePay()
+    await pay
+    await lockPromise
+
+    expect(terminateLightningWorkerMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('lock does not wait for an in-flight Lightning read', async () => {
+    void rejectOnLightningWorkerTermination(new Promise<never>(() => undefined)).catch(
+      () => undefined,
+    )
+
+    await useCryptoStore.getState().lockAndPurgeSensitiveRuntimeState()
+
+    expect(terminateLightningWorkerMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('lock ends the secrets session before terminating the lightning worker', async () => {
+    const lockSteps: string[] = []
+    endWalletSecretsSessionReliablyMock.mockImplementationOnce(async () => {
+      lockSteps.push('end-secrets-session')
+    })
+    terminateLightningWorkerMock.mockImplementationOnce(() => {
+      lockSteps.push('terminate-lightning-worker')
+    })
+
+    await useCryptoStore.getState().lockAndPurgeSensitiveRuntimeState()
+
+    expect(lockSteps).toEqual(['end-secrets-session', 'terminate-lightning-worker'])
+  })
+
+  it('lock terminates the lightning worker even when ending the secrets session fails', async () => {
+    endWalletSecretsSessionReliablyMock.mockRejectedValueOnce(new Error('end session failed'))
+
+    await expect(
+      useCryptoStore.getState().lockAndPurgeSensitiveRuntimeState(),
+    ).rejects.toThrow('end session failed')
+
+    expect(terminateLightningWorkerMock).toHaveBeenCalledTimes(1)
+    expect(resetSecretsChannelMock).toHaveBeenCalledTimes(1)
   })
 
   it('still locks and purges when Arkade flush throws', async () => {

@@ -6,7 +6,7 @@ async function readSendPageAvailableSectionText(page: Page): Promise<string> {
   if (!(await availableRow.isVisible().catch(() => false))) {
     return ''
   }
-  return (await availableRow.innerText()) ?? ''
+  return (await availableRow.textContent()) ?? ''
 }
 
 /** Strict: dashboard must already show spendable balance; no dashboard re-sync retries. */
@@ -30,6 +30,16 @@ export async function assertSendPageSpendableOnChainBalance(
       'If the dashboard already showed spendable balance, the send form may not reflect wallet store state.',
     ].join('\n'),
   )
+}
+
+/** Opens the send-form unit menu and chooses sat or BTC. Live test networks prefix the label with t. */
+export async function chooseSendAmountEntryUnit(
+  page: Page,
+  unit: 'sat' | 'BTC',
+): Promise<void> {
+  await page.getByRole('button', { name: /Unit for amount entry/ }).click()
+  const optionName = unit === 'sat' ? /^(t)?sat$/ : /^(t)?BTC$/
+  await page.getByRole('option', { name: optionName }).click()
 }
 
 export async function waitForSendReviewTransactionButtonEnabled(

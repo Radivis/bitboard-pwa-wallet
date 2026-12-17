@@ -15,6 +15,7 @@ describe('readBarkVtxoListJson', () => {
             state: 'locked',
             lockHolder: { kind: 'movement', id: '9' },
             registered: true,
+            createdAtUnixSeconds: 1_700_000_000,
           },
         ],
       }),
@@ -30,6 +31,7 @@ describe('readBarkVtxoListJson', () => {
           state: 'locked',
           lockHolder: { kind: 'movement', id: '9' },
           registered: true,
+          createdAtUnixSeconds: 1_700_000_000,
         },
       ],
     })
@@ -47,6 +49,7 @@ describe('readBarkVtxoListJson', () => {
             state: 'spendable',
             lockHolder: null,
             registered: false,
+            createdAtUnixSeconds: null,
           },
         ],
       }),
@@ -54,6 +57,7 @@ describe('readBarkVtxoListJson', () => {
 
     expect(list.tipHeight).toBeNull()
     expect(list.rows).toHaveLength(1)
+    expect(list.rows[0]?.createdAtUnixSeconds).toBeNull()
   })
 
   it('rejects an unknown state', () => {

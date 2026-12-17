@@ -32,7 +32,7 @@ impl VtxoList {
         let mut pre_confirmed = Vec::new();
         let mut confirmed = Vec::new();
         for virtual_tx_outpoint in virtual_tx_outpoints {
-            // Bitboard vendor patch: exiting before recoverable (arkd recoverable_only excludes Unrolled).
+            // Bitcoin Codex vendor patch: exiting before recoverable (arkd recoverable_only excludes Unrolled).
             if virtual_tx_outpoint.is_unrolled && !virtual_tx_outpoint.is_spent {
                 exiting.push(virtual_tx_outpoint);
             } else if virtual_tx_outpoint.is_recoverable(dust) {

@@ -151,7 +151,7 @@ This trait has generic parameters (`K`, `R`, `I`) which make it hard to use with
 **This is the most practical approach for the crypto crate.** The architecture plan already separates concerns well:
 
 ```
-crypto/src/
+bitcoin-codex-crypto/src/
   lib.rs              # wasm-bindgen entry, re-exports
   mnemonic.rs         # BIP39 (pure logic)
   descriptors.rs      # descriptor derivation (pure logic)
@@ -181,7 +181,7 @@ crypto/src/
 **Architecture pattern:**
 
 ```toml
-# crypto/Cargo.toml
+# bitcoin-codex-crypto/Cargo.toml
 [lib]
 crate-type = ["cdylib", "rlib"]  # cdylib for WASM, rlib for native tests
 
@@ -247,5 +247,5 @@ Given all findings, here's the recommended layering:
 - Receive address display
 - Send flow against a regtest environment (with a real Esplora instance)
 
-This architecture means your `crypto/` crate tests run fast with `cargo test`, use the full power of Rust's testing ecosystem, and only the boundary validation requires the slower `wasm-pack test` pipeline.
+This architecture means your `bitcoin-codex-crypto/` crate tests run fast with `cargo test`, use the full power of Rust's testing ecosystem, and only the boundary validation requires the slower `wasm-pack test` pipeline.
 

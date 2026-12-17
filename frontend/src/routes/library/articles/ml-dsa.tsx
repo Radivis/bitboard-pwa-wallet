@@ -5,6 +5,7 @@ export const article: LibraryArticle = {
   slug: 'ml-dsa',
   title: 'ML-DSA (Module Lattice Digital Signature Algorithm)',
   tagIds: ['cryptography', 'quantum-computing', 'standards'],
+  level: 5,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
@@ -75,9 +76,9 @@ export const article: LibraryArticle = {
         </p>
       </ArticleSection>
 
-      <ArticleSection title="How Bitboard Wallet Handles This">
+      <ArticleSection title="How Bitcoin Codex Handles This">
         <p>
-          Bitboard signs wallet data exports using <strong>ML-DSA-65</strong>. This serves two
+          Bitcoin Codex signs wallet data exports using <strong>ML-DSA-65</strong>. This serves two
           purposes:
         </p>
         <ol className="list-decimal space-y-2 pl-5">
@@ -108,7 +109,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://csrc.nist.gov/pubs/fips/204/final"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -119,7 +120,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://pq-crystals.org/dilithium/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

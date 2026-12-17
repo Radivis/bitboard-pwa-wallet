@@ -10,7 +10,7 @@ Related:
 - Deadline: `SESSION_START_TIMEOUT_MS` in `frontend/src/lib/wallet/lifecycle/session-start-timeout.ts`
 - Blocking refresh: `hydrateArkadeDashboardAfterSessionOpen` in `frontend/src/lib/wallet/lifecycle/arkade-session-open-helpers.ts`
 - Dashboard read: `refreshArkadeStoreFromLoadedWasm` in `frontend/src/lib/arkade/arkade-persistence-store-sync.ts`
-- Balance, including the boarding scan: `ArkadeSession::balance` in `bitboard-arkade/src/session/balance.rs`
+- Balance, including the boarding scan: `ArkadeSession::balance` in `bitcoin-codex-arkade/src/session/balance.rs`
 - Envelope: [Arkade persistence](../persistence/arkade.md)
 - Load contract: [wallet rail lifecycle](../wallet-rail-lifecycle.md#arkade-rail)
 - Operator-indexer cost, a different path: [Arkade operator sync performance](./arkade-sync-performance-optimizations.md)

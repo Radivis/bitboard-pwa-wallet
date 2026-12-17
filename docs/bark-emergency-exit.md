@@ -1,14 +1,14 @@
 # Bark emergency exit
 
-Developer handbook for how Bitboard runs a Bark emergency exit. Bark's exit manager owns the state machine. This wallet signs Pay-to-Anchor children from the on-chain wallet, broadcasts the claim, and records sweeps and seizures.
+Developer handbook for how Bitcoin Codex runs a Bark emergency exit. Bark's exit manager owns the state machine. This wallet signs Pay-to-Anchor children from the on-chain wallet, broadcasts the claim, and records sweeps and seizures.
 
-Arkade unilateral exit is a Bitboard state machine: [unilateral-exit.md](unilateral-exit.md). Bark emergency exit is Bark's `ExitState`, advanced by `progress_exits`.
+Arkade unilateral exit is a Bitcoin Codex state machine: [unilateral-exit.md](unilateral-exit.md). Bark emergency exit is Bark's `ExitState`, advanced by `progress_exits`.
 
 Related:
 
 - Test contracts `BARK-EMG-*`: [doc/features/bark.yaml](../doc/features/bark.yaml)
 - Persistence (record envelope, pending claim): [persistence/bark.md](persistence/bark.md)
-- Exit manager wrapper: [`bitboard-bark/src/emergency_exit.rs`](../bitboard-bark/src/emergency_exit.rs)
+- Exit manager wrapper: [`bitcoin-codex-bark/src/emergency_exit.rs`](../bitcoin-codex-bark/src/emergency_exit.rs)
 - Progress, children, and claim: [`frontend/src/lib/bark/perform-bark-emergency-exit.ts`](../frontend/src/lib/bark/perform-bark-emergency-exit.ts)
 - Tip loop: [`frontend/src/lib/bark/bark-emergency-exit-automation.ts`](../frontend/src/lib/bark/bark-emergency-exit-automation.ts)
 
@@ -66,4 +66,4 @@ If this wallet had already broadcast its own child and theirs is the one that co
 
 `Claimed` stays `Claimed`. Bark does not rewind it. A reorg puts our claim back in the mempool, still paying the receive address, and that transaction is the one likely to be mined again. The funds are at risk only if a different spend of the same output wins the new chain, which is a one-confirmation double-spend of a transaction we had already mined. A claim that then sat unmined for the whole mempool expiry would not be rebroadcast, because the exit would still be `Claimed`. That needs the fee rate to stay short of the mempool minimum for two weeks, on a transaction that was already good enough to be mined.
 
-There is no Bark emergency-exit regtest that orphans a block. The Arkade unilateral-exit reorg test exists because Bitboard owns that confirmation cursor. Here the cursor belongs to Bark, and the edges above are accepted.
+There is no Bark emergency-exit regtest that orphans a block. The Arkade unilateral-exit reorg test exists because Bitcoin Codex owns that confirmation cursor. Here the cursor belongs to Bark, and the edges above are accepted.

@@ -1,4 +1,4 @@
-import { awaitInFlightWalletSecretsWrites } from '@/db'
+import { awaitInFlightWalletSecretsWrites } from '@/db/wallet-secrets-write-tracker'
 import { reportArkadeSessionOpenError } from '@/lib/arkade/arkade-session-open-error-toast'
 import { tearDownArkadeWorkerAndClientState } from '@/lib/arkade/arkade-session-teardown'
 import { isArkadeSupportedNetworkMode } from '@/lib/arkade/arkade-endpoints'
@@ -10,6 +10,7 @@ import {
 } from '@/lib/wallet/lifecycle/arkade-load-lifecycle-orchestrator'
 import {
   awaitArkadeSaveQuiescence,
+  forceResetArkadeSaveLifecycleForTeardown,
 } from '@/lib/wallet/lifecycle/arkade-save-lifecycle-orchestrator'
 import {
   awaitArkadeSyncQuiescence,
@@ -47,20 +48,16 @@ export async function abortArkadeSessionForFactoryReset(): Promise<void> {
 
 /**
  * Drop the in-memory Arkade session before a wallet is removed from this device.
- * In-flight load/sync/save may finish first so a persist that already started can
- * complete while the secrets row still exists. This does not flush SDK persistence:
+ * A stuck load or operator sync must not block deletion, so the worker is terminated
+ * immediately. The save body stays tracked until it finishes, including a secrets
+ * write that teardown cannot cancel. This does not flush SDK persistence:
  * `closeArkadeSession` writes the payload after the row is gone and fails with
  * "Wallet secrets for wallet N not found", which aborts deletion.
  */
 export async function discardArkadeSessionForWalletDeletion(): Promise<void> {
-  try {
-    await awaitArkadeLoadQuiescence()
-    await awaitArkadeSyncQuiescence()
-    await awaitArkadeSaveQuiescence()
-  } catch {
-    // A failed persist must not block removing the wallet from this device.
-  }
   tearDownArkadeWorkerAndClientState()
+  await awaitArkadeSaveQuiescence()
+  forceResetArkadeSaveLifecycleForTeardown()
   await awaitInFlightWalletSecretsWrites()
 }
 

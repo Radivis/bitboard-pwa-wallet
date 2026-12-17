@@ -6,6 +6,7 @@ export const article: LibraryArticle = {
   slug: 'ecdsa',
   title: 'ECDSA (Elliptic Curve Digital Signature Algorithm)',
   tagIds: ['cryptography', 'elliptic-curves', 'bitcoin', 'formulas'],
+  level: 5,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
@@ -150,7 +151,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://www.secg.org/sec1-v2.pdf"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -161,7 +162,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://github.com/bitcoin/bips/blob/master/bip-0066.mediawiki"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -172,7 +173,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://datatracker.ietf.org/doc/html/rfc6979"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

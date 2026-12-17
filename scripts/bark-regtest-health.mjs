@@ -14,7 +14,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 export const CAPTAIND_REGTEST_PORT = Number(process.env.CAPTAIND_PORT ?? 3535)
 export const CAPTAIND_REGTEST_CONTAINER =
-  process.env.CAPTAIND_REGTEST_CONTAINER ?? 'bitboard-regtest-captaind'
+  process.env.CAPTAIND_REGTEST_CONTAINER ?? 'bitcoin-codex-regtest-captaind'
 
 /** One bitcoin. Later starts skip the faucet once any trusted balance is present. */
 const FUND_BTC = '1'

@@ -1,0 +1,81 @@
+feature:
+  name: Product notices
+  description: >
+    Security notices from a pinned Nostr author are fetched on startup unless the user turns
+    them off. They default to on. Announcements are a separate opt-in. Privacy-policy changes
+    use a banner and a changes page, not the inbox.
+  user_stories:
+    - As a user, I want security notices from Bitcoin Codex checked on startup unless I turn them off after confirming that missing them is risky
+    - As a user, I want announcements off until I turn them on under Settings → Features
+    - As a user, I want an inbox of the current notes as plain text
+    - As a user, I want that inbox in the hamburger menu, and not as a card on the start page
+    - As a user, I want to choose which notices are read, and see how many are still unread on the menu and the Inbox row
+    - As a user, I want a banner when the privacy policy revision changes, with a link to the changes summary and a dismiss control
+  requirements:
+    - Author allowlist is compiled into the app. Production builds trust one pubkey. Dev builds trust a separate list of pubkeys, and production builds reject every one of them. Inserts store only an allowlisted pubkey. Startup deletes notes and deletion requests from any other pubkey, which is how a later release retires a previously allowed author
+    - Production tags are bitcoincodexsecurity and bitcoincodexannouncement. Dev builds append test to those names. Each relay filter lists the lowercase spelling and the PascalCase spelling, such as BitcoinCodexSecurity, because relays match tag text exactly. Classification compares case-insensitively, so either spelling is that same notice
+    - A note with the active security tag is a security notice, including when it also has the announcement tag. A note with only the announcement tag is an announcement. Other notes are dropped
+    - Kind-5 deletion requests from an allowlisted pubkey are stored whole. Their e tags exclude kind-1 notes from insert and flag already stored kind-1 notes as retracted. Retracted notes stay stored and are left out of the inbox. A kind-5 does not remove another kind-5
+    - A failed kind-5 fetch does not clear stored deletion requests. Those stored requests still exclude kind-1 notes, and the kind-1 fetch still runs. An empty successful kind-5 response leaves stored deletion requests in place and still fetches kind-1 notes
+    - Events that fail signature verification or whose pubkey is not on the allowlist are dropped
+    - Note text is plain text. Bidi overrides and zero-width characters are stripped. Backticks are kept
+    - The announcements toggle defaults to off. Turning it off hides announcement rows and stops requesting that tag. Turning it on runs a sync
+    - Security notices default to on. Turning them off opens a confirmation that the user may miss warnings about risks to the wallet. The confirm control stays disabled until that acknowledgement is checked. Turning them off hides security rows and stops requesting that tag. Turning them on runs a sync. When both switches are off, startup does not contact the notice relays
+    - The inbox is a top-level area at /inbox in the hamburger menu. It is not a start-page card and not a settings section tab. It stays reachable when no wallet exists. The Inbox row is disabled when security notices and announcements are both off
+    - A note is unread while read_at is null. Opening the inbox does not mark notes read. Each note has an Unread/Read switch. Read stores the current ISO time and leaves an existing time in place. Unread clears read_at
+    - The inbox list has a Status filter with All, Unread, and Read. Unread is the default. When security notices and announcements are both on, a Category filter on its own row offers All, Announcement, and Security, and All is the default. When both switches are off, the page says so and hides the list
+    - A failed note download is not shown as an empty inbox. While the list is empty the page says notices could not be downloaded. A finished download with no notes says there are no notices yet. While a download is still running and the list is empty, the page says it is checking for notices
+    - Each Unread/Read switch applies the latest choice, including a second click that happens before the list reloads
+    - The unread count is shown on the top-bar menu button and on the Inbox row in the navigation drawer. Zero hides it. Counts above 99 display as 99+
+    - The visible author label is Bitcoin Codex
+    - The privacy banner is rendered below the top bar. It stores the current revision id when either action is used and stays hidden for that revision. The security-notice fetch does not wait for the banner
+  pages:
+    - ProductNoticesInbox:
+      - description: Top-level inbox of security notices and, when enabled, announcements. It has no section footer
+      - path: /inbox
+      - file: frontend/src/pages/inbox/InboxPage.tsx
+      - visible_elements:
+        - screen heading Inbox
+        - Status row with an All, Unread, and Read filter, with Unread selected by default
+        - Category row with an All, Announcement, and Security filter when security notices and announcements are both on, with All selected by default
+        - note title with the category and the created time
+        - author label Bitcoin Codex in metadata type on the bottom line of each note
+        - Unread and Read switch on that same bottom line, aligned to the right
+        - note body as plain text, newest first
+        - empty state when the active categories have no current notes
+        - empty state while a download is still running and the list is empty
+        - empty state when the latest download failed
+        - empty state when the selected filter hides every current note
+    - SecurityNoticesToggle:
+      - description: Opt-out on the features page. Defaults to on
+      - path: /settings/features
+      - file: frontend/src/components/settings/FeatureToggles.tsx
+      - visible_elements:
+        - Security notices row inside Inbox Features, below General Features
+        - switch defaults to On
+        - confirmation modal when turning the switch off, with the confirm control disabled until the risk acknowledgement is checked
+    - AnnouncementsToggle:
+      - description: Opt-in on the features page
+      - path: /settings/features
+      - file: frontend/src/components/settings/FeatureToggles.tsx
+      - visible_elements:
+        - Announcements row inside Inbox Features, below General Features
+        - switch defaults to Off
+        - infomode text that this switch adds announcements
+    - PrivacyPolicyChangeBanner:
+      - description: Global banner below the top bar until the current privacy-policy revision is dismissed
+      - file: frontend/src/components/privacy/PrivacyPolicyChangeBanner.tsx
+      - visible_elements:
+        - title that the privacy policy has changes to review
+        - primary action linking to /privacy/changes
+        - dismiss action
+      - click_event:
+        - Review changes stores the revision id and opens the changes page
+        - Dismiss stores the revision id and hides the banner
+    - PrivacyPolicyChanges:
+      - description: Dated summary of material privacy-policy changes. The full policy remains the legal text
+      - path: /privacy/changes
+      - file: frontend/src/pages/privacy/PrivacyPolicyChangesPage.tsx
+      - visible_elements:
+        - heading for privacy policy changes
+        - dated entry for product notices describing startup relay contact, the opt-in announcements toggle, local storage until app data is wiped, and relays chosen by the app

@@ -4,7 +4,7 @@ import {
   LEGAL_NOTICE_FLAG_EN,
   legalLocaleSwitcherLandingButtonClass,
   type LegalLocale,
-} from '@legal-locale';
+} from '@shared/legal-locale';
 
 export function LegalLocaleSwitcherLanding({
   activeLocale,
@@ -21,7 +21,7 @@ export function LegalLocaleSwitcherLanding({
         type="button"
         variant="outline"
         size="sm"
-        className={legalLocaleSwitcherLandingButtonClass(activeLocale === 'de')}
+        className={`${legalLocaleSwitcherLandingButtonClass(activeLocale === 'de')} text-base`}
         onClick={() => onLocaleChange('de')}
         aria-pressed={activeLocale === 'de'}
       >
@@ -32,7 +32,7 @@ export function LegalLocaleSwitcherLanding({
         type="button"
         variant="outline"
         size="sm"
-        className={legalLocaleSwitcherLandingButtonClass(activeLocale === 'en')}
+        className={`${legalLocaleSwitcherLandingButtonClass(activeLocale === 'en')} text-base`}
         onClick={() => onLocaleChange('en')}
         aria-pressed={activeLocale === 'en'}
       >

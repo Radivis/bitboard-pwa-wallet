@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { ArkadeVtxoCard } from '@/components/arkade/ArkadeVtxoCard'
+import {
+  ARKADE_VTXO_CLASSIFICATIONS,
+  getArkadeVtxoClassificationLabel,
+} from '@/lib/arkade/arkade-vtxo-viewer-display'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import type { ArkadeVtxoRowBase } from '@/workers/arkade-api'
 
@@ -29,8 +33,8 @@ describe('ArkadeVtxoCard', () => {
     renderWithProviders(<ArkadeVtxoCard row={sampleRow} />)
 
     expect(screen.getByText('Confirmed')).toBeInTheDocument()
-    expect(screen.getByText(/Created:/)).toBeInTheDocument()
-    expect(screen.getByText(/Expires:/)).toBeInTheDocument()
+    expect(screen.getByText('Created')).toBeInTheDocument()
+    expect(screen.getByText('Expires')).toBeInTheDocument()
     expect(screen.getByTestId('arkade-vtxo-amount-abcd1234efgh5678:0')).toBeInTheDocument()
   })
 
@@ -42,7 +46,6 @@ describe('ArkadeVtxoCard', () => {
     expect(screen.queryByText('unrolled')).not.toBeInTheDocument()
     expect(screen.queryByText('swept')).not.toBeInTheDocument()
     expect(screen.queryByText('spent')).not.toBeInTheDocument()
-    expect(screen.queryByText('unilateral exit prepared')).not.toBeInTheDocument()
   })
 
   it('ArkadeVtxoCard_hides_unilateral_exit_phase_when_idle', () => {
@@ -51,7 +54,7 @@ describe('ArkadeVtxoCard', () => {
     expect(
       screen.queryByTestId(`arkade-vtxo-unilateral-exit-phase-${sampleRow.id}`),
     ).not.toBeInTheDocument()
-    expect(screen.queryByText(/Unilateral exit phase:/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Emergency exit phase:/)).not.toBeInTheDocument()
   })
 
   it('ArkadeVtxoCard_shows_unilateral_exit_phase_on_last_line', () => {
@@ -61,10 +64,10 @@ describe('ArkadeVtxoCard', () => {
 
     expect(
       screen.getByTestId(`arkade-vtxo-unilateral-exit-phase-${sampleRow.id}`),
-    ).toHaveTextContent('Unilateral exit phase: waiting for timelock')
+    ).toHaveTextContent('Emergency exit phase: waiting for timelock')
   })
 
-  it('ArkadeVtxoCard_shows_unilateral_exit_prepared_chip_with_icon', () => {
+  it('ArkadeVtxoCard_hides_unilateral_exit_prepared_chip', () => {
     renderWithProviders(
       <ArkadeVtxoCard
         row={{
@@ -75,8 +78,18 @@ describe('ArkadeVtxoCard', () => {
       />,
     )
 
-    expect(screen.getByText('unilateral exit prepared')).toBeInTheDocument()
-    expect(document.querySelector('.lucide-door-open')).toBeInTheDocument()
+    expect(screen.queryByText('unilateral exit prepared')).not.toBeInTheDocument()
+    expect(document.querySelector('.lucide-door-open')).not.toBeInTheDocument()
+  })
+
+  it('shows every classification', () => {
+    for (const classification of ARKADE_VTXO_CLASSIFICATIONS) {
+      const { unmount } = renderWithProviders(
+        <ArkadeVtxoCard row={{ ...sampleRow, id: classification, classification }} />,
+      )
+      expect(screen.getByText(getArkadeVtxoClassificationLabel(classification))).toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('copies vtxo id on tap', async () => {

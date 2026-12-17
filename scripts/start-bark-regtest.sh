@@ -34,7 +34,7 @@ export BARK_CAPTAIND_CONFIG_FILE
 unset BARK_CAPTAIND_TOML
 
 echo "Starting bark-regtest (profiles: base + ark + bark) with $CONFIG_DIRECTORY/$BARK_CAPTAIND_CONFIG_FILE..."
-bash "$ROOT/scripts/verify-arkade-regtest-bitboard-patches.sh"
+bash "$ROOT/scripts/verify-arkade-regtest-patches.sh"
 node regtest/regtest.mjs start --profile bark
 
 echo "Funding captaind round wallet and waiting for bark-regtest health..."
