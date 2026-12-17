@@ -3,6 +3,10 @@ import path from 'path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import { readBitcoinCodexVersion } from './shared/bitcoin-codex-version.ts'
+import {
+  readReportOnlyWalletContentSecurityPolicy,
+  readWalletContentSecurityPolicy,
+} from './shared/content-security-policy.ts'
 import { arkOperatorViteProxyEntries } from './src/lib/arkade/arkade-operator-proxy.ts'
 import { devServerFlagResponseHeaders } from './src/lib/e2e/dev-server-flag-headers.ts'
 import { e2eArkadeOperatorMockPlugin } from './src/lib/arkade/e2e/vite-e2e-arkade-operator-mock-plugin.ts'
@@ -26,19 +30,6 @@ function sanitizeWorkboxCacheIdSegment(version: string): string {
 }
 
 const workboxCacheId = `bitcoin-codex-${sanitizeWorkboxCacheIdSegment(readBitcoinCodexVersion())}`
-
-/** Same directive string Vercel sends. Only the dev server sends it report-only. */
-function walletContentSecurityPolicy(): string {
-  const vercelConfig = JSON.parse(
-    fs.readFileSync(path.join(projectRoot, 'vercel.json'), 'utf8'),
-  ) as {
-    headers?: { source: string; headers?: { key: string; value: string }[] }[]
-  }
-  const globalHeaders = vercelConfig.headers?.find((rule) => rule.source === '/(.*)')?.headers
-  const policy = globalHeaders?.find((header) => header.key === 'Content-Security-Policy')
-  if (policy != null) return policy.value
-  throw new Error('frontend/vercel.json is missing a global Content-Security-Policy')
-}
 
 const ARKADE_SDK_VENDOR_NODE_MODULES = path.join(
   projectRoot,
@@ -331,7 +322,7 @@ export default defineConfig({
     port: Number(process.env.E2E_DEV_SERVER_PORT) || 3000,
     strictPort: process.env.E2E_DEV_SERVER_PORT != null && process.env.E2E_DEV_SERVER_PORT !== '',
     headers: {
-      'Content-Security-Policy-Report-Only': walletContentSecurityPolicy(),
+      'Content-Security-Policy-Report-Only': readReportOnlyWalletContentSecurityPolicy(),
       ...devServerFlagResponseHeaders(process.env),
     },
     proxy: {
@@ -343,7 +334,7 @@ export default defineConfig({
   },
   preview: {
     headers: {
-      'Content-Security-Policy': walletContentSecurityPolicy(),
+      'Content-Security-Policy': readWalletContentSecurityPolicy(),
     },
   },
   optimizeDeps: {

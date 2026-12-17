@@ -183,7 +183,7 @@ The following cannot be fully eliminated in a browser-based wallet:
 
 - The wallet policy in `frontend/vercel.json` is enforcing on every path. `script-src` is `'self' 'wasm-unsafe-eval'`, so unexpected script is limited. `img-src` is `'self' data: blob:'`. App images are same-origin files or a `data:` PNG. A page script cannot hide a secret in a remote image URL.
 - `connect-src` stays `'self' https: wss: http://127.0.0.1:* http://localhost:*`. A user-configured Esplora URL or NWC relay is a legal destination. A static host list would break those settings. An open proxy through `/api` would be the same leak. This CSP blocks unexpected script and does not block exfiltration of data the page already holds. The payload work above is what shrinks that data. `form-action` and `navigate-to` are not a substitute for that decision.
-- `npm run dev` and the Playwright server send the same directive string as `Content-Security-Policy-Report-Only`. An enforcing header breaks Vite’s dev preamble (an inline module script). The deployed policy stays enforcing and does not add `'unsafe-inline'` or `ws:` for that. See [docs/deploy-vercel.md](../docs/deploy-vercel.md).
+- `npm run dev` and the Playwright server send that policy as `Content-Security-Policy-Report-Only`, without `upgrade-insecure-requests`. Browsers ignore that directive in a report-only policy and log an error for every document and worker that receives it. An enforcing header breaks Vite’s dev preamble (an inline module script). The deployed policy stays enforcing, keeps `upgrade-insecure-requests`, and does not add `'unsafe-inline'` or `ws:` for that. See [docs/deploy-vercel.md](../docs/deploy-vercel.md).
 
 **Storage trust**
 

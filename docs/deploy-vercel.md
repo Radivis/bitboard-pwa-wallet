@@ -227,9 +227,9 @@ Repeat with the landing host. In the browser, open DevTools → Console and filt
 
 ### Dev and e2e servers
 
-`npm run dev` and the Playwright Vite server send the wallet policy from [`frontend/vercel.json`](../frontend/vercel.json) as **`Content-Security-Policy-Report-Only`**, not as an enforcing header. Vite reads that file when the config loads, so the directive string is not copied into a second source.
+`npm run dev` and the Playwright Vite server send the wallet policy from [`frontend/vercel.json`](../frontend/vercel.json) as **`Content-Security-Policy-Report-Only`**, not as an enforcing header. Vite reads that file when the config loads. The report-only header omits `upgrade-insecure-requests`. Browsers ignore that directive in a report-only policy and log an error for every document and worker that receives it. Preview and the deployed header keep the directive.
 
-An enforcing header breaks the dev server. A local load reports an inline module script (`script-src-elem`, blocked URI `inline`) — the React refresh preamble Vite injects only in development. The browser also ignores `upgrade-insecure-requests` when the policy is report-only. The deployed `connect-src` allows `wss:` and `http://127.0.0.1:*` / `http://localhost:*`, and does not allow `ws:`. Do not add `ws:` or `'unsafe-inline'` to the deployed policy to make the dev server enforcing. Production builds do not inject that preamble.
+An enforcing header breaks the dev server. A local load reports an inline module script (`script-src-elem`, blocked URI `inline`) — the React refresh preamble Vite injects only in development. The deployed `connect-src` allows `wss:` and `http://127.0.0.1:*` / `http://localhost:*`, and does not allow `ws:`. Do not add `ws:` or `'unsafe-inline'` to the deployed policy to make the dev server enforcing. Production builds do not inject that preamble.
 
 There is no `report-uri`. Violations are the browser `securitypolicyviolation` event. `frontend/tests/e2e/content-security-policy.spec.ts` checks the report-only header and that the app shell and the exchange-guide comic do not violate `img-src`.
 

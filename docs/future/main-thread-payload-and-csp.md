@@ -71,13 +71,13 @@ The wallet policy in `frontend/vercel.json` is enforcing and is attached to ever
 - `connect-src 'self' https: wss: http://127.0.0.1:* http://localhost:*`
 - `img-src 'self' data: blob:`
 
-`https:` and `wss:` exist so a user-configured Esplora URL or NWC relay still works. They also let page script `fetch` or open a WebSocket to any host. `img-src` no longer includes `https:`. The dev and e2e Vite servers send this same string as `Content-Security-Policy-Report-Only`. The landing site (`landing-page/vercel.json`) is already `connect-src 'self'` and has no `https:` in `img-src`. Leave it.
+`https:` and `wss:` exist so a user-configured Esplora URL or NWC relay still works. They also let page script `fetch` or open a WebSocket to any host. `img-src` no longer includes `https:`. The dev and e2e Vite servers send this string as `Content-Security-Policy-Report-Only`, without `upgrade-insecure-requests`. The landing site (`landing-page/vercel.json`) is already `connect-src 'self'` and has no `https:` in `img-src`. Leave it.
 
 `worker-src` includes `blob:` and `data:` because Vite and the SQLite WASM worker need them. Tightening that is a worker-loading change, not an exfiltration fix.
 
 Later plans, in this order:
 
-1. **Done. Serve the same policy from the dev and e2e servers**, report-only. An enforcing header breaks Vite: the dev server injects an inline module script, and the browser ignores `upgrade-insecure-requests` in a report-only policy. The deployed policy stays enforcing and does not add `'unsafe-inline'` or `ws:`. [docs/deploy-vercel.md](../deploy-vercel.md) records that.
+1. **Done. Serve the same policy from the dev and e2e servers**, report-only, omitting `upgrade-insecure-requests` (browsers ignore it there and log an error per document and worker). An enforcing header breaks Vite: the dev server injects an inline module script. The deployed policy stays enforcing and does not add `'unsafe-inline'` or `ws:`. [docs/deploy-vercel.md](../deploy-vercel.md) records that.
 
 2. **Done. Drop `https:` from `img-src`.** Report-only on the app shell and the exchange-guide comic stayed quiet for `img-src`. The enforcing policy is now `'self' data: blob:`.
 

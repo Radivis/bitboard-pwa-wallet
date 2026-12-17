@@ -1,27 +1,13 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import { expect, test, type Page } from '@playwright/test'
 
-const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+import {
+  contentSecurityPolicyForReportOnly,
+  readWalletContentSecurityPolicy,
+} from '../../shared/content-security-policy.ts'
 
 type CspViolation = {
   effectiveDirective: string
   blockedURI: string
-}
-
-function walletContentSecurityPolicy(): string {
-  const vercelConfig = JSON.parse(
-    fs.readFileSync(path.join(frontendRoot, 'vercel.json'), 'utf8'),
-  ) as {
-    headers?: { headers?: { key: string; value: string }[] }[]
-  }
-  for (const rule of vercelConfig.headers ?? []) {
-    const policy = rule.headers?.find((header) => header.key === 'Content-Security-Policy')
-    if (policy != null) return policy.value
-  }
-  throw new Error('frontend/vercel.json is missing Content-Security-Policy')
 }
 
 async function installViolationRecorder(page: Page): Promise<void> {
@@ -49,9 +35,11 @@ test.describe('content security policy', () => {
     await installViolationRecorder(page)
 
     const shell = await page.goto('/')
-    expect(shell?.headers()['content-security-policy-report-only']).toBe(
-      walletContentSecurityPolicy(),
-    )
+    const deployedPolicy = readWalletContentSecurityPolicy()
+    const reportOnlyPolicy = shell?.headers()['content-security-policy-report-only']
+    expect(deployedPolicy).toContain('upgrade-insecure-requests')
+    expect(reportOnlyPolicy).toBe(contentSecurityPolicyForReportOnly(deployedPolicy))
+    expect(reportOnlyPolicy).not.toContain('upgrade-insecure-requests')
     const shellViolations = await recordedViolations(page)
 
     await page.goto('/guides/how-to-get-bitcoin/exchanges/1')
