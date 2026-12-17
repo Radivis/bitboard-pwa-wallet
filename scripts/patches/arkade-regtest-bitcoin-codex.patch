@@ -1,8 +1,8 @@
 diff --git a/lib/chain.mjs b/lib/chain.mjs
-index 2575622..5f64cf8 100644
+index 2575622..b9b92af 100644
 --- a/lib/chain.mjs
 +++ b/lib/chain.mjs
-@@ -8,20 +8,120 @@
+@@ -8,20 +8,147 @@
  // flow mines at each funding point; tests that broadcast a tx and await a
  // confirmation must mine themselves via `node regtest.mjs mine`.
  import { dockerExec } from './proc.mjs';
@@ -17,6 +17,11 @@ index 2575622..5f64cf8 100644
  const WALLET = 'default';
 +const WALLET_READY_ATTEMPTS = 10;
 +const WALLET_READY_INTERVAL_MS = 2000;
++// Coinbase outputs mature after 100 blocks. 101 leaves a spendable balance.
++const MATURED_COINBASE_BLOCKS = 101;
++const BOOTSTRAP_POLL_ATTEMPTS = 15;
++const BOOTSTRAP_POLL_INTERVAL_MS = 1000;
++const FAUCET_TOP_UP_ATTEMPTS = 5;
  
 -function loadedWalletCount() {
 +function commandDetail(result) {
@@ -52,38 +57,55 @@ index 2575622..5f64cf8 100644
 +  }
 +}
 +
++// `unreachable` — listwallets failed. `ready` — exactly one wallet.
++// `ambiguous` — more than one, so wallet RPCs would need -rpcwallet.
++// `none` — RPC is up and nothing is loaded.
++function classifyLoadedWallets(wallets) {
++  if (wallets == null) return { kind: 'unreachable' };
++  if (wallets.length === 1) return { kind: 'ready' };
++  if (wallets.length > 1) {
++    return { kind: 'ambiguous', detail: ambiguousWalletDetail(wallets) };
++  }
++  return { kind: 'none' };
++}
++
++// Ready or ambiguous after a load/create attempt. Null when the wallet set is
++// still empty or the RPC did not answer, so the caller can report that command.
++function readyIfSingleWallet(wallets) {
++  const state = classifyLoadedWallets(wallets);
++  if (state.kind === 'ready') return { ready: true };
++  if (state.kind === 'ambiguous') {
++    return { ready: false, ambiguous: true, detail: state.detail };
+   }
++  return null;
++}
++
++function namedWalletCommand(method, nameArg) {
++  return bitcoinCli(
++    ['-named', method, nameArg, 'load_on_startup=true'],
++    { capture: true },
++  );
++}
++
 +// Load the named wallet when a restart left it on disk, or create it once.
 +// load_on_startup makes the next bitcoind boot load it without this retry.
 +// A missing wallet is the only signal to create; a wallet that is still
 +// loading must be retried, not replaced.
 +function loadOrCreateDefaultWallet() {
-+  const loaded = bitcoinCli(
-+    ['-named', 'loadwallet', `filename=${WALLET}`, 'load_on_startup=true'],
-+    { capture: true },
-+  );
-+  const afterLoad = listLoadedWallets();
-+  if (afterLoad != null && afterLoad.length === 1) return { ready: true };
-+  if (afterLoad != null && afterLoad.length > 1) {
-+    return { ready: false, ambiguous: true, detail: ambiguousWalletDetail(afterLoad) };
-+  }
++  const loaded = namedWalletCommand('loadwallet', `filename=${WALLET}`);
++  const afterLoad = readyIfSingleWallet(listLoadedWallets());
++  if (afterLoad) return afterLoad;
 +
-+  const walletMissing = detailIncludes(loaded, 'does not exist', 'not found');
-+  if (!walletMissing) {
++  if (!detailIncludes(loaded, 'does not exist', 'not found')) {
 +    return {
 +      ready: false,
 +      detail: `loadwallet ${WALLET} failed: ${commandDetail(loaded)}`,
 +    };
-   }
-+
-+  const created = bitcoinCli(
-+    ['-named', 'createwallet', `wallet_name=${WALLET}`, 'load_on_startup=true'],
-+    { capture: true },
-+  );
-+  const afterCreate = listLoadedWallets();
-+  if (afterCreate != null && afterCreate.length === 1) return { ready: true };
-+  if (afterCreate != null && afterCreate.length > 1) {
-+    return { ready: false, ambiguous: true, detail: ambiguousWalletDetail(afterCreate) };
 +  }
++
++  const created = namedWalletCommand('createwallet', `wallet_name=${WALLET}`);
++  const afterCreate = readyIfSingleWallet(listLoadedWallets());
++  if (afterCreate) return afterCreate;
 +  if (created.code !== 0) {
 +    return {
 +      ready: false,
@@ -93,6 +115,17 @@ index 2575622..5f64cf8 100644
 +  return { ready: false, detail: `createwallet ${WALLET} left no single wallet loaded` };
 +}
 +
++// `ready` — caller can proceed. `stop` — ambiguous set, already warned.
++// `retry` — load/create did not leave a single wallet; `detail` is the reason.
++function settleWalletResult(result) {
++  if (result.ready) return { outcome: 'ready' };
++  if (result.ambiguous) {
++    warn(result.detail);
++    return { outcome: 'stop' };
++  }
++  return { outcome: 'retry', detail: result.detail };
++}
++
 +/** Wallet RPCs (mine, faucet, send) need exactly one loaded wallet.
 + * An already-loaded wallet is ready immediately. load_on_startup is recorded
 + * when this function loads or creates `default`; a wallet that is already
@@ -100,23 +133,17 @@ index 2575622..5f64cf8 100644
 +export async function ensureWalletReady() {
 +  let lastFailure = 'Bitcoin Core listwallets did not answer';
 +  for (let attempt = 1; attempt <= WALLET_READY_ATTEMPTS; attempt += 1) {
-+    const wallets = listLoadedWallets();
-+    if (wallets != null && wallets.length === 1) return true;
-+    if (wallets != null && wallets.length > 1) {
-+      warn(ambiguousWalletDetail(wallets));
++    const state = classifyLoadedWallets(listLoadedWallets());
++    if (state.kind === 'ready') return true;
++    if (state.kind === 'ambiguous') {
++      warn(state.detail);
 +      return false;
 +    }
-+
-+    if (wallets == null) {
-+      lastFailure = 'Bitcoin Core listwallets did not answer';
-+    } else {
-+      const result = loadOrCreateDefaultWallet();
-+      if (result.ambiguous) {
-+        warn(result.detail);
-+        return false;
-+      }
-+      if (result.ready) return true;
-+      if (result.detail) lastFailure = result.detail;
++    if (state.kind === 'none') {
++      const settled = settleWalletResult(loadOrCreateDefaultWallet());
++      if (settled.outcome === 'ready') return true;
++      if (settled.outcome === 'stop') return false;
++      if (settled.detail) lastFailure = settled.detail;
 +    }
 +
 +    if (attempt === WALLET_READY_ATTEMPTS) break;
@@ -128,20 +155,30 @@ index 2575622..5f64cf8 100644
  }
  
  export function bitcoinCli(args, opts = {}) {
-@@ -36,7 +136,11 @@ export function getBalance() {
+@@ -36,13 +163,20 @@ export function getBalance() {
    return Number.isFinite(n) ? n : 0;
  }
  
 -export function mine(n = 1) {
++async function walletIsReady(action) {
++  if (await ensureWalletReady()) return true;
++  warn(`${action} aborted: Bitcoin Core wallet is not ready`);
++  return false;
++}
++
 +export async function mine(n = 1) {
-+  if (!(await ensureWalletReady())) {
-+    warn('mine aborted: Bitcoin Core wallet is not ready');
-+    return false;
-+  }
++  if (!(await walletIsReady('mine'))) return false;
    const r = bitcoinCli(['-generate', String(n)], { capture: true });
    if (r.code !== 0) warn(`mine ${n} failed: ${r.stderr || r.stdout}`);
    return r.code === 0;
-@@ -51,20 +155,12 @@ export async function bootstrapChain() {
+ }
+ 
+-// Ensure the node has a loaded wallet and 101+ blocks (matured coinbase).
++// Ensure the node has a loaded wallet and a matured coinbase (101+ blocks).
+ // The bitcoind RPC answers before its wallet subsystem is fully ready, so each
+ // step is retried — otherwise createwallet/getnewaddress can silently fail under
+ // load, leaving the chain at 0 blocks (which wedges fulcrum on "downloading
+@@ -51,77 +185,129 @@ export async function bootstrapChain() {
    // Ensure EXACTLY ONE wallet is loaded, so bitcoin-cli (and Boltz) can route
    // wallet RPCs without an explicit -rpcwallet. The wrinkle: btcpay/Core images
    // differ — Core 30's image auto-creates the empty-named "" wallet on startup,
@@ -168,22 +205,48 @@ index 2575622..5f64cf8 100644
    }
  
    if (getBalance() >= 1) return;
-@@ -90,38 +186,99 @@ export async function bootstrapChain() {
+ 
++  const poll = { attempts: BOOTSTRAP_POLL_ATTEMPTS, intervalMs: BOOTSTRAP_POLL_INTERVAL_MS };
++
+   // 2. Get a spendable address (retry until the wallet yields one).
+   let addr = '';
+   await waitForOrFail('Bitcoin Core address', () => {
+     addr = bitcoinCli(['getnewaddress'], { capture: true }).stdout.trim();
+     return Boolean(addr);
+-  }, { attempts: 15, intervalMs: 1000 });
++  }, poll);
+ 
+-  // 3. Mine 101 blocks and confirm the chain actually advanced.
+-  log('Mining 101 blocks to fund the node wallet...');
+-  bitcoinCli(['generatetoaddress', '101', addr], { capture: true });
++  // 3. Mine enough blocks for a matured coinbase and confirm the chain advanced.
++  log(`Mining ${MATURED_COINBASE_BLOCKS} blocks to fund the node wallet...`);
++  bitcoinCli(['generatetoaddress', String(MATURED_COINBASE_BLOCKS), addr], { capture: true });
+   await waitForOrFail('Bitcoin Core blocks', () => {
+     const h = parseInt(bitcoinCli(['getblockcount'], { capture: true }).stdout, 10);
+-    return Number.isFinite(h) && h >= 101;
+-  }, { attempts: 15, intervalMs: 1000 });
++    return Number.isFinite(h) && h >= MATURED_COINBASE_BLOCKS;
++  }, poll);
+ }
+ 
+ // Send `amountBtc` to `address` from the node wallet's spendable balance. Mines
+-// 101 blocks to top the wallet up ONLY when it can't cover the amount — it does
++// a matured coinbase batch to top the wallet up ONLY when it can't cover the amount — it does
  // NOT mine to confirm the send. Pass { confirm: true } to mine one block so the
  // send confirms immediately; otherwise it sits in the mempool until the next
  // block (the auto-miner, an explicit `mine`, or a later faucet --confirm).
 -export function faucet(address, amountBtc, { confirm = false } = {}) {
 +export async function faucet(address, amountBtc, { confirm = false } = {}) {
-+  if (!(await ensureWalletReady())) {
-+    warn('faucet aborted: Bitcoin Core wallet is not ready');
-+    return false;
-+  }
++  if (!(await walletIsReady('faucet'))) return false;
    const amt = parseFloat(amountBtc);
    let guard = 0;
-   while (getBalance() < amt && guard++ < 5) {
-     log(`Node wallet has < ${amt} BTC spendable; mining 101 blocks to top up...`);
+-  while (getBalance() < amt && guard++ < 5) {
+-    log(`Node wallet has < ${amt} BTC spendable; mining 101 blocks to top up...`);
 -    mine(101);
-+    if (!(await mine(101))) return false;
++  while (getBalance() < amt && guard++ < FAUCET_TOP_UP_ATTEMPTS) {
++    log(`Node wallet has < ${amt} BTC spendable; mining ${MATURED_COINBASE_BLOCKS} blocks to top up...`);
++    if (!(await mine(MATURED_COINBASE_BLOCKS))) return false;
    }
    const r = bitcoinCli(['sendtoaddress', address, String(amountBtc)], { capture: true });
    if (r.code !== 0) {
@@ -247,40 +310,40 @@ index 2575622..5f64cf8 100644
 +  return true;
 +}
 +
++// Wallet plus the orphan point. Null when either check fails; the warning is
++// already printed.
++async function locateReorg(depth) {
++  if (!(await walletIsReady('reorg'))) return null;
++  return reorgTarget(depth);
++}
++
 +// Simulate a chain reorg of `depth` blocks: invalidate the block at
 +// (tip - depth + 1) — orphaning it and everything after — then mine a strictly
 +// longer competing branch (depth + 1 blocks) so it becomes the active chain.
 +// `-generate` includes mempool transactions, so an orphaned tx is usually mined again.
 +export async function reorg(depth = 1) {
-+  if (!(await ensureWalletReady())) {
-+    warn('reorg aborted: Bitcoin Core wallet is not ready');
-+    return false;
-+  }
-+  const located = reorgTarget(depth);
++  const located = await locateReorg(depth);
 +  if (!located) return false;
-+  log(`Reorg: invalidating block ${located.target} (${located.hash.slice(0, 12)}…), re-mining ${depth + 1}...`);
++  const replacementBlocks = depth + 1;
++  log(`Reorg: invalidating block ${located.target} (${located.hash.slice(0, 12)}…), re-mining ${replacementBlocks}...`);
 +  if (!invalidateBlock(located.hash)) return false;
-+  return await mine(depth + 1);
++  return mine(replacementBlocks);
 +}
 +
 +// Same orphan point as `reorg`, then a longer coinbase-only branch. Mempool
 +// transactions from the orphaned blocks are not re-mined.
 +export async function reorgExcludingMempool(depth = 1) {
-+  if (!(await ensureWalletReady())) {
-+    warn('reorg aborted: Bitcoin Core wallet is not ready');
-+    return false;
-+  }
-+  const located = reorgTarget(depth);
++  const located = await locateReorg(depth);
 +  if (!located) return false;
 +  const replacementBlocks = depth + 1;
 +  log(
 +    `Reorg excluding mempool: invalidating block ${located.target} (${located.hash.slice(0, 12)}…), mining ${replacementBlocks} empty block(s)...`,
 +  );
 +  if (!invalidateBlock(located.hash)) return false;
-+  return await mineCoinbaseOnlyBlocks(replacementBlocks);
++  return mineCoinbaseOnlyBlocks(replacementBlocks);
  }
 diff --git a/lib/compose.mjs b/lib/compose.mjs
-index dc00adf..96e5f9b 100644
+index dc00adf..1c1d0da 100644
 --- a/lib/compose.mjs
 +++ b/lib/compose.mjs
 @@ -3,18 +3,27 @@
@@ -326,10 +389,10 @@ index dc00adf..96e5f9b 100644
    return compose(['stop'], { profiles: ALL_PROFILES });
 diff --git a/lib/esplora-diagnostics.mjs b/lib/esplora-diagnostics.mjs
 new file mode 100644
-index 0000000..a670e8b
+index 0000000..86c8882
 --- /dev/null
 +++ b/lib/esplora-diagnostics.mjs
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,141 @@
 +// Esplora tx probes for manual regtest debugging.
 +//   node regtest.mjs esplora-tip
 +//   node regtest.mjs esplora-tx <txid> [txid...]
@@ -354,14 +417,19 @@ index 0000000..a670e8b
 +  }
 +}
 +
++function parseTipHeight(body) {
++  if (typeof body === 'number' && Number.isFinite(body)) return body;
++  if (typeof body !== 'string') return null;
++  const trimmed = body.trim();
++  const parsed = Number(trimmed);
++  if (!Number.isInteger(parsed) || parsed < 0 || String(parsed) !== trimmed) return null;
++  return parsed;
++}
++
 +async function fetchChainTipHeight() {
 +  const { ok, body } = await fetchJson(`${esploraApiBase()}/blocks/tip/height`);
 +  if (!ok) return null;
-+  if (typeof body === 'number') return body;
-+  if (typeof body === 'string' && /^\d+$/.test(body.trim())) {
-+    return Number.parseInt(body.trim(), 10);
-+  }
-+  return null;
++  return parseTipHeight(body);
 +}
 +
 +function confirmationsFromBlockHeight(blockHeight, tipHeight) {
@@ -392,6 +460,17 @@ index 0000000..a670e8b
 +  log(`  confirmation sources disagree: ${detail}`);
 +}
 +
++function confirmedLabel(status) {
++  if (status == null) return '(missing)';
++  return status.confirmed === true;
++}
++
++function statusProbeLine(label, httpStatus, status, confirmations) {
++  const height = status?.block_height ?? '(missing)';
++  const count = confirmations ?? 'unknown';
++  return `  ${label}: http=${httpStatus} confirmed=${confirmedLabel(status)} block_height=${height} confirmations=${count}`;
++}
++
 +async function probeTx(txid, tipHeight) {
 +  const api = esploraApiBase();
 +  const statusRes = await fetchJson(`${api}/tx/${txid}/status`);
@@ -420,9 +499,7 @@ index 0000000..a670e8b
 +  const merkleConfirmations = confirmationsFromBlockHeight(merkleHeight, tipHeight);
 +
 +  log(`txid ${txid}`);
-+  log(
-+    `  /status: http=${statusRes.status} confirmed=${status == null ? '(missing)' : status.confirmed === true} block_height=${status?.block_height ?? '(missing)'} confirmations=${statusConfirmations ?? 'unknown'}`,
-+  );
++  log(statusProbeLine('/status', statusRes.status, status, statusConfirmations));
 +  log(`  /raw: http=${rawRes.status} available=${rawRes.ok}`);
 +  if (merkleHeight != null) {
 +    log(
@@ -431,9 +508,7 @@ index 0000000..a670e8b
 +  } else {
 +    log(`  /merkle-proof: http=${merkleRes.status} ${responseSnippet(merkleRes)}`.trim());
 +  }
-+  log(
-+    `  /tx JSON: http=${txRes.status} confirmed=${txJsonStatus == null ? '(missing)' : txJsonStatus.confirmed === true} block_height=${txJsonStatus?.block_height ?? '(missing)'} confirmations=${txConfirmations ?? 'unknown'}`,
-+  );
++  log(statusProbeLine('/tx JSON', txRes.status, txJsonStatus, txConfirmations));
 +  logConfirmationDisagreement([
 +    { name: 'status', confirmations: statusConfirmations },
 +    { name: 'tx', confirmations: txConfirmations },
@@ -478,7 +553,7 @@ index 5e2a31e..fbb5aab 100644
  
  // Aborts the current run. Throws a marked error rather than calling
 diff --git a/lib/proc.mjs b/lib/proc.mjs
-index 687eaad..623a533 100644
+index 687eaad..175b503 100644
 --- a/lib/proc.mjs
 +++ b/lib/proc.mjs
 @@ -21,7 +21,14 @@ export function docker(args, { capture = false } = {}) {
@@ -547,10 +622,10 @@ index 347c250..acd938f 100644
      warn('Could not get a Bitcoin Core address to fund Boltz');
 diff --git a/lib/setup/captaind.mjs b/lib/setup/captaind.mjs
 new file mode 100644
-index 0000000..197f2e0
+index 0000000..2a9f29c
 --- /dev/null
 +++ b/lib/setup/captaind.mjs
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,133 @@
 +// Bark server bring-up. The container is defined by the parent compose override
 +// under profile `bark`. A listening port is not enough: the round wallet must
 +// hold trusted coins before start returns.
@@ -564,6 +639,7 @@ index 0000000..197f2e0
 +const ROUND_WALLET_FUND_BTC = '1';
 +const TRUSTED_BALANCE_MINE_LIMIT = 12;
 +const POLL_MS = 2000;
++const PORT_PROBE_TIMEOUT_MS = 2000;
 +const DEFAULT_TIMEOUT_MS = 120_000;
 +
 +function healthTimeoutMs() {
@@ -583,7 +659,7 @@ index 0000000..197f2e0
 +      socket.destroy();
 +      resolve(open);
 +    };
-+    socket.setTimeout(2000);
++    socket.setTimeout(PORT_PROBE_TIMEOUT_MS);
 +    socket.once('connect', () => finish(true));
 +    socket.once('timeout', () => finish(false));
 +    socket.once('error', () => finish(false));
@@ -721,7 +797,7 @@ index 06bd4f5..13cd16e 100644
  }
  
 diff --git a/regtest.mjs b/regtest.mjs
-index 3a9717e..fbdb947 100644
+index 3a9717e..da53535 100644
 --- a/regtest.mjs
 +++ b/regtest.mjs
 @@ -9,27 +9,33 @@
@@ -748,10 +824,11 @@ index 3a9717e..fbdb947 100644
  import { log, warn, fail } from './lib/log.mjs';
 -import { ROOT, composeUp, composeStop, composeDown, ALL_PROFILES } from './lib/compose.mjs';
 -import { docker } from './lib/proc.mjs';
-+import { ROOT, composeUp, composeStop, composeDown, START_PROFILES } from './lib/compose.mjs';
-+import { docker, dockerExec, resolveContainerName } from './lib/proc.mjs';
- import { sleep, waitForOrFail, httpOk, fetchJson } from './lib/wait.mjs';
+-import { sleep, waitForOrFail, httpOk, fetchJson } from './lib/wait.mjs';
 -import { bitcoinCli, bootstrapChain, mine, faucet, reorg } from './lib/chain.mjs';
++import { ROOT, composeUp, composeStop, composeDown, START_PROFILES } from './lib/compose.mjs';
++import { docker, dockerExec } from './lib/proc.mjs';
++import { waitForOrFail, httpOk, fetchJson } from './lib/wait.mjs';
 +import { bitcoinCli, bootstrapChain, mine, faucet, reorg, reorgExcludingMempool } from './lib/chain.mjs';
  import { setupArkd, applyArkdFees } from './lib/setup/arkd.mjs';
  import { setupFulmine, setupDelegator } from './lib/setup/fulmine.mjs';
@@ -772,7 +849,28 @@ index 3a9717e..fbdb947 100644
  };
  
  function resolveProfiles(requested) {
-@@ -139,6 +146,9 @@ function banner(active) {
+@@ -91,6 +98,20 @@ function resolveCutoff(raw) {
+   return relative ? Math.floor(Date.now() / 1000) + n : Math.trunc(n);
+ }
+ 
++function parseReorgDepth(raw, command) {
++  const depth = parseInt(raw || '1', 10);
++  if (!Number.isFinite(depth) || depth < 1) {
++    fail(`usage: node regtest.mjs ${command} [depth>=1]`);
++  }
++  return depth;
++}
++
++async function runReorg(rawDepth, reorgFn, command, successSuffix = '') {
++  const depth = parseReorgDepth(rawDepth, command);
++  if (!(await reorgFn(depth))) fail(`${command} failed`);
++  log(`Reorged ${depth} block(s)${successSuffix}`);
++}
++
+ async function startEmulator() {
+   if (!env('EMULATOR_IMAGE')) {
+     log('Emulator disabled (EMULATOR_IMAGE empty), skipping...');
+@@ -139,6 +160,9 @@ function banner(active) {
      lines.push(`  Solver HTTP     http://localhost:${env('SOLVER_HTTP_PORT', '7091')}`);
      lines.push(`  Solver gRPC     localhost:${env('SOLVER_GRPC_PORT', '7090')}`);
    }
@@ -782,7 +880,7 @@ index 3a9717e..fbdb947 100644
    lines.push(
      '',
      `  Active profiles: ${[...active].join(', ')}`,
-@@ -156,7 +166,7 @@ async function start(opts) {
+@@ -156,7 +180,7 @@ async function start(opts) {
      .split(',')
      .map((s) => s.trim())
      .filter(Boolean);
@@ -791,7 +889,7 @@ index 3a9717e..fbdb947 100644
    const active = new Set(resolveProfiles(requested));
  
    // Emulator opt-out: clearing EMULATOR_IMAGE disables it — and the solver,
-@@ -209,6 +219,9 @@ async function start(opts) {
+@@ -209,6 +233,9 @@ async function start(opts) {
    // Apply the configured arkd intent fees last — every wallet above settles/
    // redeems with fees zeroed, so this must run after all of them.
    if (active.has('ark')) await applyArkdFees();
@@ -801,7 +899,7 @@ index 3a9717e..fbdb947 100644
  
    banner(active);
  }
-@@ -238,7 +251,8 @@ async function main() {
+@@ -238,7 +265,8 @@ async function main() {
    // `ark` / `arkd` are raw passthroughs into the arkd container, so forward
    // every following token verbatim (flags included) without our own parsing.
    if (argv[0] === 'ark' || argv[0] === 'arkd') {
@@ -811,13 +909,13 @@ index 3a9717e..fbdb947 100644
      process.exitCode = res.code;
      return;
    }
-@@ -248,14 +262,15 @@ async function main() {
+@@ -248,14 +276,15 @@ async function main() {
    // `bitcoin-cli -regtest … getblockcount`, keeping downstream migrations a
    // find-replace (`nigiri rpc …` → `node regtest.mjs rpc …`, same arg shape).
    if (argv[0] === 'rpc') {
 -    const res = docker(['exec', 'bitcoin', 'bitcoin-cli', '-regtest', '-rpcuser=admin1', '-rpcpassword=123', ...argv.slice(1)]);
 +    loadEnv(ROOT, '');
-+    const res = dockerExec('bitcoin', ['bitcoin-cli', '-regtest', '-rpcuser=admin1', '-rpcpassword=123', ...argv.slice(1)]);
++    const res = bitcoinCli(argv.slice(1));
      process.exitCode = res.code;
      return;
    }
@@ -829,7 +927,7 @@ index 3a9717e..fbdb947 100644
    }
  
    // faucet/mine act on a running node and don't need override discovery, but
-@@ -275,23 +290,32 @@ async function main() {
+@@ -275,23 +304,27 @@ async function main() {
      case 'faucet': {
        const [address, amount] = opts.positional;
        if (!address || !amount) fail('usage: node regtest.mjs faucet <address> <amountBtc> [--confirm]');
@@ -845,27 +943,27 @@ index 3a9717e..fbdb947 100644
        log(`Mined ${n} block(s)`);
        break;
      }
-     case 'reorg': {
-       const depth = parseInt(opts.positional[0] || '1', 10);
-       if (!Number.isFinite(depth) || depth < 1) fail('usage: node regtest.mjs reorg [depth>=1]');
+-    case 'reorg': {
+-      const depth = parseInt(opts.positional[0] || '1', 10);
+-      if (!Number.isFinite(depth) || depth < 1) fail('usage: node regtest.mjs reorg [depth>=1]');
 -      if (!reorg(depth)) fail('reorg failed');
-+      if (!(await reorg(depth))) fail('reorg failed');
-       log(`Reorged ${depth} block(s)`);
-       break;
-     }
-+    case 'reorg-excluding-mempool': {
-+      const depth = parseInt(opts.positional[0] || '1', 10);
-+      if (!Number.isFinite(depth) || depth < 1) {
-+        fail('usage: node regtest.mjs reorg-excluding-mempool [depth>=1]');
-+      }
-+      if (!(await reorgExcludingMempool(depth))) fail('reorg-excluding-mempool failed');
-+      log(`Reorged ${depth} block(s) without re-mining the mempool`);
+-      log(`Reorged ${depth} block(s)`);
++    case 'reorg':
++      await runReorg(opts.positional[0], reorg, 'reorg');
 +      break;
-+    }
++    case 'reorg-excluding-mempool':
++      await runReorg(
++        opts.positional[0],
++        reorgExcludingMempool,
++        'reorg-excluding-mempool',
++        ' without re-mining the mempool',
++      );
+       break;
+-    }
      case 'create-invoice':
        createInvoice({ secondary: process.argv.includes('--secondary') });
        break;
-@@ -304,6 +328,12 @@ async function main() {
+@@ -304,6 +337,12 @@ async function main() {
      case 'signer-info':
        await signerInfo();
        break;
