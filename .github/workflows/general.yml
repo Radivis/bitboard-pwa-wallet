@@ -235,8 +235,8 @@ jobs:
         if: success() || failure()
         working-directory: frontend
         run: |
-          npx vite build
-          npx playwright test --config playwright.production.config.ts
+          ./node_modules/.bin/vite build
+          ./node_modules/.bin/playwright test --config playwright.production.config.ts
 
       - name: Upload Playwright report (on failure)
         if: failure()
