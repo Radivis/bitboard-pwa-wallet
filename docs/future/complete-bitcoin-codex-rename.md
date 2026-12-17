@@ -1,6 +1,6 @@
 # Complete Bitcoin Codex rename
 
-Planning note. Phase 1 is done. Phases 2–4 and the dangerous section are not implemented.
+Planning note. Phase 1 is done. Phase 3's GitHub URL and frontend package name are done. The rest of phase 3, phases 2 and 4, and the dangerous section are not fully done.
 
 This is the rest of the Bitboard to Bitcoin Codex rename. A search on 8 Dec 2026 found 195 occurrences of `bitboard` in 73 tracked files (`git grep -o -i bitboard`, excluding `wasm-pkg`, `target`, `node_modules`, and `dist`). The hits below add up to that 195.
 
@@ -136,18 +136,15 @@ Sites: `frontend/src/lib/wallet/wallet-backup-constants.ts`, `frontend/src/lib/l
 
 ## Phase 3 — GitHub rename
 
-17 hits, plus the repository itself. Do this when the GitHub repository moves off `Radivis/bitboard-pwa-wallet`. GitHub keeps a redirect from the old URL. Update the in-repo links in the same change so they do not depend on that redirect.
+Done for the repository URL and the frontend package name. The GitHub repository is [Radivis/bitcoin-codex](https://github.com/Radivis/bitcoin-codex). In-repo links use that URL so they do not depend on GitHub's redirect from `Radivis/bitboard-pwa-wallet`.
 
-| Remnant | Hits | Sites |
-| --- | --- | --- |
-| `github.com/Radivis/bitboard-pwa-wallet` | 4 | `frontend/shared/public-links.ts` (`GITHUB_REPOSITORY_URL`), `README.md`, `landing-page/README.md`, `docs/future/bitcoin-codex-network-types.md` |
-| Comments that name the repo root `bitboard-pwa-wallet/` | 4 | `frontend/shared/bitcoin-codex-version.ts`, `scripts/version-lib.mjs`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
-| npm package `bitboard-pwa-wallet` | 4 | `frontend/package.json`, `frontend/package-lock.json`, root `package-lock.json` |
-| npm package `bitboard-wallet-landing-page` | 5 | `landing-page/package.json`, `landing-page/package-lock.json`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
+| Remnant | Landed name |
+| --- | --- |
+| `github.com/Radivis/bitboard-pwa-wallet` | `github.com/Radivis/bitcoin-codex` in `frontend/shared/public-links.ts` (`GITHUB_REPOSITORY_URL`), `README.md`, `landing-page/README.md`, `docs/future/bitcoin-codex-network-types.md` |
+| Comments that named the repo root `bitboard-pwa-wallet/` | `bitcoin-codex/` in `frontend/shared/bitcoin-codex-version.ts` and `scripts/version-lib.mjs` |
+| npm package `bitboard-pwa-wallet` | `bitcoin-codex` in `frontend/package.json`, `frontend/package-lock.json`, root `package-lock.json`, `scripts/sync-version.mjs`, `scripts/verify-version.mjs` |
 
-`scripts/verify-version.mjs` and `scripts/sync-version.mjs` assert those package names. Renaming the packages without updating the scripts fails the version check. Publishing the new names to the npm registry is a separate step. The packages are not currently the thing users install from the registry. The landing package is in this phase because its name is the other published identity of this repo.
-
-The new repository name is undecided.
+Still open: npm package `bitboard-wallet-landing-page` in `landing-page/package.json`, `landing-page/package-lock.json`, `scripts/sync-version.mjs`, and `scripts/verify-version.mjs`. That package is published (`"private": false`). Renaming it is a registry identity change, so it stays until that name is chosen. `scripts/verify-version.mjs` and `scripts/sync-version.mjs` assert the landing package name. Preview deploy hosts still use the Vercel project slug `bitboard-pwa-wallet`; those stay until phase 4.
 
 ---
 

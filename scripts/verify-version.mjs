@@ -103,7 +103,7 @@ try {
 
 const frontendLockfileRootVersions = getNpmLockfileRootPackageVersions(
   path.join(repositoryRoot, 'frontend', 'package-lock.json'),
-  'bitboard-pwa-wallet',
+  'bitcoin-codex',
 )
 if (
   frontendLockfileRootVersions.length !== 2 ||

@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** Repository root (`bitboard-pwa-wallet/`), one level above `scripts/`. */
+/** Repository root (`bitcoin-codex/`), one level above `scripts/`. */
 export function getRepositoryRoot() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 }

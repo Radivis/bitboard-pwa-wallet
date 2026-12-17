@@ -28,7 +28,7 @@ If you want to start through the landing page first, visit:
 
 **[bitcoin-codex.com](https://bitcoin-codex)**
 
-Version history and release notes: [Changelog on GitHub](https://github.com/Radivis/bitboard-pwa-wallet/blob/main/CHANGELOG.md).
+Version history and release notes: [Changelog on GitHub](https://github.com/Radivis/bitcoin-codex/blob/main/CHANGELOG.md).
 
 ## Security
 

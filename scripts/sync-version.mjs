@@ -78,7 +78,7 @@ updatePackageJsonVersionField(
   syncedVersion,
 )
 updateNpmLockfileRootPackageVersions(
-  'bitboard-pwa-wallet',
+  'bitcoin-codex',
   path.join(repositoryRoot, 'frontend', 'package-lock.json'),
   syncedVersion,
 )
