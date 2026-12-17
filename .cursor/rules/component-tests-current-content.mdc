@@ -1,0 +1,19 @@
+---
+description: Component tests assert the current content, not that older wording is gone
+alwaysApply: true
+---
+
+# Component tests check current content
+
+A component test asserts what the UI shows now. Do not also assert that a previous phrase, label, or sentence is absent. That negative check only records a past edit. It goes stale, and the positive assertion already covers the behavior.
+
+```tsx
+// ❌ BAD: locks the test to wording that was removed
+expect(screen.getByRole('status')).toHaveTextContent('Notes stay on this device.')
+expect(screen.getByRole('status')).not.toHaveTextContent('does not store those notes')
+
+// ✅ GOOD: the current copy is the contract
+expect(screen.getByRole('status')).toHaveTextContent('Notes stay on this device.')
+```
+
+Absence is still worth asserting when it is the behavior, not a content migration: a control that should not render, an error that should not appear, or a list that should be empty.

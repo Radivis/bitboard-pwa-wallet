@@ -1,6 +1,6 @@
 import type { ReviewInputUtxo, UtxoOutpoint } from '@/workers/crypto-api'
 
-/** Matches `crypto/src/transaction.rs` manual coin-control empty-selection error. */
+/** Matches `bitcoin-codex-crypto/src/transaction.rs` manual coin-control empty-selection error. */
 export const MANUAL_COIN_CONTROL_EMPTY_SELECTION_MESSAGE =
   'At least one UTXO must be selected for manual coin control'
 

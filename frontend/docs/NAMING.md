@@ -69,7 +69,7 @@ Signed transactions cross JSON boundaries as **`signed_tx_hex`** only; raw bytes
 
 ## Intentional dual names (do not unify)
 
-- **`NetworkMode.mainnet`** (UI/session) ↔ **`BitcoinNetwork.bitcoin`** (crypto/WASM). Map via `toBitcoinNetwork()` in `bitcoin-utils.ts`.
+- **`NetworkMode.mainnet`** (UI/session) ↔ **`BitcoinNetwork.bitcoin`** (bitcoin-codex-crypto/WASM). Map via `toBitcoinNetwork()` in `bitcoin-utils.ts`.
 - **User copy** may say “satoshis”; **code** uses the `*Sats` suffix (`amountSats`, `feeSats`).
 - **Lab transaction types** use `LabTx*` (`LabTxDetails`, `LabTxRecord`); main wallet history uses `TransactionDetails`. Different domains; do not merge type families.
 - **Encrypted wallet secrets** use `changeSet`; WASM/DB strings use `changesetJson` / `changeset_json`.

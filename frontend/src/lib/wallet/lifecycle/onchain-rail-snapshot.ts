@@ -39,9 +39,31 @@ export function getOnchainRailSnapshot(): OnchainRailSnapshot {
 
   return {
     loadPhase,
-    syncPhase: syncSnapshot.syncPhase,
+    syncPhase: syncPhaseForLoadedDescriptor(syncSnapshot),
     savePhase: saveSnapshot.savePhase,
   }
+}
+
+/**
+ * A scan that still describes another descriptor (the public network we just
+ * left) is not this rail's sync. Showing it keeps the error banner up after
+ * the switch even though the new descriptor has not failed.
+ */
+function syncPhaseForLoadedDescriptor(
+  syncSnapshot: ReturnType<typeof getOnchainSyncLifecycleSnapshot>,
+): OnchainRailSnapshot['syncPhase'] {
+  if (syncSnapshot.syncPhase === 'not-configured') {
+    return 'not-configured'
+  }
+  const remoteScope = syncSnapshot.descriptorScope
+  const localScope = getLocalOnchainRailDescriptorScope()
+  if (remoteScope == null || localScope == null) {
+    return syncSnapshot.syncPhase
+  }
+  if (!localDescriptorScopeMatchesRemote(remoteScope)) {
+    return 'not-syncing'
+  }
+  return syncSnapshot.syncPhase
 }
 
 export function getLocalOnchainRailDescriptorScope(): OnchainRailDescriptorScope | null {

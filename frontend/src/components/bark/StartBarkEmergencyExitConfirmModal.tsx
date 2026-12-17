@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { AppModal } from '@/components/AppModal'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
+import { DesignModal } from '@/components/design/DesignModal'
 import { DialogDescription } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface StartBarkEmergencyExitConfirmModalProps {
   open: boolean
@@ -24,20 +26,25 @@ export function StartBarkEmergencyExitConfirmModal({
   }, [open])
 
   return (
-    <AppModal
+    <DesignModal
       isOpen={open}
       onOpenChange={onOpenChange}
       onCancel={() => onOpenChange(false)}
       title="Start emergency exit?"
-      contentClassName="sm:max-w-lg"
+      optIn={{
+        id: 'bark-emergency-exit-start-ack',
+        label: 'I understand these risks and want to start emergency exit',
+        checked: acknowledgedRisks,
+        onChange: setAcknowledgedRisks,
+        testId: 'bark-emergency-exit-start-ack',
+      }}
       footer={(requestClose) => (
         <>
-          <Button type="button" variant="outline" onClick={requestClose}>
+          <DesignButton type="button" appearance="secondary" onClick={requestClose}>
             Cancel
-          </Button>
-          <Button
+          </DesignButton>
+          <DesignDestructiveButton
             type="button"
-            variant="destructive"
             disabled={!acknowledgedRisks}
             data-testid="bark-emergency-exit-start-confirm"
             onClick={() => {
@@ -46,43 +53,29 @@ export function StartBarkEmergencyExitConfirmModal({
             }}
           >
             Start emergency exit
-          </Button>
+          </DesignDestructiveButton>
         </>
       )}
-      footerClassName="justify-end gap-2"
     >
-      <div
-        className="space-y-4 text-sm text-muted-foreground"
+      <DesignCardDescription
+        className="space-y-4"
         data-testid="bark-emergency-exit-start-confirm-modal"
       >
         <DialogDescription className="sr-only">
           Confirm that you understand the risks of starting an emergency exit before proceeding.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Loss of funds if the server is still online.</strong>{' '}
+          <strong>Loss of funds if the server is still online.</strong>{' '}
           Starting an emergency exit without finishing it lets the operator broadcast checkpoint
           transactions that seize the remaining coins. If the server is reachable, progress the exit,
           wait out the timelock, and claim promptly.
         </p>
         <p>
-          <strong className="text-foreground">High on-chain fees.</strong> Emergency exit publishes
+          <strong>High on-chain fees.</strong> Emergency exit publishes
           many on-chain transactions. Each step costs miner fees from your on-chain wallet, and fees
           can spike when many users exit at once.
         </p>
-        <div className="flex gap-3 rounded-md border border-border p-3">
-          <input
-            id="bark-emergency-exit-start-ack"
-            type="checkbox"
-            className="mt-1 size-4 shrink-0 rounded border-input accent-primary"
-            checked={acknowledgedRisks}
-            data-testid="bark-emergency-exit-start-ack"
-            onChange={(event) => setAcknowledgedRisks(event.target.checked)}
-          />
-          <Label htmlFor="bark-emergency-exit-start-ack" className="cursor-pointer font-normal">
-            I understand these risks and want to start emergency exit
-          </Label>
-        </div>
-      </div>
-    </AppModal>
+      </DesignCardDescription>
+    </DesignModal>
   )
 }

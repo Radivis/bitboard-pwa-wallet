@@ -13,9 +13,9 @@ export const ARKADE_SESSION_POLL_STALE_MS = 15_000
 export const ARKADE_BOARDING_STATUS_REFETCH_MS = 30_000
 
 /**
- * While the board page is open and no boarding UTXO is visible yet.
- * arkd's cooperative window is about 30s of wall clock after confirmation, so a
- * 30s poll would show the UTXO only after that window has closed.
+ * While the board page is open and the boarding UTXO is missing or still unconfirmed.
+ * arkd's cooperative window is wall-clock seconds after confirmation (`SECONDS_PER_BLOCK=1`),
+ * so a 30s poll can show "ready" only after that window has closed.
  */
 export const ARKADE_BOARDING_STATUS_EMPTY_POLL_MS = 2_000
 

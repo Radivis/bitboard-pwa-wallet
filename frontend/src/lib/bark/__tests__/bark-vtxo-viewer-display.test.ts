@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BARK_VTXO_VIEWER_PAGE_SIZE,
   barkVtxoListPresentation,
   barkVtxoRowMatchesSearch,
   countBarkVtxoStates,
@@ -18,6 +17,7 @@ function sampleRow(overrides: Partial<BarkVtxoRow> & Pick<BarkVtxoRow, 'id'>): B
     state: 'spendable',
     lockHolder: null,
     registered: false,
+    createdAtUnixSeconds: null,
     ...overrides,
   }
 }
@@ -128,15 +128,35 @@ describe('bark-vtxo-viewer-display', () => {
     expect(sortBarkVtxoRows(rows, 'amount_desc').map((row) => row.id)).toEqual(['soon:1', 'late:0'])
   })
 
-  it('pages at the viewer page size', () => {
-    const rows = Array.from({ length: BARK_VTXO_VIEWER_PAGE_SIZE + 1 }, (_, index) =>
+  it('sorts a missing created time as newer than every recorded time', () => {
+    const rows = [
+      sampleRow({ id: 'older:0', createdAtUnixSeconds: 1_000 }),
+      sampleRow({ id: 'newer:1', createdAtUnixSeconds: 2_000 }),
+      sampleRow({ id: 'unknown:2', createdAtUnixSeconds: null }),
+      sampleRow({ id: 'unset:3', createdAtUnixSeconds: 0 }),
+    ]
+    expect(sortBarkVtxoRows(rows, 'created_desc').map((row) => row.id)).toEqual([
+      'unknown:2',
+      'unset:3',
+      'newer:1',
+      'older:0',
+    ])
+    expect(sortBarkVtxoRows(rows, 'created_asc').map((row) => row.id)).toEqual([
+      'older:0',
+      'newer:1',
+      'unknown:2',
+      'unset:3',
+    ])
+  })
+
+  it('pages by the requested page size', () => {
+    const pageSize = 6
+    const rows = Array.from({ length: pageSize + 1 }, (_, index) =>
       sampleRow({ id: `row:${index}` }),
     )
-    expect(paginateBarkVtxoRows(rows, 0, BARK_VTXO_VIEWER_PAGE_SIZE)).toHaveLength(
-      BARK_VTXO_VIEWER_PAGE_SIZE,
-    )
-    expect(paginateBarkVtxoRows(rows, 1, BARK_VTXO_VIEWER_PAGE_SIZE).map((row) => row.id)).toEqual([
-      `row:${BARK_VTXO_VIEWER_PAGE_SIZE}`,
+    expect(paginateBarkVtxoRows(rows, 0, pageSize)).toHaveLength(pageSize)
+    expect(paginateBarkVtxoRows(rows, 1, pageSize).map((row) => row.id)).toEqual([
+      `row:${pageSize}`,
     ])
   })
 
@@ -155,6 +175,6 @@ describe('bark-vtxo-viewer-display', () => {
       state: 'locked',
       lockHolder: { kind: 'movement', id: '4' },
     })
-    expect(formatBarkVtxoLockHolderLine(row, [], [movement])).toBe('Locked for Bark exit')
+    expect(formatBarkVtxoLockHolderLine(row, [], [movement])).toBe('Locked for Bark offboard')
   })
 })

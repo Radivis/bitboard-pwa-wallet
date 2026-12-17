@@ -14,7 +14,7 @@ const HANDSHAKE_TIMEOUT_MS = 8_000
 /** A handshake public notice fits well under this. Larger bodies are dropped. */
 export const HANDSHAKE_RESPONSE_BODY_CAP_BYTES = 64 * 1024
 
-/** Must stay equal to `bark-wallet` in `bitboard-bark/Cargo.toml`. */
+/** Must stay equal to `bark-wallet` in `bitcoin-codex-bark/Cargo.toml`. */
 export const BARK_HANDSHAKE_CLIENT_VERSION = '0.7.1'
 
 const PROTOBUF_WIRE_TYPE_VARINT = 0
@@ -95,7 +95,7 @@ export function readBarkHandshakePublicNotice(origin: string): Promise<string | 
       ':path': HANDSHAKE_PATH,
       'content-type': 'application/grpc',
       te: 'trailers',
-      'x-user-agent': 'bitboard/server-notice',
+      'x-user-agent': 'bitcoin-codex/server-notice',
     })
     const chunks: Buffer[] = []
     let receivedByteCount = 0

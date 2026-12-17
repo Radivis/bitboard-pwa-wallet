@@ -4,6 +4,8 @@ import { Label } from '@/components/ui/label'
 import { PasswordStrengthIndicator } from '@/components/PasswordStrengthIndicator'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { APP_PASSWORD_MIN_LENGTH } from '@/lib/shared/app-password-policy'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 export { APP_PASSWORD_MIN_LENGTH }
 
@@ -50,8 +52,8 @@ export function AppPasswordFields({
           <InfomodeWrapper
             as="span"
             infoId={infoIds.passwordLabel}
-            infoTitle="Bitboard app password"
-            infoText="This password is only for Bitboard in this browser. It encrypts your wallet data on this device. The same password protects every wallet you add here. Your recovery words are what move between apps—not this password."
+            infoTitle="Bitcoin Codex app password"
+            infoText="This password is only for Bitcoin Codex in this browser. It encrypts your wallet data on this device. The same password protects every wallet you add here. Your recovery words are what move between apps—not this password."
           >
             Password
           </InfomodeWrapper>
@@ -70,12 +72,12 @@ export function AppPasswordFields({
           className="w-full"
           infoId={infoIds.strength}
           infoTitle="Why a strong password matters"
-          infoText="Bitboard derives encryption keys from this password to protect your wallet secrets on this device. A stronger password makes guessing and cracking much harder for anyone who gets access to stored data or your unlocked session. It does not replace your recovery phrase—the phrase backs up your funds elsewhere; this password protects the encrypted copy in this browser."
+          infoText="Bitcoin Codex derives encryption keys from this password to protect your wallet secrets on this device. A stronger password makes guessing and cracking much harder for anyone who gets access to stored data or your unlocked session. It does not replace your recovery phrase—the phrase backs up your funds elsewhere; this password protects the encrypted copy in this browser."
         >
           {newPassword ? (
             <PasswordStrengthIndicator password={newPassword} />
           ) : (
-            <p className="text-xs text-muted-foreground">Strength feedback appears as you type.</p>
+            <DesignCardDescription>Strength feedback appears as you type.</DesignCardDescription>
           )}
         </InfomodeWrapper>
       </div>
@@ -89,10 +91,12 @@ export function AppPasswordFields({
           value={confirmPassword}
           onChange={(e) => onConfirmPasswordChange(e.target.value)}
           placeholder="Confirm your password"
+          notifications={
+            confirmPassword && !passwordsMatch
+              ? [{ type: 'error', message: 'Passwords do not match' }]
+              : undefined
+          }
         />
-        {confirmPassword && !passwordsMatch && (
-          <p className="text-xs text-destructive">Passwords do not match</p>
-        )}
       </div>
     </>
   )

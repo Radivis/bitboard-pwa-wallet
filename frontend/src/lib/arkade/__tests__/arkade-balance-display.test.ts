@@ -26,7 +26,7 @@ describe('arkade-balance-display', () => {
       offchainSpendableSats: 19_397,
       totalSats: 19_397,
       unilateralExitInProgressSats: 180_603,
-      collaborativeExitInProgressSats: 0,
+      offboardInProgressSats: 0,
     }
     expect(arkadeDashboardSpendableSats(tagged)).toBe(19_397)
 
@@ -35,7 +35,7 @@ describe('arkade-balance-display', () => {
       offchainSpendableSats: 19_397,
       totalSats: 19_397,
       unilateralExitInProgressSats: 180_603,
-      collaborativeExitInProgressSats: 0,
+      offboardInProgressSats: 0,
     }
     expect(arkadeDashboardSpendableSats(postUnroll)).toBe(19_397)
   })

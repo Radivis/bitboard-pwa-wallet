@@ -17,8 +17,8 @@ vi.mock('sonner', () => ({
   },
 }))
 
-vi.mock('@/components/infomode/InfomodeToggle', () => ({
-  InfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
+vi.mock('@/components/design/DesignInfomodeToggle', () => ({
+  DesignInfomodeToggle: () => <button type="button" aria-label="Turn on infomode" />,
 }))
 
 vi.mock('@/stores/walletStore', () => ({
@@ -26,17 +26,20 @@ vi.mock('@/stores/walletStore', () => ({
     selector({ walletStatus: 'unlocked' }),
 }))
 
-vi.mock('@/db', async () => {
+vi.mock('@/db/database', async () => {
   const { isWalletDatabaseTeardownBlockedError } = await import(
     '@/db/database-teardown-blocked-error'
   )
   return {
     ensureSchemaAndDataMigrated: (...args: unknown[]) => ensureSchemaAndDataMigratedMock(...args),
     getDatabase: (...args: unknown[]) => getDatabaseMock(...args),
-    useWallets: () => ({ data: walletsState.data }),
     isWalletDatabaseTeardownBlockedError,
   }
 })
+
+vi.mock('@/db/hooks', () => ({
+  useWallets: () => ({ data: walletsState.data }),
+}))
 
 vi.mock('@/db/wallet-no-mnemonic-backup', () => ({
   anyWalletHasNoMnemonicBackupFlag: (...args: unknown[]) =>

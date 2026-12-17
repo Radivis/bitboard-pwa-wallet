@@ -26,7 +26,7 @@ export async function tryProbeOpfsAccess(): Promise<boolean> {
 
 /**
  * True when OPFS appears missing or unusable — use for stronger “update your browser” copy.
- * When the API is present and the probe succeeds, secure-storage failure is likely elsewhere
+ * When the API is present and the probe succeeds, SqliteStorage failure is likely elsewhere
  * (quota, corruption, etc.); messaging stays slightly broader.
  */
 export async function assessOpfsLikelyUnsupported(): Promise<boolean> {

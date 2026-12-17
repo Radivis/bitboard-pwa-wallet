@@ -4,7 +4,7 @@ import {
   readBarkPreparedBoardFunding,
 } from '@/lib/bark/bark-board-wasm'
 import { readBarkHistoryJson } from '@/lib/bark/bark-history'
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import type { BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type {
   BarkBoardAccepted,
   BarkBoardFeeEstimate,
@@ -13,7 +13,7 @@ import type {
 } from '@/workers/bark-api'
 
 export type BarkBoardWasm = Pick<
-  BitboardBarkWasm,
+  BitcoinCodexBarkWasm,
   | 'bark_estimate_board_offchain_fee'
   | 'bark_prepare_board_funding'
   | 'bark_board_psbt'

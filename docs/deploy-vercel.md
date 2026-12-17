@@ -127,21 +127,21 @@ That often means the CLI tried to run the install script with a **working direct
 
 ---
 
-## Preview deployments and the `bitboard-preview.vercel.app` alias
+## Preview deployments and the `bitcoin-codex-preview.vercel.app` alias
 
 [`.github/workflows/deploy-vercel-preview.yml`](../.github/workflows/deploy-vercel-preview.yml) deploys a preview build via the same prebuilt pipeline as production. It is **manual-only** (`workflow_dispatch`) — there is no automatic PR/branch trigger.
 
-Each run produces a **new immutable preview URL** of the shape `https://bitboard-pwa-wallet-<id>-radivis-projects.vercel.app`. The URL of the latest run is the last line printed by the `Deploy prebuilt (preview)` step and is also surfaced near the bottom of the GHA workflow log:
+Each run produces a **new immutable preview URL** of the shape `https://bitcoin-codex-<id>-radivis-projects.vercel.app`. The URL of the latest run is the last line printed by the `Deploy prebuilt (preview)` step and is also surfaced near the bottom of the GHA workflow log:
 
 ```bash
 LATEST_RUN_ID=$(gh run list --workflow="deploy-vercel-preview.yml" --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run view "$LATEST_RUN_ID" --log \
-  | rg -o 'https://bitboard-pwa-wallet-[a-z0-9]+-radivis-projects\.vercel\.app' | tail -1
+  | rg -o 'https://bitcoin-codex-[a-z0-9]+-radivis-projects\.vercel\.app' | tail -1
 ```
 
-To avoid chasing per-deployment URLs, the workflow runs `vercel alias set <deploy-url> bitboard-preview.vercel.app` after each deploy. **`https://bitboard-preview.vercel.app`** therefore always points at the **most recent preview**. The previous deployment-specific URLs stay reachable at their old code; only the alias moves.
+To avoid chasing per-deployment URLs, the workflow runs `vercel alias set <deploy-url> bitcoin-codex-preview.vercel.app` after each deploy. **`https://bitcoin-codex-preview.vercel.app`** therefore always points at the **most recent preview**. The previous deployment-specific URLs stay reachable at their old code; only the alias moves. `https://bitboard-preview.vercel.app` stays on the fiat-rate CORS allowlist so an existing assignment of that alias still works. The workflow no longer moves it.
 
-If a fetch against the alias still shows old behavior immediately after a deploy, double-check the run completed and the `Alias latest preview deploy to bitboard-preview.vercel.app` step succeeded — there is no atomic swap, the alias is just a normal Vercel API call against the new deployment.
+If a fetch against the alias still shows old behavior immediately after a deploy, double-check the run completed and the `Alias latest preview deploy to bitcoin-codex-preview.vercel.app` step succeeded — there is no atomic swap, the alias is just a normal Vercel API call against the new deployment.
 
 ---
 
@@ -204,7 +204,7 @@ Both the wallet ([`frontend/vercel.json`](../frontend/vercel.json)) and the land
 
 In addition to caching, [`frontend/vercel.json`](../frontend/vercel.json) sets:
 
-- **`Content-Security-Policy`** — Tight baseline with allowances required by the stack: bundled scripts and WASM (`script-src` includes `'wasm-unsafe-eval'`), Vite **blob** workers and `@subframe7536/sqlite-wasm` module-worker detection (`worker-src` includes `blob:` and `data:`), React **inline** `style={{…}}` (`style-src` includes `'unsafe-inline'`), fonts **self-hosted** from the build (no third-party font CDNs; `font-src` is `'self'` and `data:`), **`connect-src`** including `https:` and `wss:` for configurable Esplora endpoints and NWC relays, and **`img-src`** including `https:` for flexibility. **`upgrade-insecure-requests`** matches the product rule that non–**regtest** Esplora URLs must use HTTPS (see `validateEsploraUrl` in the app); fetching plain **HTTP** from the deployed **HTTPS** origin is already blocked as active mixed content for remote hosts. Local **regtest** URLs are partially covered via `http://127.0.0.1:*` and `http://localhost:*` in `connect-src` where browsers apply CSP port wildcards.
+- **`Content-Security-Policy`** — Tight baseline with allowances required by the stack: bundled scripts and WASM (`script-src` includes `'wasm-unsafe-eval'`), Vite **blob** workers and `@subframe7536/sqlite-wasm` module-worker detection (`worker-src` includes `blob:` and `data:`), React **inline** `style={{…}}` (`style-src` includes `'unsafe-inline'`), fonts **self-hosted** from the build (no third-party font CDNs; `font-src` is `'self'` and `data:`), **`connect-src`** including `https:` and `wss:` for configurable Esplora endpoints and NWC relays, and **`img-src`** limited to `'self' data: blob:` (app images are same-origin files or a `data:` PNG in the receive QR). **`upgrade-insecure-requests`** matches the product rule that non–**regtest** Esplora URLs must use HTTPS (see `validateEsploraUrl` in the app); fetching plain **HTTP** from the deployed **HTTPS** origin is already blocked as active mixed content for remote hosts. Local **regtest** URLs are partially covered via `http://127.0.0.1:*` and `http://localhost:*` in `connect-src` where browsers apply CSP port wildcards.
 - **`Strict-Transport-Security`** — `max-age=31536000; includeSubDomains; preload`. Remove `preload` from the header value until you intend to submit the apex domain to the preload list and are sure **all** subdomains will stay HTTPS-only.
 - **`X-Content-Type-Options: nosniff`**, **`X-Frame-Options: DENY`**, **`Referrer-Policy: strict-origin-when-cross-origin`**
 - **`Permissions-Policy`** — Disables unused features; **`camera=(self)`** keeps QR scanning (`getUserMedia`) working on the app origin.
@@ -225,9 +225,19 @@ curl -sI "https://YOUR_WALLET_HOST/wallet/receive" | grep -iE 'content-security|
 
 Repeat with the landing host. In the browser, open DevTools → Console and filter for **Content Security Policy** while exercising unlock, Lab, WASM paths, Esplora-backed screens, NWC, and QR scan.
 
+### Dev and e2e servers
+
+`npm run dev` and the Playwright Vite server send the wallet policy from [`frontend/vercel.json`](../frontend/vercel.json) as **`Content-Security-Policy-Report-Only`**, not as an enforcing header. Vite reads that file when the config loads. The report-only header omits `upgrade-insecure-requests`. Browsers ignore that directive in a report-only policy and log an error for every document and worker that receives it. Preview and the deployed header keep the directive.
+
+An enforcing header breaks the dev server. A local load reports an inline module script (`script-src-elem`, blocked URI `inline`) — the React refresh preamble Vite injects only in development. The deployed `connect-src` allows `wss:` and `http://127.0.0.1:*` / `http://localhost:*`, and does not allow `ws:`. Do not add `ws:` or `'unsafe-inline'` to the deployed policy to make the dev server enforcing. Production builds do not inject that preamble.
+
+There is no `report-uri`. Violations are the browser `securitypolicyviolation` event. `frontend/tests/e2e/content-security-policy.spec.ts` checks the report-only header and that the app shell and the exchange-guide comic do not violate `img-src`.
+
+Vite preview applies the same policy with the enforcing header to the production bundle. The [production Playwright suite](../TESTING.md#production-worker-and-csp-checks) verifies that same-origin app images and wallet workers load, while a cross-origin image and script are blocked before reaching a local fixture server. This verifies the configured policy in Chromium, not Vercel's edge routing.
+
 ### Optional: enforce CSP in two phases
 
-To reduce risk when changing the policy, you can deploy the same directive value as **`Content-Security-Policy-Report-Only`** first (optionally with a **`report-to`** or **`report-uri`** endpoint), watch reports, then switch to enforcing **`Content-Security-Policy`** only. The repository ships with an **enforcing** policy by default.
+To reduce risk when changing the policy, you can deploy the same directive value as **`Content-Security-Policy-Report-Only`** first (optionally with a **`report-to`** or **`report-uri`** endpoint), watch reports, then switch to enforcing **`Content-Security-Policy`** only. The repository ships with an **enforcing** policy by default. The dev server stays report-only for the reason above.
 
 ---
 
@@ -240,7 +250,7 @@ To reduce risk when changing the policy, you can deploy the same directive value
 
 ## Landing page (second Vercel project)
 
-The marketing site under [`landing-page/`](../landing-page/) is a **separate Vercel project**: **Root Directory** `landing-page`, **Framework** Vite, **Output** `dist`, **Node** 24. Build is only `npm ci` + `vite build` (imports from `../frontend/common` — full repo checkout required). Optionally disable Git-triggered Vercel builds and ship only from GitHub Actions, as for the wallet.
+The marketing site under [`landing-page/`](../landing-page/) is a **separate Vercel project**: **Root Directory** `landing-page`, **Framework** Vite, **Output** `dist`, **Node** 24. Build is only `npm ci` + `vite build` (imports from `../frontend/shared` — full repo checkout required). Optionally disable Git-triggered Vercel builds and ship only from GitHub Actions, as for the wallet.
 
 ### GitHub secrets
 

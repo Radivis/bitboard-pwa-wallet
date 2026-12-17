@@ -8,7 +8,7 @@ Related:
 
 - Current protocol / job machine: [unilateral-exit.md](../unilateral-exit.md)
 - Current persistence shards: [persistence/unilateral-exit.md](../persistence/unilateral-exit.md)
-- Balance buckets: [arkade-bitboard-wallet-model.md](../arkade-bitboard-wallet-model.md)
+- Balance buckets: [arkade-bitcoin-codex-model.md](../arkade-bitcoin-codex-model.md)
 - Job XState ownership: [`.cursor/rules/unilateral-exit-xstate.mdc`](../../.cursor/rules/unilateral-exit-xstate.mdc)
 - Test contracts: `ARK-EXIT-*` in [doc/features/arkade.yaml](../../doc/features/arkade.yaml) (`ARK-EXIT-27`–`33` are the VTXO lifecycle; `01`–`26` remain shipped behavior)
 
@@ -214,7 +214,7 @@ WASM may jump several phases in one reconcile (e.g. load after an hour: `host_br
 4. Children consume `funding_lost` / exited from WASM; job `terminated` means “no remaining broadcastable tagged VTXOs.”
 5. **Shipped:** VTXO machines are the UI source of phase. Control page / Complete dialog subscribe to children. Job machine is only the broadcaster. Update `.cursor/rules/unilateral-exit-xstate.mdc` for the two-machine family.
 
-Do not put a Rust port of XState in `bitboard-arkade`. Persist a phase enum (or equivalent) and let the frontend machine mirror it.
+Do not put a Rust port of XState in `bitcoin-codex-arkade`. Persist a phase enum (or equivalent) and let the frontend machine mirror it.
 
 ---
 
@@ -307,7 +307,7 @@ The original bug. Ship this even if later increments slip.
 - Persist VTXO exit records; tag at job start for all plan-relevant outpoints.
 - Derive candidates, in-progress, complete-ready, recoverable exclusion from records.
 - Pending deductions become derived or are written from tags.
-- **Spend-lock from `tagged`.** Update [arkade-bitboard-wallet-model.md](../arkade-bitboard-wallet-model.md): tagged sats are in the exit line and not collab-spendable.
+- **Spend-lock from `tagged`.** Update [arkade-bitcoin-codex-model.md](../arkade-bitcoin-codex-model.md): tagged sats are in the exit line and not collab-spendable.
 - Optional read-only XState children for selectors.
 
 **Out of scope:** deleting watches; per-VTXO `funding_lost` replacing job terminate.

@@ -15,7 +15,12 @@ import {
   waitForLabMempoolLength,
   getUtxoSumByOwner,
   findAddressForOwner,
+  readLabWalletReceiveAddress,
 } from './helpers/lab'
+import {
+  SOFT_GAP_CONFIRM_TITLE,
+  SOFT_GAP_GENERATE_LABEL,
+} from '@/lib/wallet/receive-gap-surface'
 import { LAB_WALLET_RECEIVE_PAGE_TITLE } from '@/lib/wallet/wallet-lab-ui-copy'
 import { goToWalletTab } from './helpers/wallet-nav'
 import { isCoinbase } from '@/lib/lab/lab-operations'
@@ -105,6 +110,7 @@ test.describe('Lab', { tag: '@lab' }, () => {
       timeout: 15000,
     })
     await page.getByRole('navigation', { name: 'Lab', exact: true }).getByRole('link', { name: 'Transactions' }).click()
+    await page.getByRole('button', { name: 'Random Tx' }).click()
     await expect(page.getByText('Mining a block to a name enables random transactions.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Make random transaction' })).toBeDisabled()
   })
@@ -314,10 +320,7 @@ test.describe('Lab', { tag: '@lab' }, () => {
     ).toBeVisible({
       timeout: 15000,
     })
-    const addressEl = page.getByRole('main').locator('.font-mono').first()
-    await expect(addressEl).toBeVisible({ timeout: 10000 })
-    const walletAddress = (await addressEl.textContent())?.trim()
-    expect(walletAddress).toMatch(/^bcrt1/)
+    const walletAddress = await readLabWalletReceiveAddress(page)
 
     await createTransactionInLab(page, aliceAddress!, walletAddress!, 20_000, 1)
 
@@ -370,13 +373,13 @@ test.describe('Lab', { tag: '@lab' }, () => {
     ).toBeVisible({
       timeout: 15000,
     })
-    const addressEl = page.getByRole('main').locator('.font-mono').first()
-    await expect(addressEl).toBeVisible({ timeout: 10000 })
-    const firstAddress = (await addressEl.textContent())?.trim()
+    const firstAddress = await readLabWalletReceiveAddress(page)
     await page.getByRole('button', { name: 'Generate New Address' }).click()
+    const gapConfirm = page.getByRole('dialog', { name: SOFT_GAP_CONFIRM_TITLE })
+    await expect(gapConfirm).toBeVisible({ timeout: 5000 })
+    await gapConfirm.getByRole('button', { name: SOFT_GAP_GENERATE_LABEL, exact: true }).click()
     await expect(page.getByText('New address generated')).toBeVisible({ timeout: 5000 })
-    const secondAddressEl = page.getByRole('main').locator('.font-mono').first()
-    const secondAddress = (await secondAddressEl.textContent())?.trim()
+    const secondAddress = await readLabWalletReceiveAddress(page)
     expect(firstAddress).not.toBe(secondAddress)
 
     await sendFromWallet(page, secondAddress!, 25_000, 1)
@@ -447,7 +450,8 @@ test.describe('Lab', { tag: '@lab' }, () => {
 
     const highlighted = page.getByTestId(`lab-tx-vout-${vout}`)
     await expect(highlighted).toBeVisible({ timeout: 10000 })
-    await expect(highlighted).toHaveClass(/ring-2/)
+    await expect(highlighted).toHaveAttribute('data-slot', 'design-card')
+    await expect(highlighted).toHaveAttribute('data-elevation', '2')
   })
 
   test('block details routes and mempool card behavior', async ({ page }) => {
@@ -459,6 +463,7 @@ test.describe('Lab', { tag: '@lab' }, () => {
     await expect(page.getByText('Mempool', { exact: true })).toBeVisible()
     await expect(page.getByText('No confirmed transactions yet.')).toHaveCount(0)
 
+    await page.getByRole('button', { name: 'Mine', exact: true }).click()
     await page.getByRole('link', { name: 'current' }).click()
     await expect(page.getByRole('heading', { name: 'Current block template' })).toBeVisible()
     await expect(page.getByRole('main').getByText('Block Header', { exact: true })).toBeVisible()
@@ -470,6 +475,7 @@ test.describe('Lab', { tag: '@lab' }, () => {
 
     await mineBlocksInLab(page, 1, LabOwnerType.LabEntity, { ownerName: 'Alice' })
 
+    await page.getByRole('button', { name: 'Mined Blocks', exact: true }).click()
     await page.getByRole('link', { name: '0' }).click()
     await expect(page.getByRole('heading', { name: 'Block 0' })).toBeVisible()
     await expect(page.getByRole('main').getByText('Block Header', { exact: true })).toBeVisible()

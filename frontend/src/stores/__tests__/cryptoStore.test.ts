@@ -7,6 +7,10 @@ import { useCryptoStore } from '../cryptoStore';
  * delegation to worker) is tested against a fake CryptoService.
  * Real worker integration is covered by E2E (crypto-integration.spec.ts).
  */
+const cryptoFactoryProxy = vi.hoisted(() => ({
+  replacement: null as null | { generateMnemonic: (wordCount: 12 | 24) => Promise<string> },
+}));
+
 vi.mock('@/workers/crypto-factory', () => {
   let lastGeneratedMnemonic = '';
   const mockWorker = {
@@ -30,7 +34,7 @@ vi.mock('@/workers/crypto-factory', () => {
     },
   };
   return {
-    getCryptoWorker: () => mockWorker,
+    getCryptoWorker: () => cryptoFactoryProxy.replacement ?? mockWorker,
     terminateCryptoWorker: vi.fn(),
     onWorkerHealthChange: (
       listener: (status: string, error: string | null) => void,
@@ -45,6 +49,20 @@ describe('cryptoStore', () => {
   beforeEach(() => {
     const { terminateWorker } = useCryptoStore.getState();
     terminateWorker();
+  });
+
+  it('uses the replacement proxy after the crypto worker connection is replaced', async () => {
+    await useCryptoStore.getState().generateMnemonic(12);
+    cryptoFactoryProxy.replacement = {
+      generateMnemonic: async () => 'from replacement proxy',
+    };
+    try {
+      await expect(useCryptoStore.getState().generateMnemonic(12)).resolves.toBe(
+        'from replacement proxy',
+      );
+    } finally {
+      cryptoFactoryProxy.replacement = null;
+    }
   });
 
   it('generates a 12-word mnemonic', async () => {

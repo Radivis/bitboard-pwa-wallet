@@ -2,6 +2,7 @@ import {
   ARTICLE_BODY_CLASS,
   ArticleLink,
   ArticleSection,
+  OfficialArkadeDocumentationSection,
 } from '@/lib/library/article-shared'
 import type { LibraryArticle } from '@/lib/library/library-article'
 import { ARKADE_LIBRARY_SLUGS } from '@/lib/arkade/arkade-infomode'
@@ -10,6 +11,7 @@ export const article: LibraryArticle = {
   slug: 'arkade-unilateral-exit-shared-leaf-vtxos',
   title: 'Shared leaf VTXOs in unilateral exit',
   tagIds: ['bitcoin', 'wallets', 'security'],
+  level: 4,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
@@ -36,7 +38,7 @@ export const article: LibraryArticle = {
           know which vout you &quot;meant&quot;—the chain only sees the published tx.
         </p>
         <p>
-          Bitboard therefore selects and unrolls <strong>all sibling outpoints on that leaf tx
+          Bitcoin Codex therefore selects and unrolls <strong>all sibling outpoints on that leaf tx
           together</strong>. The control page shows one graph node per leaf virtual tx with a single
           selection switch.
         </p>
@@ -58,6 +60,8 @@ export const article: LibraryArticle = {
           <ArticleLink slug={ARKADE_LIBRARY_SLUGS.vtxo}>What is a VTXO?</ArticleLink>.
         </p>
       </ArticleSection>
+
+      <OfficialArkadeDocumentationSection />
     </div>
   ),
 }

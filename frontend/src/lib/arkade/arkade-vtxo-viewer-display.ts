@@ -9,7 +9,6 @@ import type {
   ArkadeVtxoRowBase,
 } from '@/workers/arkade-api'
 
-export const ARKADE_VTXO_VIEWER_PAGE_SIZE = 20
 export const EMPTY_ARKADE_VTXO_ROWS: ArkadeVtxoRowBase[] = []
 
 export type ArkadeVtxoSortKey =
@@ -58,7 +57,7 @@ export function formatArkadeVtxoDateTime(unixSeconds: number): string {
   return format(new Date(unixSeconds * 1000), 'yyyy-MM-dd HH:mm')
 }
 
-const ARKADE_VTXO_UNILATERAL_EXIT_PHASE_LINE_PREFIX = 'Unilateral exit phase: '
+const ARKADE_VTXO_UNILATERAL_EXIT_PHASE_LINE_PREFIX = 'Emergency exit phase: '
 
 export function formatArkadeVtxoUnilateralExitPhaseLine(
   phase: ArkadeVtxoExitPhase | null | undefined,
@@ -76,7 +75,6 @@ export type ArkadeVtxoFlagChip =
   | 'unrolled'
   | 'swept'
   | 'spent'
-  | 'unilateralExitPrepared'
 
 const FLAG_CHIP_LABELS: Record<ArkadeVtxoFlagChip, string> = {
   preconfirmed: 'preconfirmed',
@@ -84,7 +82,6 @@ const FLAG_CHIP_LABELS: Record<ArkadeVtxoFlagChip, string> = {
   unrolled: 'unrolled',
   swept: 'swept',
   spent: 'spent',
-  unilateralExitPrepared: 'unilateral exit prepared',
 }
 
 export function getArkadeVtxoFlagChipLabel(chip: ArkadeVtxoFlagChip): string {
@@ -98,7 +95,6 @@ export function getArkadeVtxoFlagChips(row: ArkadeVtxoRowBase): ArkadeVtxoFlagCh
   if (row.isUnrolled) chips.push('unrolled')
   if (row.isSwept) chips.push('swept')
   if (row.isSpent) chips.push('spent')
-  if (row.isUnilateralExitPrepared) chips.push('unilateralExitPrepared')
   return chips
 }
 

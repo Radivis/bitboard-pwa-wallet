@@ -1,129 +1,83 @@
-/* eslint-disable react-refresh/only-export-components -- settings block exports constants with the component */
-import { useState, useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe } from 'lucide-react'
-import { toast } from 'sonner'
-import {
-  useWalletStore,
-  NETWORK_LABELS,
-  selectCommittedNetworkMode,
-  getCommittedNetworkMode,
-  type NetworkMode,
-} from '@/stores/walletStore'
-import { DEFAULT_ESPLORA_URLS } from '@/lib/wallet/bitcoin-utils'
-import {
-  saveCustomEsploraUrl,
-  deleteCustomEsploraUrl,
-  loadCustomEsploraUrl,
-} from '@/lib/wallet/wallet-utils'
+import { NETWORK_LABELS } from '@/stores/walletStore'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DesignButton } from '@/components/design/DesignButton'
+import { sectionGapClassName } from '@/components/design/section-gap'
+import { DesignCheckbox } from '@/components/design/DesignCheckbox'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
+import { DesignInput, type InputNotification } from '@/components/design/DesignInput'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
+import { DesignBadge } from '@/components/design/DesignBadge'
 import { shouldWarnEsploraNotWhitelisted } from '@/lib/esplora/esplora-service-whitelist'
-import { errorMessage } from '@/lib/shared/utils'
-import { notifyWalletDataMayHaveChangedAfterCommit } from '@/lib/wallet/wallet-cross-tab-sync'
-import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
-
-export const customEsploraUrlQueryKey = (networkMode: NetworkMode) =>
-  [...WALLET_DB_QUERY_KEY_ROOT, 'customEsploraUrl', networkMode] as const
+import { EMPTY_ESPLORA_FALLBACK_URL_MESSAGE } from '@/lib/esplora/esplora-fallback-settings'
+import { useEsploraEndpointSettings } from '@/hooks/useEsploraEndpointSettings'
 
 export function EsploraUrlSettings() {
-  /** Match NetworkSelector / Esplora persistence: same “committed” network as the active mode button. */
-  const networkMode = useWalletStore(selectCommittedNetworkMode)
-  const queryClient = useQueryClient()
-  const defaultUrl = DEFAULT_ESPLORA_URLS[networkMode]
-
-  const { data: storedCustomUrl } = useQuery({
-    queryKey: customEsploraUrlQueryKey(networkMode),
-    queryFn: () => loadCustomEsploraUrl(networkMode),
-  })
-
-  const [editUrl, setEditUrl] = useState(defaultUrl)
-
-  useEffect(() => {
-    setEditUrl(storedCustomUrl ?? defaultUrl)
-  }, [storedCustomUrl, defaultUrl])
-
-  const isCustom = storedCustomUrl != null
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      const mode = getCommittedNetworkMode()
-      await saveCustomEsploraUrl(mode, editUrl)
-      return { mode, savedUrl: editUrl }
-    },
-    onSuccess: async ({ mode, savedUrl }) => {
-      queryClient.setQueryData(customEsploraUrlQueryKey(mode), savedUrl)
-      await queryClient.invalidateQueries({
-        queryKey: customEsploraUrlQueryKey(mode),
-        refetchType: 'none',
-      })
-      notifyWalletDataMayHaveChangedAfterCommit()
-      toast.success('Esplora endpoint saved')
-    },
-    onError: (err: unknown) => {
-      toast.error(errorMessage(err) || 'Failed to save endpoint')
-    },
-  })
-
-  const resetMutation = useMutation({
-    mutationFn: async () => {
-      const mode = getCommittedNetworkMode()
-      await deleteCustomEsploraUrl(mode)
-      return mode
-    },
-    onSuccess: async (mode) => {
-      queryClient.setQueryData(customEsploraUrlQueryKey(mode), null)
-      await queryClient.invalidateQueries({
-        queryKey: customEsploraUrlQueryKey(mode),
-        refetchType: 'none',
-      })
-      notifyWalletDataMayHaveChangedAfterCommit()
-      toast.success('Reset to default endpoint')
-    },
-    onError: () => {
-      toast.error('Failed to reset endpoint')
-    },
-  })
-
-  const loading = saveMutation.isPending || resetMutation.isPending
+  const {
+    networkMode,
+    defaultUrl,
+    fallbackNetwork,
+    defaultFallbackUrl,
+    editUrl,
+    setEditUrl,
+    fallbackEditUrl,
+    setFallbackEditUrl,
+    useFallback,
+    setUseFallback,
+    isCustom,
+    savedFallbackUrl,
+    fallbackUrlIsEmpty,
+    primaryChainError,
+    primaryChainWarning,
+    fallbackChainError,
+    fallbackChainWarning,
+    isSaving,
+    saveEndpoint,
+  } = useEsploraEndpointSettings()
 
   const showNonWhitelistedEsploraWarning =
-    editUrl.trim() !== '' &&
-    shouldWarnEsploraNotWhitelisted(editUrl, networkMode)
+    (editUrl.trim() !== '' && shouldWarnEsploraNotWhitelisted(editUrl, networkMode)) ||
+    (fallbackNetwork &&
+      fallbackEditUrl.trim() !== '' &&
+      shouldWarnEsploraNotWhitelisted(fallbackEditUrl, networkMode))
 
   return (
     <InfomodeWrapper
       infoId="settings-esplora-endpoint-card"
       infoTitle="Esplora endpoint"
-      infoText="Bitboard uses an Esplora-style HTTP API to read blockchain data (balances, history) and to broadcast transactions. Each network can point at its own server URL. Most people keep the default; advanced users may enter their own node or a mirror they trust."
+      infoText="Bitcoin Codex uses an Esplora-style HTTP API to read blockchain data (balances, history) and to broadcast transactions. Each network can point at its own server URL. Most people keep the default; advanced users may enter their own node or a mirror they trust. On mainnet, testnet, and signet you can also save a fallback URL. It is used only after the primary endpoint fails, and only when Use fallback is checked."
       className="rounded-xl"
     >
-      <Card>
-        <CardHeader>
+      <DesignCard>
+        <DesignCardHeader>
           <div className="flex items-center gap-2">
-            <CardTitle className="flex items-center gap-2">
+            <DesignCardTitle>
               <Globe className="h-5 w-5" />
               Esplora Endpoint for {NETWORK_LABELS[networkMode]}
-            </CardTitle>
-            {isCustom && <Badge variant="secondary">Custom</Badge>}
+            </DesignCardTitle>
+            {isCustom && <DesignBadge>Custom</DesignBadge>}
           </div>
-          <CardDescription>
+          <DesignCardDescription>
             Network-specific: changing network will use the endpoint configured for
             that network.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
+          </DesignCardDescription>
+        </DesignCardHeader>
+        <DesignCardContent className="gap-3">
+          <div className={`flex flex-col ${sectionGapClassName}`}>
+          <div className="space-y-3">
           {showNonWhitelistedEsploraWarning && (
             <div
               role="status"
-              className="rounded-md border border-amber-600/50 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-100"
+              className="design-type-regular rounded-md border border-amber-600/50 bg-amber-50 px-3 py-2 text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-100"
               data-testid="esplora-non-whitelisted-warning"
             >
-              This app runs in your browser. Endpoints that are not in Bitboard’s
+              This app runs in your browser. Endpoints that are not in Bitcoin Codex’s
               known public Esplora list may block cross-origin requests (CORS), so
               sync, full rescan, or broadcast can fail on the hosted build. Prefer a
               listed public Esplora mirror or run your own server with CORS enabled.
@@ -131,35 +85,118 @@ export function EsploraUrlSettings() {
           )}
           <div className="space-y-2">
             <Label htmlFor="esplora-url">Endpoint URL</Label>
-            <Input
+            <DesignInput
               id="esplora-url"
+              leadingIcon={Globe}
               value={editUrl}
+              resetTo={defaultUrl}
               onChange={(e) => setEditUrl(e.target.value)}
               placeholder={defaultUrl}
-              disabled={loading}
+              disabled={isSaving}
+              aria-invalid={primaryChainError != null || undefined}
+              aria-describedby={
+                primaryChainError != null
+                  ? 'esplora-primary-chain-error'
+                  : primaryChainWarning != null
+                    ? 'esplora-primary-chain-warning'
+                    : undefined
+              }
+              notifications={endpointNotifications({
+                error: primaryChainError,
+                errorId: 'esplora-primary-chain-error',
+                warning: primaryChainWarning,
+                warningId: 'esplora-primary-chain-warning',
+              })}
             />
           </div>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              onClick={() => saveMutation.mutate()}
-              disabled={loading}
-              size="sm"
-            >
-              Save Endpoint
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => resetMutation.mutate()}
-              disabled={loading || !isCustom}
-              size="sm"
-            >
-              Reset to Default
-            </Button>
           </div>
-        </CardContent>
-      </Card>
+          {fallbackNetwork && (
+            <div className="space-y-2">
+              <Label htmlFor="esplora-fallback-url">Fallback endpoint</Label>
+              <DesignInput
+                id="esplora-fallback-url"
+                leadingIcon={Globe}
+                value={fallbackEditUrl}
+                resetTo={savedFallbackUrl}
+                onChange={(e) => setFallbackEditUrl(e.target.value)}
+                placeholder={defaultFallbackUrl}
+                disabled={isSaving}
+                aria-invalid={fallbackUrlIsEmpty || fallbackChainError != null || undefined}
+                aria-describedby={fallbackFieldDescribedBy({
+                  empty: fallbackUrlIsEmpty,
+                  chainError: fallbackChainError != null,
+                  chainWarning: fallbackChainWarning != null,
+                })}
+                notifications={fallbackEndpointNotifications({
+                  empty: fallbackUrlIsEmpty,
+                  chainError: fallbackChainError,
+                  chainWarning: fallbackChainWarning,
+                })}
+              />
+              <label className="design-type-regular flex items-center gap-2">
+                <DesignCheckbox
+                  checked={useFallback}
+                  disabled={isSaving}
+                  onChange={(event) => setUseFallback(event.target.checked)}
+                />
+                Use fallback
+              </label>
+            </div>
+          )}
+          </div>
+          <div className="flex gap-2">
+            <DesignButton
+              type="button"
+              onClick={saveEndpoint}
+              disabled={isSaving || fallbackChainError != null || primaryChainError != null}
+            >
+              Save Endpoint Data
+            </DesignButton>
+          </div>
+        </DesignCardContent>
+      </DesignCard>
     </InfomodeWrapper>
   )
+}
+
+function fallbackFieldDescribedBy(fields: {
+  empty: boolean
+  chainError: boolean
+  chainWarning: boolean
+}): string | undefined {
+  if (fields.empty) return 'esplora-fallback-empty-error'
+  if (fields.chainError) return 'esplora-fallback-chain-error'
+  if (fields.chainWarning) return 'esplora-fallback-chain-warning'
+  return undefined
+}
+
+function endpointNotifications(fields: {
+  error: string | null
+  errorId: string
+  warning: string | null
+  warningId: string
+}): InputNotification[] {
+  const notifications: InputNotification[] = []
+  if (fields.error != null) {
+    notifications.push({ type: 'error', id: fields.errorId, message: fields.error })
+  }
+  if (fields.warning != null) {
+    notifications.push({ type: 'warning', id: fields.warningId, message: fields.warning })
+  }
+  return notifications
+}
+
+function fallbackEndpointNotifications(fields: {
+  empty: boolean
+  chainError: string | null
+  chainWarning: string | null
+}): InputNotification[] {
+  const error = fields.empty ? EMPTY_ESPLORA_FALLBACK_URL_MESSAGE : fields.chainError
+  const errorId = fields.empty ? 'esplora-fallback-empty-error' : 'esplora-fallback-chain-error'
+  return endpointNotifications({
+    error,
+    errorId,
+    warning: fields.chainWarning,
+    warningId: 'esplora-fallback-chain-warning',
+  })
 }

@@ -1,6 +1,9 @@
 import { DialogDescription } from '@/components/ui/dialog'
-import { AppModal } from '@/components/AppModal'
-import { Button } from '@/components/ui/button'
+import { DesignModal } from '@/components/design/DesignModal'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface WalletBackupImportBypassModalProps {
   open: boolean
@@ -18,46 +21,43 @@ export function WalletBackupImportBypassModal({
   isBusy,
 }: WalletBackupImportBypassModalProps) {
   return (
-    <AppModal
+    <DesignModal
       isOpen={open}
       onOpenChange={onOpenChange}
       title="Could not verify backup"
       onCancel={onAbort}
       isBlockDismissed={isBusy}
-      contentClassName="sm:max-w-lg"
       footer={() => (
         <>
-          <Button type="button" variant="outline" disabled={isBusy} onClick={onAbort}>
+          <DesignButton type="button" appearance="secondary" disabled={isBusy} onClick={onAbort}>
             Abort import
-          </Button>
-          <Button
+          </DesignButton>
+          <DesignDestructiveButton
             type="button"
-            variant="destructive"
             disabled={isBusy}
             onClick={() => void onProceedAnyway()}
           >
             {isBusy ? 'Importing…' : 'Proceed anyway'}
-          </Button>
+          </DesignDestructiveButton>
         </>
       )}
-      footerClassName="justify-end gap-2"
     >
-      <div className="space-y-3 text-left text-sm text-muted-foreground">
+      <DesignCardDescription className="space-y-3 text-left">
         <DialogDescription className="sr-only">
           Verification failed after three password attempts. Choose whether to abort or import
           without signature verification.
         </DialogDescription>
-        <p className="text-foreground">
+        <p>
           The signature could not be verified after three attempts. That may mean the wrong
           password—or it may mean something else went wrong during verification, including a possible
           software bug, a corrupted backup file, or unauthorized tampering.
         </p>
         <p>
           You can abort and keep your current wallet data, or continue and replace local wallet data
-          with the SQLite file from this ZIP <strong className="text-foreground">without</strong>{' '}
+          with the SQLite file from this ZIP <strong>without</strong>{' '}
           verifying the cryptographic signature. Only continue if you accept that risk.
         </p>
-      </div>
-    </AppModal>
+      </DesignCardDescription>
+    </DesignModal>
   )
 }

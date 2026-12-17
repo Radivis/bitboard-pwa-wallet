@@ -47,6 +47,11 @@ export type SaveLifecycleOrchestratorConfig<
   onNotifyListeners?: () => void
   saveFailureLogLabel: string
   retrySaveErrorMessage: string
+  /**
+   * Teardown still clears the visible snapshot. The in-flight save promise stays
+   * tracked so quiescence waits until that body finishes.
+   */
+  retainInFlightWorkOnForceReset?: boolean
 }
 
 export type SaveLifecycleOrchestrator<
@@ -157,6 +162,11 @@ export function createSaveLifecycleOrchestrator<
       setSnapshot(config.savingSnapshot(scope))
       try {
         await withWalletWriterLock(() => config.runSaveBody(params))
+        // A successful save must not stay available for retry. Lightning add
+        // commands carry the NWC URI. Leave params that a newer save already replaced.
+        if (lastSaveParams === params) {
+          lastSaveParams = null
+        }
         setSnapshot(config.notSavingSnapshot(scope))
       } catch (saveError) {
         console.error(config.saveFailureLogLabel, saveError)
@@ -182,7 +192,9 @@ export function createSaveLifecycleOrchestrator<
   }
 
   function forceResetSaveLifecycleForTeardown(): void {
-    inFlightSaveTracker.clearCurrent()
+    if (config.retainInFlightWorkOnForceReset !== true) {
+      inFlightSaveTracker.clearCurrent()
+    }
     forcedLockAcknowledged = false
     lastSaveParams = null
     setSnapshot(config.notConfiguredSnapshot)

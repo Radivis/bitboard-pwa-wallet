@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
 
 const featureState = vi.hoisted(() => ({
   isArkadeEnabled: true,
@@ -50,6 +51,10 @@ const getArkadeWorkerIfExistsMock = vi.hoisted(() => vi.fn())
 const terminateArkadeWorkerMock = vi.hoisted(() => vi.fn())
 const clearArkadeDashboardStoreMock = vi.hoisted(() => vi.fn())
 
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn() },
+}))
+
 vi.mock('@/stores/featureStore', () => ({
   useFeatureStore: {
     getState: () => featureState,
@@ -73,8 +78,11 @@ vi.mock('@/workers/arkade-factory', () => ({
   terminateArkadeWorker: (...args: unknown[]) => terminateArkadeWorkerMock(...args),
 }))
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   getDatabase: vi.fn(() => ({})),
+}))
+
+vi.mock('@/db/wallet-persistence', () => ({
   getWalletSecretsEncrypted: vi.fn(async () => ({
     mnemonic: { ciphertext: new Uint8Array(), iv: new Uint8Array(), salt: new Uint8Array(), kdfPhc: 'x' },
     payload: { ciphertext: new Uint8Array(), iv: new Uint8Array(), salt: new Uint8Array(), kdfPhc: 'x' },
@@ -189,6 +197,23 @@ describe('arkade-load-lifecycle-orchestrator', () => {
     expect(getArkadeLoadLifecycleSnapshot().loadPhase).toBe('not-configured')
     expect(closeArkadeSessionMock).toHaveBeenCalled()
     expect(workerMocks.openSession).not.toHaveBeenCalled()
+  })
+
+  it('shows the unfinished payment error and still finishes session open', async () => {
+    workerMocks.finalizePendingTransactions.mockResolvedValue({
+      finalized: 0,
+      pending: 0,
+      unmatchedPendingSats: 50_000,
+      unmatchedPendingCount: 1,
+      unmatchedPendingArkTxids: ['ab'.repeat(32)],
+    })
+
+    await orchestrateArkadeLoad({ walletId: 1, networkMode: 'mutinynet' })
+
+    expect(getArkadeLoadLifecycleSnapshot().loadPhase).toBe('loaded')
+    expect(toast.error).toHaveBeenCalledWith(
+      `50,000 sats are in an unfinished payment. This wallet did not complete it, and that amount cannot be spent until the operator clears it. It spends a coin this wallet could not find. Ark transaction: ${'ab'.repeat(32)}.`,
+    )
   })
 
   it('load success publishes the envelope without a live refresh in the load body', async () => {

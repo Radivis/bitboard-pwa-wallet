@@ -1,11 +1,13 @@
 import { type ReactNode, useEffect, useState } from 'react'
-import { getInitialDatabaseHealth, getDatabase, syncNearZeroSecurityActiveFlagFromDb } from '@/db'
+import { getInitialDatabaseHealth, getDatabase } from '@/db/database'
+import { syncNearZeroSecurityActiveFlagFromDb } from '@/db/near-zero-security'
 import { WALLET_MIGRATION_FAILURE_OPFS_FILENAME } from '@/db/migrations/wallet-migration-failure-report'
 import { readTextFileFromOpfsRootIfExists } from '@/db/opfs/opfs-root-file'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { MigrationFailureReportModal } from '@/components/MigrationFailureReportModal'
 import { assessOpfsLikelyUnsupported } from '@/db/opfs/opfs-capability'
-import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
+import { SqliteStorageAvailabilityEventType } from '@/stores/sqliteStorageAvailability'
+import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 import { useNearZeroSecurityStore } from '@/stores/nearZeroSecurityStore'
 import { clearAutoLockTimer } from '@/stores/sessionStore'
 
@@ -46,7 +48,8 @@ export function DatabaseReadyGate({ children }: DatabaseReadyGateProps) {
         console.error('Database initialization failed:', health.error)
         const opfsLikelyUnsupported = await assessOpfsLikelyUnsupported()
         if (cancelled) return
-        useSecureStorageAvailabilityStore.getState().markUnavailable({
+        useSqliteStorageAvailabilityStore.getState().applySqliteStorageAvailabilityEvent({
+          type: SqliteStorageAvailabilityEventType.sqliteStorageOpenFailed,
           lastErrorMessage: health.error.message,
           opfsLikelyUnsupported,
         })

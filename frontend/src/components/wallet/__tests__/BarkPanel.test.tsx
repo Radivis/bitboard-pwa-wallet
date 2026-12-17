@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react'
 import { BarkPanel } from '@/components/wallet/BarkPanel'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import type { NetworkMode } from '@/stores/walletStore'
+import { useBitcoinDisplayUnitStore } from '@/stores/bitcoinDisplayUnitStore'
 import type { BarkNextRefreshObservation } from '@/lib/bark/bark-next-refresh-hint'
 import type { BarkPendingAction } from '@/workers/bark-api'
 
@@ -85,8 +86,8 @@ function pendingOffboard(): BarkPendingAction {
   return {
     id: '20fb503685add1f2fe5af4056979dc98',
     kind: 'offboard',
-    title: 'Bark exit',
-    status: 'Waiting for the exit transaction to confirm.',
+    title: 'Offboard',
+    status: 'Waiting for the offboard transaction to confirm.',
     amountSats: 10_000,
     feeSats: 50_815,
     destination: 'tb1qcurrentaddressxxxxxxxx',
@@ -98,6 +99,7 @@ function pendingOffboard(): BarkPendingAction {
 describe('BarkPanel', () => {
   beforeEach(() => {
     pendingActions.current = []
+    useBitcoinDisplayUnitStore.setState({ defaultBitcoinUnit: 'BTC' })
     featureState.isBarkEnabled = true
     walletStoreState.networkMode = 'signet'
     walletStoreState.loadedDescriptorWallet = { networkMode: 'signet' }
@@ -136,19 +138,22 @@ describe('BarkPanel', () => {
     pendingActions.current = [pendingOffboard()]
     renderWithProviders(<BarkPanel />)
     const banner = screen.getByTestId('bark-pending-action-banner')
-    expect(banner).toHaveTextContent('Bark exit')
-    expect(banner).toHaveTextContent('Waiting for the exit transaction to confirm.')
+    expect(banner).toHaveTextContent('Offboard')
+    expect(banner).toHaveTextContent('Waiting for the offboard transaction to confirm.')
     expect(screen.getByTestId('bark-pending-action-amount')).toHaveTextContent('0.00010000')
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })
 
-  it('BARK-VTX-01 shows List VTXOs when Bark is on and the network is signet or mainnet', () => {
+  it('BARK-VTX-01 shows View VTXOs when Bark is on and the network is signet or mainnet', () => {
     const signetRender = renderWithProviders(<BarkPanel />)
     expect(screen.getByTestId('bark-list-vtxos-link')).toHaveAttribute(
       'href',
       '/wallet/bark/vtxos',
     )
-    expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('List VTXOs')
+    expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('View VTXOs')
+    expect(screen.getByTestId('bark-list-vtxos-link').querySelector('svg')).toBeInTheDocument()
+    const barkHeading = screen.getByText('Bark').closest('[data-slot="design-card-title"]')
+    expect(barkHeading?.querySelector('span')).toHaveClass('h-5', 'w-5', 'bg-current')
     signetRender.unmount()
 
     walletStoreState.networkMode = 'mainnet'
@@ -162,7 +167,8 @@ describe('BarkPanel', () => {
       'href',
       '/wallet/bark/vtxos',
     )
-    expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('List VTXOs')
+    expect(screen.getByTestId('bark-list-vtxos-link')).toHaveTextContent('View VTXOs')
+    expect(screen.getByTestId('bark-list-vtxos-link').querySelector('svg')).toBeInTheDocument()
   })
 
   it('BARK-EMG-01 shows Emergency exit only when Bark is on and the network is signet or mainnet', () => {
@@ -172,6 +178,8 @@ describe('BarkPanel', () => {
       '/wallet/bark/emergency-exit',
     )
     expect(screen.getByTestId('bark-emergency-exit-link')).toHaveTextContent('Emergency exit')
+    expect(screen.getByTestId('bark-emergency-exit-link')).toHaveAttribute('data-type', 'tertiary')
+    expect(screen.getByTestId('bark-emergency-exit-link').querySelector('svg')).toBeInTheDocument()
     signetRender.unmount()
 
     walletStoreState.networkMode = 'mainnet'
@@ -186,6 +194,8 @@ describe('BarkPanel', () => {
       '/wallet/bark/emergency-exit',
     )
     expect(screen.getByTestId('bark-emergency-exit-link')).toHaveTextContent('Emergency exit')
+    expect(screen.getByTestId('bark-emergency-exit-link')).toHaveAttribute('data-type', 'tertiary')
+    expect(screen.getByTestId('bark-emergency-exit-link').querySelector('svg')).toBeInTheDocument()
   })
 
   it('BARK-EMG-01 hides Emergency exit when Bark is off or the network is not signet or mainnet', () => {
@@ -201,7 +211,7 @@ describe('BarkPanel', () => {
     expect(screen.queryByTestId('bark-emergency-exit-link')).not.toBeInTheDocument()
   })
 
-  it('BARK-VTX-01 hides List VTXOs when Bark is off or the network is not signet or mainnet', () => {
+  it('BARK-VTX-01 hides View VTXOs when Bark is off or the network is not signet or mainnet', () => {
     featureState.isBarkEnabled = false
     const disabled = renderWithProviders(<BarkPanel />)
     expect(screen.queryByTestId('bark-list-vtxos-link')).not.toBeInTheDocument()

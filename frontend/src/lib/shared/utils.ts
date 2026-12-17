@@ -6,7 +6,11 @@ import {
   type SanitizeErrorMessageOptions,
 } from '@/lib/shared/sanitize-error-for-ui'
 import { wasmArkadeErrorMessage } from '@/lib/shared/wasm-arkade-error'
-import { wasmCryptoErrorMessage } from '@/lib/shared/wasm-crypto-error'
+import {
+  isSigningKeysUnavailableError,
+  SIGNING_KEYS_UNAVAILABLE_USER_MESSAGE,
+  wasmCryptoErrorMessage,
+} from '@/lib/shared/wasm-crypto-error'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -14,6 +18,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /** Normalize unknown errors to a string for user-facing or log messages. */
 export function errorMessage(err: unknown): string {
+  if (isSigningKeysUnavailableError(err)) return SIGNING_KEYS_UNAVAILABLE_USER_MESSAGE
   const wasmMessage = wasmCryptoErrorMessage(err)
   if (wasmMessage != null) return wasmMessage
   const arkMessage = wasmArkadeErrorMessage(err)

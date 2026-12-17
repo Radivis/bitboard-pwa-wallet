@@ -3,9 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { useEffect } from 'react'
 import { sqliteStorage } from '@/db/storage-adapter'
 import {
-  AddressType,
   useWalletStore,
-  selectCommittedAddressType,
   selectCommittedNetworkMode,
   type WalletStatus,
 } from '@/stores/walletStore'
@@ -56,7 +54,7 @@ export function useResolvedTheme(): ResolvedTheme {
 }
 
 /**
- * When true, network × address accent colors apply. Otherwise a neutral cyan palette is used
+ * When true, network accent colors apply. Otherwise a neutral palette is used
  * (no active wallet, locked, or not yet unlocked).
  */
 export function isWalletThemePaletteActive(
@@ -71,12 +69,11 @@ export function isWalletThemePaletteActive(
 
 /**
  * Renders nothing. Keeps `document.documentElement` class list and
- * data attributes in sync with the resolved theme, network mode, and address type.
+ * data attributes in sync with the resolved theme and network mode.
  */
 export function ThemeSynchronizer() {
   const themeMode = useThemeStore((state) => state.themeMode)
   const accentNetworkMode = useWalletStore(selectCommittedNetworkMode)
-  const accentAddressType = useWalletStore(selectCommittedAddressType)
   const activeWalletId = useWalletStore((state) => state.activeWalletId)
   const walletStatus = useWalletStore((state) => state.walletStatus)
 
@@ -85,8 +82,6 @@ export function ThemeSynchronizer() {
       const resolved = resolveTheme(themeMode)
       document.documentElement.classList.toggle('dark', resolved === 'dark')
       document.documentElement.dataset.network = accentNetworkMode ?? 'testnet'
-      document.documentElement.dataset.addressType =
-        accentAddressType ?? AddressType.Taproot
       document.documentElement.dataset.palette = isWalletThemePaletteActive(
         activeWalletId,
         walletStatus,
@@ -104,7 +99,7 @@ export function ThemeSynchronizer() {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
     mediaQuery.addEventListener('change', apply)
     return () => mediaQuery.removeEventListener('change', apply)
-  }, [themeMode, accentNetworkMode, accentAddressType, activeWalletId, walletStatus])
+  }, [themeMode, accentNetworkMode, activeWalletId, walletStatus])
 
   return null
 }

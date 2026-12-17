@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { DatabaseReadyGate } from '@/components/DatabaseReadyGate'
-import { useSecureStorageAvailabilityStore } from '@/stores/secureStorageAvailabilityStore'
+import { useSqliteStorageAvailabilityStore } from '@/stores/sqliteStorageAvailabilityStore'
 
 const MIGRATION_FAILURE_REPORT_TEXT = vi.hoisted(
   () => '{"migrationNameFromMessage":"signet-network-split"}',
@@ -16,9 +16,12 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }))
 
 const getInitialDatabaseHealth = vi.hoisted(() => vi.fn())
-vi.mock('@/db', () => ({
+vi.mock('@/db/database', () => ({
   getInitialDatabaseHealth: () => getInitialDatabaseHealth(),
   getDatabase: vi.fn(),
+}))
+
+vi.mock('@/db/near-zero-security', () => ({
   syncNearZeroSecurityActiveFlagFromDb: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -53,7 +56,10 @@ describe('DatabaseReadyGate', () => {
     expect(await screen.findByText('Wallet upgrade failed')).toBeInTheDocument()
     expect(screen.getByText(MIGRATION_FAILURE_REPORT_TEXT)).toBeInTheDocument()
     expect(screen.getByText('App content')).toBeInTheDocument()
-    expect(useSecureStorageAvailabilityStore.getState().isAvailable).toBe(false)
+    expect(useSqliteStorageAvailabilityStore.getState().availability).toMatchObject({
+      phase: 'unavailable',
+      databaseAccessFailureClassified: false,
+    })
   })
 
   it('DatabaseReadyGate Go to Settings opens Data Backups', async () => {

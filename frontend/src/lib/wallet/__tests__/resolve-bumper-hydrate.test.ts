@@ -47,11 +47,7 @@ describe('CQ-02 resolveBumperHydrateForSessionOpen', () => {
       accountId: 0,
     }
     ensureSegwit0DescriptorRow.mockResolvedValue({
-      network: 'signet',
-      addressType: AddressType.SegWit,
-      accountId: 0,
-      externalDescriptor: 'wpkh(xprv)',
-      internalDescriptor: 'wpkh(xprv-int)',
+      externalDescriptor: 'wpkh(public)',
       changeSet: '{"local":{"row":true}}',
       fullScanDone: false,
     })
@@ -88,11 +84,7 @@ describe('CQ-02 resolveBumperHydrateForSessionOpen', () => {
       accountId: 0,
     }
     ensureSegwit0DescriptorRow.mockResolvedValue({
-      network: 'testnet',
-      addressType: AddressType.SegWit,
-      accountId: 0,
-      externalDescriptor: 'wpkh(xprv-testnet)',
-      internalDescriptor: 'wpkh(xprv-testnet-int)',
+      externalDescriptor: 'wpkh(public-testnet)',
       changeSet: '{"local":{"testnet":true}}',
       fullScanDone: false,
     })

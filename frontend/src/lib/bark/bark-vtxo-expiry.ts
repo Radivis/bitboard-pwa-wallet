@@ -36,7 +36,7 @@ export function formatBarkVtxoExpiry(input: {
   )
   return {
     blocksLabel: blocksRemainingLabel(blocksRemaining),
-    dateLabel: `About ${format(approximateExpiry, 'yyyy-MM-dd HH:mm')}`,
+    dateLabel: `~ ${format(approximateExpiry, 'yyyy-MM-dd HH:mm')}`,
   }
 }
 

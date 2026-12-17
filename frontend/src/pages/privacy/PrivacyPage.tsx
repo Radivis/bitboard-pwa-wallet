@@ -10,14 +10,17 @@ import {
   PRIVACY_PAGE_TITLE_DE,
   PRIVACY_PAGE_TITLE_EN,
   useLegalLocale,
-} from '@/lib/shared/legal-locale'
+} from '@shared/legal-locale'
 import {
   PRIVACY_SHARED_LANGUAGE_USER_NOTE_DE,
   PRIVACY_SHARED_LANGUAGE_USER_NOTE_EN,
-} from '@common/privacy/privacy-language-notes'
-import { PrivacyPolicyLayout } from '@common/privacy/PrivacyPolicyLayout'
-import { PrivacyPolicyDe } from '@common/privacy/PrivacyPolicyDe'
-import { PrivacyPolicyEn } from '@common/privacy/PrivacyPolicyEn'
+} from '@shared/privacy/privacy-language-notes'
+import { PrivacyPolicyLayout } from '@shared/privacy/PrivacyPolicyLayout'
+import { PrivacyPolicyDe } from '@shared/privacy/PrivacyPolicyDe'
+import { PrivacyPolicyEn } from '@shared/privacy/PrivacyPolicyEn'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+import { Link } from '@tanstack/react-router'
+
 
 export function PrivacyPage() {
   const { locale, setLocale } = useLegalLocale()
@@ -33,7 +36,7 @@ export function PrivacyPage() {
       <PageHeader title={title} icon={Shield} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{privacyLanguageNote}</p>
+        <DesignCardDescription>{privacyLanguageNote}</DesignCardDescription>
         <LegalLocaleSwitcher
           activeLocale={locale}
           onLocaleChange={setLocale}
@@ -44,6 +47,11 @@ export function PrivacyPage() {
       <PrivacyPolicyLayout surface="app">
         {locale === 'de' ? <PrivacyPolicyDe /> : <PrivacyPolicyEn />}
       </PrivacyPolicyLayout>
+      <p className="design-type-regular">
+        <Link className="text-link underline underline-offset-4" to="/privacy/changes">
+          {locale === 'de' ? 'Änderungen der Datenschutzerklärung' : 'Privacy policy changes'}
+        </Link>
+      </p>
     </div>
   )
 }

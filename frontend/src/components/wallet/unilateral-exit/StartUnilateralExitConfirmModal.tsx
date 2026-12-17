@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { AppModal } from '@/components/AppModal'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
+import { DesignModal } from '@/components/design/DesignModal'
 import { DialogDescription } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
 import { ArticleLink } from '@/lib/library/article-shared'
 import { ARKADE_LIBRARY_SLUGS } from '@/lib/arkade/arkade-infomode'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface StartUnilateralExitConfirmModalProps {
   open: boolean
@@ -26,20 +28,25 @@ export function StartUnilateralExitConfirmModal({
   }, [open])
 
   return (
-    <AppModal
+    <DesignModal
       isOpen={open}
       onOpenChange={onOpenChange}
       onCancel={() => onOpenChange(false)}
       title="Start unilateral exit?"
-      contentClassName="sm:max-w-lg"
+      optIn={{
+        id: 'unilateral-exit-start-ack',
+        label: 'I understand these risks and want to start unilateral exit',
+        checked: acknowledgedRisks,
+        onChange: setAcknowledgedRisks,
+        testId: 'unilateral-exit-start-ack',
+      }}
       footer={(requestClose) => (
         <>
-          <Button type="button" variant="outline" onClick={requestClose}>
+          <DesignButton type="button" appearance="secondary" onClick={requestClose}>
             Cancel
-          </Button>
-          <Button
+          </DesignButton>
+          <DesignDestructiveButton
             type="button"
-            variant="destructive"
             disabled={!acknowledgedRisks}
             data-testid="unilateral-exit-start-confirm"
             onClick={() => {
@@ -48,27 +55,26 @@ export function StartUnilateralExitConfirmModal({
             }}
           >
             Start unroll
-          </Button>
+          </DesignDestructiveButton>
         </>
       )}
-      footerClassName="justify-end gap-2"
     >
-      <div
-        className="space-y-4 text-sm text-muted-foreground"
+      <DesignCardDescription
+        className="space-y-4"
         data-testid="unilateral-exit-start-confirm-modal"
       >
         <DialogDescription className="sr-only">
           Confirm that you understand the risks of starting a unilateral exit before proceeding.
         </DialogDescription>
         <p>
-          <strong className="text-foreground">Loss of funds if the server is still online.</strong>{' '}
+          <strong>Loss of funds if the server is still online.</strong>{' '}
           Starting a unilateral exit without completing it in a timely fashion allows the operator to
           trigger a defense mechanism that can seize certain VTXOs. If the server is reachable,
           finish the unroll, wait out the timelock, and complete the exit promptly to avoid losing
           funds.
         </p>
         <p>
-          <strong className="text-foreground">High on-chain fees.</strong> Unilateral exit publishes
+          <strong>High on-chain fees.</strong> Unilateral exit publishes
           many on-chain transactions. Each unroll step costs miner fees from your bumper wallet, and
           fees can spike when many users exit at once.
         </p>
@@ -79,20 +85,7 @@ export function StartUnilateralExitConfirmModal({
             Risks of unilateral exit
           </ArticleLink>
         </p>
-        <div className="flex gap-3 rounded-md border border-border p-3">
-          <input
-            id="unilateral-exit-start-ack"
-            type="checkbox"
-            className="mt-1 size-4 shrink-0 rounded border-input accent-primary"
-            checked={acknowledgedRisks}
-            data-testid="unilateral-exit-start-ack"
-            onChange={(event) => setAcknowledgedRisks(event.target.checked)}
-          />
-          <Label htmlFor="unilateral-exit-start-ack" className="cursor-pointer font-normal">
-            I understand these risks and want to start unilateral exit
-          </Label>
-        </div>
-      </div>
-    </AppModal>
+      </DesignCardDescription>
+    </DesignModal>
   )
 }

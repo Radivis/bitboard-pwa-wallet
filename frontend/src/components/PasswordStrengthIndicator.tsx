@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { APP_PASSWORD_MIN_LENGTH } from '@/lib/shared/app-password-policy'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 interface PasswordStrengthIndicatorProps {
   password: string
 }
 
+const UNFILLED_SEGMENT_CLASS_NAME = 'bg-[#888]'
 const STRENGTH_LABELS = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong']
 const STRENGTH_COLORS = [
   'bg-red-500',
@@ -46,19 +49,19 @@ export function PasswordStrengthIndicator({
           <div
             key={i}
             className={`h-1.5 flex-1 rounded-full transition-colors ${
-              i < filledSegments ? STRENGTH_COLORS[score] : 'bg-muted'
+              i < filledSegments ? STRENGTH_COLORS[score] : UNFILLED_SEGMENT_CLASS_NAME
             }`}
           />
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <DesignCardDescription>
         Strength: {STRENGTH_LABELS[score]}
         {password.length < APP_PASSWORD_MIN_LENGTH && (
           <span className="ml-1">
             (at least {APP_PASSWORD_MIN_LENGTH} characters required)
           </span>
         )}
-      </p>
+      </DesignCardDescription>
     </div>
   )
 }

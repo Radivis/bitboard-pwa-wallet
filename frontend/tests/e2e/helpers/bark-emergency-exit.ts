@@ -109,9 +109,9 @@ async function fundConfirmedCoinsForExitStart(page: Page): Promise<void> {
   await goToWalletTab(page, 'Receive')
   const addressEl = page
     .locator('[data-infomode-id="receive-receiving-address-card"]')
-    .locator('.font-mono')
-  await expect(addressEl).toHaveText(/bcrt1/)
-  const receiveAddress = (await addressEl.textContent())?.trim() ?? ''
+    .getByRole('textbox', { name: 'Receiving address' })
+  await expect(addressEl).toHaveValue(/bcrt1/)
+  const receiveAddress = (await addressEl.inputValue()).trim()
   await fundRegtestWalletReceiveAddress(receiveAddress, EXIT_START_FUND_SATS)
   await goToWalletTab(page, 'Dashboard')
   await runDashboardSyncUntilIdle(page)

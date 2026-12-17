@@ -1,4 +1,5 @@
-import { getDatabase, getWalletSecretsEncrypted } from '@/db'
+import { getDatabase } from '@/db/database'
+import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
 import { clearArkadeDashboardStore } from '@/lib/arkade/arkade-persistence-store-sync'
 import {
   findActiveArkadeAccountSummary,
@@ -14,6 +15,7 @@ import {
   type ArkadeSupportedNetworkMode,
 } from '@/lib/arkade/arkade-endpoints'
 import { isArkadeActiveForNetworkMode } from '@/lib/arkade/arkade-utils'
+import { reportUnmatchedPendingPayment } from '@/lib/arkade/unmatched-pending-payment-error'
 import {
   hydrateArkadeDashboardAfterSessionOpen,
   openFreshArkadeWorkerSession,
@@ -104,7 +106,12 @@ async function runPostOpenArkadeMaintenance(
   networkMode: ArkadeSupportedNetworkMode,
 ): Promise<void> {
   try {
-    await worker.finalizePendingTransactions()
+    const pendingResult = await worker.finalizePendingTransactions()
+    reportUnmatchedPendingPayment(
+      pendingResult.unmatchedPendingCount ?? 0,
+      pendingResult.unmatchedPendingSats ?? 0,
+      pendingResult.unmatchedPendingArkTxids ?? [],
+    )
   } catch (err) {
     console.warn('Arkade finalizePendingTransactions failed after session open', err)
   }

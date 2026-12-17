@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { DialogDescription } from '@/components/ui/dialog'
-import { AppModal } from '@/components/AppModal'
-import { Button } from '@/components/ui/button'
+import { DesignModal } from '@/components/design/DesignModal'
+import { DesignButton } from '@/components/design/DesignButton'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 import { APP_PASSWORD_MIN_LENGTH } from '@/lib/shared/app-password-policy'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+import type { InputNotification } from '@/components/design/DesignInput'
 
 export type AppPasswordCompareResult =
   | { match: true; skipped: false }
@@ -53,6 +55,12 @@ export function WalletBackupExportPasswordModal({
     meetsMinLength
 
   const canSubmit = canCompare && !comparePending && compareResult !== null
+  const confirmPasswordNotifications = confirmFieldNotifications({
+    password,
+    confirmPassword,
+    passwordsMatch,
+    meetsMinLength,
+  })
 
   useEffect(() => {
     if (!open) {
@@ -101,7 +109,7 @@ export function WalletBackupExportPasswordModal({
   }, [onCancel])
 
   return (
-    <AppModal
+    <DesignModal
       isOpen={open}
       onOpenChange={onOpenChange}
       title="Sign wallet backup"
@@ -109,34 +117,34 @@ export function WalletBackupExportPasswordModal({
       isBlockDismissed={isBusy}
       footer={() => (
         <>
-          <Button type="button" variant="outline" disabled={isBusy} onClick={handleCancel}>
+          <DesignButton type="button" appearance="secondary" disabled={isBusy} onClick={handleCancel}>
             Cancel
-          </Button>
-          <Button
+          </DesignButton>
+          <DesignButton
             type="button"
             disabled={isBusy || !canSubmit}
             onClick={() => void onConfirm(password)}
           >
             {isBusy ? 'Signing…' : 'Sign and export'}
-          </Button>
+          </DesignButton>
         </>
       )}
     >
       <DialogDescription asChild>
-        <div className="space-y-3 text-left text-sm text-foreground">
+        <div className="design-type-regular space-y-3 text-left text-foreground">
           <p>
             This export is cryptographically signed. Use a <strong>strong</strong> password for
-            signing—ideally your <strong>current Bitboard app password</strong>, so you only have one
+            signing—ideally your <strong>current Bitcoin Codex app password</strong>, so you only have one
             secret to remember when you restore this backup later.
           </p>
           <p>
             Enter that password twice below (at least {APP_PASSWORD_MIN_LENGTH} characters, same as
-            Bitboard app passwords). Repeating it catches typos; you will need the{' '}
+            Bitcoin Codex app passwords). Repeating it catches typos; you will need the{' '}
             <em>exact</em> same password to verify the backup on import.
           </p>
-          <p className="text-muted-foreground">
+          <DesignCardDescription>
             The ZIP contains your wallet database plus a small manifest file used to check integrity.
-          </p>
+          </DesignCardDescription>
         </div>
       </DialogDescription>
       <div className="mt-4 space-y-4">
@@ -161,49 +169,37 @@ export function WalletBackupExportPasswordModal({
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             disabled={isBusy}
+            notifications={confirmPasswordNotifications}
           />
         </div>
-        {password.length > 0 && confirmPassword.length > 0 && !passwordsMatch ? (
-          <p className="text-sm text-destructive" role="alert">
-            Passwords do not match.
-          </p>
-        ) : null}
-        {password.length > 0 &&
-        confirmPassword.length > 0 &&
-        passwordsMatch &&
-        !meetsMinLength ? (
-          <p className="text-sm text-destructive" role="alert">
-            Use at least {APP_PASSWORD_MIN_LENGTH} characters (Bitboard’s minimum app password length).
-          </p>
-        ) : null}
         {canCompare ? (
           <div className="space-y-2" aria-live="polite">
             {comparePending ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <DesignCardDescription className="flex items-center gap-2">
                 <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-                Checking against your Bitboard app password…
-              </p>
+                Checking against your Bitcoin Codex app password…
+              </DesignCardDescription>
             ) : compareResult?.skipped ? (
-              <p className="text-sm text-muted-foreground">
+              <DesignCardDescription>
                 Could not compare to the app password (no wallet selected). You can still export; use
                 a password you will remember for import verification.
-              </p>
+              </DesignCardDescription>
             ) : compareResult?.match ? (
               <p
-                className="flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-400"
+                className="design-type-emphasis flex items-center gap-2 text-green-700 dark:text-green-400"
                 role="status"
               >
                 <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-                Same as your Bitboard app password for this wallet.
+                Same as your Bitcoin Codex app password for this wallet.
               </p>
             ) : (
               <p
-                className="flex items-start gap-2 text-sm font-medium text-destructive"
+                className="design-type-emphasis flex items-start gap-2 text-[var(--design-status-error-foreground)]"
                 role="status"
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>
-                  This password does not match your Bitboard app password. You can still export, but
+                  This password does not match your Bitcoin Codex app password. You can still export, but
                   you will need this signing password (not the app password) to verify the backup on
                   import.
                 </span>
@@ -212,6 +208,28 @@ export function WalletBackupExportPasswordModal({
           </div>
         ) : null}
       </div>
-    </AppModal>
+    </DesignModal>
   )
+}
+
+function confirmFieldNotifications(fields: {
+  password: string
+  confirmPassword: string
+  passwordsMatch: boolean
+  meetsMinLength: boolean
+}): InputNotification[] {
+  const bothFilled = fields.password.length > 0 && fields.confirmPassword.length > 0
+  if (!bothFilled) return []
+  if (!fields.passwordsMatch) {
+    return [{ type: 'error', message: 'Passwords do not match.' }]
+  }
+  if (!fields.meetsMinLength) {
+    return [
+      {
+        type: 'error',
+        message: `Use at least ${APP_PASSWORD_MIN_LENGTH} characters (Bitcoin Codex’s minimum app password length).`,
+      },
+    ]
+  }
+  return []
 }

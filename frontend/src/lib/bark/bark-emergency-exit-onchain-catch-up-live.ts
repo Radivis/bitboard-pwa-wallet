@@ -3,21 +3,21 @@ import {
   catchUpOnchainWalletToChainTip,
   type OnchainCatchUpDeps,
 } from '@/lib/bark/bark-emergency-exit-onchain-catch-up'
-import { fetchEsploraChainTip, getEsploraUrl } from '@/lib/wallet/bitcoin-utils'
+import { runWithOptionalEsploraFallback } from '@/lib/esplora/esplora-fallback'
+import { fetchEsploraChainTip } from '@/lib/wallet/bitcoin-utils'
 import { orchestrateOnchainSyncThenSave } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
-import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
 import { useWalletStore, type NetworkMode } from '@/stores/walletStore'
 import { getCryptoWorker } from '@/workers/crypto-factory'
 
 export async function fetchBarkExitChainTip(
   networkMode: NetworkMode,
 ): Promise<BarkEmergencyExitTip> {
-  const customUrl = await loadCustomEsploraUrl(networkMode)
-  const esploraUrl = getEsploraUrl(networkMode, customUrl)
-  if (esploraUrl.length === 0) {
-    throw new Error('Esplora URL is missing')
-  }
-  return fetchEsploraChainTip(esploraUrl)
+  return runWithOptionalEsploraFallback(networkMode, (esploraUrl) => {
+    if (esploraUrl.length === 0) {
+      throw new Error('Esplora URL is missing')
+    }
+    return fetchEsploraChainTip(esploraUrl)
+  })
 }
 
 /** Its own sync kind, so a periodic sync already in flight is awaited and a fresh one follows. */

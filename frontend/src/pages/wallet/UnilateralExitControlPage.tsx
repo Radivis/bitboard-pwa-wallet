@@ -9,7 +9,8 @@ import { ArkadeBumperWalletInfomodeContent } from '@/components/arkade/infomode/
 import { ArkadeUnilateralExitInfomodeContent } from '@/components/arkade/infomode/ArkadeUnilateralExitInfomodeContent'
 import { InfomodeWrapper } from '@/components/infomode/InfomodeWrapper'
 import { PageHeader } from '@/components/PageHeader'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignDestructiveButton } from '@/components/design/DesignDestructiveButton'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { SendOnChainFeeSection } from '@/components/wallet/send/SendOnChainFeeSection'
 import { UnilateralExitAutomationSection } from '@/components/wallet/unilateral-exit/UnilateralExitAutomationSection'
@@ -19,6 +20,7 @@ import { AbortUnilateralExitInfoModal } from '@/components/wallet/unilateral-exi
 import { AbortUnilateralExitConfirmModal } from '@/components/wallet/unilateral-exit/AbortUnilateralExitConfirmModal'
 import { UnilateralExitTreeGraph } from '@/components/wallet/unilateral-exit/UnilateralExitTreeGraph'
 import { UnilateralExitNodeDetailCard } from '@/components/wallet/unilateral-exit/UnilateralExitNodeDetailCard'
+import { CopyableAbbreviatedVtxoOutpoint } from '@/components/wallet/unilateral-exit/CopyableAbbreviatedId'
 import {
   useArkadeBalanceQuery,
   useArkadeBumperAddressQuery,
@@ -91,6 +93,15 @@ import {
 import type { ArkadeVtxoOutpoint } from '@/workers/arkade-api'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 import { useUnilateralExitControlStore } from '@/stores/unilateralExitControlStore'
+import {
+  DesignCard,
+  DesignCardContent,
+  DesignCardDescription,
+  DesignCardHeader,
+  DesignCardTitle,
+} from '@/components/design/DesignCard'
+import { designCardCornerSizeClassName } from '@/components/design/design-card-corner'
+
 
 const EMPTY_TOPOLOGY_OUTPOINTS: ArkadeVtxoOutpoint[] = []
 const EMPTY_EXIT_CANDIDATES: { txid: string; vout: number; amountSats: number }[] = []
@@ -491,10 +502,10 @@ export function UnilateralExitControlPage() {
     return (
       <div className="space-y-4">
         <PageHeader title="Unilateral exit control" icon={ArkadeIcon} />
-        <p className="text-muted-foreground">Arkade is not enabled for this network.</p>
-        <Button type="button" variant="outline" asChild>
+        <DesignCardDescription>Arkade is not enabled for this network.</DesignCardDescription>
+        <DesignButton type="button" appearance="secondary" asChild>
           <Link to="/wallet/management">Back to Management</Link>
-        </Button>
+        </DesignButton>
       </div>
     )
   }
@@ -533,7 +544,7 @@ export function UnilateralExitControlPage() {
           title={hasInProgressExits ? 'Control unilateral exit' : 'Unilateral exit control'}
           icon={ArkadeIcon}
         />
-        <p className="text-sm text-muted-foreground">
+        <DesignCardDescription>
           <InfomodeWrapper
             infoId={ARKADE_INFOMODE_IDS.unilateralExit}
             infoComponent={ArkadeUnilateralExitInfomodeContent}
@@ -541,33 +552,33 @@ export function UnilateralExitControlPage() {
           >
             Tap a node to inspect it. Select leaf VTXOs for exit in the detail panel (all outpoints on a leaf move together).
           </InfomodeWrapper>
-        </p>
+        </DesignCardDescription>
 
         <UnilateralExitFailureBanner />
 
         {!hasBrowsableExitTrees && topologyOutpoints.length === 0 ? (
           <div
-            className="flex h-[min(480px,55vh)] min-h-[320px] w-full items-center justify-center rounded-md border bg-muted/20"
+            className={`flex h-[min(480px,55vh)] min-h-[320px] w-full items-center justify-center bg-[var(--design-elevation-3)] ${designCardCornerSizeClassName.regular}`}
             data-testid="unilateral-exit-tree-idle"
           >
-            <p className="text-sm text-muted-foreground">
+            <DesignCardDescription>
               No exit-eligible VTXOs right now. Board Arkade funds or sync with the operator, then
               return here to select leaves in the tree.
-            </p>
+            </DesignCardDescription>
           </div>
         ) : topologyQuery.isError && topologyQuery.data == null ? (
           <div
-            className="flex h-[320px] min-h-[280px] w-full items-center justify-center rounded-md border bg-muted/20"
+            className={`flex h-[320px] min-h-[280px] w-full items-center justify-center bg-[var(--design-elevation-3)] ${designCardCornerSizeClassName.regular}`}
             data-testid="unilateral-exit-tree-error"
           >
-            <p className="text-sm text-destructive">
+            <p className="design-type-regular text-[var(--design-status-error-foreground)]">
               {userFacingErrorMessage(topologyQuery.error) || 'Failed to load exit tree.'}
             </p>
           </div>
         ) : (
           <>
             {topologyQuery.isError ? (
-              <p className="text-xs text-destructive" data-testid="unilateral-exit-tree-refresh-error">
+              <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="unilateral-exit-tree-refresh-error">
                 Could not refresh exit tree. Showing the last loaded view.
               </p>
             ) : null}
@@ -587,22 +598,8 @@ export function UnilateralExitControlPage() {
           </>
         )}
 
-        {topologyQuery.data != null && focusedNodeId != null && (
-          <UnilateralExitNodeDetailCard
-            topology={topologyQuery.data}
-            focusedNodeId={focusedNodeId}
-            nodeStatuses={nodeStatuses}
-            selectedLeafOutpoints={jobOutpoints}
-            onToggleLeafTxGroup={toggleLeafTxGroup}
-            startableOutpoints={startableOutpoints}
-            selectionLocked={selectionLocked}
-            vtxoExitSnapshots={vtxoExitSnapshots}
-          />
-        )}
-
         {showStepProgress && (
-          <p
-            className="text-sm text-muted-foreground"
+          <DesignCardDescription
             data-testid="unilateral-exit-step-progress"
             data-step-index={stepIndex}
             data-total-steps={totalSteps}
@@ -616,31 +613,44 @@ export function UnilateralExitControlPage() {
               stepWaitingDurationLabel,
               proceedingAutomatically,
             })}
-          </p>
+          </DesignCardDescription>
         )}
+
+        {topologyQuery.data != null && focusedNodeId != null && (
+          <UnilateralExitNodeDetailCard
+            topology={topologyQuery.data}
+            focusedNodeId={focusedNodeId}
+            nodeStatuses={nodeStatuses}
+            selectedLeafOutpoints={jobOutpoints}
+            onToggleLeafTxGroup={toggleLeafTxGroup}
+            startableOutpoints={startableOutpoints}
+            selectionLocked={selectionLocked}
+            vtxoExitSnapshots={vtxoExitSnapshots}
+          />
+        )}
+
         {shouldShowUnilateralExitBranchCompleteStatus({
           jobActive: lifecycleJobActive || machineProceeding || isProceeding,
           hasPersistedFailure: persistedFailure != null,
           vtxoExitSnapshots,
         }) ? (
-          <p
-            className="text-sm text-muted-foreground"
+          <DesignCardDescription
             data-testid="unilateral-exit-branch-complete"
           >
             Branch complete. Coins can be claimed via{' '}
             <Link
               to="/wallet/arkade/complete-unilateral-exit"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
             >
               complete unilateral exit
             </Link>
             .
-          </p>
+          </DesignCardDescription>
         ) : null}
         {unilateralExitSnapshotIsInState(actorSnapshot, UNILATERAL_EXIT_MACHINE_STATE.error) &&
         actorSnapshot.context.lastErrorMessage != null ? (
           <p
-            className="text-sm text-destructive"
+            className="design-type-regular text-[var(--design-status-error-foreground)]"
             data-testid="unilateral-exit-step-error"
             role="alert"
           >
@@ -651,55 +661,63 @@ export function UnilateralExitControlPage() {
       </div>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div className="rounded-md border p-4 space-y-3">
-          <p className="text-sm font-medium">Selected leaves</p>
-          {jobOutpoints.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Open a leaf node in the tree and enable &quot;Select for exit&quot; in the detail panel.
-            </p>
-          ) : (
-            <ul className="space-y-1 text-xs">
-              {jobOutpoints.map((outpoint) => (
-                <li key={`${outpoint.txid}:${outpoint.vout}`} className="font-mono break-all">
-                  {outpoint.txid}:{outpoint.vout}
-                </li>
-              ))}
-            </ul>
-          )}
-          {selectedTotalSats > 0 && (
-            <p className="text-sm">
-              Total: <BitcoinAmountDisplay amountSats={selectedTotalSats} />
-            </p>
-          )}
-        </div>
+        <DesignCard>
+          <DesignCardHeader>
+            <DesignCardTitle>Selected leaves</DesignCardTitle>
+          </DesignCardHeader>
+          <DesignCardContent className="space-y-3">
+            {jobOutpoints.length === 0 ? (
+              <DesignCardDescription>
+                Open a leaf node in the tree and enable &quot;Select for exit&quot; in the detail panel.
+              </DesignCardDescription>
+            ) : (
+              <ul className="space-y-1" data-testid="unilateral-exit-selected-leaves">
+                {jobOutpoints.map((outpoint) => (
+                  <li key={`${outpoint.txid}:${outpoint.vout}`}>
+                    <CopyableAbbreviatedVtxoOutpoint txid={outpoint.txid} vout={outpoint.vout} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {selectedTotalSats > 0 && (
+              <p className="design-type-regular">
+                Total: <BitcoinAmountDisplay amountSats={selectedTotalSats} />
+              </p>
+            )}
+          </DesignCardContent>
+        </DesignCard>
 
-        <div className="rounded-md border p-4 space-y-2">
-          <p className="text-sm font-medium">
-            <InfomodeWrapper
-              infoId={ARKADE_INFOMODE_IDS.bumperWallet}
-              infoComponent={ArkadeBumperWalletInfomodeContent}
-              as="span"
-            >
-              Bumper wallet
-            </InfomodeWrapper>
-          </p>
-          <p className="text-sm" data-testid="unilateral-exit-bumper-balance">
-            <BitcoinAmountDisplay amountSats={bumperInfoQuery.data?.balanceSats ?? 0} />
-          </p>
-          {bumperAddress != null && (
-            <p className="font-mono text-xs break-all text-muted-foreground" data-testid="arkade-bumper-address">
-              {bumperAddress}
+        <DesignCard>
+          <DesignCardHeader>
+            <DesignCardTitle>
+              <InfomodeWrapper
+                infoId={ARKADE_INFOMODE_IDS.bumperWallet}
+                infoComponent={ArkadeBumperWalletInfomodeContent}
+                as="span"
+              >
+                Bumper wallet
+              </InfomodeWrapper>
+            </DesignCardTitle>
+          </DesignCardHeader>
+          <DesignCardContent className="space-y-2">
+            <p className="design-type-regular" data-testid="unilateral-exit-bumper-balance">
+              <BitcoinAmountDisplay amountSats={bumperInfoQuery.data?.balanceSats ?? 0} />
             </p>
-          )}
-          {bumperLow && (
-            <p className="text-xs text-destructive">
-              Insufficient bumper balance.{' '}
-              <Link to="/wallet/send" className="underline">
-                Fund bumper wallet
-              </Link>
-            </p>
-          )}
-        </div>
+            {bumperAddress != null && (
+              <p className="design-type-addresses break-all text-muted-foreground" data-testid="arkade-bumper-address">
+                {bumperAddress}
+              </p>
+            )}
+            {bumperLow && (
+              <p className="design-type-regular text-[var(--design-status-error-foreground)]">
+                Insufficient bumper balance.{' '}
+                <Link to="/wallet/send" className="underline">
+                  Fund bumper wallet
+                </Link>
+              </p>
+            )}
+          </DesignCardContent>
+        </DesignCard>
 
         <UnilateralExitAutomationSection
           proceedAutomatically={automationEnabled}
@@ -716,69 +734,90 @@ export function UnilateralExitControlPage() {
         />
 
         {!automationEnabled ? (
-          <SendOnChainFeeSection
-            feePresetSelection={feeRateUi.feePresetSelection}
-            presetSatPerVbByLabel={feeRateUi.presetSatPerVbByLabel}
-            feeEstimatesRefreshing={feeRateUi.feeEstimatesRefreshing}
-            customFeeRate={feeRateUi.customFeeRate}
-            useCustomFee={feeRateUi.useCustomFee}
-            isPending={machineProceeding}
-            onSelectPreset={feeRateUi.handleSelectFeePreset}
-            setCustomFeeRate={feeRateUi.setCustomFeeRate}
-            onSelectCustomMode={feeRateUi.handleSelectCustomMode}
-          />
+          <DesignCard>
+            <DesignCardContent className="pt-6">
+              <SendOnChainFeeSection
+                feePresetSelection={feeRateUi.feePresetSelection}
+                presetSatPerVbByLabel={feeRateUi.presetSatPerVbByLabel}
+                feeEstimatesRefreshing={feeRateUi.feeEstimatesRefreshing}
+                customFeeRate={feeRateUi.customFeeRate}
+                useCustomFee={feeRateUi.useCustomFee}
+                isPending={machineProceeding}
+                onSelectPreset={feeRateUi.handleSelectFeePreset}
+                setCustomFeeRate={feeRateUi.setCustomFeeRate}
+                onSelectCustomMode={feeRateUi.handleSelectCustomMode}
+              />
+            </DesignCardContent>
+          </DesignCard>
         ) : null}
 
-        {batchEstimateQuery.isLoading && jobOutpoints.length > 0 && (
-          <p className="text-xs text-muted-foreground">Estimating package fees…</p>
-        )}
-        {batchEstimate && jobOutpoints.length > 0 && (
-          <div className="rounded-md border p-4 text-sm space-y-1" data-testid="unilateral-exit-batch-fee">
-            <p>
-              Batch estimate ({batchEstimate.projectedUnrollSteps} steps):{' '}
-              <BitcoinAmountDisplay amountSats={batchEstimate.estimatedPackageFeeSats} />
-            </p>
-            {jobActive && stepPackageFeeSats != null && (
-              <p className="text-xs text-muted-foreground">
-                This step at {formatSatPerVbTwoDecimals(feeRateSatPerVb)} sat/vB ≈{' '}
-                <BitcoinAmountDisplay amountSats={stepPackageFeeSats} />
-              </p>
-            )}
-          </div>
-        )}
+        {jobOutpoints.length > 0 && (batchEstimateQuery.isLoading || batchEstimate != null) ? (
+          <DesignCard>
+            <DesignCardHeader>
+              <DesignCardTitle>Batch estimate</DesignCardTitle>
+            </DesignCardHeader>
+            <DesignCardContent className="design-type-regular space-y-1">
+              {batchEstimateQuery.isLoading ? (
+                <DesignCardDescription>Estimating package fees…</DesignCardDescription>
+              ) : null}
+              {batchEstimate != null ? (
+                <div className="space-y-1" data-testid="unilateral-exit-batch-fee">
+                  <p>
+                    Batch estimate ({batchEstimate.projectedUnrollSteps} steps):{' '}
+                    <BitcoinAmountDisplay amountSats={batchEstimate.estimatedPackageFeeSats} />
+                  </p>
+                  {jobActive && stepPackageFeeSats != null && (
+                    <DesignCardDescription>
+                      This step at {formatSatPerVbTwoDecimals(feeRateSatPerVb)} sat/vB ≈{' '}
+                      <BitcoinAmountDisplay amountSats={stepPackageFeeSats} />
+                    </DesignCardDescription>
+                  )}
+                </div>
+              ) : null}
+            </DesignCardContent>
+          </DesignCard>
+        ) : null}
 
         {(proceedButton.visible || showAbortButton) && (
           <div className="flex w-full flex-col gap-2 md:col-span-2 xl:col-span-3">
             {proceedButton.visible && (
-              <Button
+              <DesignButton
                 type="button"
                 className="w-full"
                 data-testid="unilateral-exit-proceed"
                 disabled={proceedButton.disabled}
                 onClick={handleProceedClick}
+                icon={
+                  proceedButton.showSpinner ? (
+                    <Loader2 className="animate-spin" />
+                  ) : undefined
+                }
               >
-                {proceedButton.showSpinner && <Loader2 className="mr-2 size-4 animate-spin" />}
                 {proceedButton.label}
-              </Button>
+              </DesignButton>
             )}
 
             {showAbortButton && (
-              <Button
+              <DesignDestructiveButton
                 type="button"
-                variant="outline"
-                className="w-full border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="w-full"
                 data-testid="unilateral-exit-abort"
                 onClick={() => setAbortInfoOpen(true)}
               >
                 Abort unilateral exit
-              </Button>
+              </DesignDestructiveButton>
             )}
           </div>
         )}
 
-        <Button type="button" variant="outline" className="w-full md:col-span-2 xl:col-span-3" asChild>
+        <DesignButton
+          type="button"
+          appearance="secondary"
+          className="w-full md:col-span-2 xl:col-span-3"
+          asChild
+        >
           <Link to="/wallet/management">Back to Management</Link>
-        </Button>
+        </DesignButton>
       </section>
     </div>
   )

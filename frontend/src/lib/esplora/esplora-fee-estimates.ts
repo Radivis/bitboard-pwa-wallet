@@ -17,7 +17,7 @@ export {
 
 /**
  * Upper bound when parsing `/fee-estimates` JSON — must stay in sync with
- * `MAX_FEE_RATE_SAT_PER_VB` in `crypto/src/validation.rs`.
+ * `MAX_FEE_RATE_SAT_PER_VB` in `bitcoin-codex-crypto/src/validation.rs`.
  */
 export const MAX_FEE_RATE_SAT_PER_VB = 1_000_000
 

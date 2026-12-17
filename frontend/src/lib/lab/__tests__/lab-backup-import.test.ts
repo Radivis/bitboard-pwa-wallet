@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
-import { LAB_BACKUP_SQLITE_ENTRY_NAME } from '@/lib/lab/lab-backup-constants'
+import {
+  LAB_BACKUP_SQLITE_ENTRY_NAME,
+  LEGACY_LAB_BACKUP_SQLITE_ENTRY_NAME,
+} from '@/lib/lab/lab-backup-constants'
 import { LabBackupZipInvalidError, parseLabBackupZipFile } from '@/lib/lab/lab-backup-import'
 
 describe('parseLabBackupZipFile', () => {
@@ -11,6 +14,15 @@ describe('parseLabBackupZipFile', () => {
     const file = new File([blob], 'lab.zip', { type: 'application/zip' })
     const out = await parseLabBackupZipFile(file)
     expect(Array.from(out.sqliteBytes)).toEqual([9, 8, 7])
+  })
+
+  it('accepts a ZIP that still uses the previous entry name', async () => {
+    const zip = new JSZip()
+    zip.file(LEGACY_LAB_BACKUP_SQLITE_ENTRY_NAME, new Uint8Array([1, 2]))
+    const blob = await zip.generateAsync({ type: 'blob' })
+    const file = new File([blob], 'lab.zip', { type: 'application/zip' })
+    const out = await parseLabBackupZipFile(file)
+    expect(Array.from(out.sqliteBytes)).toEqual([1, 2])
   })
 
   it('throws when the lab sqlite entry is missing', async () => {

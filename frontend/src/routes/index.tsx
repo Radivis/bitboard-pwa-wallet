@@ -1,15 +1,6 @@
-import { useLayoutEffect } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import { StartRoute } from '@/pages/start/StartRoute'
 
 export const Route = createFileRoute('/')({
-  component: RootIndexRedirect,
+  component: StartRoute,
 })
-
-/** Sends legacy `/` visits (e.g. PWA start_url) to the wallet dashboard route. */
-function RootIndexRedirect() {
-  const navigate = useNavigate()
-  useLayoutEffect(() => {
-    void navigate({ to: '/wallet', replace: true })
-  }, [navigate])
-  return null
-}

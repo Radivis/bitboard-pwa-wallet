@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test-utils/test-providers'
 import { DashboardPage } from '@/pages/wallet/DashboardPage'
+import { useDashboardStore } from '@/stores/dashboardStore'
 
 const arkadeHistoryMock = vi.hoisted(() => vi.fn())
 const arkadeBalanceMock = vi.hoisted(() => vi.fn())
@@ -143,6 +144,11 @@ vi.mock('@/hooks/useArkadeQueries', () => ({
   }),
   useArkadeSignerMigrationPartialResultQuery: () => ({ data: null }),
   useArkadeAutonomousModeActive: () => false,
+  useArkadeRenewMutation: () => ({ mutate: vi.fn(), isPending: false }),
+  useArkadeVtxoExpiryQuery: () => ({
+    isLoading: false,
+    data: { earliestExpiresAt: null, expiringSoonCount: 0 },
+  }),
   useHasPendingBatchIntent: () => false,
   useHasPendingBatchIntentKind: () => false,
   usePendingBatchIntent: () => null,
@@ -199,18 +205,13 @@ vi.mock('@/components/WalletUnlock', () => ({
   WalletUnlock: () => <div data-testid="wallet-unlock">Unlock</div>,
 }))
 
-vi.mock('@/components/TransactionItem', () => ({
-  TransactionItem: ({ transaction }: { transaction: { txid: string } }) => (
-    <div data-testid={`tx-${transaction.txid}`}>Transaction</div>
-  ),
-}))
-
 vi.mock('sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn(), loading: vi.fn(), dismiss: vi.fn() },
 }))
 
 describe('DashboardPage Arkade contracts', () => {
   beforeEach(() => {
+    useDashboardStore.setState({ networkSwitchLoading: null })
     vi.clearAllMocks()
     walletStoreState = {
       activeWalletId: 1,
@@ -248,6 +249,16 @@ describe('DashboardPage Arkade contracts', () => {
       isLoading: false,
       data: [],
     })
+  })
+
+  it('shows Arkade as a sibling card and titles on-chain balance', () => {
+    renderWithProviders(<DashboardPage />)
+    expect(screen.getByText('On-chain balance')).toBeInTheDocument()
+    expect(screen.queryByText('On-chain', { exact: true })).not.toBeInTheDocument()
+    const onchainCard = screen.getByText('On-chain balance').closest('[data-slot="design-card"]')
+    const arkadeCard = screen.getByTestId('dashboard-arkade-balance-card')
+    expect(onchainCard?.contains(arkadeCard)).toBe(false)
+    expect(arkadeCard).toHaveAttribute('data-elevation', '1')
   })
 
   it('DASH-ARK-20 merges Arkade history into activity feed', () => {
@@ -304,7 +315,34 @@ describe('DashboardPage Arkade contracts', () => {
     }
     renderWithProviders(<DashboardPage />)
     expect(screen.getByTestId('bark-movement-3')).toBeInTheDocument()
-    expect(screen.getByText('Successful')).toBeInTheDocument()
+    expect(screen.getByLabelText('Confirmed')).toHaveClass('lucide-circle-check')
+    expect(screen.getByTestId('bark-movement-3')).not.toHaveTextContent('Successful')
+  })
+
+  it('shows network loading placeholders while a network switch owns the dashboard', () => {
+    featureStoreState.isBarkEnabled = true
+    useDashboardStore.getState().beginNetworkSwitchLoading(new AbortController().signal, 'signet', true)
+
+    renderWithProviders(<DashboardPage />)
+
+    expect(screen.getAllByText('Loading data for Signet network').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByTestId('arkade-session-loading')).toBeInTheDocument()
+    expect(screen.getByTestId('bark-session-loading')).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: 'Loading data for Signet network' })).toHaveLength(2)
+    expect(screen.queryByTestId('dashboard-onchain-balance-amount')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('dashboard-arkade-balance-amount')).not.toBeInTheDocument()
+    expect(screen.queryByText(/No activity yet/)).not.toBeInTheDocument()
+  })
+
+  it('leaves Arkade and Bark in place during an address-type switch', () => {
+    useDashboardStore.getState().beginNetworkSwitchLoading(new AbortController().signal, 'testnet', false)
+
+    renderWithProviders(<DashboardPage />)
+
+    expect(screen.getAllByText('Loading data for Testnet network')).toHaveLength(2)
+    expect(screen.queryByTestId('arkade-session-loading')).not.toBeInTheDocument()
+    expect(screen.getByTestId('dashboard-arkade-balance-amount')).toBeInTheDocument()
+    expect(screen.queryByTestId('bark-session-loading')).not.toBeInTheDocument()
   })
 
   it('DASH-ARK-30 preserves Arkade balance after remount simulating navigation return', () => {

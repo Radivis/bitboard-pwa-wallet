@@ -4,7 +4,7 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
  * Frontend encryption tests using a mock encryption worker (PBKDF2 + AES-GCM) for fast execution.
  *
  * IMPORTANT: The mock uses PBKDF2 as a stand-in for Argon2id KDF.
- * The actual Argon2id algorithm is tested in the Rust bitboard-encryption crate.
+ * The actual Argon2id algorithm is tested in the Rust bitcoin-codex-encryption crate.
  *
  * These tests validate:
  * - AES-256-GCM encryption/decryption correctness
@@ -21,14 +21,10 @@ vi.mock('@/workers/encryption-factory', async () => {
 })
 
 import { TEST_MNEMONIC_12 } from '@/test-utils/test-providers'
-import {
-  decryptData,
-  decryptDataWithPassword,
-  encryptData,
-  encryptDataWithPassword,
-} from '../encryption'
+import * as pageEncryption from '../encryption'
+import { encryptData, encryptDataWithPassword } from '../encryption'
 import { beginWalletSecretsSession, endWalletSecretsSession } from '@/lib/wallet/wallet-secrets-session'
-import { resetMockEncryptionWorkerSession } from './mock-encryption-worker'
+import { getMockEncryptionWorker, resetMockEncryptionWorkerSession } from './mock-encryption-worker'
 
 describe('Encryption with Argon2id + AES-GCM', () => {
   const password = 'super-secret-password-123'
@@ -80,10 +76,18 @@ describe('Encryption with Argon2id + AES-GCM', () => {
     })
   })
 
-  describe('decryptData', () => {
+  describe('page decrypt surface', () => {
+    it('does not export generic decrypt helpers', () => {
+      expect(pageEncryption).not.toHaveProperty('decryptData')
+      expect(pageEncryption).not.toHaveProperty('decryptDataWithPassword')
+      expect(pageEncryption).not.toHaveProperty('deriveKeyBytes')
+    })
+  })
+
+  describe('mock worker decrypt', () => {
     it('successfully decrypts data encrypted with the same password', async () => {
       const encrypted = await encryptData(plaintext)
-      const decrypted = await decryptData(encrypted)
+      const decrypted = await getMockEncryptionWorker().decryptData(encrypted)
 
       expect(decrypted).toBe(plaintext)
     })
@@ -91,7 +95,7 @@ describe('Encryption with Argon2id + AES-GCM', () => {
     it('throws error when decrypting with wrong password', async () => {
       const encrypted = await encryptDataWithPassword(password, plaintext)
 
-      await expect(decryptDataWithPassword('wrong-password', encrypted))
+      await expect(getMockEncryptionWorker().decryptDataWithPassword('wrong-password', encrypted))
         .rejects.toThrow()
     })
 
@@ -102,7 +106,7 @@ describe('Encryption with Argon2id + AES-GCM', () => {
       corrupted[0] ^= 0xFF
       encrypted.ciphertext = corrupted
 
-      await expect(decryptData(encrypted))
+      await expect(getMockEncryptionWorker().decryptData(encrypted))
         .rejects.toThrow()
     })
 
@@ -113,7 +117,7 @@ describe('Encryption with Argon2id + AES-GCM', () => {
       corrupted[0] ^= 0xFF
       encrypted.iv = corrupted
 
-      await expect(decryptData(encrypted))
+      await expect(getMockEncryptionWorker().decryptData(encrypted))
         .rejects.toThrow()
     })
 
@@ -124,7 +128,7 @@ describe('Encryption with Argon2id + AES-GCM', () => {
       corrupted[0] ^= 0xFF
       encrypted.salt = corrupted
 
-      await expect(decryptData(encrypted))
+      await expect(getMockEncryptionWorker().decryptData(encrypted))
         .rejects.toThrow()
     })
   })
@@ -132,7 +136,7 @@ describe('Encryption with Argon2id + AES-GCM', () => {
   describe('round-trip encryption with various data types', () => {
     it('handles empty string', async () => {
       const encrypted = await encryptData('')
-      const decrypted = await decryptData(encrypted)
+      const decrypted = await getMockEncryptionWorker().decryptData(encrypted)
       expect(decrypted).toBe('')
     })
 
@@ -143,7 +147,7 @@ describe('Encryption with Argon2id + AES-GCM', () => {
       })
 
       const encrypted = await encryptData(largePayload)
-      const decrypted = await decryptData(encrypted)
+      const decrypted = await getMockEncryptionWorker().decryptData(encrypted)
 
       expect(decrypted).toBe(largePayload)
     })
@@ -152,7 +156,7 @@ describe('Encryption with Argon2id + AES-GCM', () => {
       const unicodePlaintext = '{"emoji":"🔐","chinese":"测试","arabic":"اختبار"}'
 
       const encrypted = await encryptData(unicodePlaintext)
-      const decrypted = await decryptData(encrypted)
+      const decrypted = await getMockEncryptionWorker().decryptData(encrypted)
 
       expect(decrypted).toBe(unicodePlaintext)
     })

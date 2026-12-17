@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { useAddWallet, useWallets } from '@/db'
+import { useAddWallet, useWallets } from '@/db/hooks'
 import {
   persistAndActivateNewWallet,
   prepareNewWalletEncryption,

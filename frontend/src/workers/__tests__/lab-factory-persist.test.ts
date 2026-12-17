@@ -5,7 +5,7 @@ import { EMPTY_LAB_STATE } from '@/workers/lab-api'
 const getLabDatabase = vi.hoisted(() => vi.fn())
 const notifyLabStatePersistedAfterCommit = vi.hoisted(() => vi.fn())
 
-vi.mock('@/db', () => ({
+vi.mock('@/db/lab-database', () => ({
   getLabDatabase,
   ensureLabMigrated: vi.fn().mockResolvedValue(undefined),
 }))

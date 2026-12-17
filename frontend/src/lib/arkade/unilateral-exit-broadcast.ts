@@ -42,6 +42,40 @@ export function isWaitingForRelayedStepConfirmation(
   return progress.phase === 'waiting' || progress.currentStepWaitingSince != null
 }
 
+/**
+ * Start and proceed waits end when this click is no longer responsible for a broadcast.
+ * An automatic confirmation refetch settles while `proceedRequested` is set only when
+ * the step is already relayed and waiting. The poll keeps running; holding the click
+ * for that fetch toasts a false failure when the fetch is slow.
+ * Start's first progress check is not that refetch: progress is empty, so the click
+ * waits through the broadcast and can toast success or the error.
+ * A manual proceed still waits through the refetch so a rebroadcast error returns
+ * to the click. Broadcast states stay unsettled.
+ */
+export function unilateralExitActorWorkHasSettled(params: {
+  machineIsProceeding: boolean
+  confirmationRefreshInFlight: boolean
+  proceedRequested: boolean
+  /** Automatic polls leave `proceedRequested` set. Manual proceed must still wait. */
+  automationEnabled?: boolean
+  progress: ArkadeUnilateralExitProgress | null
+}): boolean {
+  if (!params.machineIsProceeding) {
+    return true
+  }
+  const automaticRefetchOfRelayedStep =
+    params.automationEnabled === true &&
+    params.confirmationRefreshInFlight &&
+    isWaitingForRelayedStepConfirmation(params.progress)
+  if (automaticRefetchOfRelayedStep) {
+    return true
+  }
+  if (!params.confirmationRefreshInFlight || params.proceedRequested) {
+    return false
+  }
+  return isWaitingForRelayedStepConfirmation(params.progress)
+}
+
 export function isPackageNotChildWithUnconfirmedParentsError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error)
   return message.toLowerCase().includes('package-not-child-with-unconfirmed-parents')
@@ -152,4 +186,16 @@ export function broadcastedStepIsVisibleOnNetwork(
   return (
     progressAfter.stepIndex === broadcastedIndex && isCurrentStepRelayed(progressAfter)
   )
+}
+
+/**
+ * Proceed returned, then the cursor sat on an earlier step than the one just submitted.
+ * A reorg put that parent back in the mempool. The same step still absent from the
+ * network is a failed broadcast, not this wait.
+ */
+export function broadcastCursorRewoundBelowSubmittedStep(
+  progressBefore: ArkadeUnilateralExitProgress,
+  progressAfter: ArkadeUnilateralExitProgress,
+): boolean {
+  return progressAfter.stepIndex < progressBefore.stepIndex
 }

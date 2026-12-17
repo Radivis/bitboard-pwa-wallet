@@ -5,6 +5,7 @@ export const article: LibraryArticle = {
   slug: 'what-is-a-wallet',
   title: 'What is a wallet',
   tagIds: ['wallets', 'privacy'],
+  level: 1,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
@@ -28,7 +29,7 @@ export const article: LibraryArticle = {
           <ArticleLink slug="not-your-keys-not-your-coins-explained">
             &quot;Not your keys, not your coins&quot; explained
           </ArticleLink>
-          . Bitboard is non-custodial—protect your backup accordingly.
+          . Bitcoin Codex is non-custodial—protect your backup accordingly.
         </p>
       </ArticleSection>
 

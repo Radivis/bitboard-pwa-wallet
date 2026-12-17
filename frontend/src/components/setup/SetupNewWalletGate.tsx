@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { SetAppPasswordModal } from '@/components/SetAppPasswordModal'
 import { WalletUnlock } from '@/components/WalletUnlock'
-import { useWallets } from '@/db'
+import { useWallets } from '@/db/hooks'
 import { useSetupAppPasswordGateReady } from '@/hooks/useSetupAppPasswordGateReady'
 import { useWalletStore } from '@/stores/walletStore'
 

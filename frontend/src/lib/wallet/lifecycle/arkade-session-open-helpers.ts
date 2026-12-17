@@ -1,4 +1,4 @@
-import type { SplitWalletSecretsEncryptedBlobs } from '@/db'
+import type { SplitWalletSecretsEncryptedBlobs } from '@/db/wallet-persistence'
 import type { ArkadeAccountSummary } from '@/lib/arkade/arkade-payload-merge'
 import {
   ensureArkadeAccount,

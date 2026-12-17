@@ -1,4 +1,5 @@
 import type { EncryptedBlob } from '@/lib/shared/encrypted-blob-types';
+import type { HistoricalSignetOnchainChain } from '@/lib/wallet/historical-signet-onchain-chain';
 import type {
   AddressType,
   BitcoinNetwork,
@@ -10,6 +11,14 @@ import type {
   SyncResult,
   TransactionDetails,
 } from './crypto-types';
+
+/** External-chain receive count and trailing unused gap from the loaded wallet. */
+export interface ExternalReceiveGap {
+  revealed: boolean;
+  index: number;
+  receiveCount: number;
+  gap: number;
+}
 
 /** Result of resolveDescriptorWallet: descriptor data and optional new ciphertext(s) to store. */
 export interface ResolveDescriptorWalletResult {
@@ -41,6 +50,10 @@ export interface LoadWalletParams {
   network: BitcoinNetwork;
   changesetJson: string;
   useEmptyChain: boolean;
+  /** Mnemonic ciphertext. The worker decrypts it only when a sign call needs the seed. */
+  encryptedMnemonic: EncryptedBlobForDb;
+  addressType: AddressType;
+  accountId: number;
 }
 
 export interface OpenWalletSessionParams {
@@ -56,6 +69,24 @@ export interface WalletSessionHandle {
   getBalance(): Promise<BalanceInfo>;
   exportChangeset(): Promise<string>;
   free(): void;
+}
+
+/** BDK total for mainnet descriptor rows. `unverifiable` means a persisted changeset was rejected. */
+export interface MainnetOnChainBalanceFromPayload {
+  totalSats: number;
+  unverifiable: boolean;
+}
+
+export interface SumMainnetOnChainBalanceFromEncryptedPayloadParams {
+  encryptedPayload: EncryptedBlobForDb;
+}
+
+export interface ChangesetWithSyntheticConfirmedReceiveParams {
+  externalDescriptor: string;
+  internalDescriptor: string;
+  network: BitcoinNetwork;
+  changesetJson: string;
+  amountSats: number;
 }
 
 export interface BuildAndSignLabTransactionParams {
@@ -205,13 +236,59 @@ export interface UpdateDescriptorWalletChangesetParams {
   lastSuccessfulEsploraSyncAt?: string;
 }
 
-export interface ReadLastSuccessfulEsploraSyncAtParams {
+/** Public bumper row fields that session hydrate needs. The rest of the payload stays in the worker. */
+export interface BumperSegwit0RowView {
+  externalDescriptor: string;
+  changeSet: string;
+  fullScanDone: boolean;
+}
+
+export interface PatchLastSuccessfulEsploraSyncAtParams {
+  encryptedPayload: EncryptedBlobForDb;
+  network: BitcoinNetwork;
+  addressType: AddressType;
+  accountId: number;
+  syncedAtIso: string;
+}
+
+export interface EnsureBumperSegwit0RowParams {
+  encryptedPayload: EncryptedBlobForDb;
+  encryptedMnemonic: EncryptedBlobForDb;
+  network: BitcoinNetwork;
+}
+
+export interface PersistBumperSegwit0SidecarParams {
+  encryptedPayload: EncryptedBlobForDb;
+  network: BitcoinNetwork;
+  changesetJson: string;
+  markFullScanDone: boolean;
+  lastSuccessfulEsploraSyncAt?: string;
+}
+
+/** Ciphertext plus the facts the crypto worker needs to migrate one payload. */
+export interface MigrateWalletSecretsPayloadParams {
+  encryptedPayload: EncryptedBlobForDb;
+  historicalSignetOnchainChain: HistoricalSignetOnchainChain;
+  pendingMigrationNames: readonly string[];
+}
+
+export interface BumperSegwit0PatchResult {
+  encryptedPayloadToStore: EncryptedBlobForDb | null;
+  bumperRow: BumperSegwit0RowView;
+}
+
+/** Locates one descriptor wallet inside a WalletSecretsPayload ciphertext. */
+export interface EncryptedDescriptorWalletLookupParams {
   /** WalletSecretsPayload ciphertext only (after split migration). */
   encryptedPayload: EncryptedBlobForDb;
   network: BitcoinNetwork;
   addressType: AddressType;
   accountId: number;
 }
+
+export type ReadLastSuccessfulEsploraSyncAtParams = EncryptedDescriptorWalletLookupParams;
+
+export type ReadExternalPublicDescriptorParams = EncryptedDescriptorWalletLookupParams;
 
 export interface CreateWalletAndEncryptSecretsParams {
   network: BitcoinNetwork;
@@ -228,9 +305,6 @@ export interface ImportWalletAndEncryptSecretsParams {
 }
 
 export interface CryptoService {
-  /** Sets the port for worker-to-worker secrets channel. Call once from main thread before using resolveDescriptorWallet/updateDescriptorWalletChangeset. */
-  setSecretsPort(port: MessagePort): Promise<void>;
-
   /** Lightweight health check -- resolves `true` if WASM is loaded. */
   ping(): Promise<boolean>;
 
@@ -244,8 +318,27 @@ export interface CryptoService {
 
   openWalletSession(params: OpenWalletSessionParams): Promise<WalletSessionHandle>;
 
+  /**
+   * Sums BDK total sats for every mainnet descriptor wallet in the payload.
+   * Decrypt and session open stay in this worker. The page receives only the total,
+   * or `unverifiable` when a persisted changeset is rejected.
+   */
+  sumMainnetOnChainBalanceFromEncryptedPayload(
+    params: SumMainnetOnChainBalanceFromEncryptedPayloadParams,
+  ): Promise<MainnetOnChainBalanceFromPayload>;
+
+  /**
+   * Local confirmed credit on one descriptor wallet. Does not broadcast.
+   * Dev builds only. The returned changeset is what to persist.
+   */
+  changesetWithSyntheticConfirmedReceive(
+    params: ChangesetWithSyntheticConfirmedReceiveParams,
+  ): Promise<string>;
+
   getNewAddress(): Promise<string>;
   getCurrentAddress(): Promise<string>;
+  /** Canonical external receive count and trailing unused gap. Does not reveal. */
+  getExternalReceiveGap(): Promise<ExternalReceiveGap>;
   /** Build and sign a lab transaction using BDK add_foreign_utxo. */
   buildAndSignLabTransaction(
     params: BuildAndSignLabTransactionParams,
@@ -335,12 +428,65 @@ export interface CryptoService {
   ): Promise<EncryptedBlobForDb>;
 
   /**
+   * Sets `lastSuccessfulEsploraSyncAt` on one descriptor wallet.
+   * Returns the new payload ciphertext. Throws when that row is missing.
+   */
+  patchLastSuccessfulEsploraSyncAt(
+    params: PatchLastSuccessfulEsploraSyncAtParams,
+  ): Promise<EncryptedBlobForDb>;
+
+  /**
+   * Finds or creates the SegWit v0 bumper row without replacing ACTIVE_WALLET.
+   * Returns the public descriptor plus the changeset and full-scan flag.
+   * `encryptedPayloadToStore` is null when the row already exists.
+   */
+  ensureBumperSegwit0Row(
+    params: EnsureBumperSegwit0RowParams,
+  ): Promise<BumperSegwit0PatchResult>;
+
+  /**
+   * Writes a newer SegWit v0 sidecar export inside the payload ciphertext.
+   * Returns the next payload ciphertext, or null when the export is not newer.
+   * The row stays in the worker.
+   */
+  persistBumperSegwit0Sidecar(
+    params: PersistBumperSegwit0SidecarParams,
+  ): Promise<EncryptedBlobForDb | null>;
+
+  /**
+   * Decrypts the payload, runs the named wallet data migrations in registry order,
+   * and returns the next ciphertext. The payload JSON stays in this worker.
+   * Re-encrypts even when the JSON is unchanged.
+   */
+  migrateWalletSecretsPayload(
+    params: MigrateWalletSecretsPayloadParams,
+  ): Promise<EncryptedBlobForDb>;
+
+  /**
    * Read `lastSuccessfulEsploraSyncAt` for one descriptor wallet from encrypted payload.
    * Decrypt happens in the worker; only the ISO timestamp (or undefined) is returned.
    */
   readLastSuccessfulEsploraSyncAtForDescriptorWallet(
     params: ReadLastSuccessfulEsploraSyncAtParams,
   ): Promise<string | undefined>;
+
+  /**
+   * Public external descriptor (xpub with key origin) for one descriptor wallet.
+   * Decrypt happens in the worker. Stored descriptors are public after the payload migration;
+   * the conversion is a no-op on a public input.
+   */
+  readExternalPublicDescriptorForDescriptorWallet(
+    params: ReadExternalPublicDescriptorParams,
+  ): Promise<string | undefined>;
+
+  /** Public form of one descriptor string. Does not use the secrets channel. */
+  toPublicDescriptor(descriptor: string): Promise<string>;
+
+  /**
+   * Replaces the cached mnemonic ciphertext after a password change.
+   * Address type and account id stay as they were at load.
+   */
+  setActiveWalletEncryptedMnemonic(encryptedMnemonic: EncryptedBlobForDb): Promise<void>;
 
   /**
    * Create wallet (generate mnemonic, create in WASM, encrypt secrets).

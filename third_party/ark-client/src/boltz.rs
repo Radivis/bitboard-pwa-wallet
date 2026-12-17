@@ -6265,6 +6265,7 @@ mod tests {
             state: Arc::new(RwLock::new(ServerState {
                 fee_estimator: ark_fees::Estimator::new(Default::default()).unwrap(),
                 server_info,
+                get_info_body: None,
                 server_info_refreshed_at: Instant::now(),
                 contract_manager: Mutex::new(contract_manager),
             })),

@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 
 import { getDatabase, ensureSchemaAndDataMigrated } from '@/db/database'
+import { deleteSetting, writeSetting } from '@/db/settings-rows'
 import type { NetworkMode } from '@/stores/walletStore'
 import { useWalletStore } from '@/stores/walletStore'
 import { useCryptoStore } from '@/stores/cryptoStore'
@@ -15,6 +16,7 @@ import {
   validateEsploraUrl,
 } from '@/lib/wallet/bitcoin-utils'
 import { errorMessage, userFacingLifecycleErrorMessage } from '@/lib/shared/utils'
+import { signingContextForWalletLoad } from '@/lib/wallet/active-wallet-signing-load-params'
 import { withPersistedChainMismatchRetry } from '@/lib/wallet/persisted-chain-mismatch'
 import type { LoadWalletParams } from '@/workers/crypto-api'
 import type { AddressType, BitcoinNetwork } from '@/workers/crypto-types'
@@ -31,7 +33,9 @@ import {
 import { startArkadeLoadAfterUnlock } from '@/lib/wallet/lifecycle/rail-load-starters'
 import { startBarkLoadAfterUnlock } from '@/lib/bark/bark-session-service'
 import type { OnchainSyncThenSaveParams } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-types'
+import { readSettingForgettingTestnet3Base } from '@/lib/esplora/esplora-fallback-settings'
 import { CUSTOM_ESPLORA_URL_KEY_PREFIX } from '@/lib/wallet/historical-signet-onchain-chain'
+import { ONCHAIN_SCAN_CANCELLED_MESSAGE } from '@/lib/wallet/onchain-scan-cancelled'
 
 async function orchestrateOnchainSyncThenSaveFromWalletUtils(
   params: OnchainSyncThenSaveParams,
@@ -86,65 +90,88 @@ export function getWalletInitials(name: string): string {
     .slice(0, 2)
 }
 
+function customEsploraUrlSettingsKey(network: NetworkMode): string {
+  return `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`
+}
+
 export async function saveCustomEsploraUrl(
   network: NetworkMode,
   url: string,
 ): Promise<void> {
   validateEsploraUrl(url, network)
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  const settingsKey = `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`
-
-  const existing = await walletDb
-    .selectFrom('settings')
-    .select('key')
-    .where('key', '=', settingsKey)
-    .executeTakeFirst()
-
-  if (existing) {
-    await walletDb
-      .updateTable('settings')
-      .set({ value: url })
-      .where('key', '=', settingsKey)
-      .execute()
-  } else {
-    await walletDb
-      .insertInto('settings')
-      .values({ key: settingsKey, value: url })
-      .execute()
-  }
+  await writeSetting(getDatabase(), customEsploraUrlSettingsKey(network), url)
 }
 
 export async function deleteCustomEsploraUrl(
   network: NetworkMode,
 ): Promise<void> {
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  await walletDb
-    .deleteFrom('settings')
-    .where('key', '=', `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`)
-    .execute()
+  await deleteSetting(getDatabase(), customEsploraUrlSettingsKey(network))
 }
 
 export async function loadCustomEsploraUrl(
   network: NetworkMode,
 ): Promise<string | null> {
   await ensureSchemaAndDataMigrated()
-  const walletDb = getDatabase()
-  const settingsRow = await walletDb
-    .selectFrom('settings')
-    .select('value')
-    .where('key', '=', `${CUSTOM_ESPLORA_URL_KEY_PREFIX}${network}`)
-    .executeTakeFirst()
-
-  return settingsRow?.value ?? null
+  return readSettingForgettingTestnet3Base(
+    getDatabase(),
+    customEsploraUrlSettingsKey(network),
+  )
 }
 
 /** Stop-gap for full scan (consecutive unused addresses before stopping). Match import flow. */
 const FULL_SCAN_STOP_GAP = 20
 
+let blockchainScanGeneration = 0
+let cancelledBlockchainScanGeneration = 0
+let activeBlockchainScanToastId: string | number | undefined
+
+/**
+ * Drop the "Scanning blockchain…" toast when a switch or lock abandons the scan.
+ * A later resolution of that scan must not apply balance onto a newer wallet.
+ */
+export function dismissAbandonedBlockchainScan(): void {
+  cancelledBlockchainScanGeneration = blockchainScanGeneration
+  if (activeBlockchainScanToastId == null) return
+  toast.dismiss(activeBlockchainScanToastId)
+  activeBlockchainScanToastId = undefined
+}
+
+function blockchainScanWasCancelled(generation: number): boolean {
+  return generation !== 0 && generation === cancelledBlockchainScanGeneration
+}
+
+function throwIfBlockchainScanWasCancelled(generation: number): void {
+  if (blockchainScanWasCancelled(generation)) {
+    throw new Error(ONCHAIN_SCAN_CANCELLED_MESSAGE)
+  }
+}
+
 /** Stable id so a Lab switch can dismiss a scan that is still waiting on Esplora. */
 export const ONCHAIN_BLOCKCHAIN_SCAN_TOAST_ID = 'onchain-blockchain-scan'
+
+type BlockchainScanToast = {
+  scanGeneration: number
+  toastId: string | number
+}
+
+/**
+ * Every full scan shares one toast id. Only the newest scan may close it, so an
+ * older scan settling late cannot hide the scan that is still running.
+ */
+function settleBlockchainScanToast(
+  scanToast: BlockchainScanToast,
+  outcome: 'synced' | 'dismissed',
+): void {
+  if (scanToast.scanGeneration !== blockchainScanGeneration) return
+  if (outcome === 'synced') {
+    toast.success('Wallet synced', { id: scanToast.toastId })
+  } else {
+    toast.dismiss(scanToast.toastId)
+  }
+  activeBlockchainScanToastId = undefined
+}
 
 function invalidateDashboardQueriesAfterOnchainUpdate(): void {
   invalidateLightningDashboardQueries()
@@ -181,44 +208,58 @@ export async function syncActiveWalletAndUpdateState(
     return
   }
 
-  let fullScanToastId: string | number | undefined
+  // Dynamic import: this module exports loadCustomEsploraUrl, which the helper reads.
+  const { runWithOptionalEsploraFallback } = await import('@/lib/esplora/esplora-fallback')
+
+  let fullScanToast: BlockchainScanToast | null = null
   if (options?.useFullScan) {
-    fullScanToastId = toast.loading('Scanning blockchain…', {
+    const scanGeneration = ++blockchainScanGeneration
+    const toastId = toast.loading('Scanning blockchain…', {
       id: ONCHAIN_BLOCKCHAIN_SCAN_TOAST_ID,
     })
+    fullScanToast = { scanGeneration, toastId }
+    activeBlockchainScanToastId = toastId
     try {
-      await withEsploraFullScanRetries(async () => {
-        throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-        await fullScanWallet(esploraUrl, FULL_SCAN_STOP_GAP)
+      await runWithOptionalEsploraFallback(networkMode, async (url) => {
+        const scanOnce = async () => {
+          throwIfBlockchainScanWasCancelled(scanGeneration)
+          throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+          await fullScanWallet(url, FULL_SCAN_STOP_GAP)
+        }
+        await withEsploraFullScanRetries(scanOnce)
       })
+      throwIfBlockchainScanWasCancelled(scanGeneration)
     } catch (err) {
-      toast.dismiss(fullScanToastId)
+      settleBlockchainScanToast(fullScanToast, 'dismissed')
       throw err
     }
   } else {
-    throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-    await syncWallet(esploraUrl)
-    throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+    const syncedEsploraUrl = await runWithOptionalEsploraFallback(networkMode, async (url) => {
+      throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+      await syncWallet(url)
+      throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
+      return url
+    })
     const balance = await getBalance()
     // Primary repair: WASM sync_wallet runs anchor+chain reconcile after bdk_esplora.
     // This optional second call is a timing buffer if the indexer still lags.
     // See docs/esplora-bdk-anchor-reconcile.md.
     if (balance.confirmedSats === 0 && balance.untrustedPendingSats > 0) {
       throwIfLoadedDescriptorLeftSync(options?.walletId, networkMode)
-      await syncWallet(esploraUrl)
+      await syncWallet(syncedEsploraUrl)
     }
   }
 
   const balance = await getBalance()
   const transactionList = await getTransactionList()
   if (!onchainSyncStillTargetsActiveWallet(options?.walletId, networkMode)) {
-    if (fullScanToastId != null) {
-      toast.dismiss(fullScanToastId)
+    if (fullScanToast != null) {
+      settleBlockchainScanToast(fullScanToast, 'dismissed')
     }
     return
   }
-  if (fullScanToastId != null) {
-    toast.success('Wallet synced', { id: fullScanToastId })
+  if (fullScanToast != null) {
+    settleBlockchainScanToast(fullScanToast, 'synced')
   }
   setBalance(balance)
   setTransactions(transactionList)
@@ -344,12 +385,14 @@ export async function reloadActiveLoadedDescriptorWalletWithEmptyChain(params: {
   })
   const { loadWallet, getCurrentAddress } = useCryptoStore.getState()
   const { setCurrentAddress } = useWalletStore.getState()
+  const signingContext = await signingContextForWalletLoad({ walletId, addressType, accountId })
   await loadWallet({
     externalDescriptor: descriptorWallet.externalDescriptor,
     internalDescriptor: descriptorWallet.internalDescriptor,
     network,
     changesetJson: descriptorWallet.changeSet,
     useEmptyChain: true,
+    ...signingContext,
   })
   const address = await getCurrentAddress()
   setCurrentAddress(address)
@@ -513,15 +556,18 @@ export async function loadDescriptorWalletWithoutSync(params: {
   networkMode: NetworkMode
   addressType: AddressType
   accountId: number
+  signal?: AbortSignal
 }): Promise<void> {
-  const { walletId, networkMode, addressType, accountId } = params
+  const { walletId, networkMode, addressType, accountId, signal } = params
   await orchestrateOnchainLoad({
     walletId,
     networkMode,
     addressType,
     accountId,
     clearLastSyncTime: false,
+    signal,
   })
+  if (signal?.aborted) return
   startArkadeLoadAfterUnlock({ walletId, networkMode, allowRetryFromError: false })
   startBarkLoadAfterUnlock({ walletId, networkMode })
 }

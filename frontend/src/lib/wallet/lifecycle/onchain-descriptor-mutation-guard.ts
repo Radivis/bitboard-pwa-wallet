@@ -10,8 +10,10 @@ import {
   getOnchainSaveLifecycleSnapshot,
 } from '@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator'
 import {
+  abandonInFlightOnchainSync,
   awaitOnchainSyncQuiescence,
   getOnchainSyncLifecycleSnapshot,
+  isOnchainSyncInFlight,
 } from '@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator'
 
 /** Thrown when a descriptor mutation cannot run safely (in-flight lifecycle or sync-error persist block). */
@@ -106,6 +108,7 @@ export async function awaitOnchainQuiescenceBeforeDescriptorMutation(): Promise<
     syncSnapshot.syncPhase === 'syncing' &&
     !syncSnapshotAppliesToLoadedDescriptor(syncSnapshot)
   if (!foreignInFlightScan) {
+    await abandonInFlightOnchainSync()
     await awaitOnchainSyncQuiescence()
   }
   await awaitOnchainSaveQuiescence()
@@ -125,4 +128,19 @@ export async function exportChangesetForPersistence(): Promise<string> {
 /** Post-successful-sync save path only — bypasses sync-error guard. */
 export async function exportChangesetForPersistenceBypass(): Promise<string> {
   return useCryptoStore.getState().exportChangeset()
+}
+
+/**
+ * Changeset export for a network switch.
+ * A scan still running in the crypto worker is left running. Export talks to
+ * that same worker instead of terminating it.
+ */
+export async function exportChangesetForNetworkSwitch(): Promise<string> {
+  const syncSnapshot = getOnchainSyncLifecycleSnapshot()
+  const scanStillRunning =
+    syncSnapshot.syncPhase === 'syncing' || isOnchainSyncInFlight()
+  if (scanStillRunning) {
+    return exportChangesetForPersistenceBypass()
+  }
+  return exportChangesetForPersistence()
 }

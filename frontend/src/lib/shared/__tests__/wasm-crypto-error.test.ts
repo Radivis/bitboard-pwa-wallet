@@ -4,6 +4,9 @@ import {
   isBenignNoActiveWalletError,
   NO_ACTIVE_WALLET_WASM_MESSAGE,
   parseWasmCryptoError,
+  SIGNING_KEYS_UNAVAILABLE_USER_MESSAGE,
+  WASM_CRYPTO_ERROR_CODE_NO_SIGNING_CONTEXT,
+  WASM_CRYPTO_ERROR_CODE_SIGNING_KEY_MISMATCH,
   wasmCryptoErrorCode,
   wasmCryptoErrorMessage,
 } from '@/lib/shared/wasm-crypto-error'
@@ -72,5 +75,27 @@ describe('parseWasmCryptoError', () => {
         message: 'Mnemonic error: invalid count',
       }),
     ).toBe('Mnemonic error: invalid count')
+  })
+})
+
+describe('signing keys unavailable', () => {
+  it('errorMessage maps a signing key mismatch from the worker to the user message', () => {
+    const error = new Error(
+      JSON.stringify({
+        code: WASM_CRYPTO_ERROR_CODE_SIGNING_KEY_MISMATCH,
+        message: 'Signing key mismatch: mnemonic does not match the loaded descriptors',
+      }),
+    )
+    expect(errorMessage(error)).toBe(SIGNING_KEYS_UNAVAILABLE_USER_MESSAGE)
+  })
+
+  it('errorMessage maps a missing signing context from the worker to the user message', () => {
+    const error = new Error(
+      JSON.stringify({
+        code: WASM_CRYPTO_ERROR_CODE_NO_SIGNING_CONTEXT,
+        message: 'No signing context for the active wallet',
+      }),
+    )
+    expect(errorMessage(error)).toBe(SIGNING_KEYS_UNAVAILABLE_USER_MESSAGE)
   })
 })

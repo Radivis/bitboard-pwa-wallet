@@ -5,12 +5,13 @@ export const article: LibraryArticle = {
   slug: 'nwc-alby-hub-cloud',
   title: 'Alby Hub (cloud) and NWC',
   tagIds: ['lightning', 'wallets'],
+  level: 2,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
         <p>
           <strong>Alby Hub (cloud)</strong> is a managed Lightning node service—Alby runs the
-          infrastructure, you use standard NWC to connect apps like Bitboard. Good for users who want
+          infrastructure, you use standard NWC to connect apps like Bitcoin Codex. Good for users who want
           Lightning without server administration. For self-hosting, see{' '}
           <ArticleLink slug="nwc-self-hosted-alby-hub">Self-hosted Alby Hub</ArticleLink>. For
           Lightning basics, see{' '}
@@ -24,7 +25,7 @@ export const article: LibraryArticle = {
             Sign up at{' '}
             <a
               href="https://albyhub.com/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -37,12 +38,12 @@ export const article: LibraryArticle = {
             <strong>Wallet Connect</strong> and create a new NWC connection.
           </li>
           <li>
-            Copy the <code className="text-sm">nostr+walletconnect://</code> URI.
+            Copy the <code className="design-type-addresses">nostr+walletconnect://</code> URI.
           </li>
           <li>
-            In Bitboard, open <strong>Management → Lightning</strong> and paste the URI.
+            In Bitcoin Codex, open <strong>Management → Lightning</strong> and paste the URI.
           </li>
-          <li>Save. Bitboard can now request payments through your Alby Hub.</li>
+          <li>Save. Bitcoin Codex can now request payments through your Alby Hub.</li>
         </ol>
       </ArticleSection>
 
@@ -51,7 +52,7 @@ export const article: LibraryArticle = {
           <li>
             <a
               href="https://albyhub.com/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-link underline-offset-4 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >

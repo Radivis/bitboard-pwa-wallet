@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { DialogDescription } from '@/components/ui/dialog'
-import { AppModal } from '@/components/AppModal'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignModal } from '@/components/design/DesignModal'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
+
+const ENTER_APP_PASSWORD_FORM_ID = 'enter-app-password-form'
 
 interface ConfirmAppPasswordModalProps {
   open: boolean
@@ -27,7 +29,7 @@ export function EnterAppPasswordModal({
   onConfirm,
   isBusy = false,
   title = 'Enter app password',
-  description = 'Enter your Bitboard app password to continue.',
+  description = 'Enter your Bitcoin Codex app password to continue.',
   submitLabel = 'Continue',
   loadingText = 'Working…',
   error = null,
@@ -47,7 +49,7 @@ export function EnterAppPasswordModal({
   }
 
   return (
-    <AppModal
+    <DesignModal
       isOpen={open}
       isModal
       onOpenChange={(nextOpen) => {
@@ -61,15 +63,22 @@ export function EnterAppPasswordModal({
           <span className="min-w-0">{title}</span>
         </>
       }
-      contentClassName="sm:max-w-md"
       onInteractOutside={(e) => {
         if (isBusy) e.preventDefault()
       }}
+      footer={
+        isBusy ? undefined : (
+          <DesignButton type="submit" form={ENTER_APP_PASSWORD_FORM_ID} disabled={!password}>
+            {submitLabel}
+          </DesignButton>
+        )
+      }
     >
       <>
         <DialogDescription>{description}</DialogDescription>
 
         <form
+          id={ENTER_APP_PASSWORD_FORM_ID}
           onSubmit={(e) => {
             e.preventDefault()
             if (!password || isBusy) return
@@ -78,30 +87,22 @@ export function EnterAppPasswordModal({
           className="space-y-4"
         >
           <div className="space-y-2">
-            <Label htmlFor="confirm-app-password">Bitboard app password</Label>
+            <Label htmlFor="confirm-app-password">Bitcoin Codex app password</Label>
             <PasswordInput
               id="confirm-app-password"
               passwordKind="app"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your Bitboard app password"
+              placeholder="Enter your Bitcoin Codex app password"
               disabled={isBusy}
               autoFocus
+              notifications={error ? [{ type: 'error', message: error }] : undefined}
             />
-            {error ? (
-              <p className="text-sm text-destructive">{error}</p>
-            ) : null}
           </div>
 
-          {isBusy ? (
-            <LoadingSpinner text={loadingText} />
-          ) : (
-            <Button type="submit" className="w-full" disabled={!password}>
-              {submitLabel}
-            </Button>
-          )}
+          {isBusy ? <LoadingSpinner text={loadingText} /> : null}
         </form>
       </>
-    </AppModal>
+    </DesignModal>
   )
 }

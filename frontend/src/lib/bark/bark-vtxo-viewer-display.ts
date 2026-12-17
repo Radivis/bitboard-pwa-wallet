@@ -1,3 +1,4 @@
+import { format } from 'date-fns'
 import { barkMovementActivityLabel } from '@/lib/bark/bark-history'
 import type { SyncLifecyclePhase } from '@/lib/wallet/lifecycle/rail-lifecycle-types'
 import { formatSats, truncateAddress } from '@/lib/wallet/bitcoin-utils'
@@ -27,10 +28,28 @@ export function barkVtxoListPresentation(input: {
   return 'ready'
 }
 
-export const BARK_VTXO_VIEWER_PAGE_SIZE = 20
 export const EMPTY_BARK_VTXO_ROWS: BarkVtxoRow[] = []
 
-export type BarkVtxoSortKey = 'expiry_asc' | 'expiry_desc' | 'amount_desc' | 'amount_asc'
+export type BarkVtxoSortKey =
+  | 'expiry_asc'
+  | 'expiry_desc'
+  | 'amount_desc'
+  | 'amount_asc'
+  | 'created_desc'
+  | 'created_asc'
+
+/**
+ * A missing or non-positive created time sorts as newer than every recorded movement.
+ * Those coins have no producing movement, so they are treated as created now.
+ */
+const BARK_VTXO_MISSING_CREATED_AT_SORT_SECONDS = Number.MAX_SAFE_INTEGER
+
+function barkVtxoCreatedAtSortSeconds(unixSeconds: number | null): number {
+  if (unixSeconds == null || unixSeconds <= 0) {
+    return BARK_VTXO_MISSING_CREATED_AT_SORT_SECONDS
+  }
+  return unixSeconds
+}
 
 const BARK_VTXO_STATE_LABELS: Record<BarkVtxoState, string> = {
   spendable: 'Spendable',
@@ -41,6 +60,12 @@ const BARK_VTXO_STATE_LABELS: Record<BarkVtxoState, string> = {
 
 export function getBarkVtxoStateLabel(state: BarkVtxoState): string {
   return BARK_VTXO_STATE_LABELS[state]
+}
+
+/** Null hides the Created row. A missing or non-positive time has no producing movement. */
+export function formatBarkVtxoCreatedAt(unixSeconds: number | null): string | null {
+  if (unixSeconds == null || unixSeconds <= 0) return null
+  return format(new Date(unixSeconds * 1000), 'yyyy-MM-dd HH:mm')
 }
 
 export function isFinishedBarkVtxoState(state: BarkVtxoState): boolean {
@@ -69,9 +94,9 @@ function lockLineForPendingAction(action: BarkPendingAction): string {
     action.destination == null ? '' : ` to ${truncateAddress(action.destination)}`
   if (action.kind === 'offboard') {
     if (action.txid != null) {
-      return `Locked for Bark exit${destination}, waiting for confirmation`
+      return `Locked for Offboard${destination}, waiting for confirmation`
     }
-    return `Locked for Bark exit${destination}. ${action.status}`
+    return `Locked for Offboard${destination}. ${action.status}`
   }
   return `Locked for ${action.title} of ${formatSats(action.amountSats)} sats${destination}`
 }
@@ -137,6 +162,16 @@ export function sortBarkVtxoRows(rows: BarkVtxoRow[], sortKey: BarkVtxoSortKey):
         return right.expiryHeight - left.expiryHeight
       case 'expiry_asc':
         return left.expiryHeight - right.expiryHeight
+      case 'created_desc':
+        return (
+          barkVtxoCreatedAtSortSeconds(right.createdAtUnixSeconds) -
+          barkVtxoCreatedAtSortSeconds(left.createdAtUnixSeconds)
+        )
+      case 'created_asc':
+        return (
+          barkVtxoCreatedAtSortSeconds(left.createdAtUnixSeconds) -
+          barkVtxoCreatedAtSortSeconds(right.createdAtUnixSeconds)
+        )
     }
   })
   return sorted

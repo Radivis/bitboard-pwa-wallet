@@ -1,4 +1,4 @@
-import type { BitboardBarkWasm } from '@/lib/bark/load-bitboard-bark-wasm'
+import type { BitcoinCodexBarkWasm } from '@/lib/bark/load-bitcoin-codex-bark-wasm'
 import type { BarkVtxoList, BarkVtxoLockHolder, BarkVtxoRow, BarkVtxoState } from '@/workers/bark-api'
 import { BARK_VTXO_STATES } from '@/workers/bark-api'
 
@@ -27,7 +27,7 @@ export function readBarkVtxoListJson(value: unknown): BarkVtxoList {
 }
 
 export async function listVtxosFromWasm(
-  wasm: Pick<BitboardBarkWasm, 'bark_list_vtxos'>,
+  wasm: Pick<BitcoinCodexBarkWasm, 'bark_list_vtxos'>,
 ): Promise<BarkVtxoList> {
   return readBarkVtxoListJson(await wasm.bark_list_vtxos())
 }
@@ -53,6 +53,10 @@ function readBarkVtxoRow(value: unknown): BarkVtxoRow {
     state,
     lockHolder: state === 'locked' ? readLockHolder(row.lockHolder) : null,
     registered: readBoolean(row.registered, 'Bark VTXO registered'),
+    createdAtUnixSeconds: readOptionalSignedInteger(
+      row.createdAtUnixSeconds,
+      'Bark VTXO created time',
+    ),
   }
 }
 
@@ -103,4 +107,13 @@ function readBoolean(value: unknown, label: string): boolean {
     throw new Error(`${label} was not a boolean`)
   }
   return value
+}
+
+function readOptionalSignedInteger(value: unknown, label: string): number | null {
+  if (value == null) return null
+  const parsed = typeof value === 'bigint' || typeof value === 'number' ? Number(value) : Number.NaN
+  if (!Number.isSafeInteger(parsed)) {
+    throw new Error(`${label} was not a safe integer`)
+  }
+  return parsed
 }

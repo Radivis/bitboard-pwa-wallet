@@ -2,6 +2,7 @@ import {
   ARTICLE_BODY_CLASS,
   ArticleLink,
   ArticleSection,
+  OfficialArkadeDocumentationSection,
 } from '@/lib/library/article-shared'
 import type { LibraryArticle } from '@/lib/library/library-article'
 
@@ -9,22 +10,23 @@ export const article: LibraryArticle = {
   slug: 'arkade-exits-explained',
   title: 'Exiting Arkade to on-chain',
   tagIds: ['bitcoin', 'wallets', 'security'],
+  level: 3,
   body: (
     <div className={ARTICLE_BODY_CLASS}>
       <ArticleSection title="In a Nutshell">
         <p>
           <strong>Exiting</strong> moves Bitcoin from Arkade back to a normal on-chain{' '}
-          <code className="text-sm">bc1</code> address. Bitboard offers two paths:{' '}
+          <code className="design-type-addresses">bc1</code> address. Bitcoin Codex offers two paths:{' '}
           <strong>collaborative</strong> (with the operator, usually faster) and{' '}
           <strong>unilateral</strong> (without the operator, slower but trustless per VTXO).
         </p>
       </ArticleSection>
 
-      <ArticleSection title="Collaborative exit">
+      <ArticleSection title="Offboard">
         <p>
           You ask the Arkade operator to batch your virtual balance units (VTXOs) into one on-chain
           withdrawal to your destination. You need network access to the operator. Fees include the
-          operator&apos;s settlement policy and normal on-chain miner costs. The collaborative exit
+          operator&apos;s settlement policy and normal on-chain miner costs. The Offboard
           page shows estimates before you confirm.
         </p>
         <p>
@@ -39,7 +41,7 @@ export const article: LibraryArticle = {
           <strong>unrolling</strong> its on-chain chain, waiting for a timelock (CSV), then{' '}
           <strong>completing</strong> to your bc1 address. Each unroll step costs miner fees paid
           from a small <strong>bumper wallet</strong> (a dedicated on-chain fee wallet inside
-          Bitboard).
+          Bitcoin Codex).
         </p>
         <p>
           <strong>When to use it:</strong> The operator is down, cooperative exit is unavailable, or
@@ -64,7 +66,7 @@ export const article: LibraryArticle = {
           turn the switch off—including after unlock or reload.
         </p>
         <p>
-          While autonomous mode is on, only unilateral exit stays available—collaborative exit,
+          While autonomous mode is on, only unilateral exit stays available—offboard,
           sends, renewals, recoverable settlement, and signer migration are blocked. Esplora is still
           required for broadcast, UTXO lookup, and timelock checks. Sync with the operator while you
           still trust it so exit materials are prefetched before you need autonomous mode.
@@ -81,16 +83,20 @@ export const article: LibraryArticle = {
       <ArticleSection title="Related topics">
         <p>
           VTXOs must be renewed while offchain—see{' '}
-          <ArticleLink slug="arkade-vtxo-expiry">VTXO expiry and renewal</ArticleLink>. For unilateral
+          <ArticleLink slug="arkade-vtxo-expiry">VTXO expiry and renewal</ArticleLink>. What each
+          exit reveals on the chain is covered in{' '}
+          <ArticleLink slug="privacy-in-ark">Privacy in Ark</ArticleLink>. For unilateral
           exit risks see{' '}
           <ArticleLink slug="risks-of-arkade-unilateral-exits">
             Risks of Arkade unilateral exit
           </ArticleLink>
           . For Arkade basics, read{' '}
-          <ArticleLink slug="arkade-bitboard-wallet">Arkade in Bitboard Wallet</ArticleLink> and{' '}
+          <ArticleLink slug="arkade-bitcoin-codex">Arkade in Bitcoin Codex</ArticleLink> and{' '}
           <ArticleLink slug="what-is-a-vtxo">What is a VTXO?</ArticleLink>.
         </p>
       </ArticleSection>
+
+      <OfficialArkadeDocumentationSection />
     </div>
   ),
 }

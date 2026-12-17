@@ -1,4 +1,5 @@
 import type { NetworkMode } from '@/stores/walletStore'
+import { isKnownTestnet3EsploraBase } from '@/lib/esplora/esplora-fallback-chain'
 import {
   customEsploraMatchesWhitelistedBase,
   ESPLORA_SAME_ORIGIN_PROXY_PREFIX,
@@ -217,7 +218,7 @@ export function getEsploraUrl(
     return '' // In-app chain; no Esplora
   }
   if (network === 'regtest') {
-    if (customUrl) {
+    if (customUrl && !isKnownTestnet3EsploraBase(customUrl)) {
       return customUrl
     }
     // Direct localhost:7030 from a 127.0.0.1 E2E origin fails Chromium worker fetch
@@ -234,7 +235,7 @@ export function getEsploraUrl(
     network === 'signet' ||
     network === 'mutinynet'
   ) {
-    if (customUrl) {
+    if (customUrl && !isKnownTestnet3EsploraBase(customUrl)) {
       const match = customEsploraMatchesWhitelistedBase(customUrl, network)
       if (match) {
         return sameOriginEsploraProxyBase(match.providerId, network)
@@ -253,6 +254,23 @@ export function truncateAddress(
 ): string {
   if (address.length <= prefixLen + suffixLen) return address
   return `${address.slice(0, prefixLen)}...${address.slice(-suffixLen)}`
+}
+
+/**
+ * Confirmations for a dashboard row. Pending is 0. A confirmed row stays
+ * unknown until the local tip is at least its block height.
+ */
+export function onchainConfirmationCount(
+  transaction: Pick<TransactionDetails, 'isConfirmed' | 'confirmationBlockHeight'>,
+  localTipHeight: number | null,
+): number | null {
+  if (!transaction.isConfirmed || transaction.confirmationBlockHeight == null) {
+    return 0
+  }
+  if (localTipHeight == null || localTipHeight < transaction.confirmationBlockHeight) {
+    return null
+  }
+  return localTipHeight - transaction.confirmationBlockHeight + 1
 }
 
 export function formatTxDirection(tx: TransactionDetails): 'sent' | 'received' {

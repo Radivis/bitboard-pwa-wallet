@@ -10,11 +10,18 @@ const exportChangeset = vi.fn().mockResolvedValue('{"local":"changeset"}')
 
 vi.mock('@/lib/wallet/lifecycle/onchain-load-lifecycle-orchestrator', () => ({
   awaitOnchainLoadQuiescence: vi.fn().mockResolvedValue(undefined),
+  outgoingChangesetPersistScope: (fallback: unknown) => fallback,
   getOnchainLoadLifecycleSnapshot: () => ({
     loadPhase: 'loaded',
     networkMode: 'testnet',
     errorMessage: null,
   }),
+}))
+
+const wrapUpRailsBeforeNetworkSwitch = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+
+vi.mock('@/lib/wallet/lifecycle/wrap-up-rails-for-network-switch', () => ({
+  wrapUpRailsBeforeNetworkSwitch,
 }))
 
 vi.mock('@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator', () => ({
@@ -26,8 +33,12 @@ vi.mock('@/lib/wallet/lifecycle/onchain-save-lifecycle-orchestrator', () => ({
   }),
 }))
 
+const abandonInFlightOnchainSync = vi.fn().mockResolvedValue(undefined)
+
 vi.mock('@/lib/wallet/lifecycle/onchain-sync-lifecycle-orchestrator', () => ({
   awaitOnchainSyncQuiescence: () => awaitOnchainSyncQuiescence(),
+  abandonInFlightOnchainSync: () => abandonInFlightOnchainSync(),
+  isOnchainSyncInFlight: () => true,
   getOnchainSyncLifecycleSnapshot: () => ({
     syncPhase: 'syncing',
     descriptorScope: {
@@ -59,6 +70,8 @@ vi.mock('@/stores/cryptoStore', () => ({
   },
 }))
 
+const committedWalletState = vi.hoisted(() => ({ networkMode: 'testnet' as string }))
+
 vi.mock('@/stores/walletStore', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/stores/walletStore')>()
   return {
@@ -67,7 +80,8 @@ vi.mock('@/stores/walletStore', async (importOriginal) => {
       getState: () => ({
         walletStatus: 'unlocked',
         activeWalletId: 7,
-        networkMode: 'testnet',
+        networkMode: committedWalletState.networkMode,
+        loadedDescriptorWallet: null,
         addressType: actual.AddressType.Taproot,
         accountId: 0,
         setNetworkMode: vi.fn(),
@@ -91,14 +105,53 @@ vi.mock('sonner', () => ({
   },
 }))
 
+import { toast } from 'sonner'
 import { switchToLabNetwork } from '@/lib/lab/switch-to-lab-network'
+import {
+  enqueueNetworkSwitch,
+  resetNetworkSwitchQueueForTests,
+  startNetworkSwitch,
+} from '@/lib/settings/network-switch-abort'
+import { useDashboardStore } from '@/stores/dashboardStore'
 
 describe('switchToLabNetwork', () => {
   beforeEach(() => {
+    resetNetworkSwitchQueueForTests()
+    useDashboardStore.setState({ networkSwitchLoading: null })
     vi.clearAllMocks()
     exportChangeset.mockResolvedValue('{"local":"changeset"}')
     loadDescriptorWalletWithoutSync.mockResolvedValue(undefined)
     updateDescriptorWalletChangeset.mockResolvedValue(undefined)
+    wrapUpRailsBeforeNetworkSwitch.mockResolvedValue(undefined)
+    committedWalletState.networkMode = 'testnet'
+  })
+
+  it('joins a lab switch that is already running', async () => {
+    let commitLabLoad = () => {}
+    loadDescriptorWalletWithoutSync.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          commitLabLoad = () => {
+            committedWalletState.networkMode = 'lab'
+            resolve()
+          }
+        }),
+    )
+    const labParams = {
+      previousNetworkMode: 'testnet' as const,
+      walletStatus: 'unlocked' as const,
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    }
+    const drawerSwitch = switchToLabNetwork({ ...labParams, signal: startNetworkSwitch() })
+    await vi.waitFor(() => expect(loadDescriptorWalletWithoutSync).toHaveBeenCalledTimes(1))
+
+    const labRouteSwitch = switchToLabNetwork(labParams)
+    commitLabLoad()
+
+    await expect(drawerSwitch).resolves.toBe(true)
+    await expect(labRouteSwitch).resolves.toBe(true)
+    expect(loadDescriptorWalletWithoutSync).toHaveBeenCalledTimes(1)
   })
 
   it('loads lab while an Esplora scan is still in progress', async () => {
@@ -119,9 +172,78 @@ describe('switchToLabNetwork', () => {
     ).resolves.toBe('loaded')
 
     expect(awaitOnchainSyncQuiescence).not.toHaveBeenCalled()
+    expect(abandonInFlightOnchainSync).not.toHaveBeenCalled()
     expect(exportChangeset).toHaveBeenCalled()
+    expect(updateDescriptorWalletChangeset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        walletId: 7,
+        network: 'testnet',
+        changesetJson: '{"local":"changeset"}',
+      }),
+    )
     expect(loadDescriptorWalletWithoutSync).toHaveBeenCalledWith(
       expect.objectContaining({ walletId: 7, networkMode: 'lab' }),
     )
+  })
+
+  it('aborts the network switch it replaces and does not load lab when a newer switch aborts it', async () => {
+    const replacedSwitch = startNetworkSwitch()
+    let releaseReplacedSwitch = () => {}
+    const replacedTurn = enqueueNetworkSwitch(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseReplacedSwitch = resolve
+        }),
+    )
+    await Promise.resolve()
+
+    const labSwitch = switchToLabNetwork({
+      previousNetworkMode: 'testnet',
+      walletStatus: 'unlocked',
+      addressType: AddressType.Taproot,
+      accountId: 0,
+    })
+    expect(replacedSwitch.aborted).toBe(true)
+
+    const newerSwitch = startNetworkSwitch()
+    releaseReplacedSwitch()
+    await replacedTurn
+    await expect(labSwitch).resolves.toBe(false)
+
+    expect(newerSwitch.aborted).toBe(false)
+    expect(loadDescriptorWalletWithoutSync).not.toHaveBeenCalled()
+    expect(useDashboardStore.getState().networkSwitchLoading?.signal.aborted).toBe(true)
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('returns false when the lab wallet fails to load', async () => {
+    loadDescriptorWalletWithoutSync.mockRejectedValueOnce(new Error('wasm load failed'))
+
+    await expect(
+      switchToLabNetwork({
+        previousNetworkMode: 'testnet',
+        walletStatus: 'unlocked',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).resolves.toBe(false)
+
+    expect(toast.error).toHaveBeenCalled()
+  })
+
+  it('returns false when rail wrap-up fails', async () => {
+    wrapUpRailsBeforeNetworkSwitch.mockRejectedValueOnce(new Error('rail wrap-up failed'))
+
+    await expect(
+      switchToLabNetwork({
+        previousNetworkMode: 'testnet',
+        walletStatus: 'unlocked',
+        addressType: AddressType.Taproot,
+        accountId: 0,
+      }),
+    ).resolves.toBe(false)
+
+    expect(loadDescriptorWalletWithoutSync).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalled()
   })
 })

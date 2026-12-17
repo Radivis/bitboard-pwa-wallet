@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { BitcoinDisplayUnit } from '@/lib/wallet/bitcoin-display-unit'
+import { useCallback, useState } from 'react'
+import type { BitcoinDisplayUnit, NetworkUnitIndicator } from '@/lib/wallet/bitcoin-display-unit'
 import {
   BITCOIN_DISPLAY_UNIT_LABEL,
   formatAmountInBitcoinDisplayUnit,
@@ -8,16 +8,41 @@ import {
 } from '@/lib/wallet/bitcoin-display-unit'
 import { useBitcoinUnit } from '@/hooks/useBitcoinUnit'
 import { BitcoinUnitSelect } from '@/components/BitcoinUnitSelect'
+import { BitcoinSatUnit } from '@/components/icons/BitcoinSatUnit'
 import { NetworkUnitPrefix } from '@/components/NetworkUnitPrefix'
+import {
+  designTypeClassName,
+  type DesignAmountTypography,
+} from '@/components/design/design-type'
 import { cn } from '@/lib/shared/utils'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 
 export type BitcoinAmountDisplaySize = 'sm' | 'md' | 'lg'
 
 const SIZE_CLASSES: Record<BitcoinAmountDisplaySize, string> = {
-  sm: 'text-sm',
-  md: 'text-base',
-  lg: 'text-3xl font-semibold',
+  sm: designTypeClassName.smallBalances,
+  md: designTypeClassName.smallBalances,
+  lg: designTypeClassName.largeBalances,
+}
+
+function AmountUnitMark({
+  unit,
+  unitLabel,
+  indicator,
+}: {
+  unit: BitcoinDisplayUnit
+  unitLabel: string
+  indicator: NetworkUnitIndicator
+}) {
+  if (unit === 'sat' || unit === 'ksat') {
+    return <BitcoinSatUnit indicator={indicator} kilo={unit === 'ksat'} />
+  }
+  return (
+    <>
+      <NetworkUnitPrefix indicator={indicator} />
+      {unitLabel}
+    </>
+  )
 }
 
 type BitcoinAmountDisplayProps = {
@@ -31,6 +56,7 @@ type BitcoinAmountDisplayProps = {
    * to avoid invalid nested interactive elements.
    */
   allowUnitToggle?: boolean
+  amountTypography?: DesignAmountTypography
   'data-testid'?: string
 }
 
@@ -40,15 +66,15 @@ export function BitcoinAmountDisplay({
   className,
   tabular = true,
   allowUnitToggle = true,
+  amountTypography,
   'data-testid': dataTestId,
 }: BitcoinAmountDisplayProps) {
-  const { data: defaultUnit = 'BTC' } = useBitcoinUnit()
+  const { data: defaultUnit = 'sat' } = useBitcoinUnit()
   const networkMode = useWalletStore(selectCommittedNetworkMode)
   const networkUnitIndicator = getNetworkUnitIndicator(networkMode)
   const [localUnitOverride, setLocalUnitOverride] =
     useState<BitcoinDisplayUnit | null>(null)
   const [isSelectingUnit, setIsSelectingUnit] = useState(false)
-  const selectRef = useRef<HTMLSelectElement>(null)
 
   const effectiveUnit = localUnitOverride ?? defaultUnit
   const formatted = formatAmountInBitcoinDisplayUnit(amountSats, effectiveUnit)
@@ -57,12 +83,6 @@ export function BitcoinAmountDisplay({
     effectiveUnit,
     networkMode,
   )
-
-  useEffect(() => {
-    if (isSelectingUnit && selectRef.current) {
-      selectRef.current.focus()
-    }
-  }, [isSelectingUnit])
 
   const onUnitPicked = useCallback((unit: BitcoinDisplayUnit) => {
     setLocalUnitOverride(unit)
@@ -76,7 +96,10 @@ export function BitcoinAmountDisplay({
 
   const interactiveUnit = allowUnitToggle
   const passThroughForParentLink = interactiveUnit
-  const numericClass = cn(SIZE_CLASSES[size], tabular && 'tabular-nums')
+  const numericClass = cn(
+    amountTypography != null ? designTypeClassName[amountTypography] : SIZE_CLASSES[size],
+    tabular && 'tabular-nums',
+  )
 
   return (
     <span
@@ -94,24 +117,28 @@ export function BitcoinAmountDisplay({
         )}
       >
         {formatted}
-      </span>{' '}
-      {!allowUnitToggle ? (
-        <span className={cn('font-medium', tabular && 'tabular-nums')}>
-          <NetworkUnitPrefix indicator={networkUnitIndicator} />
-          {unitLabel}
+      </span>{!allowUnitToggle ? (
+        <span className={cn(tabular && 'tabular-nums', 'ml-[0.5ch]')}>
+          <AmountUnitMark
+            unit={effectiveUnit}
+            unitLabel={unitLabel}
+            indicator={networkUnitIndicator}
+          />
         </span>
       ) : isSelectingUnit ? (
-        <span className="pointer-events-auto inline-flex items-baseline gap-0 align-middle">
-          <NetworkUnitPrefix indicator={networkUnitIndicator} />
+        <span
+          className="pointer-events-auto ml-[0.5ch] inline-flex align-middle"
+          onPointerDown={stopParentPointer}
+          onMouseDown={stopParentPointer}
+          onClick={stopParentPointer}
+        >
           <BitcoinUnitSelect
-            ref={selectRef}
             value={effectiveUnit}
             onChange={onUnitPicked}
-            onBlur={() => setIsSelectingUnit(false)}
-            onPointerDown={stopParentPointer}
-            onMouseDown={stopParentPointer}
-            onClick={stopParentPointer}
-            className="inline-flex max-w-[7rem] text-[length:inherit] font-[inherit]"
+            defaultOpen
+            onOpenChange={(open) => {
+              if (!open) setIsSelectingUnit(false)
+            }}
             aria-label="Display unit for this amount"
           />
         </span>
@@ -120,7 +147,7 @@ export function BitcoinAmountDisplay({
           type="button"
           aria-label={accessibleUnitLabel}
           className={cn(
-            'pointer-events-auto inline rounded px-0.5 font-medium underline decoration-dotted underline-offset-2 hover:bg-muted/60',
+            'pointer-events-auto ml-[0.5ch] inline rounded px-0.5 transition-colors hover:bg-[var(--design-elevation-2)]',
             tabular && 'tabular-nums',
           )}
           onClick={(e) => {
@@ -130,8 +157,11 @@ export function BitcoinAmountDisplay({
           onPointerDown={stopParentPointer}
           onMouseDown={stopParentPointer}
         >
-          <NetworkUnitPrefix indicator={networkUnitIndicator} />
-          {unitLabel}
+          <AmountUnitMark
+            unit={effectiveUnit}
+            unitLabel={unitLabel}
+            indicator={networkUnitIndicator}
+          />
         </button>
       )}
     </span>

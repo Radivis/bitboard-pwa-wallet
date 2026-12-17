@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import { format } from 'date-fns'
 import { barkSessionBlockingScreen } from '@/components/bark/bark-session-blocking-screen'
 import { BarkRailUnavailable } from '@/components/bark/BarkRailUnavailable'
 import { BarkVtxoCard } from '@/components/bark/BarkVtxoCard'
+import { BarkVtxoLegend } from '@/components/bark/BarkVtxoLegend'
+import { BarkVtxoStateIcon } from '@/components/bark/BarkVtxoStateIcon'
 import { CardPagination } from '@/components/CardPagination'
+import { DesignButton } from '@/components/design/DesignButton'
+import { DesignCard, DesignCardContent, DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignInput } from '@/components/design/DesignInput'
+import { DesignOptionMenu, type DesignOptionMenuOption } from '@/components/design/DesignOptionMenu'
+import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
 import { PageHeader } from '@/components/PageHeader'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { RailSyncErrorBanner } from '@/components/wallet/RailSyncErrorBanner'
 import { useBarkLoadLifecycleSnapshot } from '@/hooks/useBarkLoadLifecycleSnapshot'
+import { useVtxoCardPageSize } from '@/hooks/useVtxoCardPageSize'
 import { useBarkSyncLifecycleSnapshot } from '@/hooks/useBarkSyncLifecycleSnapshot'
 import { useBarkEmergencyExitQuery } from '@/hooks/useBarkEmergencyExitQuery'
 import { useBarkExitTopologyQuery } from '@/hooks/useBarkExitTopologyQuery'
@@ -21,7 +26,6 @@ import { useBarkPendingActionsQuery } from '@/hooks/useBarkPendingActionsQuery'
 import { useBarkVtxoListQuery } from '@/hooks/useBarkVtxoListQuery'
 import { useBarkManualSyncMutation } from '@/hooks/useRailManualSyncMutations'
 import {
-  BARK_VTXO_VIEWER_PAGE_SIZE,
   EMPTY_BARK_VTXO_ROWS,
   barkVtxoListPresentation,
   countBarkVtxoStates,
@@ -59,6 +63,26 @@ import {
   type BarkVtxoRow,
   type BarkVtxoState,
 } from '@/workers/bark-api'
+
+const BARK_VTXO_FINISHED_VISIBILITY_OPTIONS = [
+  { value: 'hide', label: 'Hide' },
+  { value: 'show', label: 'Show' },
+] as const
+
+type BarkVtxoFinishedVisibility = (typeof BARK_VTXO_FINISHED_VISIBILITY_OPTIONS)[number]['value']
+
+const BARK_VTXO_STATE_FILTER_ALL = 'all'
+
+type BarkVtxoStateFilterValue = typeof BARK_VTXO_STATE_FILTER_ALL | BarkVtxoState
+
+const BARK_VTXO_SORT_OPTIONS: readonly DesignOptionMenuOption<BarkVtxoSortKey>[] = [
+  { value: 'expiry_asc', label: 'Expiry (soonest)' },
+  { value: 'expiry_desc', label: 'Expiry (latest)' },
+  { value: 'amount_desc', label: 'Amount (high to low)' },
+  { value: 'amount_asc', label: 'Amount (low to high)' },
+  { value: 'created_desc', label: 'Created (newest)' },
+  { value: 'created_asc', label: 'Created (oldest)' },
+]
 
 const EMPTY_BARK_EMERGENCY_EXIT_ROWS: BarkEmergencyExitRow[] = []
 const EMPTY_SWEEP_ITEMS: readonly BarkExitNodeSweepVtxoItem[] = []
@@ -104,10 +128,11 @@ export function BarkVtxoViewerPage() {
   const [hideFinished, setHideFinished] = useState(true)
   const [sortKey, setSortKey] = useState<BarkVtxoSortKey>('expiry_asc')
   const [pageIndex, setPageIndex] = useState(0)
+  const pageSize = useVtxoCardPageSize()
 
   useEffect(() => {
     setPageIndex(0)
-  }, [searchQuery, stateFilter, hideFinished, sortKey])
+  }, [searchQuery, stateFilter, hideFinished, sortKey, pageSize])
 
   if (!isBarkEnabled || !isBarkNetworkMode(networkMode)) {
     return (
@@ -141,9 +166,9 @@ export function BarkVtxoViewerPage() {
     <div className="space-y-6">
       <PageHeader title="Bark VTXOs" />
       {syncedAtLabel != null ? (
-        <p className="text-sm text-muted-foreground" data-testid="bark-vtxo-synced-at">
+        <DesignCardDescription data-testid="bark-vtxo-synced-at">
           Synced {syncedAtLabel}
-        </p>
+        </DesignCardDescription>
       ) : null}
 
       <RailSyncErrorBanner
@@ -171,6 +196,7 @@ export function BarkVtxoViewerPage() {
         onSortKeyChange={setSortKey}
         pageIndex={pageIndex}
         onPageIndexChange={setPageIndex}
+        pageSize={pageSize}
         pendingActions={pendingActions}
         movements={movements}
         exitRows={exitRows}
@@ -179,9 +205,11 @@ export function BarkVtxoViewerPage() {
         exitNodeSweepVtxoItems={shownExitChainNotice?.exitNodeSweepVtxoItems ?? []}
       />
 
-      <Button type="button" variant="outline" asChild>
+      <BarkVtxoLegend />
+
+      <DesignButton type="button" appearance="secondary" asChild>
         <Link to="/wallet/management">Back to management</Link>
-      </Button>
+      </DesignButton>
     </div>
   )
 }
@@ -202,6 +230,7 @@ interface BarkVtxoInventoryProps {
   onSortKeyChange: (sortKey: BarkVtxoSortKey) => void
   pageIndex: number
   onPageIndexChange: (pageIndex: number) => void
+  pageSize: number
   pendingActions: readonly BarkPendingAction[]
   movements: readonly BarkMovementRow[]
   exitRows: readonly BarkEmergencyExitRow[]
@@ -226,6 +255,7 @@ function BarkVtxoInventory({
   onSortKeyChange,
   pageIndex,
   onPageIndexChange,
+  pageSize,
   pendingActions,
   movements,
   exitRows,
@@ -267,93 +297,100 @@ function BarkVtxoInventory({
       ),
     [hideFinished, keepWhenFinishedIds, rows, searchQuery, sortKey, stateFilter],
   )
-  const pageRows = paginateBarkVtxoRows(filteredRows, pageIndex, BARK_VTXO_VIEWER_PAGE_SIZE)
+  const pageRows = paginateBarkVtxoRows(filteredRows, pageIndex, pageSize)
+  const stateFilterValue: BarkVtxoStateFilterValue = stateFilter ?? BARK_VTXO_STATE_FILTER_ALL
+  const stateFilterOptions = useMemo(
+    (): readonly DesignSwitchOption<BarkVtxoStateFilterValue>[] => [
+      { value: BARK_VTXO_STATE_FILTER_ALL, label: `All (${rows.length})` },
+      ...BARK_VTXO_STATES.map((state) => ({
+        value: state,
+        label: `${getBarkVtxoStateLabel(state)} (${stateCounts[state]})`,
+        icon: <BarkVtxoStateIcon state={state} />,
+        showLabel: true,
+      })),
+    ],
+    [rows.length, stateCounts],
+  )
 
   return (
     <>
-      <div className="space-y-4 rounded-lg border p-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="bark-vtxo-search">Search</Label>
-            <Input
-              id="bark-vtxo-search"
-              value={searchQuery}
-              onChange={(event) => onSearchQueryChange(event.target.value)}
-              placeholder="VTXO id or sats amount"
+      <DesignCard>
+        <DesignCardContent className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="bark-vtxo-search">Search</Label>
+              <DesignInput
+                id="bark-vtxo-search"
+                leadingIcon={Search}
+                value={searchQuery}
+                onChange={(event) => onSearchQueryChange(event.target.value)}
+                placeholder="VTXO id or sats amount"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bark-vtxo-sort">Sort</Label>
+              <DesignOptionMenu
+                id="bark-vtxo-sort"
+                className="w-full"
+                ariaLabel="Sort"
+                value={sortKey}
+                options={BARK_VTXO_SORT_OPTIONS}
+                onValueChange={onSortKeyChange}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <DesignSwitch
+              aria-label="Spent and exited"
+              value={hideFinished ? 'hide' : 'show'}
+              onValueChange={(value: BarkVtxoFinishedVisibility) =>
+                onHideFinishedChange(value === 'hide')
+              }
+              options={BARK_VTXO_FINISHED_VISIBILITY_OPTIONS}
             />
+            <span className="design-type-regular text-[var(--design-text-regular)]">
+              spent and exited
+            </span>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="bark-vtxo-sort">Sort</Label>
-            <select
-              id="bark-vtxo-sort"
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-              value={sortKey}
-              onChange={(event) => onSortKeyChange(event.target.value as BarkVtxoSortKey)}
-            >
-              <option value="expiry_asc">Expiry (soonest)</option>
-              <option value="expiry_desc">Expiry (latest)</option>
-              <option value="amount_desc">Amount (high to low)</option>
-              <option value="amount_asc">Amount (low to high)</option>
-            </select>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <Switch
-            id="bark-vtxo-hide-finished"
-            checked={hideFinished}
-            onCheckedChange={onHideFinishedChange}
+          <DesignSwitch
+            aria-label="VTXO type"
+            wrap
+            value={stateFilterValue}
+            onValueChange={(value) =>
+              onStateFilterChange(value === BARK_VTXO_STATE_FILTER_ALL ? null : value)
+            }
+            options={stateFilterOptions}
           />
-          <Label htmlFor="bark-vtxo-hide-finished">Hide spent and exited</Label>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={stateFilter == null ? 'default' : 'outline'}
-            onClick={() => onStateFilterChange(null)}
-          >
-            All ({rows.length})
-          </Button>
-          {BARK_VTXO_STATES.map((state) => (
-            <Button
-              key={state}
-              type="button"
-              size="sm"
-              variant={stateFilter === state ? 'default' : 'outline'}
-              onClick={() => onStateFilterChange(stateFilter === state ? null : state)}
-            >
-              {getBarkVtxoStateLabel(state)} ({stateCounts[state]})
-            </Button>
-          ))}
-        </div>
-      </div>
+        </DesignCardContent>
+      </DesignCard>
 
       {presentation === 'waiting-for-sync' ? (
-        <p className="text-sm text-muted-foreground" data-testid="bark-vtxo-waiting-for-sync">
+        <DesignCardDescription data-testid="bark-vtxo-waiting-for-sync">
           The VTXO list loads when Bark sync finishes.
-        </p>
+        </DesignCardDescription>
       ) : presentation === 'loading' ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <DesignCardDescription className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           Loading VTXOs…
-        </div>
+        </DesignCardDescription>
       ) : presentation === 'error' ? (
-        <p className="text-sm text-destructive" data-testid="bark-vtxo-list-error">
+        <p className="design-type-regular text-[var(--design-status-error-foreground)]" data-testid="bark-vtxo-list-error">
           Couldn&apos;t load Bark VTXOs. {errorMessage}
         </p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No VTXOs in this wallet yet.</p>
+        <DesignCardDescription>No VTXOs in this wallet yet.</DesignCardDescription>
       ) : filteredRows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No VTXOs match the current filters.</p>
+        <DesignCardDescription>No VTXOs match the current filters.</DesignCardDescription>
       ) : (
         <CardPagination
-          pageSize={BARK_VTXO_VIEWER_PAGE_SIZE}
+          pageSize={pageSize}
           totalCount={filteredRows.length}
           pageIndex={pageIndex}
           onPageChange={onPageIndexChange}
           ariaLabel="VTXO page"
+          controlsPlacement="top"
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {pageRows.map((row) => (

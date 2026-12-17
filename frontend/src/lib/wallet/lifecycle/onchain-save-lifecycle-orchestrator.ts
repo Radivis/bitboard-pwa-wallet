@@ -1,4 +1,8 @@
 import { exportChangesetForPersistenceBypass } from '@/lib/wallet/lifecycle/onchain-descriptor-mutation-guard'
+import {
+  awaitUnlessOnchainSyncIsTornDown,
+  isOnchainSyncTornDownError,
+} from '@/lib/wallet/lifecycle/onchain-sync-teardown'
 import { useWalletStore } from '@/stores/walletStore'
 import { invalidateOnchainDashboardQueries } from '@/lib/wallet/onchain-dashboard-sync'
 import { toBitcoinNetwork } from '@/lib/wallet/bitcoin-utils'
@@ -29,11 +33,57 @@ function descriptorScopeFromParams(params: OnchainSaveParams): OnchainRailDescri
   }
 }
 
-async function runPersistPostEsploraSync(params: OnchainSaveParams): Promise<void> {
-  const syncedAtIso = new Date().toISOString()
-  useWalletStore.getState().setLastSyncTime(new Date(syncedAtIso))
+function persistWasSuperseded(params: OnchainSaveParams): boolean {
+  return params.shouldSkipPersist?.() === true
+}
 
-  const changesetJson = await exportChangesetForPersistenceBypass()
+async function awaitOnchainSaveStep<T>(
+  work: Promise<T>,
+  teardownSignal: AbortSignal | undefined,
+): Promise<T> {
+  if (teardownSignal == null) return work
+  return awaitUnlessOnchainSyncIsTornDown(work, teardownSignal)
+}
+
+async function runPersistPostEsploraSync(params: OnchainSaveParams): Promise<void> {
+  try {
+    await persistPostEsploraSync(params)
+  } catch (error) {
+    if (isOnchainSyncTornDownError(error)) return
+    throw error
+  }
+}
+
+async function persistPostEsploraSync(params: OnchainSaveParams): Promise<void> {
+  const teardownSignal = params.teardownSignal
+  if (teardownSignal?.aborted || persistWasSuperseded(params)) return
+
+  if (params.persistChangesetOnly) {
+    const changesetJson = await awaitOnchainSaveStep(
+      exportChangesetForPersistenceBypass(),
+      teardownSignal,
+    )
+    if (teardownSignal?.aborted || persistWasSuperseded(params)) return
+    const coordinates = params.descriptorWalletCoordinates
+    // The write is not raced against teardown. Abort stops the export above.
+    // Once this promise has started, the save keeps the writer lock until it settles.
+    await updateDescriptorWalletChangeset({
+      walletId: params.walletId,
+      network: coordinates?.network ?? toBitcoinNetwork(params.networkMode),
+      addressType: coordinates?.addressType ?? params.addressType,
+      accountId: coordinates?.accountId ?? params.accountId,
+      changesetJson,
+    })
+    return
+  }
+
+  const changesetJson = await awaitOnchainSaveStep(
+    exportChangesetForPersistenceBypass(),
+    teardownSignal,
+  )
+  if (teardownSignal?.aborted || persistWasSuperseded(params)) return
+
+  const syncedAtIso = new Date().toISOString()
 
   if (params.descriptorWalletCoordinates != null) {
     const { network, addressType, accountId } = params.descriptorWalletCoordinates
@@ -64,6 +114,8 @@ async function runPersistPostEsploraSync(params: OnchainSaveParams): Promise<voi
       lastSuccessfulEsploraSyncAt: syncedAtIso,
     })
   }
+  useWalletStore.getState().setLastSyncTime(new Date(syncedAtIso))
+  if (teardownSignal?.aborted) return
   invalidateOnchainDashboardQueries()
 }
 

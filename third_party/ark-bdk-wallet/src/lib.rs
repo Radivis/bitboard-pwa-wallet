@@ -27,9 +27,6 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::sync::RwLock;
 
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-mod utils;
-
 pub struct Wallet<DB> {
     // Retained so `new` / `new_from_xpriv` keep the same inputs. BDK holds the signing key.
     #[allow(dead_code)]
@@ -37,10 +34,7 @@ pub struct Wallet<DB> {
     #[allow(dead_code)]
     secp: Secp256k1<All>,
     inner: Arc<RwLock<BdkWallet>>,
-    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     client: esplora_client::AsyncClient,
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    client: esplora_client::AsyncClient<WebSleeper>,
     #[allow(dead_code)]
     db: DB,
     completed_full_scan: AtomicBool,
@@ -98,15 +92,9 @@ impl<DB> Wallet<DB> {
                 .unwrap_or_else(|| wallet.take_staged().unwrap_or_default())
         };
 
-        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
         let client = esplora_client::Builder::new(esplora_url)
             .timeout(BUMPER_ESPLORA_HTTP_TIMEOUT_SECS)
-            .build_async_with_sleeper()?;
-
-        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-        let client = esplora_client::Builder::new(esplora_url)
-            .timeout(BUMPER_ESPLORA_HTTP_TIMEOUT_SECS)
-            .build_async_with_sleeper::<WebSleeper>()?;
+            .build_async()?;
 
         Ok(Self {
             kp,
@@ -146,6 +134,19 @@ impl<DB> Wallet<DB> {
 
     pub fn completed_full_scan(&self) -> bool {
         self.completed_full_scan.load(Ordering::Acquire)
+    }
+
+    /// Script hex of unspent outputs already in this wallet. Does not scan Esplora.
+    pub fn unspent_script_hexes(&self) -> Result<Vec<String>, Error> {
+        use bitcoin::hex::DisplayHex;
+        let wallet = self
+            .inner
+            .read()
+            .map_err(|e| Error::consumer(format!("failed to get read lock: {e}")))?;
+        Ok(wallet
+            .list_unspent()
+            .map(|utxo| utxo.txout.script_pubkey.as_bytes().to_lower_hex_string())
+            .collect())
     }
 
     fn scan_unix_secs() -> Result<u64, Error> {
@@ -399,19 +400,6 @@ where
     }
 }
 
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-#[derive(Clone)]
-struct WebSleeper;
-
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-impl esplora_client::Sleeper for WebSleeper {
-    type Sleep = utils::SendWrapper<gloo_timers::future::TimeoutFuture>;
-
-    fn sleep(dur: std::time::Duration) -> Self::Sleep {
-        utils::SendWrapper(gloo_timers::future::sleep(dur))
-    }
-}
-
 /// Same bound as `EsploraBlockchain` so one stuck Mutinynet request cannot hold a scan open.
 const BUMPER_ESPLORA_HTTP_TIMEOUT_SECS: u64 = 15;
 
@@ -439,8 +427,10 @@ pub(crate) fn unused_spk_sync_request(
         .build()
 }
 
-/// Scripts that can still fund a CPFP child: unspent wallet outputs, plus unused change.
-/// Used bumper addresses with no remaining output are omitted.
+/// Scripts that can still fund a CPFP child: unspent wallet outputs (including an
+/// unconfirmed receive), plus unused change. Used bumper addresses with no remaining
+/// output are omitted. Unused-only sync drops a script after that first unconfirmed
+/// receive, so a later confirmation would never become balance.
 pub(crate) fn spendable_spk_sync_request(
     wallet: &BdkWallet,
     start_time: u64,
@@ -548,8 +538,17 @@ mod bumper_wallet_scan_kind_tests {
         completed_full_scan_from_hydrate, create_or_load_bip84_wallet, BumperWalletScanKind,
     };
     use bdk_wallet::KeychainKind;
+    use bitcoin::absolute::LockTime;
     use bitcoin::bip32::Xpriv;
+    use bitcoin::hashes::Hash;
+    use bitcoin::transaction::Version;
+    use bitcoin::Amount;
     use bitcoin::Network;
+    use bitcoin::OutPoint;
+    use bitcoin::Transaction;
+    use bitcoin::TxIn;
+    use bitcoin::TxOut;
+    use bitcoin::Txid;
 
     fn test_xprv(network: Network) -> Xpriv {
         Xpriv::new_master(network, &[7u8; 32]).expect("xprv")
@@ -715,6 +714,48 @@ mod bumper_wallet_scan_kind_tests {
             scripts.len() < 30,
             "spendable sync walked too many scripts: {}",
             scripts.len()
+        );
+    }
+
+    #[test]
+    fn spendable_spk_sync_request_includes_unconfirmed_receive_script() {
+        let xprv = test_xprv(Network::Signet);
+        let (mut wallet, _) =
+            create_or_load_bip84_wallet(xprv, Network::Signet, None).expect("create");
+        let receive = wallet.next_unused_address(KeychainKind::External);
+        let receive_script = receive.address.script_pubkey();
+        let payment = Transaction {
+            version: Version(2),
+            lock_time: LockTime::ZERO,
+            input: vec![TxIn {
+                previous_output: OutPoint::new(Txid::from_byte_array([9u8; 32]), 0),
+                ..Default::default()
+            }],
+            output: vec![TxOut {
+                value: Amount::from_sat(50_000),
+                script_pubkey: receive_script.clone(),
+            }],
+        };
+        wallet.apply_unconfirmed_txs([(payment, 1u64)]);
+
+        let mut unused = super::unused_spk_sync_request(&wallet, 1);
+        let unused_scripts: Vec<_> = unused
+            .iter_spks_with_expected_txids()
+            .map(|item| item.spk)
+            .collect();
+        assert!(
+            !unused_scripts.contains(&receive_script),
+            "unused sync stops watching a script once an unconfirmed receive marks it used"
+        );
+
+        let mut spendable = super::spendable_spk_sync_request(&wallet, 1);
+        let spendable_scripts: Vec<_> = spendable
+            .iter_spks_with_expected_txids()
+            .map(|item| item.spk)
+            .collect();
+        assert!(
+            spendable_scripts.contains(&receive_script),
+            "spendable sync must re-fetch an unconfirmed bumper receive so a later confirmation counts"
         );
     }
 }

@@ -3,10 +3,18 @@ import { createWalletViaUI } from './helpers/wallet-setup'
 import { goToWalletTab } from './helpers/wallet-nav'
 import {
   openSettingsFeaturesTab,
+  clickSettingsNetworkButton,
   waitForSettingsNetworkModeButtonSelected,
   waitForSettingsNetworkSwitchComplete,
 } from './helpers/settings-waits'
 import { runLightningRailSyncUntilIdle } from './helpers/dashboard-sync'
+import { clickDrawerNavLink } from './helpers/drawer-nav'
+import {
+  designOnOffButton,
+  designOnOffGroup,
+  designOnOffIsOn,
+} from './helpers/design-on-off-switch'
+import { waitForLightningWalletConnected } from './helpers/lightning-connect'
 
 const E2E_NWC_CONNECTION_STRING = 'nostr+walletconnect://e2e-mock'
 const E2E_NWC_LABEL = 'E2E Mock Wallet'
@@ -37,9 +45,9 @@ async function addE2eNwcPayment(page: Page, paymentHash: string) {
 }
 
 async function switchToNetworkInSettings(page: Page, networkLabel: 'Signet' | 'Testnet') {
-  await page.getByRole('link', { name: /settings/i }).click()
+  await clickDrawerNavLink(page, 'Settings')
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-  await page.getByRole('button', { name: networkLabel }).click()
+  await clickSettingsNetworkButton(page, networkLabel)
   await waitForSettingsNetworkSwitchComplete(page)
   await waitForSettingsNetworkModeButtonSelected(page, networkLabel)
 }
@@ -56,12 +64,10 @@ test.describe('Lightning NWC stale cache @nwc', () => {
 
     await switchToNetworkInSettings(page, 'Signet')
     await openSettingsFeaturesTab(page)
-    const lightningToggle = page.getByRole('switch', {
-      name: 'Enable Lightning Network',
-    })
-    if ((await lightningToggle.getAttribute('aria-checked')) !== 'true') {
-      await lightningToggle.click()
-      await expect(lightningToggle).toHaveAttribute('aria-checked', 'true')
+    const lightningToggle = designOnOffGroup(page, 'Enable Lightning Network')
+    if (!(await designOnOffIsOn(lightningToggle))) {
+      await designOnOffButton(lightningToggle, 'On').click()
+      await expect(designOnOffButton(lightningToggle, 'On')).toHaveAttribute('aria-pressed', 'true')
     }
 
     await goToWalletTab(page, 'Management')
@@ -76,7 +82,7 @@ test.describe('Lightning NWC stale cache @nwc', () => {
     })
     await page.locator('#ln-wallet-label').fill(E2E_NWC_LABEL)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText(E2E_NWC_LABEL)).toBeVisible()
+    await waitForLightningWalletConnected(page, E2E_NWC_LABEL)
 
     await goToWalletTab(page, 'Dashboard')
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()

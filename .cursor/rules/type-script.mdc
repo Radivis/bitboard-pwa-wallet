@@ -10,6 +10,22 @@ Use modern async / await, where appropriate, but always add catch blocks or clau
 
 Using functional programming is cool, but where performance is critical, go for iterators or just simple for loops.
 
+## Imports and exports
+
+Import each name from the module that defines it. Do not add barrel files (an `index.ts` that re-exports other modules). Barrels make Vite and Vitest load every re-exported module, invite import cycles, and give one name two import paths.
+
+```ts
+// ❌ BAD
+import { useWallets } from '@/db'
+
+// ✅ GOOD
+import { useWallets } from '@/db/hooks'
+```
+
+Use named exports only, no `export default`. TanStack Router `index.tsx` files under `frontend/src/routes/` are route definitions, not barrels.
+
+In tests, mock the defining module (`vi.mock('@/db/database', …)`). A module mock replaces that module for every importer, including relative imports inside `db/`. A mock that lists only a few names can break code that imports the rest. Spread `importOriginal()` or mock the indirect importer too, for example `@/db/storage-adapter` for persisted Zustand stores.
+
 ## React
 
 Always use functional components and extract complex logic into custom hooks.

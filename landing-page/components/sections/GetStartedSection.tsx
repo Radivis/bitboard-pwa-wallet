@@ -25,7 +25,7 @@ function joinAppUrl(appUrl: string, path: string): string {
 
 function NavChip({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex border border-matrix/50 px-2 py-0.5 text-[10px] font-mono uppercase tracking-tight text-matrix">
+    <span className="inline-flex rounded-[20px] border border-matrix/50 px-2 py-0.5 text-xs font-mono uppercase tracking-tight text-matrix">
       {children}
     </span>
   );
@@ -76,7 +76,7 @@ const GET_STARTED_STEPS: (StepSingle | StepDual)[] = [
     title: 'Create a wallet',
     desc: 'Spin up a wallet on the Start screen. You can skip password and mnemonic backup for a fast first run.',
     icon: Wallet,
-    path: '/setup',
+    path: '/wallet/setup',
     nav: { type: 'single', label: 'Setup' },
   },
   {
@@ -221,19 +221,19 @@ function GetStartedCard({
     <>
       <div className="flex items-center gap-4 mb-3">
         <Icon
-          className="text-matrix group-hover:scale-110 transition-transform shrink-0"
+          className="text-bitcoin group-hover:scale-110 transition-transform shrink-0"
           size={24}
         />
-        <h3 className="text-lg font-bold uppercase tracking-tight text-matrix">{step.title}</h3>
+        <h3 className="text-2xl font-bold uppercase tracking-tight text-matrix">{step.title}</h3>
       </div>
       <div className="mb-3">{renderNavHints(step, appUrl)}</div>
-      <p className="text-sm text-matrix/80 leading-relaxed font-mono">{step.desc}</p>
+      <p className="text-base text-matrix/80 leading-relaxed font-mono">{step.desc}</p>
     </>
   );
 
   if (step.kind === 'dual') {
     return (
-      <Card className="bg-matrix/5 border-matrix/40 hover:border-matrix transition-colors rounded-none group">
+      <Card className="bg-matrix/5 border-matrix/40 hover:border-matrix transition-colors group">
         <CardContent className="p-6">{cardInner}</CardContent>
       </Card>
     );
@@ -243,8 +243,8 @@ function GetStartedCard({
 
   if (hasApp && href) {
     return (
-      <a href={href} className="group block rounded-none no-underline text-inherit outline-none focus-visible:ring-2 focus-visible:ring-matrix/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(0,59,0)]">
-        <Card className="bg-matrix/5 border-matrix/40 hover:border-matrix transition-colors rounded-none h-full">
+      <a href={href} className="group block rounded-[32px] no-underline text-inherit outline-none focus-visible:ring-2 focus-visible:ring-matrix/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(57,34,6)]">
+        <Card className="bg-matrix/5 border-matrix/40 hover:border-matrix transition-colors h-full">
           <CardContent className="p-6">{cardInner}</CardContent>
         </Card>
       </a>
@@ -253,11 +253,11 @@ function GetStartedCard({
 
   return (
     <div
-      className="group rounded-none opacity-90 cursor-not-allowed"
+      className="group rounded-[32px] opacity-90 cursor-not-allowed"
       aria-disabled
       title="App not published yet"
     >
-      <Card className="bg-matrix/5 border-matrix/40 rounded-none h-full">
+      <Card className="bg-matrix/5 border-matrix/40 h-full">
         <CardContent className="p-6">{cardInner}</CardContent>
       </Card>
     </div>

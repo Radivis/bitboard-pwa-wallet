@@ -3,25 +3,24 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Shield, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { DialogDescription } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+import { DesignButton } from '@/components/design/DesignButton'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { AppModal } from '@/components/AppModal'
+import { DesignModal } from '@/components/design/DesignModal'
 import {
   AppPasswordFields,
   isNewAppPasswordValid,
 } from '@/components/AppPasswordFields'
 import { AppPasswordFundsLossWarning } from '@/components/AppPasswordFundsLossWarning'
-import {
-  ensureSchemaAndDataMigrated,
-  getDatabase,
-  upgradeNearZeroToUserPassword,
-} from '@/db'
+import { ensureSchemaAndDataMigrated, getDatabase } from '@/db/database'
+import { upgradeNearZeroToUserPassword } from '@/db/near-zero-security'
 import { invalidateWalletRelatedQueriesAndNotifyOtherTabs } from '@/lib/wallet/wallet-query-cache-sync'
 import { errorMessage } from '@/lib/shared/utils'
 import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import { useWalletStore } from '@/stores/walletStore'
 import { startAutoLockTimer } from '@/stores/sessionStore'
 import { orchestrateLock } from '@/lib/wallet/lifecycle/lock-lifecycle-orchestrator'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+
 
 const UPGRADE_FIELDS_CONFIG = {
   ids: {
@@ -101,7 +100,7 @@ export function UpgradeFromNearZeroPasswordModal({
   const blockDismiss = phase === 'running'
 
   return (
-    <AppModal
+    <DesignModal
       isOpen={open}
       onOpenChange={onOpenChange}
       onCancel={() => {}}
@@ -112,7 +111,6 @@ export function UpgradeFromNearZeroPasswordModal({
         </>
       }
       isBlockDismissed={blockDismiss}
-      contentClassName="sm:max-w-md"
     >
       {(requestClose) => (
         <>
@@ -135,12 +133,12 @@ export function UpgradeFromNearZeroPasswordModal({
                 />
 
                 <div className="flex justify-between gap-4">
-                  <Button type="button" variant="outline" onClick={requestClose}>
+                  <DesignButton type="button" appearance="secondary" onClick={requestClose}>
                     Cancel
-                  </Button>
-                  <Button type="submit" disabled={!canSubmit}>
+                  </DesignButton>
+                  <DesignButton type="submit" disabled={!canSubmit}>
                     Set password
-                  </Button>
+                  </DesignButton>
                 </div>
               </form>
             </div>
@@ -156,18 +154,18 @@ export function UpgradeFromNearZeroPasswordModal({
             <div className="flex flex-col items-center gap-4 py-6 text-center">
               <CheckCircle2 className="h-12 w-12 text-green-600 dark:text-green-500" aria-hidden />
               <div className="space-y-1">
-                <p className="font-medium text-foreground">Password saved</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="design-type-emphasis">Password saved</p>
+                <DesignCardDescription>
                   Near-zero security mode is off. Your wallets use your new password now.
-                </p>
+                </DesignCardDescription>
               </div>
-              <Button type="button" className="mt-2" onClick={requestClose}>
+              <DesignButton type="button" className="mt-2" onClick={requestClose}>
                 Done
-              </Button>
+              </DesignButton>
             </div>
           )}
         </>
       )}
-    </AppModal>
+    </DesignModal>
   )
 }

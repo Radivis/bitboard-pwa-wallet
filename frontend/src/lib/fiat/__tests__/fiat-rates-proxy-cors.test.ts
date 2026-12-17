@@ -6,18 +6,32 @@ describe('fiatRatesProxyCorsAllowedOrigin', () => {
     expect(fiatRatesProxyCorsAllowedOrigin('https://bitboard-wallet.com')).toBe(
       'https://bitboard-wallet.com',
     )
+    expect(fiatRatesProxyCorsAllowedOrigin('https://bitcoin-codex.com')).toBe(
+      'https://bitcoin-codex.com',
+    )
     expect(fiatRatesProxyCorsAllowedOrigin('https://app.bitboard-wallet.com')).toBe(
       'https://app.bitboard-wallet.com',
     )
+    expect(fiatRatesProxyCorsAllowedOrigin('https://app.bitcoin-codex.com')).toBe(
+      'https://app.bitcoin-codex.com',
+    )
   })
 
-  it('allows the stable preview alias', () => {
+  it('allows the stable preview aliases', () => {
+    expect(
+      fiatRatesProxyCorsAllowedOrigin('https://bitcoin-codex-preview.vercel.app'),
+    ).toBe('https://bitcoin-codex-preview.vercel.app')
     expect(
       fiatRatesProxyCorsAllowedOrigin('https://bitboard-preview.vercel.app'),
     ).toBe('https://bitboard-preview.vercel.app')
   })
 
-  it('allows Radivis Vercel preview host shape', () => {
+  it('allows Radivis Vercel preview host shapes', () => {
+    expect(
+      fiatRatesProxyCorsAllowedOrigin(
+        'https://bitcoin-codex-m4a0c8ptp-radivis-projects.vercel.app',
+      ),
+    ).toBe('https://bitcoin-codex-m4a0c8ptp-radivis-projects.vercel.app')
     expect(
       fiatRatesProxyCorsAllowedOrigin(
         'https://bitboard-pwa-wallet-m4a0c8ptp-radivis-projects.vercel.app',
@@ -29,12 +43,12 @@ describe('fiatRatesProxyCorsAllowedOrigin', () => {
     expect(fiatRatesProxyCorsAllowedOrigin('https://evil.example')).toBeNull()
     expect(
       fiatRatesProxyCorsAllowedOrigin(
-        'https://not-bitboard-pwa-wallet-m4a0c8ptp-radivis-projects.vercel.app',
+        'https://not-bitcoin-codex-m4a0c8ptp-radivis-projects.vercel.app',
       ),
     ).toBeNull()
     expect(
       fiatRatesProxyCorsAllowedOrigin(
-        'https://bitboard-pwa-wallet-m4a0c8ptp-other-team.vercel.app',
+        'https://bitcoin-codex-m4a0c8ptp-other-team.vercel.app',
       ),
     ).toBeNull()
   })

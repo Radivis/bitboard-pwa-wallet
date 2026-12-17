@@ -1,6 +1,6 @@
 # Unilateral exit: false confirmations vs `submitpackage` (archived)
 
-> **Archived.** The Mutinynet skip / `package-not-child-with-unconfirmed-parents` issue described here has been resolved as a **cursor skip**. Live gating is `wait_cap_holds_unbroadcast_successor` in [`progress.rs`](../../bitboard-arkade/src/session/unilateral_exit/progress.rs). The same RPC can still occur after correct sequencing (indexer vs submit bitcoind, reorg, unconfirmed CPFP bumper); that wait is `waitingForParentData` in [unilateral-exit.md](../unilateral-exit.md). Proposed approaches below (especially gating `first_incomplete_step_index` on `/raw` or submit-node spendability) **do not fully represent current code**.
+> **Archived.** The Mutinynet skip / `package-not-child-with-unconfirmed-parents` issue described here has been resolved as a **cursor skip**. Live gating is `wait_cap_holds_unbroadcast_successor` in [`progress.rs`](../../bitcoin-codex-arkade/src/session/unilateral_exit/progress.rs). The same RPC can still occur after correct sequencing (indexer vs submit bitcoind, reorg, unconfirmed CPFP bumper); that wait is `waitingForParentData` in [unilateral-exit.md](../unilateral-exit.md). Proposed approaches below (especially gating `first_incomplete_step_index` on `/raw` or submit-node spendability) **do not fully represent current code**.
 
 The remainder is the original 2026-08-16 agent handoff, kept for context.
 
@@ -19,8 +19,8 @@ Related handbook: [unilateral-exit.md](../unilateral-exit.md). Esplora endpoint 
 | Cursor is chain truth | `progress.stepIndex` **is** WASM `first_incomplete_step_index`: first tx in `ordered_step_txids` with **&lt; 1** confirmation (`UNILATERAL_EXIT_STEP_CONFIRMATIONS`). Reorgs that drop a tx to 0 conf **rewind**. |
 | No client-side step cursor | A manual “acknowledged index” was implemented and **rejected**. It fights reorgs and duplicates chain state. |
 | One user Proceed per **broadcast** | Manual mode: one click broadcasts **one** virtual parent + CPFP child via `submitpackage([parent, cpfp])`. Already-confirmed steps are skipped because they are confirmed, not because the UI walks them. |
-| ASP-online is hostile | If the ASP is up it **will** publish checkpoint txs. That is protocol defense, not a Bitboard bug. Handbook: “If the ASP is still online, finish quickly.” |
-| Unroll should be Esplora + local materials | Do not add ASP indexer calls on proceed/progress/complete. Vendored ark-client still exposes a live `build_unilateral_exit_branch`; Bitboard unroll/complete must not call it. |
+| ASP-online is hostile | If the ASP is up it **will** publish checkpoint txs. That is protocol defense, not a Bitcoin Codex bug. Handbook: “If the ASP is still online, finish quickly.” |
+| Unroll should be Esplora + local materials | Do not add ASP indexer calls on proceed/progress/complete. Vendored ark-client still exposes a live `build_unilateral_exit_branch`; Bitcoin Codex unroll/complete must not call it. |
 
 User-visible manual UX: overlay megaphone = broadcasting, pickaxe = waiting for confirm, play = ready to Proceed. Automation off unless the user opted in.
 
@@ -185,8 +185,8 @@ Manually: open Mutinynet explorer + the wallet’s configured Esplora URL for `d
 
 | Piece | Path |
 |-------|------|
-| `first_incomplete_step_index` | `bitboard-arkade/src/session/unilateral_exit/progress.rs` |
-| `map_tx_confirmations` / `mined_tx_confirmations` / `broadcast_package_at` | `bitboard-arkade/src/esplora_blockchain.rs` |
+| `first_incomplete_step_index` | `bitcoin-codex-arkade/src/session/unilateral_exit/progress.rs` |
+| `map_tx_confirmations` / `mined_tx_confirmations` / `broadcast_package_at` | `bitcoin-codex-arkade/src/esplora_blockchain.rs` |
 | `get_height` cache-bust | `third_party/esplora-client/src/async.rs`, `blocking.rs` |
 | Machine poll / proceed | `frontend/src/lib/wallet/lifecycle/unilateral-exit/unilateral-exit.machine.ts` |
 | `ensureBroadcastActor` | `…/unilateral-exit.actors.ts` |

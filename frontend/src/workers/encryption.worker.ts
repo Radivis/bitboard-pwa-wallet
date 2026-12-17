@@ -1,4 +1,8 @@
 import { expose } from 'comlink'
+import type { HostedPeerSession } from '@/workers/connect-hosted-peer'
+import { awaitHostedPeerReady, openHostedPeer } from '@/workers/connect-hosted-peer'
+import { hostedPeerLabel, isHostedPeerKind, type HostedPeerKind } from '@/workers/hosted-peer-kind'
+import { spawnHostedPeer } from '@/workers/hosted-peer-spawn'
 import type { EncryptionService } from './encryption-api'
 import {
   createEncryptionServiceSessionApi,
@@ -17,11 +21,11 @@ const IV_LENGTH_BYTES = 12
 /** CI params are allowed only outside production builds. */
 const USE_CI_PARAMS = resolveArgon2CiParamsOrThrow()
 
-let encryptionWasmModule: typeof import('@/wasm-pkg/bitboard_encryption/bitboard_encryption') | null = null
+let encryptionWasmModule: typeof import('@/wasm-pkg/bitcoin_codex_encryption/bitcoin_codex_encryption') | null = null
 
 async function getWasm() {
   if (!encryptionWasmModule) {
-    encryptionWasmModule = await import('@/wasm-pkg/bitboard_encryption/bitboard_encryption')
+    encryptionWasmModule = await import('@/wasm-pkg/bitcoin_codex_encryption/bitcoin_codex_encryption')
   }
   return encryptionWasmModule
 }
@@ -91,28 +95,71 @@ async function doDecrypt(password: string, encrypted: EncryptedBlob): Promise<st
 
 const sessionApi = createEncryptionServiceSessionApi(doEncrypt, doDecrypt)
 const secretsChannelService = createSecretsSessionChannelApi(doEncrypt, doDecrypt)
+const hostedPeers = new Map<HostedPeerKind, HostedPeerSession>()
+
+function requireHostedPeerKind(peer: string): HostedPeerKind {
+  if (!isHostedPeerKind(peer)) {
+    throw new Error(`Unknown peer worker ${peer}`)
+  }
+  return peer
+}
+
+function spawnPeer(peer: HostedPeerKind) {
+  const worker = spawnHostedPeer(peer)
+  worker.addEventListener('error', (event) => {
+    console.error(`[encryption-worker] ${hostedPeerLabel(peer)} worker error:`, event.message, {
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    })
+  })
+  return worker
+}
 
 const encryptionService: EncryptionService = {
-  async setSecretsPort(port: MessagePort): Promise<void> {
-    expose(secretsChannelService, port)
-    port.start()
+  async attachPeerWorker(
+    peer: HostedPeerKind,
+    pagePort: MessagePort,
+    cancelPort: MessagePort,
+  ): Promise<void> {
+    const hostedPeer = requireHostedPeerKind(peer)
+    hostedPeers.get(hostedPeer)?.terminate()
+    const session = openHostedPeer({
+      peer: hostedPeer,
+      pagePort,
+      spawn: () => spawnPeer(hostedPeer),
+      exposeSecrets: (port) => {
+        expose(secretsChannelService, port)
+      },
+    })
+    hostedPeers.set(hostedPeer, session)
+    try {
+      await awaitHostedPeerReady({ session, cancelPort })
+    } catch (error) {
+      if (hostedPeers.get(hostedPeer) === session) {
+        hostedPeers.delete(hostedPeer)
+      }
+      throw error
+    }
+  },
+
+  async terminatePeerWorker(peer: HostedPeerKind): Promise<void> {
+    const hostedPeer = requireHostedPeerKind(peer)
+    hostedPeers.get(hostedPeer)?.terminate()
+    hostedPeers.delete(hostedPeer)
   },
 
   beginSecretsSession: sessionApi.beginSecretsSession,
   endSecretsSession: sessionApi.endSecretsSession,
   isSecretsSessionActive: sessionApi.isSecretsSessionActive,
   encryptData: sessionApi.encryptData,
-  decryptData: sessionApi.decryptData,
+  sessionOpensCiphertext: sessionApi.sessionOpensCiphertext,
+  findFirstWalletIdWithSameMnemonic: sessionApi.findFirstWalletIdWithSameMnemonic,
   encryptDataWithPassword: sessionApi.encryptDataWithPassword,
-  decryptDataWithPassword: sessionApi.decryptDataWithPassword,
-
-  async deriveKeyBytes(
-    password: string,
-    salt: Uint8Array,
-    kdfPhc: string,
-  ): Promise<Uint8Array> {
-    return deriveKeyBytes(password, salt, kdfPhc)
-  },
+  unwrapNearZeroSessionSecret: sessionApi.unwrapNearZeroSessionSecret,
+  revealStoredMnemonic: sessionApi.revealStoredMnemonic,
+  passwordOpensCiphertext: sessionApi.passwordOpensCiphertext,
+  reencryptSplitSecrets: sessionApi.reencryptSplitSecrets,
 
   async signWalletBackupManifest(
     sqliteBytes: Uint8Array,

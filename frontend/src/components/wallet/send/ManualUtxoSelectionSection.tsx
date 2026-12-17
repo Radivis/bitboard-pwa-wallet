@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { BitcoinAmountDisplay } from '@/components/BitcoinAmountDisplay'
 import { ReviewInputUtxoList } from '@/components/wallet/send/ReviewInputUtxoList'
 import { useManualUtxoSelectionRebuild } from '@/hooks/useManualUtxoSelectionRebuild'
@@ -12,6 +10,17 @@ import {
   sumReviewUtxoAmountSats,
 } from '@/lib/wallet/manual-utxo-selection'
 import type { ReviewInputUtxo } from '@/workers/crypto-api'
+import { DesignCardDescription } from '@/components/design/DesignCard'
+import { DesignSwitch, type DesignSwitchOption } from '@/components/design/DesignSwitch'
+import { sectionGapClassName } from '@/components/design/section-gap'
+
+type ManualUtxoSelectionValue = 'off' | 'on'
+
+const MANUAL_UTXO_SELECTION_OPTIONS: readonly DesignSwitchOption<ManualUtxoSelectionValue>[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'on', label: 'On' },
+]
+
 
 export function ManualUtxoSelectionSection({
   amountSats,
@@ -140,17 +149,18 @@ export function ManualUtxoSelectionSection({
     (isRebuildError || !selectionSufficient || localSelectedUtxos.length === 0)
 
   return (
-    <div className="space-y-3">
+    <div className={`flex flex-col ${sectionGapClassName}`}>
+      <div className="flex flex-col gap-3">
       {manualSelectionEnabled ? (
         <div className="space-y-1">
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-muted-foreground">Selected inputs total</span>
-            <span className={showInsufficientSum ? 'text-destructive' : undefined}>
+          <div className="design-type-regular flex items-center justify-between gap-2">
+            <DesignCardDescription className="inline">Selected inputs total</DesignCardDescription>
+            <span className={showInsufficientSum ? 'text-[var(--design-status-error-foreground)]' : undefined}>
               <BitcoinAmountDisplay amountSats={selectedSumSats} size="sm" />
             </span>
           </div>
           {isRebuildPending ? (
-            <p className="text-xs text-muted-foreground">Updating fee…</p>
+            <DesignCardDescription>Updating fee…</DesignCardDescription>
           ) : null}
         </div>
       ) : null}
@@ -162,23 +172,24 @@ export function ManualUtxoSelectionSection({
       />
 
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="manual-utxo-selection" className="cursor-pointer text-sm">
-          Manual UTXO selection
-        </Label>
-        <Switch
-          id="manual-utxo-selection"
-          checked={manualSelectionEnabled}
-          onCheckedChange={(checked) => {
-            void handleManualToggle(checked)
+        <span className="design-type-regular">Manual UTXO selection</span>
+        <DesignSwitch
+          aria-label="Manual UTXO selection"
+          value={manualSelectionEnabled ? 'on' : 'off'}
+          options={MANUAL_UTXO_SELECTION_OPTIONS}
+          onValueChange={(next) => {
+            const nextEnabled = next === 'on'
+            if (nextEnabled !== manualSelectionEnabled) {
+              void handleManualToggle(nextEnabled)
+            }
           }}
-          aria-label="Enable manual UTXO selection"
         />
+      </div>
       </div>
 
       {manualSelectionEnabled ? (
-        <>
-          <div className="border-t pt-3">
-            <p className="mb-2 text-sm font-medium">Available UTXOs</p>
+        <div>
+            <p className="design-type-emphasis mb-2">Available UTXOs</p>
             {availableUtxos.length > 0 ? (
               <ReviewInputUtxoList
                 inputUtxos={availableUtxos}
@@ -186,10 +197,9 @@ export function ManualUtxoSelectionSection({
                 onAction={handleAddUtxo}
               />
             ) : (
-              <p className="text-sm text-muted-foreground">No other UTXOs available.</p>
+              <DesignCardDescription>No other UTXOs available.</DesignCardDescription>
             )}
-          </div>
-        </>
+        </div>
       ) : null}
     </div>
   )

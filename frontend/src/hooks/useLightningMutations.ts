@@ -8,23 +8,22 @@ import { useFeatureStore } from '@/stores/featureStore'
 import { useReceiveStore } from '@/stores/receiveStore'
 import { useSendStore } from '@/stores/sendStore'
 import type { NetworkMode } from '@/stores/walletStore'
+import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
 import {
-  createBackendService,
-  fetchNwcChainTipBlockHeight,
-  type ConnectedLightningWallet,
-  type NwcConnectionConfig,
-  type LightningConnectionConfig,
-} from '@/lib/lightning/lightning-backend-service'
+  getLightningChainTipBlockHeight,
+  getLightningConnectionBalance,
+  payLightningInvoice,
+  testLightningConnection,
+} from '@/lib/lightning/lightning-nwc-calls'
 import { ensureSchemaAndDataMigrated } from '@/db/database'
 import {
   loadNwcSnapshotForConnection,
 } from '@/lib/lightning/lightning-wallet-snapshot-persistence'
 import {
   fetchEsploraTipBlockHeight,
-  getEsploraUrl,
   NWC_ESPLORA_BLOCK_HEIGHT_TOLERANCE,
 } from '@/lib/wallet/bitcoin-utils'
-import { loadCustomEsploraUrl } from '@/lib/wallet/wallet-utils'
+import { runWithOptionalEsploraFallback } from '@/lib/esplora/esplora-fallback'
 import {
   DEFAULT_INVOICE_EXPIRY_SECONDS,
   isLightningSupported,
@@ -206,23 +205,20 @@ export function useLnWalletBalanceQuery(params: {
   connectionId: string
   walletId: number
   networkMode: LightningNetworkMode
-  config: LightningConnectionConfig
 }) {
-  const { connectionId, walletId, networkMode, config } = params
+  const { connectionId, walletId, networkMode } = params
   return useQuery({
     queryKey: lnWalletBalanceQueryKey({
       connectionId,
       walletId,
       networkMode,
-      config,
     }),
     queryFn: async (): Promise<LnWalletBalanceQueryResult> => {
       await ensureSchemaAndDataMigrated()
       try {
-        const { balanceSats } = await runWithLightningConnectionSync(connectionId, async () => {
-          const service = createBackendService(config)
-          return service.getBalance()
-        })
+        const { balanceSats } = await runWithLightningConnectionSync(connectionId, async () =>
+          getLightningConnectionBalance({ walletId, connectionId }),
+        )
         const balanceUpdatedAt = new Date().toISOString()
         if (await isWalletSecretsSessionActive()) {
           await orchestrateLightningSaveSnapshotPatches({
@@ -273,14 +269,15 @@ export function useLnWalletNetworkPlausibilityQuery(
         throw new Error('No Lightning wallet')
       }
       const networkMode = wallet.networkMode as NetworkMode
-      const customUrl = await loadCustomEsploraUrl(networkMode)
-      const esploraUrl = getEsploraUrl(networkMode, customUrl)
-      if (!esploraUrl) {
-        throw new Error('No Esplora URL for this network')
-      }
       const [esploraHeight, nwcHeight] = await Promise.all([
-        fetchEsploraTipBlockHeight(esploraUrl),
-        fetchNwcChainTipBlockHeight(wallet.config),
+        runWithOptionalEsploraFallback(networkMode, (esploraUrl) => {
+          if (!esploraUrl) throw new Error('No Esplora URL for this network')
+          return fetchEsploraTipBlockHeight(esploraUrl)
+        }),
+        getLightningChainTipBlockHeight({
+          walletId: wallet.walletId,
+          connectionId: wallet.id,
+        }),
       ])
       const delta = Math.abs(esploraHeight - nwcHeight)
       return {
@@ -298,10 +295,7 @@ export function useLnWalletNetworkPlausibilityQuery(
 
 export function useTestConnectionMutation() {
   return useMutation({
-    mutationFn: async (config: NwcConnectionConfig) => {
-      const service = createBackendService(config)
-      return service.testConnection()
-    },
+    mutationFn: async (connectionString: string) => testLightningConnection(connectionString),
     onSuccess: (result) => {
       if (result.ok) {
         toast.success(`Connected to "${result.walletName}"`)
@@ -356,15 +350,17 @@ export function useLightningPayMutation() {
   return useMutation({
     mutationFn: async (params: {
       bolt11: string
-      config: LightningConnectionConfig
+      walletId: number
+      connectionId: string
       /** Required for amountless BOLT11 (NIP-47 `pay_invoice.amount` in msats). */
       amountMsats?: number
-    }) => {
-      const service = createBackendService(params.config)
-      return service.payInvoice(params.bolt11, {
+    }) =>
+      payLightningInvoice({
+        bolt11: params.bolt11,
+        walletId: params.walletId,
+        connectionId: params.connectionId,
         amountMsats: params.amountMsats,
-      })
-    },
+      }),
     onSuccess: () => {
       invalidateLightningDashboardQueries()
       toast.success('Lightning payment sent!')

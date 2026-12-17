@@ -15,9 +15,11 @@ import { closeArkadeSession } from '@/lib/arkade/arkade-session-service';
 import { closeBarkSession } from '@/lib/bark/bark-session-service';
 import { endWalletSecretsSessionReliably } from '@/lib/wallet/wallet-secrets-session';
 import { getArkadeWorkerIfExists } from '@/workers/arkade-factory';
+import { awaitLightningPaymentQuiescence } from '@/lib/lightning/lightning-rpc-inflight';
+import { terminateLightningWorker } from '@/workers/lightning/factory';
 import { resetSecretsChannel } from '@/workers/secrets-channel';
 import { awaitInFlightWalletSecretsWrites } from '@/db/wallet-secrets-write-tracker';
-import { navigateToLibraryIfOnWalletRoute } from '@/lib/shared/app-router';
+import { navigateToStartIfOnWalletRoute } from '@/lib/shared/app-router';
 import { asBadLocalChainStateError } from '@/lib/shared/bad-local-chain-state-error';
 import { errorMessage } from '@/lib/shared/utils';
 import type { Remote } from 'comlink';
@@ -32,15 +34,25 @@ import type {
   DraftLabPsbtTransactionParams,
   DraftLabPsbtTransactionResult,
   EncryptedBlobForDb,
+  ExternalReceiveGap,
   ImportWalletAndEncryptSecretsParams,
   LoadWalletParams,
   OpenWalletSessionParams,
+  MainnetOnChainBalanceFromPayload,
+  SumMainnetOnChainBalanceFromEncryptedPayloadParams,
+  ChangesetWithSyntheticConfirmedReceiveParams,
   PrepareOnchainSendParams,
   PrepareOnchainSendResult,
   ResolveDescriptorWalletParams,
   ResolveDescriptorWalletResult,
   ReadLastSuccessfulEsploraSyncAtParams,
+  ReadExternalPublicDescriptorParams,
   UpdateDescriptorWalletChangesetParams,
+  PatchLastSuccessfulEsploraSyncAtParams,
+  EnsureBumperSegwit0RowParams,
+  PersistBumperSegwit0SidecarParams,
+  MigrateWalletSecretsPayloadParams,
+  BumperSegwit0PatchResult,
   WalletSessionHandle,
   WalletUtxoRow,
 } from '@/workers/crypto-api';
@@ -71,8 +83,17 @@ interface CryptoState {
 
   openWalletSession: (params: OpenWalletSessionParams) => Promise<WalletSessionHandle>;
 
+  sumMainnetOnChainBalanceFromEncryptedPayload: (
+    params: SumMainnetOnChainBalanceFromEncryptedPayloadParams,
+  ) => Promise<MainnetOnChainBalanceFromPayload>;
+
+  changesetWithSyntheticConfirmedReceive: (
+    params: ChangesetWithSyntheticConfirmedReceiveParams,
+  ) => Promise<string>;
+
   getNewAddress: () => Promise<string>;
   getCurrentAddress: () => Promise<string>;
+  getExternalReceiveGap: () => Promise<ExternalReceiveGap>;
   buildAndSignLabTransaction: (
     params: BuildAndSignLabTransactionParams,
   ) => Promise<BuildAndSignLabTransactionResult>;
@@ -121,9 +142,33 @@ interface CryptoState {
     params: UpdateDescriptorWalletChangesetParams,
   ) => Promise<EncryptedBlobForDb>;
 
+  patchLastSuccessfulEsploraSyncAt: (
+    params: PatchLastSuccessfulEsploraSyncAtParams,
+  ) => Promise<EncryptedBlobForDb>;
+
+  ensureBumperSegwit0Row: (
+    params: EnsureBumperSegwit0RowParams,
+  ) => Promise<BumperSegwit0PatchResult>;
+
+  persistBumperSegwit0Sidecar: (
+    params: PersistBumperSegwit0SidecarParams,
+  ) => Promise<EncryptedBlobForDb | null>;
+
+  migrateWalletSecretsPayload: (
+    params: MigrateWalletSecretsPayloadParams,
+  ) => Promise<EncryptedBlobForDb>;
+
   readLastSuccessfulEsploraSyncAtForDescriptorWallet: (
     params: ReadLastSuccessfulEsploraSyncAtParams,
   ) => Promise<string | undefined>;
+
+  readExternalPublicDescriptorForDescriptorWallet: (
+    params: ReadExternalPublicDescriptorParams,
+  ) => Promise<string | undefined>;
+
+  toPublicDescriptor: (descriptor: string) => Promise<string>;
+
+  setActiveWalletEncryptedMnemonic: (encryptedMnemonic: EncryptedBlobForDb) => Promise<void>;
 
   createWalletAndEncryptSecrets: (
     params: CreateWalletAndEncryptSecretsParams,
@@ -188,11 +233,13 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
     workerError: null,
 
     _getWorker: () => {
-      let worker = get()._worker;
-      if (!worker) {
-        worker = getCryptoWorker();
-        set({ _worker: worker });
+      // A failed attach is retried with a new proxy, so always ask the factory.
+      const worker = getCryptoWorker();
+      const cachedWorker = get()._worker;
+      if (cachedWorker === worker) return worker;
+      set({ _worker: worker });
 
+      if (!cachedWorker) {
         onWorkerHealthChange((status, error) => {
           set({ workerHealth: status, workerError: error });
         });
@@ -218,11 +265,22 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
     openWalletSession: (params) =>
       withErrorHandling((worker) => worker.openWalletSession(params)),
 
+    sumMainnetOnChainBalanceFromEncryptedPayload: (params) =>
+      withErrorHandling((worker) =>
+        worker.sumMainnetOnChainBalanceFromEncryptedPayload(params),
+      ),
+
+    changesetWithSyntheticConfirmedReceive: (params) =>
+      withErrorHandling((worker) => worker.changesetWithSyntheticConfirmedReceive(params)),
+
     getNewAddress: () =>
       withErrorHandling((worker) => worker.getNewAddress()),
 
     getCurrentAddress: () =>
       withErrorHandling((worker) => worker.getCurrentAddress()),
+
+    getExternalReceiveGap: () =>
+      withErrorHandling((worker) => worker.getExternalReceiveGap()),
 
     buildAndSignLabTransaction: (params) =>
       withErrorHandling((worker) => worker.buildAndSignLabTransaction(params)),
@@ -282,10 +340,33 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
     updateDescriptorWalletChangeset: (params) =>
       withErrorHandling((worker) => worker.updateDescriptorWalletChangeset(params)),
 
+    patchLastSuccessfulEsploraSyncAt: (params) =>
+      withErrorHandling((worker) => worker.patchLastSuccessfulEsploraSyncAt(params)),
+
+    ensureBumperSegwit0Row: (params) =>
+      withErrorHandling((worker) => worker.ensureBumperSegwit0Row(params)),
+
+    persistBumperSegwit0Sidecar: (params) =>
+      withErrorHandling((worker) => worker.persistBumperSegwit0Sidecar(params)),
+
+    migrateWalletSecretsPayload: (params) =>
+      withErrorHandling((worker) => worker.migrateWalletSecretsPayload(params)),
+
     readLastSuccessfulEsploraSyncAtForDescriptorWallet: (params) =>
       withErrorHandling((worker) =>
         worker.readLastSuccessfulEsploraSyncAtForDescriptorWallet(params),
       ),
+
+    readExternalPublicDescriptorForDescriptorWallet: (params) =>
+      withErrorHandling((worker) =>
+        worker.readExternalPublicDescriptorForDescriptorWallet(params),
+      ),
+
+    toPublicDescriptor: (descriptor) =>
+      withErrorHandling((worker) => worker.toPublicDescriptor(descriptor)),
+
+    setActiveWalletEncryptedMnemonic: (encryptedMnemonic) =>
+      withErrorHandling((worker) => worker.setActiveWalletEncryptedMnemonic(encryptedMnemonic)),
 
     createWalletAndEncryptSecrets: (params) =>
       withErrorHandling((worker) => worker.createWalletAndEncryptSecrets(params)),
@@ -309,7 +390,7 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
         }
       }
       await awaitInFlightWalletSecretsWrites();
-      navigateToLibraryIfOnWalletRoute();
+      navigateToStartIfOnWalletRoute();
       useWalletStore.getState().lockWallet();
       useLightningStore.getState().purgeLightningConnectionsFromMemory();
       removeLightningConnectionsHydrationQueries();
@@ -335,11 +416,19 @@ export const useCryptoStore = create<CryptoState>((set, get) => {
         }
       } finally {
         // Lock must drop the crypto worker and clear runtime secrets even if session teardown rejects.
+        // An in-flight NWC pay has to settle first. Killing the worker mid-call makes the app
+        // report a failure after the hub may already have paid. Other Lightning calls are cut off.
+        await awaitLightningPaymentQuiescence();
         terminateCryptoWorker();
-        await endWalletSecretsSessionReliably();
-        resetSecretsChannel();
-        clearLegacySessionState();
-        set({ _worker: null, error: null, workerHealth: 'initializing', workerError: null });
+        try {
+          await endWalletSecretsSessionReliably();
+        } finally {
+          // The session ends first, so a lightning worker that a late call starts cannot decrypt.
+          terminateLightningWorker();
+          resetSecretsChannel();
+          clearLegacySessionState();
+          set({ _worker: null, error: null, workerHealth: 'initializing', workerError: null });
+        }
       }
     },
 

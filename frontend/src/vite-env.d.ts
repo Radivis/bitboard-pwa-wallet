@@ -7,6 +7,11 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL: string
   /** Set by Vite define when CI env var is present (e.g. GitHub Actions). Used to disable dev overlays in E2E. */
   readonly CI?: boolean
+  /**
+   * Playwright sets this to `false` on the E2E dev server so security notices
+   * start off and tests do not contact the notice relays. Ignored outside dev.
+   */
+  readonly VITE_E2E_SECURITY_NOTICES?: string
   /** E2E-only switch to use in-memory Lightning NWC mock backend. */
   readonly VITE_E2E_NWC_MOCK?: string
   /** E2E-only switch to serve mocked Ark operator responses via Vite middleware. */
@@ -56,9 +61,9 @@ interface Window {
    * DEV + `VITE_E2E_BARK_REGTEST`: when true, a Bark sync does not progress live
    * emergency exits. The refresh regtest test sets this so it can still cancel.
    */
-  __bitboardE2eSkipBarkExitSettle?: boolean
+  __bitcoinCodexE2eSkipBarkExitSettle?: boolean
   /** DEV + `VITE_E2E_BARK_REGTEST`: mnemonic and Bark record envelope after a board flush. */
-  __e2eExportBoardedBarkFixture?: () => Promise<
+  __e2eExportBoardedBarkFixture?: (password: string) => Promise<
     import('@/lib/bark/e2e/e2e-bark-regtest-control').BarkBoardedFixture
   >
   /** DEV + `VITE_E2E_ARKADE_REGTEST`: read operator trust status from the live WASM session. */
@@ -73,4 +78,8 @@ interface Window {
   __e2eResumeUnilateralExitAutomation?: () => void
   /** DEV + VITE_E2E_ARKADE_REGTEST: re-sync bumper wallet and refresh batch estimate queries. */
   __e2eRefreshOnchainBumperInfo?: () => Promise<number>
+  /** DEV: local confirmed receive so a wipe test can show a known on-chain total. Not broadcast. */
+  __e2eSeedDescriptorBalance?: (
+    seed: import('@/lib/wallet/e2e/e2e-descriptor-balance-seed').E2eDescriptorBalanceSeed,
+  ) => Promise<void>
 }

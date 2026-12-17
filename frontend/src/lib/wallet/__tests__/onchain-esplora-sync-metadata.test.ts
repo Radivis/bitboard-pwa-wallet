@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WalletSecretsPayload } from '@/lib/wallet/wallet-domain-types'
-import { updateWalletSecretsPayloadWithRetry } from '@/db/wallet-persistence'
+import { updateWalletSecretsEncryptedPayloadWithRetry } from '@/db/wallet-persistence'
 
 const readLastSuccessfulEsploraSyncAtForDescriptorWallet = vi.fn()
+const patchLastSuccessfulEsploraSyncAt = vi.fn()
 
 vi.mock('@/db/database', () => ({
   ensureSchemaAndDataMigrated: vi.fn(async () => undefined),
@@ -17,13 +18,14 @@ vi.mock('@/stores/cryptoStore', () => ({
   useCryptoStore: {
     getState: () => ({
       readLastSuccessfulEsploraSyncAtForDescriptorWallet,
+      patchLastSuccessfulEsploraSyncAt,
     }),
   },
 }))
 
 vi.mock('@/db/wallet-persistence', () => ({
   getWalletSecretsEncrypted: vi.fn(),
-  updateWalletSecretsPayloadWithRetry: vi.fn(),
+  updateWalletSecretsEncryptedPayloadWithRetry: vi.fn(),
 }))
 
 import { getWalletSecretsEncrypted } from '@/db/wallet-persistence'
@@ -79,8 +81,20 @@ describe('onchain-esplora-sync-metadata', () => {
     )
   })
 
-  it('persistLastSuccessfulEsploraSyncAt delegates to CAS helper', async () => {
-    vi.mocked(updateWalletSecretsPayloadWithRetry).mockResolvedValue(undefined)
+  it('persistLastSuccessfulEsploraSyncAt patches the timestamp through the encrypted CAS helper', async () => {
+    const patchedBlob = {
+      ciphertext: new Uint8Array([9]),
+      iv: new Uint8Array([8]),
+      salt: new Uint8Array([7]),
+      kdfPhc: 'next',
+    }
+    patchLastSuccessfulEsploraSyncAt.mockResolvedValue(patchedBlob)
+    let transformResult: unknown
+    vi.mocked(updateWalletSecretsEncryptedPayloadWithRetry).mockImplementation(
+      async ({ transform }) => {
+        transformResult = await transform(encryptedPayloadBlob)
+      },
+    )
 
     await persistLastSuccessfulEsploraSyncAt({
       walletId: 1,
@@ -90,7 +104,17 @@ describe('onchain-esplora-sync-metadata', () => {
       syncedAtIso: '2025-06-01T12:00:00.000Z',
     })
 
-    expect(updateWalletSecretsPayloadWithRetry).toHaveBeenCalledTimes(1)
+    expect(updateWalletSecretsEncryptedPayloadWithRetry).toHaveBeenCalledWith(
+      expect.objectContaining({ walletId: 1 }),
+    )
+    expect(patchLastSuccessfulEsploraSyncAt).toHaveBeenCalledWith({
+      encryptedPayload: encryptedPayloadBlob,
+      network: 'testnet',
+      addressType: 'taproot',
+      accountId: 0,
+      syncedAtIso: '2025-06-01T12:00:00.000Z',
+    })
+    expect(transformResult).toBe(patchedBlob)
   })
 
   it('applyLastSuccessfulEsploraSyncAtToPayload rejects invalid syncedAtIso', () => {

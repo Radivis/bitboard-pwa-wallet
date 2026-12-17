@@ -3,7 +3,7 @@ name: Bark Signet Rail
 overview: A staged plan for a keepable Bark rail. A thin Rust crate compiles bark-wallet to WASM, a dedicated worker holds the session, and the first product slice is public-Signet receive, sync, balance, and an arkoor send. Bark owns protocol state. Later capabilities are new exports on that session.
 todos:
   - id: stage-0-wasm-spike
-    content: "Stage 0: bitboard-bark depends on bark-wallet and wasm-pack build succeeds, or the crate moves to its own Cargo workspace if Bark patches break the build"
+    content: "Stage 0: bitcoin-codex-bark depends on bark-wallet and wasm-pack build succeeds, or the crate moves to its own Cargo workspace if Bark patches break the build"
     status: pending
   - id: stage-1-session
     content: "Stage 1: bark.worker opens and closes a Signet Wallet from the secrets-channel mnemonic, with Bark IndexedDB persistence and no daemon"
@@ -22,11 +22,11 @@ isProject: false
 
 # Bark Signet rail
 
-Bark is a second Ark rail beside Arkade. It uses Second's `bark-wallet` crate (0.7.x), compiled to WASM the same way `bitboard-arkade` is, and it talks to Second's public Signet. It does not talk to Mutinynet, and it does not share VTXOs with Arkade.
+Bark is a second Ark rail beside Arkade. It uses Second's `bark-wallet` crate (0.7.x), compiled to WASM the same way `bitcoin-codex-arkade` is, and it talks to Second's public Signet. It does not talk to Mutinynet, and it does not share VTXOs with Arkade.
 
 ## Decisions already made
 
-- **Shape.** New crate `bitboard-bark` (`cdylib` + `rlib`). `wasm-pack --target bundler` writes `frontend/src/wasm-pkg/bitboard_bark`. `bark.worker.ts` loads it and exposes a small Comlink API. The mnemonic is decrypted on the secrets channel and never sits on the main thread. Lock terminates the worker.
+- **Shape.** New crate `bitcoin-codex-bark` (`cdylib` + `rlib`). `wasm-pack --target bundler` writes `frontend/src/wasm-pkg/bitcoin_codex_bark`. `bark.worker.ts` loads it and exposes a small Comlink API. The mnemonic is decrypted on the secrets channel and never sits on the main thread. Lock terminates the worker.
 - **SDK surface.** The crate is a session shell around `bark::Wallet`. One WASM export per operation the UI calls. Do not port Arkade's unilateral-exit machine, signer migration, autonomous mode, operator-trust diffs, or Fulmine delegator.
 - **Features on wasm.** Disable `bark-wallet` defaults (`native`, `sqlite`, `tls-native-roots`, `bitcoind-rpc`). Enable `wasm-web` and `indexed-db`. Leave `onchain-bdk` off so Bark does not open a second BDK wallet.
 - **No daemon.** `OpenWalletArgs.run_daemon = false`. The worker calls `Wallet::sync` on unlock and from periodic sync. `Wallet::balance` is only meaningful after that sync.
@@ -38,7 +38,7 @@ Bark is a second Ark rail beside Arkade. It uses Second's `bark-wallet` crate (0
 
 ## Known gap, not a shortcut
 
-The IndexedDB database is not encrypted at rest, and restore needs both the mnemonic and that database. A later backup can export that store into the encrypted wallet backup. Building a custom persister, whether to encrypt the rows or to land them in wa-sqlite, would fork a schema Second migrates. Bitboard's SQLite holds app metadata. It does not become Bark's database by sharing a process.
+The IndexedDB database is not encrypted at rest, and restore needs both the mnemonic and that database. A later backup can export that store into the encrypted wallet backup. Building a custom persister, whether to encrypt the rows or to land them in wa-sqlite, would fork a schema Second migrates. Bitcoin Codex's SQLite holds app metadata. It does not become Bark's database by sharing a process.
 
 ## Out of scope until the four stages below are done
 
@@ -46,11 +46,11 @@ History, Lightning send and receive, boarding through `board_funding_address` / 
 
 ## Stage 0 — The crate links
 
-Add `bitboard-bark` to the workspace and depend on `bark-wallet` with the wasm features above. Export nothing beyond a compile-time smoke function if that is what it takes to link. Run `wasm-pack build --target bundler`.
+Add `bitcoin-codex-bark` to the workspace and depend on `bark-wallet` with the wasm features above. Export nothing beyond a compile-time smoke function if that is what it takes to link. Run `wasm-pack build --target bundler`.
 
-The workspace `[patch.crates-io]` entries replace `esplora-client` and the Arkade crates for every member. Bark uses its own `ark` stack, not Arkade's `ark-core`, but Cargo still unifies shared crates. If those patches or a `bitcoin` feature unify make the wasm build fail, move `bitboard-bark` to its own Cargo workspace. Do not vendor Bark to get past the patch.
+The workspace `[patch.crates-io]` entries replace `esplora-client` and the Arkade crates for every member. Bark uses its own `ark` stack, not Arkade's `ark-core`, but Cargo still unifies shared crates. If those patches or a `bitcoin` feature unify make the wasm build fail, move `bitcoin-codex-bark` to its own Cargo workspace. Do not vendor Bark to get past the patch.
 
-**Done when** `wasm-pack build` of `bitboard-bark` succeeds, and the crate is either a workspace member or an isolated workspace with the reason recorded in its `Cargo.toml` comment.
+**Done when** `wasm-pack build` of `bitcoin-codex-bark` succeeds, and the crate is either a workspace member or an isolated workspace with the reason recorded in its `Cargo.toml` comment.
 
 Also confirm, with one call from the built module or a tiny native harness, that the public Signet server and `https://esplora.signet.2nd.dev` answer from this environment. Bark's browser SDK is built to call them directly. If the worker hits CORS, add a same-origin proxy then. Do not add one speculatively. Second's Esplora is not the app's Mutinynet proxy.
 

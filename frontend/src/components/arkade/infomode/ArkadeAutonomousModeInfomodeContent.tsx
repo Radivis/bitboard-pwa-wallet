@@ -16,7 +16,7 @@ export function ArkadeAutonomousModeInfomodeContent() {
         parameters plus prefetched exit materials from your last successful sync.
       </InfomodeParagraph>
       <InfomodeParagraph>
-        Cooperative exit, sends, renewals, recoverable settlement, signer migration, and operator
+        Offboard, sends, renewals, recoverable settlement, signer migration, and operator
         sync are blocked while autonomous mode is active. Esplora is still required for broadcast
         and timelock checks. Turn autonomous mode off only when you are ready to trust and sync with
         this operator again.

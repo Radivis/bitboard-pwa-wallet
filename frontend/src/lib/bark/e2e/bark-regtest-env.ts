@@ -25,5 +25,5 @@ export function isE2eBarkRegtestControlEnabled(): boolean {
 export function e2eBarkSyncSettlesExits(): boolean {
   if (!isE2eBarkRegtestControlEnabled()) return true
   if (typeof window === 'undefined') return true
-  return window.__bitboardE2eSkipBarkExitSettle !== true
+  return window.__bitcoinCodexE2eSkipBarkExitSettle !== true
 }

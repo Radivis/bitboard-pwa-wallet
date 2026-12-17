@@ -1,7 +1,4 @@
-import type {
-  ConnectedLightningWallet,
-  LightningConnectionConfig,
-} from '@/lib/lightning/lightning-backend-service'
+import type { ConnectedLightningWallet } from '@/lib/lightning/lightning-backend-service'
 import type { LightningNetworkMode } from '@/lib/lightning/lightning-utils'
 import { WALLET_DB_QUERY_KEY_ROOT } from '@/lib/wallet/wallet-query-key-root'
 
@@ -10,7 +7,6 @@ export function lnWalletBalanceQueryKey(params: {
   connectionId: string
   walletId: number
   networkMode: LightningNetworkMode
-  config: LightningConnectionConfig
 }) {
   return [
     ...WALLET_DB_QUERY_KEY_ROOT,
@@ -19,13 +15,12 @@ export function lnWalletBalanceQueryKey(params: {
     params.connectionId,
     params.walletId,
     params.networkMode,
-    params.config,
   ] as const
 }
 
 /** NWC chain tip vs Esplora tip for connection network plausibility checks. */
 export function lnNwcNetworkPlausibilityQueryKey(
-  wallet: ConnectedLightningWallet | null,
+  wallet: Pick<ConnectedLightningWallet, 'id' | 'networkMode'> | null,
 ) {
   return [
     ...WALLET_DB_QUERY_KEY_ROOT,
@@ -33,7 +28,6 @@ export function lnNwcNetworkPlausibilityQueryKey(
     'nwc-network-plausibility',
     wallet?.id,
     wallet?.networkMode,
-    wallet?.config,
   ] as const
 }
 
