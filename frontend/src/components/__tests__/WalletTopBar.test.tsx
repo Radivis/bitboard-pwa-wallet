@@ -201,6 +201,21 @@ describe('WalletTopBar', () => {
     expect(screen.getByRole('button', { name: 'Lock Wallet' })).toBeInTheDocument()
   })
 
+  it('hides wallet drawer trigger and name while locked', async () => {
+    dbState.wallets = [
+      { walletId: 1, name: 'Alpha' },
+      { walletId: 2, name: 'Beta' },
+    ]
+    dbState.activeWallet = { walletId: 1, name: 'Alpha' }
+    useWalletStore.setState({ walletStatus: 'locked', activeWalletId: 1 })
+    await renderTopBar()
+
+    expect(screen.getByRole('button', { name: 'Unlock wallet' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Wallets' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Network, Testnet 4' })).not.toBeInTheDocument()
+  })
+
   it('shows the wallet icon and medium-screen name only when there is more than one wallet', async () => {
     dbState.wallets = [{ walletId: 1, name: 'Alpha' }]
     dbState.activeWallet = { walletId: 1, name: 'Alpha' }

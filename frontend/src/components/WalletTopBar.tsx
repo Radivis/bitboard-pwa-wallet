@@ -70,14 +70,17 @@ export function WalletTopBar({
   const hasMultipleWallets = (wallets?.length ?? 0) > 1
   const walletIsOpen = walletIsUnlockedOrSyncing(walletStatus)
   const showNetwork = walletIsOpen
+  const showWalletSwitcher = hasMultipleWallets && walletIsOpen
   const showLock = activeWalletId !== null
-  const showWalletCapsule = showNetwork || hasMultipleWallets || showLock
+  const showWalletCapsule = showNetwork || showWalletSwitcher || showLock
   const unreadCount = useUnreadInboxCount()
 
   useEffect(() => {
     document.title =
-      walletDisplayName !== null ? `${APP_TITLE}: ${walletDisplayName}` : APP_TITLE
-  }, [walletDisplayName])
+      walletIsOpen && walletDisplayName !== null
+        ? `${APP_TITLE}: ${walletDisplayName}`
+        : APP_TITLE
+  }, [walletDisplayName, walletIsOpen])
 
   const handleLockOrUnlock = async () => {
     if (!walletIsOpen) {
@@ -131,7 +134,7 @@ export function WalletTopBar({
                   onClick={onToggleNetworkDrawer}
                 />
               )}
-              {hasMultipleWallets && (
+              {showWalletSwitcher && (
                 <button
                   type="button"
                   aria-label="Wallets"
@@ -143,7 +146,7 @@ export function WalletTopBar({
                   <Wallet className="size-6" aria-hidden />
                 </button>
               )}
-              {hasMultipleWallets && walletDisplayName !== null && (
+              {showWalletSwitcher && walletDisplayName !== null && (
                 <span className="design-type-emphasis design-ui hidden max-w-48 truncate text-[var(--design-text-regular)] md:block">
                   {walletDisplayName}
                 </span>
