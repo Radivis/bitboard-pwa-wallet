@@ -13,6 +13,7 @@ feature:
     - As a user, I want to see my wallet balance and sync status
     - As a user, I want to view my transaction history
     - As a user, I want to switch between networks (lab, regtest, signet, mutinynet, testnet, mainnet)
+    - As a user, I want to switch the active Bitcoin Codex wallet from the header drawer and from the Wallets page
     - As a user, I want to configure a custom Esplora endpoint
     - As a user, I want to back up my mnemonic from Settings
   requirements:
@@ -24,6 +25,16 @@ feature:
     - Default address type is Taproot (BIP86)
     - Default network is Signet
     - The first wallet on this device is named "Main Wallet". Each later wallet gets an unused "{Adjective} {Animal} Wallet" name chosen at random from a fixed list of 21 adjectives and 21 animals. When every combination is already taken, the next name is "Hacking Dragon {n}" with the smallest positive integer n that is free. Existing wallet names are left unchanged.
+    - Wallet switch is available from the header drawer and from the Wallets page when more than one wallet exists on this device. Management's Switch Wallet button opens the Wallets page.
+    - Selecting the already-active wallet is a no-op. From the header drawer that selection only closes the drawer.
+    - An unlocked switch with a live secrets session stays unlocked, persists the outgoing on-chain changeset under the outgoing wallet's descriptor key, loads the target wallet, hydrates the dashboard from the loaded wallet, and starts that wallet's rails (on-chain, Lightning, Arkade, and Bark as configured).
+    - While on-chain sync is in sync-error, an unlocked wallet switch skips the outgoing changeset save and keeps the last good persisted outgoing state.
+    - A failed persist of the outgoing changeset does not change the active wallet.
+    - A locked switch updates the active wallet id only. WASM load waits for the next unlock, including a later unlock onto that wallet.
+    - A near-zero switch restores or reuses the secrets session and finishes bootstrap for the new wallet. The Unlocking wallet spinner must not remain after WASM load succeeds.
+    - One wallet switch runs at a time. A second switch replaces the first. The superseded switch does not commit. Re-selecting the committed wallet while a switch runs aborts that switch and loads the committed wallet again. Choosing the wallet that is already loading is ignored.
+    - Late work from the previous wallet does not paint the new dashboard and does not persist into the new wallet.
+    - Delete from the Wallets page still switches to that wallet, then opens Management with openDelete. A failed switch does not open Management on the wrong wallet.
   pages:
     - SetAppPasswordModal:
       - description: "Blocking first-run dialog before create/import when no wallets exist and no session password"
@@ -242,6 +253,7 @@ feature:
           - warning text about seed phrase security
         - Wallet management section:
           - add wallet button (navigates to setup; if session locked, user unlocks first)
+          - Switch Wallet button when more than one wallet exists (navigates to /wallet/wallets)
           - lock wallet button
             - click_event:
               - clear decrypted wallet data from memory, return to locked state
@@ -280,3 +292,45 @@ feature:
           - mainnet: "https://mempool.space/api"
         - Testnet3 is not a supported network. `https://blockstream.info/testnet/api` and `https://mempool.space/testnet/api` are rejected for the primary and fallback fields. A stored copy of either base, and any other stored URL whose genesis hash is testnet3, is deleted when the primary or fallback setting is read. When that genesis cannot be read, the stored URL stays. Resolution of a removed URL uses that network's default endpoint. When Use fallback stays on, the fallback default is the Blockstream endpoint, so a retry still has a second server. A stored URL for another known chain stays in use so sync can reject it. A persisted chain that only loads as testnet3 is discarded from the testnet slot and replaced with an empty testnet4 chain. It is not moved to a testnet3 network. Public signet uses the default provider (`https://mempool.space/signet/api`).
         - Optional Esplora fallback on mainnet, testnet, and signet only. Defaults, used when no fallback URL is stored: mainnet `https://blockstream.info/api`, testnet `https://blockstream.info/testnet4/api`, signet `https://blockstream.info/signet/api`. Use fallback is off until saved on. An empty fallback field is rejected before any endpoint row is written, including when Use fallback is off. The error tells the user to reset that field to the default or enter a valid URL. A primary or fallback URL that matches a known public base for another chain is rejected under that field before any row is written. A testnet3 endpoint is rejected for both fields. An unknown primary or fallback URL is checked against its genesis hash, and against the Signet tip height when that genesis is the signet genesis. If the server cannot be reached, the URL is still saved and the field says the chain could not be verified. Mutinynet's primary URL uses the same chain check. A signet genesis whose tip height cannot be read is rejected on mainnet, testnet, and Mutinynet. On signet that URL is saved, and the field says Signet and Mutinynet could not be told apart. If the selected network changes before the settings write, nothing is saved and an error toast says the network changed. When Use fallback is on, a failed sync, broadcast, fee-estimate fetch, or Lightning tip check is retried once against that URL. HTTP 400, HTTP 404, and a cancelled or superseded scan are not retried. Lab, regtest, and Mutinynet never fall back. The same-origin proxy does not send a request to Blockstream unless that URL was the one the app asked for.
+    - WalletDrawer:
+      - description: "Header drawer for switching the active Bitcoin Codex wallet"
+      - file: frontend/src/components/design/DesignWalletDrawer.tsx
+      - layout_file: frontend/src/components/WalletLayout.tsx
+      - visible_elements:
+        - Wallets button in the header, shown when more than one wallet exists (aria-label Wallets)
+        - drawer titled Select wallet
+        - one button per wallet name; the active wallet is selected
+        - overflowing wallet names are truncated
+      - click_event:
+        - Wallets: open the drawer
+        - already-active wallet: close the drawer and do not switch
+        - another wallet: switch the active wallet and stay on the current route
+      - requirements:
+        - The drawer is hidden when only one wallet exists
+        - Wallet buttons are disabled while a switch is running
+    - Wallets:
+      - description: "Choose which Bitcoin Codex wallet to use"
+      - path: /wallet/wallets
+      - file: frontend/src/pages/wallet/WalletsPage.tsx
+      - visible_elements:
+        - screen heading Select Wallet
+        - description Choose a wallet to use
+        - loading spinner Loading wallets... while the wallet list loads
+        - one card per wallet: name, created date, and a delete button labeled Delete wallet {name}
+      - click_event:
+        - wallet card: switch to that wallet unless it is already active, then navigate to Dashboard
+        - delete: switch to that wallet, then open Management with openDelete so the delete confirmation can run there
+      - requirements:
+        - Delete requires this wallet to be active; the switch happens before Management opens
+        - A failed switch does not open Management
+    - Management:
+      - description: "Wallet name, switch, and delete for the active Bitcoin Codex wallet"
+      - path: /wallet/management
+      - file: frontend/src/pages/wallet/ManagementPage.tsx
+      - visible_elements:
+        - Switch Wallet button when more than one wallet exists
+          - click_event:
+            - navigate to the Wallets page
+      - requirements:
+        - openDelete in the query string opens the delete confirmation after a Wallets-page delete
+        - This page entry names the switch and delete-intent controls only; other Management cards are specified with Settings and the rail features

@@ -346,6 +346,32 @@ feature:
           - frontend/src/components/DatabaseReadyGate.tsx
           - frontend/src/stores/sessionStore.ts
           - frontend/src/stores/__tests__/auto-lock-security.test.ts
+    wallet_switch:
+      - id: LIFE-WSW-01
+        description: >
+          Unlocked wallet switch with a live secrets session stays unlocked,
+          persists the outgoing on-chain changeset under the outgoing wallet's
+          descriptor key, loads the target wallet, hydrates the dashboard from
+          the loaded wallet, and starts that wallet's rails. It does not
+          store-lock and then bootstrap.
+      - id: LIFE-WSW-02
+        description: While on-chain syncPhase is sync-error, wallet switch skips the outgoing changeset save and keeps the last good persisted outgoing state (LIFE-ONC-GUARD-02)
+      - id: LIFE-WSW-03
+        description: A failed persist of the outgoing changeset does not change activeWalletId
+      - id: LIFE-WSW-04
+        description: Locked wallet switch updates the active wallet id only; WASM load waits for the next unlock, including a later unlock onto that wallet
+      - id: LIFE-WSW-05
+        description: Near-zero wallet switch restores or reuses the secrets session and finishes bootstrap for the new wallet; the Unlocking wallet spinner does not remain after WASM load succeeds
+      - id: LIFE-WSW-06
+        description: One wallet switch runs at a time. A newer switch aborts the previous one; the superseded switch does not commit. Re-selecting the committed wallet while a switch runs aborts that switch and loads the committed wallet again. Choosing the wallet that is already loading is ignored
+      - id: LIFE-WSW-07
+        description: Late work from the previous wallet does not paint the new dashboard and does not persist into the new wallet, including Bark
+      - id: LIFE-WSW-08
+        description: Rails for the newly selected wallet start because the session is unlocked, not because wallet switch store-locked and bootstrap ran
+      - id: LIFE-WSW-09
+        description: Selecting the already-active wallet is a no-op
+      - id: LIFE-WSW-10
+        description: Delete from the Wallets page switches to that wallet, then opens Management with openDelete; a failed switch does not open Management on the wrong wallet
     invariants:
       - id: LIFE-INV-01
         description: not-configured applies to all three lifecycles on a rail simultaneously
