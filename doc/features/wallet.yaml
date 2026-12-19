@@ -27,13 +27,17 @@ feature:
     - The first wallet on this device is named "Main Wallet". Each later wallet gets an unused "{Adjective} {Animal} Wallet" name chosen at random from a fixed list of 21 adjectives and 21 animals. When every combination is already taken, the next name is "Hacking Dragon {n}" with the smallest positive integer n that is free. Existing wallet names are left unchanged.
     - Wallet switch is available from the header drawer and from the Wallets page when more than one wallet exists on this device and the wallet is unlocked. Management's Switch Wallet button opens the Wallets page. While locked, the header shows the unlock icon only: the wallet drawer, its trigger, and the wallet name stay hidden.
     - Selecting the already-active wallet while idle is a no-op. From the header drawer that selection only closes the drawer. While a switch is running, selecting the committed wallet aborts that switch and loads the committed wallet again.
-    - An unlocked switch with a live secrets session stays unlocked, persists the outgoing on-chain changeset under the outgoing wallet's descriptor key, loads the target wallet, hydrates the dashboard from the loaded wallet, and starts that wallet's rails (on-chain, Lightning, Arkade, and Bark as configured).
+    - An unlocked switch with a live secrets session stays unlocked. It wraps up the outgoing wallet first: on-chain load and save settle, a loaded Arkade session is flushed and closed, Bark is closed, and Lightning runtime state for the outgoing wallet is cleared. A stuck Arkade open is dropped and cannot block the switch (LIFE-ARK-LOAD-05). Then it persists the outgoing on-chain changeset under the outgoing wallet's descriptor key, detaches in-flight Esplora for that wallet, unloads the outgoing descriptor from the crypto worker, loads the target wallet, hydrates the dashboard from the loaded wallet, and starts that wallet's rails (on-chain, Lightning, Arkade, and Bark as configured).
+    - Network, address type, and account stay the device-wide committed triple. The target wallet is loaded for that triple. If that wallet has no descriptor row for the triple yet, the row is created before load.
     - While on-chain sync is in sync-error, an unlocked wallet switch skips the outgoing changeset save and keeps the last good persisted outgoing state.
-    - A failed persist of the outgoing changeset does not change the active wallet.
+    - A failed persist of the outgoing changeset does not change the active wallet. If the target load fails after a successful persist, the active wallet stays the outgoing wallet, that wallet is loaded again if WASM was already replaced, and the switch error is shown.
+    - On-chain, Arkade, or Lightning save-error blocks wallet switch until that save is retried, matching lock (LIFE-LOCK-02).
+    - After an unlocked switch, the previous wallet's descriptor, Arkade, Bark, and Lightning runtime state cannot be observed by the newly selected wallet.
+    - Wallet switch, network switch, and address-type switch share one queue and the wallet writer lock. Only one of those switches loads WASM at a time. A newer wallet or network choice aborts an in-flight wallet or network switch.
     - Wallet switch is not offered while locked. The user unlocks first, then switches.
     - A near-zero switch restores or reuses the secrets session and finishes bootstrap for the new wallet. The Unlocking wallet spinner must not remain after WASM load succeeds. Wallet switch is a secrets operation, so that restore may run even when the current route is Library, Lab, or Settings.
     - One wallet switch runs at a time. Wallet choices in the header drawer and on the Wallets page stay available while a switch is running, matching the network drawer. A second switch replaces the first. The superseded switch does not commit. Re-selecting the committed wallet while a switch runs aborts that switch and loads the committed wallet again. Choosing the wallet that is already loading is ignored.
-    - Late work from the previous wallet does not paint the new dashboard and does not persist into the new wallet.
+    - Late work from the previous wallet does not paint the new dashboard and does not persist into the new wallet, including Bark.
     - Delete from the Wallets page still switches to that wallet, then opens Management with openDelete. A failed switch does not open Management on the wrong wallet.
   pages:
     - SetAppPasswordModal:
@@ -329,6 +333,8 @@ feature:
         - wallet card for the wallet that is already loading: ignore the click
         - delete: switch to that wallet, then open Management with openDelete so the delete confirmation can run there
       - requirements:
+        - Wallet must be unlocked to view
+        - If the wallet is locked, show the unlock prompt (Bitcoin Codex app password)
         - Wallet cards stay available while a switch is running, so a newer choice can abort the switch in flight
         - Delete requires this wallet to be active; the switch happens before Management opens
         - A failed switch does not open Management
