@@ -521,7 +521,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-codex-arkade"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "ark-bdk-wallet",
  "ark-client",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-codex-crypto"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "assert_matches",
  "async-trait",
@@ -576,7 +576,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-codex-encryption"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "argon2",
  "base64 0.22.1",
@@ -592,7 +592,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-codex-lightning"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "bitcoin",
  "console_error_panic_hook",
@@ -605,7 +605,7 @@ dependencies = [
 
 [[package]]
 name = "bitcoin-codex-wasm-sleep"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
