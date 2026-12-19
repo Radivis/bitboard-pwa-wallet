@@ -2,7 +2,7 @@
 name = "bitcoin-codex-wasm-sleep"
 # Explicit version so the separate `bitcoin-codex-bark` workspace can path-depend on this crate.
 # `scripts/sync-version.mjs` writes this from the root VERSION file.
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 
 [dependencies]
