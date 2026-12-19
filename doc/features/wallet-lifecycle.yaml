@@ -6,7 +6,7 @@ feature:
   requirements:
     - LockLifecycle gates all rails; no load/sync/save when phase is no-lock or locking
     - Per-rail load, sync, and save proceed independently of the current URL; navigation must not cancel in-flight lifecycle work
-    - Wallet hydration (near-zero session restore and bootstrap unlock load) may start only for operations that need a secrets session: the /wallet/* secrets gate, or action-gated unlock; browsing Library, Lab, or Settings must not restore the session
+    - Wallet hydration (near-zero session restore and bootstrap unlock load) may start only for operations that need a secrets session: the /wallet/* secrets gate, action-gated unlock, or wallet switch; browsing Library, Lab, or Settings must not restore the session
     - The near-zero in-memory active flag may be synced from SQLite on database ready for any route; that flag sync must not restore the secrets session or start bootstrap load
     - Visiting /wallet while locked in near-zero mode must restore the session, refresh hydration queries, and finish bootstrap; the Unlocking wallet spinner must not remain after WASM load succeeds
     - Features on Settings, Lab, or other non-wallet routes that need an unlocked wallet must use ensureWalletUnlockedForAction / useRequireUnlockedWallet at action time, not pathname-based hydration
@@ -313,7 +313,7 @@ feature:
           - frontend/src/components/wallet/RailSyncControl.tsx
     route_hydration:
       - id: LIFE-ROUTE-01
-        description: Wallet hydration starts only for operations that need a secrets session (wallet-route gate or action-gated unlock), not on Settings or Lab navigation
+        description: Wallet hydration starts only for operations that need a secrets session (wallet-route gate, action-gated unlock, or wallet switch), not on Settings or Lab navigation
         implemented_by:
           - frontend/src/lib/shared/pathname-is-wallet-route.ts
           - frontend/src/hooks/useActiveWalletLoadQuery.ts
@@ -359,17 +359,17 @@ feature:
       - id: LIFE-WSW-03
         description: A failed persist of the outgoing changeset does not change activeWalletId
       - id: LIFE-WSW-04
-        description: Locked wallet switch updates the active wallet id only; WASM load waits for the next unlock, including a later unlock onto that wallet
+        description: Wallet switch is not offered while locked. The header shows the unlock icon only; the wallet drawer, its trigger, and the wallet name stay hidden. The user unlocks first, then switches
       - id: LIFE-WSW-05
-        description: Near-zero wallet switch restores or reuses the secrets session and finishes bootstrap for the new wallet; the Unlocking wallet spinner does not remain after WASM load succeeds
+        description: Near-zero wallet switch restores or reuses the secrets session and finishes bootstrap for the new wallet; the Unlocking wallet spinner does not remain after WASM load succeeds. Wallet switch is a secrets operation, so that restore may run even when the current route is Library, Lab, or Settings
       - id: LIFE-WSW-06
-        description: One wallet switch runs at a time. A newer switch aborts the previous one; the superseded switch does not commit. Re-selecting the committed wallet while a switch runs aborts that switch and loads the committed wallet again. Choosing the wallet that is already loading is ignored
+        description: One wallet switch runs at a time. Header-drawer and Wallets-page choices stay available while a switch is running. A newer switch aborts the previous one; the superseded switch does not commit. Re-selecting the committed wallet while a switch runs aborts that switch and loads the committed wallet again. Choosing the wallet that is already loading is ignored
       - id: LIFE-WSW-07
         description: Late work from the previous wallet does not paint the new dashboard and does not persist into the new wallet, including Bark
       - id: LIFE-WSW-08
         description: Rails for the newly selected wallet start because the session is unlocked, not because wallet switch store-locked and bootstrap ran
       - id: LIFE-WSW-09
-        description: Selecting the already-active wallet is a no-op
+        description: Selecting the already-active wallet while idle is a no-op. While a switch is running, selecting the committed wallet is the abort-and-reload case in LIFE-WSW-06
       - id: LIFE-WSW-10
         description: Delete from the Wallets page switches to that wallet, then opens Management with openDelete; a failed switch does not open Management on the wrong wallet
     invariants:

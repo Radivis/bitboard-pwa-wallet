@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -264,6 +264,34 @@ describe('WalletLayout side drawer', () => {
       expect(screen.queryByRole('dialog', { name: 'Network' })).not.toBeInTheDocument()
     })
     expect(screen.getByRole('dialog', { name: 'Select wallet' })).toBeInTheDocument()
+  })
+
+  it('closes an open wallet drawer when the wallet locks', async () => {
+    const user = userEvent.setup()
+    walletListState.wallets = [
+      { walletId: 1, name: 'Alpha', createdAt: '2026-01-01T00:00:00.000Z' },
+      { walletId: 2, name: 'Beta', createdAt: '2026-01-02T00:00:00.000Z' },
+    ]
+    useWalletStore.setState({
+      walletStatus: 'unlocked',
+      activeWalletId: 1,
+      networkMode: 'testnet',
+      loadedDescriptorWallet: null,
+    })
+    renderSetupLayout()
+
+    await user.click(await screen.findByRole('button', { name: 'Wallets' }))
+    expect(screen.getByRole('dialog', { name: 'Select wallet' })).toBeInTheDocument()
+
+    act(() => {
+      useWalletStore.setState({ walletStatus: 'locked' })
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Select wallet' })).not.toBeInTheDocument()
+    })
+    expect(screen.queryByRole('button', { name: 'Wallets' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unlock wallet' })).toBeInTheDocument()
   })
 
   it('switches to another wallet without leaving the current route', async () => {

@@ -25,14 +25,14 @@ feature:
     - Default address type is Taproot (BIP86)
     - Default network is Signet
     - The first wallet on this device is named "Main Wallet". Each later wallet gets an unused "{Adjective} {Animal} Wallet" name chosen at random from a fixed list of 21 adjectives and 21 animals. When every combination is already taken, the next name is "Hacking Dragon {n}" with the smallest positive integer n that is free. Existing wallet names are left unchanged.
-    - Wallet switch is available from the header drawer and from the Wallets page when more than one wallet exists on this device. Management's Switch Wallet button opens the Wallets page.
-    - Selecting the already-active wallet is a no-op. From the header drawer that selection only closes the drawer.
+    - Wallet switch is available from the header drawer and from the Wallets page when more than one wallet exists on this device and the wallet is unlocked. Management's Switch Wallet button opens the Wallets page. While locked, the header shows the unlock icon only: the wallet drawer, its trigger, and the wallet name stay hidden.
+    - Selecting the already-active wallet while idle is a no-op. From the header drawer that selection only closes the drawer. While a switch is running, selecting the committed wallet aborts that switch and loads the committed wallet again.
     - An unlocked switch with a live secrets session stays unlocked, persists the outgoing on-chain changeset under the outgoing wallet's descriptor key, loads the target wallet, hydrates the dashboard from the loaded wallet, and starts that wallet's rails (on-chain, Lightning, Arkade, and Bark as configured).
     - While on-chain sync is in sync-error, an unlocked wallet switch skips the outgoing changeset save and keeps the last good persisted outgoing state.
     - A failed persist of the outgoing changeset does not change the active wallet.
-    - A locked switch updates the active wallet id only. WASM load waits for the next unlock, including a later unlock onto that wallet.
-    - A near-zero switch restores or reuses the secrets session and finishes bootstrap for the new wallet. The Unlocking wallet spinner must not remain after WASM load succeeds.
-    - One wallet switch runs at a time. A second switch replaces the first. The superseded switch does not commit. Re-selecting the committed wallet while a switch runs aborts that switch and loads the committed wallet again. Choosing the wallet that is already loading is ignored.
+    - Wallet switch is not offered while locked. The user unlocks first, then switches.
+    - A near-zero switch restores or reuses the secrets session and finishes bootstrap for the new wallet. The Unlocking wallet spinner must not remain after WASM load succeeds. Wallet switch is a secrets operation, so that restore may run even when the current route is Library, Lab, or Settings.
+    - One wallet switch runs at a time. Wallet choices in the header drawer and on the Wallets page stay available while a switch is running, matching the network drawer. A second switch replaces the first. The superseded switch does not commit. Re-selecting the committed wallet while a switch runs aborts that switch and loads the committed wallet again. Choosing the wallet that is already loading is ignored.
     - Late work from the previous wallet does not paint the new dashboard and does not persist into the new wallet.
     - Delete from the Wallets page still switches to that wallet, then opens Management with openDelete. A failed switch does not open Management on the wrong wallet.
   pages:
@@ -276,7 +276,7 @@ feature:
         - Near-zero banner (below app header, not on /wallet/setup): red alert when near-zero mode is active; Set up password now opens upgrade modal; small “Set up a password later” dismisses until the browser tab session ends (sessionStorage)
         - Idle auto-lock is suppressed while near-zero security is configured (file: frontend/src/stores/sessionStore.ts): the timer is not started, an already-armed timer is cleared when near-zero becomes active, and a due timer does not lock. Manual lock still redirects to Library. After Set a real password succeeds, auto-lock is armed (file: frontend/src/components/UpgradeFromNearZeroPasswordModal.tsx)
         - On database ready, sync the near-zero active flag from SQLite on every route without restoring the secrets session (file: frontend/src/components/DatabaseReadyGate.tsx)
-        - Near-zero restores the secrets session only for operations that need it — wallet-route secrets gate, action-gated unlock, seed phrase reveal — via restoreNearZeroSecretsSessionForOperation (file: frontend/src/lib/wallet/restore-near-zero-secrets-session.ts). Browsing Library, Lab, or Settings does not restore the session
+        - Near-zero restores the secrets session only for operations that need it — wallet-route secrets gate, action-gated unlock, seed phrase reveal, and wallet switch — via restoreNearZeroSecretsSessionForOperation (file: frontend/src/lib/wallet/restore-near-zero-secrets-session.ts). Browsing Library, Lab, or Settings does not restore the session
         - Near-zero secrets-session restore for a locked wallet-route gate is owned by WalletUnlockOrNearZeroLoading (file: frontend/src/components/WalletUnlockOrNearZeroLoading.tsx)
         - When the unwrapped near-zero secret cannot decrypt existing wallet_secrets (for example a partial password upgrade), end the secrets session, clear the in-memory near-zero flag, and show the app-password unlock dialog (file: frontend/src/db/near-zero-security.ts)
         - When leftover near-zero settings remain but the live secrets session is a user-chosen password (wrap cannot decrypt wallet_secrets), do not treat the session as near-zero: keep the live session, clear the in-memory near-zero flag, and still prompt for the app password on seed reveal
@@ -297,17 +297,22 @@ feature:
       - file: frontend/src/components/design/DesignWalletDrawer.tsx
       - layout_file: frontend/src/components/WalletLayout.tsx
       - visible_elements:
-        - Wallets button in the header, shown when more than one wallet exists (aria-label Wallets)
+        - Wallets button in the header, shown when more than one wallet exists and the wallet is unlocked (aria-label Wallets)
+        - active wallet name beside that button on medium screens and wider, while unlocked
         - drawer titled Select wallet
         - one button per wallet name; the active wallet is selected
         - overflowing wallet names are truncated
+        - while locked: unlock icon only; no Wallets button, wallet name, or drawer
       - click_event:
         - Wallets: open the drawer
-        - already-active wallet: close the drawer and do not switch
+        - already-active wallet while idle: close the drawer and do not switch
+        - committed wallet while a switch is running: abort that switch, load the committed wallet again, and stay on the current route
         - another wallet: switch the active wallet and stay on the current route
+        - wallet that is already loading: ignore the click
       - requirements:
         - The drawer is hidden when only one wallet exists
-        - Wallet buttons are disabled while a switch is running
+        - The drawer, its trigger, and the wallet name are hidden while the wallet is locked
+        - Wallet buttons stay enabled while a switch is running, so a newer choice can abort the switch in flight
     - Wallets:
       - description: "Choose which Bitcoin Codex wallet to use"
       - path: /wallet/wallets
@@ -318,9 +323,13 @@ feature:
         - loading spinner Loading wallets... while the wallet list loads
         - one card per wallet: name, created date, and a delete button labeled Delete wallet {name}
       - click_event:
-        - wallet card: switch to that wallet unless it is already active, then navigate to Dashboard
+        - wallet card while idle: switch to that wallet unless it is already active, then navigate to Dashboard
+        - committed wallet card while a switch is running: abort that switch, load the committed wallet again, then navigate to Dashboard
+        - another wallet card while a switch is running: abort that switch and switch to the newly chosen wallet, then navigate to Dashboard
+        - wallet card for the wallet that is already loading: ignore the click
         - delete: switch to that wallet, then open Management with openDelete so the delete confirmation can run there
       - requirements:
+        - Wallet cards stay available while a switch is running, so a newer choice can abort the switch in flight
         - Delete requires this wallet to be active; the switch happens before Management opens
         - A failed switch does not open Management
     - Management:

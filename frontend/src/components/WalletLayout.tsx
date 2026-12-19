@@ -47,6 +47,7 @@ import { NearZeroSecurityBanner } from '@/components/NearZeroSecurityBanner'
 import { PostLockPrivacyBanner } from '@/components/PostLockPrivacyBanner'
 import { NoMnemonicBackupBanner } from '@/components/NoMnemonicBackupBanner'
 import { SqliteStorageUnavailableBanner } from '@/components/SqliteStorageUnavailableBanner'
+import { walletIsUnlockedOrSyncing } from '@/lib/wallet/wallet-unlocked-status'
 import { selectCommittedNetworkMode, useWalletStore } from '@/stores/walletStore'
 import { pathnameIsWalletSetupRoute } from '@/lib/shared/pathname-is-wallet-route'
 import { cn } from '@/lib/shared/utils'
@@ -433,6 +434,8 @@ export function WalletLayout({ children }: WalletLayoutProps) {
   const bottomNavRef = useRef<HTMLElement>(null)
   useBottomNavSwipe(bottomNavRef, setBottomNavHidden)
   const committedNetwork = useWalletStore(selectCommittedNetworkMode)
+  const walletStatus = useWalletStore((walletState) => walletState.walletStatus)
+  const walletIsOpen = walletIsUnlockedOrSyncing(walletStatus)
   const { data: wallets } = useWallets()
   const unreadCount = useUnreadInboxCount()
   const securityNoticesEnabled = useFeatureStore(
@@ -464,6 +467,11 @@ export function WalletLayout({ children }: WalletLayoutProps) {
     if ((wallets?.length ?? 0) > 1) return
     setWalletDrawerOpen(false)
   }, [wallets])
+
+  useEffect(() => {
+    if (walletIsOpen) return
+    setWalletDrawerOpen(false)
+  }, [walletIsOpen])
 
   async function handleSelectWallet(walletId: number) {
     if (walletId === useWalletStore.getState().activeWalletId) {
@@ -527,19 +535,21 @@ export function WalletLayout({ children }: WalletLayoutProps) {
         statusLine={statusLine}
         networkSwitchingLocked={isLabSectionPath(location.pathname)}
       />
-      <DesignWalletDrawer
-        open={walletDrawerOpen}
-        onOpen={() => {
-          setSideDrawerOpen(false)
-          setNetworkDrawerOpen(false)
-          setWalletDrawerOpen(true)
-        }}
-        onClose={() => setWalletDrawerOpen(false)}
-        onSelectWallet={(walletId) => {
-          void handleSelectWallet(walletId)
-        }}
-        isSwitching={isSwitchingWallet}
-      />
+      {walletIsOpen && (
+        <DesignWalletDrawer
+          open={walletDrawerOpen}
+          onOpen={() => {
+            setSideDrawerOpen(false)
+            setNetworkDrawerOpen(false)
+            setWalletDrawerOpen(true)
+          }}
+          onClose={() => setWalletDrawerOpen(false)}
+          onSelectWallet={(walletId) => {
+            void handleSelectWallet(walletId)
+          }}
+          isSwitching={isSwitchingWallet}
+        />
+      )}
       {unlockDialog}
 
       <SqliteStorageUnavailableBanner />
